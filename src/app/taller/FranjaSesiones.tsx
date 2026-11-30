@@ -5,7 +5,8 @@ import { supabase } from '@/lib/supabase'
 import { aISO, desdeISO, hoyISO } from '@/lib/fechas'
 import { useColoresSesion } from '@/lib/coloresSesion'
 import { MOTIVOS_CAMBIO } from '@/lib/cambioSesion'
-import { ponerEnCita } from '@/lib/cambiarCita'
+import { ponerEnCita, recolocarCitas } from '@/lib/cambiarCita'
+import { seguirAlternando, ordenQueAlterna } from '@/lib/repartir'
 import { rutaDeAsignacion } from '@/lib/asignarCita'
 import { Ic } from '@/lib/icons'
 
@@ -52,6 +53,9 @@ export default function FranjaSesiones({ pacienteId, etiqueta, puedeHoy, puedeTo
   const [error, setError] = useState('')
   const [abierta, setAbierta] = useState<Cita | null>(null)
   const [elegida, setElegida] = useState<{ id: string, nombre: string } | null>(null)
+  /** Si al poner otra sesión las siguientes iban alternando: cómo quedarían y si se recolocan. */
+  const [alt, setAlt] = useState<{ cambia: Record<string, string>, citas: Cita[], n: number, texto: string, nombre: (id: string) => string } | null>(null)
+  const [seguir, setSeguir] = useState(true)
   const [motivo, setMotivo] = useState('')
   const [nota, setNota] = useState('')
   const [guardando, setGuardando] = useState(false)
@@ -87,11 +91,41 @@ export default function FranjaSesiones({ pacienteId, etiqueta, puedeHoy, puedeTo
   const sePuede = (c: Cita) => c.fecha === hoy ? puedeHoy : c.fecha > hoy && puedeTodas
   function abrir(c: Cita) {
     if (!sePuede(c)) return
-    setAbierta(a => a?.id === c.id ? null : c); setElegida(null); setMotivo(''); setNota('')
+    setAbierta(a => a?.id === c.id ? null : c); setElegida(null); setAlt(null); setSeguir(true); setMotivo(''); setNota('')
+  }
+
+  /**
+   * SEGUIR ALTERNANDO, como en la Programación de la agenda. Se miran TODAS sus citas
+   * por delante (no solo las de la franja): si iban «A, B, A, B» y esta pasa a B, las
+   * siguientes siguen desde B. Las de candado y las que llevan otra sesión no se tocan.
+   */
+  async function alternancia(c: Cita, nueva: { id: string, nombre: string }) {
+    const { data } = await supabase.from('citas').select('id,fecha,hora,estado,tipo,sesion_id,sesiones:sesion_id(nombre,fija)')
+      .eq('paciente_id', pacienteId).gte('fecha', c.fecha).not('estado', 'in', '(cancelada,falta)').order('fecha').order('hora')
+    const todas: Cita[] = (data || []).filter((x: any) => !/valora/i.test(x.tipo || '')).map((x: any) => {
+      const ss = Array.isArray(x.sesiones) ? x.sesiones[0] : x.sesiones
+      return { id: x.id, fecha: x.fecha, hora: x.hora, estado: x.estado, sesion_id: x.sesion_id, sesNombre: ss?.nombre || null, fija: !!ss?.fija }
+    })
+    const despues = todas.filter(x => x.id !== c.id && (x.fecha > c.fecha || String(x.hora || '') > String(c.hora || '')))
+    const orden = ordenQueAlterna([c, ...despues])
+    if (orden.length < 2 || !orden.includes(nueva.id)) return null
+    const cambia = seguirAlternando(despues, orden, nueva.id)
+    const n = Object.keys(cambia).length
+    if (!n) return null
+    const nombre = (id: string) => id === nueva.id ? nueva.nombre : suyas.find(x => x.id === id)?.nombre || todas.find(x => x.sesion_id === id)?.sesNombre || 'Sesión'
+    return { cambia, citas: despues, n, texto: orden.map(nombre).join(' → '), nombre }
   }
   async function poner(c: Cita, s: { id: string, nombre: string }) {
-    // Si ya llevaba una, el porqué antes: cambiar lo planificado queda escrito.
-    if (c.sesion_id && !motivo) { setElegida(s); return }
+    // PRIMER TOQUE: si ya llevaba una (el porqué queda escrito) o si las siguientes iban
+    // alternando (se ofrece recolocarlas), antes de guardar se pregunta.
+    if (!elegida) {
+      setGuardando(true)
+      const a = await alternancia(c, s)
+      setGuardando(false)
+      if (c.sesion_id || a) { setElegida(s); setAlt(a); setSeguir(true); return }
+    }
+    const recolocar = !!alt && seguir
+    if ((c.sesion_id || recolocar) && !motivo) return
     if (c.fija && !confirm('Esa cita lleva una sesión con candado (fuerza). ¿Cambiarla igualmente?')) return
     setGuardando(true)
     // Una cita vacía no es un cambio: se pone y ya (como «Elegir de sus sesiones» desde la cita).
@@ -99,7 +133,15 @@ export default function FranjaSesiones({ pacienteId, etiqueta, puedeHoy, puedeTo
     setGuardando(false)
     if (!r.ok) { alert('No se ha podido poner: ' + r.error); return }
     if (r.aviso) alert('Está puesta, pero no se ha podido apuntar el motivo:\n\n' + r.aviso)
-    setAbierta(null); setElegida(null)
+    // Y las siguientes, para que sigan alternando desde la nueva.
+    if (recolocar && alt) {
+      setGuardando(true)
+      const r2 = await recolocarCitas(pacienteId, Object.entries(alt.cambia).map(([id, sid]) => ({
+        cita: alt.citas.find(x => x.id === id)!, nueva: { id: sid, nombre: alt.nombre(sid) } })), { motivo, nota: nota || undefined })
+      setGuardando(false)
+      if (!r2.ok) alert('La cita está cambiada, pero no se han podido recolocar las siguientes: ' + r2.error)
+    }
+    setAbierta(null); setElegida(null); setAlt(null)
     await cargar()
     onCambio?.()
   }
@@ -156,14 +198,23 @@ export default function FranjaSesiones({ pacienteId, etiqueta, puedeHoy, puedeTo
             <span> · ahora: {abierta.sesNombre || 'sin sesión'}</span>
             <button type="button" className="fs-x" onClick={() => setAbierta(null)} aria-label="Cerrar">✕</button></div>
           {elegida ? <>
-            <div className="fs-sub">Poner «{elegida.nombre}» en lugar de «{abierta.sesNombre}». ¿Por qué se cambia?</div>
-            <div className="fs-chips">{MOTIVOS_CAMBIO.map(m => (
-              <button key={m.id} type="button" title={m.ayuda} className={motivo === m.id ? 'on' : ''} onClick={() => setMotivo(m.id)}>{m.nombre}</button>
-            ))}</div>
-            <input className="input" placeholder="Nota (opcional)" value={nota} onChange={e => setNota(e.target.value)}/>
+            <div className="fs-sub">Poner «{elegida.nombre}»{abierta.sesNombre ? ` en lugar de «${abierta.sesNombre}»` : ''}.</div>
+            {alt && (
+              <label className="fs-alt">
+                <input type="checkbox" checked={seguir} onChange={e => setSeguir(e.target.checked)}/>
+                <span>Recolocar las siguientes para seguir alternando ({alt.texto}): cambian {alt.n} cita{alt.n === 1 ? '' : 's'}. Las de candado no se tocan.</span>
+              </label>
+            )}
+            {(abierta.sesion_id || (alt && seguir)) && <>
+              <div className="fs-sub">¿Por qué se cambia?</div>
+              <div className="fs-chips">{MOTIVOS_CAMBIO.map(m => (
+                <button key={m.id} type="button" title={m.ayuda} className={motivo === m.id ? 'on' : ''} onClick={() => setMotivo(m.id)}>{m.nombre}</button>
+              ))}</div>
+              <input className="input" placeholder="Nota (opcional)" value={nota} onChange={e => setNota(e.target.value)}/>
+            </>}
             <div className="fs-pie">
-              <button type="button" className="btn btn-t btn-sm" onClick={() => { setElegida(null); setMotivo('') }}>Atrás</button>
-              <button type="button" className="btn btn-p btn-sm" disabled={!motivo || guardando} onClick={() => poner(abierta, elegida)}>{guardando ? 'Guardando…' : 'Cambiar'}</button>
+              <button type="button" className="btn btn-t btn-sm" onClick={() => { setElegida(null); setAlt(null); setMotivo('') }}>Atrás</button>
+              <button type="button" className="btn btn-p btn-sm" disabled={((!!abierta.sesion_id || (!!alt && seguir)) && !motivo) || guardando} onClick={() => poner(abierta, elegida)}>{guardando ? 'Guardando…' : abierta.sesion_id ? 'Cambiar' : 'Poner'}</button>
             </div>
           </> : <>
             <div className="fs-sub">De sus sesiones</div>
@@ -212,5 +263,6 @@ const CSS = `
   .fs-chips { display:flex; flex-wrap:wrap; gap:5px }
   .fs-chips button { display:inline-flex; align-items:center; gap:6px; font-family:inherit; font-size:12.5px; padding:6px 11px; border-radius:99px; border:1.5px solid var(--bd); background:#fff; cursor:pointer; color:var(--n) }
   .fs-chips button.on { background:var(--g); border-color:var(--g); color:#fff }
+  .fs-alt { display:flex; gap:7px; align-items:flex-start; font-size:12px; color:var(--gr); cursor:pointer; line-height:1.4; background:var(--gl); border-radius:8px; padding:7px 9px }
   .fs-pie { display:flex; gap:6px; justify-content:flex-end; flex-wrap:wrap }
 `
