@@ -150,3 +150,29 @@ export default function IconosContexto({ ctx = {}, sesionId, que = 'todo', tam =
     </div>
   )
 }
+
+/**
+ * LO MISMO, PERO ESCRITO. En la cabecera del taller los tres iconos (patologías,
+ * molestias, alertas) obligaban a tocar uno a uno para leer qué tenía. Aquí se lee de
+ * un vistazo: cada cosa con su nombre y su zona, del color de su grupo.
+ */
+export function TextoContexto({ ctx = {} }: { ctx?: any }) {
+  const grupos = [
+    { k: 'patologias', label: 'Patología', items: ctx.patologias || [], color: 'var(--red)', fondo: 'var(--redl)' },
+    { k: 'molestias', label: 'Molestia', items: ctx.molestias || [], color: '#7A5800', fondo: 'var(--ambl)' },
+    { k: 'alertas', label: 'Alerta', items: ctx.alertas || [], color: 'var(--red)', fondo: 'var(--redl)' },
+  ].filter(g => g.items.length > 0)
+  if (grupos.length === 0) return null
+  return (
+    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}>
+      {grupos.flatMap(g => g.items.map((it: any, i: number) => (
+        <span key={g.k + i} style={{ fontSize: 12.5, lineHeight: 1.35, padding: '4px 10px', borderRadius: 10,
+          background: g.fondo, color: 'var(--n)', border: '1px solid transparent', maxWidth: 420 }}>
+          <b style={{ color: g.color, fontWeight: 600, fontSize: 11, textTransform: 'uppercase', letterSpacing: .3, marginRight: 6 }}>{g.label}</b>
+          {it.nombre || it.titulo || it.texto || it.descripcion || '—'}
+          {it.zona && <span style={{ color: 'var(--gr)' }}> · {it.zona}</span>}
+        </span>
+      )))}
+    </div>
+  )
+}

@@ -28,13 +28,13 @@ const ESTADOS = [
   { v: 'cancelada', l: 'Cancelada' },
 ]
 
-async function maxPorSala() {
+export async function maxPorSala() {
   const { data } = await supabase.from('ajustes').select('valor').eq('clave', 'clinica_max_personas_sala').maybeSingle()
   return parseInt((data as any)?.valor || '6') || 6
 }
 
 /** Cambia el estado igual que la agenda: cancelada suelta el bono y genera (o no) recuperacion. */
-async function cambiarEstado(cita: { id: string, paciente_id: string, fecha: string, hora?: string }, estado: string) {
+export async function cambiarEstado(cita: { id: string, paciente_id: string, fecha: string, hora?: string }, estado: string) {
   const antes = await citaAntes(cita.id)
   const { error } = await supabase.from('citas').update({ estado }).eq('id', cita.id)
   if (error) return 'No se ha podido cambiar: ' + error.message
@@ -51,7 +51,7 @@ async function cambiarEstado(cita: { id: string, paciente_id: string, fecha: str
 export function Velo({ titulo, sub, onCerrar, children }: { titulo: string, sub?: string, onCerrar: () => void, children: React.ReactNode }) {
   return (
     <div className="gc-fondo" onClick={onCerrar}>
-      <style>{CSS}</style>
+      <style>{CSS_CITA}</style>
       <div className="gc-velo" onClick={e => e.stopPropagation()}>
         <div className="gc-cab"><b>{titulo}</b>{sub && <span>{sub}</span>}<button className="gc-x" onClick={onCerrar}>✕</button></div>
         {children}
@@ -332,7 +332,8 @@ export function VeloAnadir({ fecha, hora, horas, sala, salas, yaEstan, onCerrar,
   )
 }
 
-const CSS = `
+/** Los estilos del velo y de sus bloques (alertas, chips): el rosco de la cita los usa también. */
+export const CSS_CITA = `
 .gc-fondo{position:fixed;inset:0;z-index:130;background:rgba(38,40,37,.28);backdrop-filter:blur(3px);display:flex;align-items:center;justify-content:center;padding:16px}
 .gc-velo{width:min(520px,100%);max-height:90vh;overflow:auto;background:#fff;border-radius:22px;box-shadow:0 20px 60px rgba(38,40,37,.2);padding:20px 22px;display:flex;flex-direction:column;gap:8px}
 .gc-cab{display:flex;align-items:baseline;gap:10px;margin-bottom:4px}.gc-cab b{font-size:20px}.gc-cab span{color:var(--gr);font-size:14px}

@@ -43,7 +43,8 @@ import RejillaParte from './RejillaParte'
 import ExploradorEjercicios from '@/components/ExploradorEjercicios'
 import { igualesA } from '@/lib/ejercicios'
 import { traerTodo } from '@/lib/paginar'
-import IconosContexto from './IconosContexto'
+import IconosContexto, { TextoContexto } from './IconosContexto'
+import FranjaSesiones from './FranjaSesiones'
 import HojaLibre from '@/components/HojaLibre'
 import { leerHoja, registrosDeHoja, type Hoja } from '@/lib/hoja'
 import { CAMPOS_MEDIDA, CAMPOS_SERIE, serieLlena, antesDeClase, sinEjerciciosBorrados, cerrarBorrador, guardarBorradorEjercicio, clavePendiente, apuntarPendiente, quitarPendiente, cuantosPendientes, leerPendientes, enviarPendientes } from './guardarTaller'
@@ -52,6 +53,7 @@ import { CAMPOS_MEDIDA, CAMPOS_SERIE, serieLlena, antesDeClase, sinEjerciciosBor
 // el archivo grande se queda con el estado y este solo pinta. Lo que necesita le llega
 // por props desde alli.
 export default function ClaseEnCurso(p: any) {
+  const { puedeBiblio, trasCita } = p
   const { abrirSustituir, abrirTest, act, addSerie, alternarNoHecho, alternarPlegada, aplicarMetodoParte, apuntarHoja, cambiaEj, cambiaSes, cambios, aceptarMedida, setMaterial, sugPorPaciente, cargarCatalogo, claveHechos, confirmar, confirmarSerie, desmarcarEj, ctxPorPaciente, desplegar, editaAgenda, editaPlan, enOtros, etiquetas, fecha, haceTests, hechosHoja, hojaAct, hojas, hora, leerNoHechos, listaTests, marcarTodosItems, metodos, moverEnParte, mutarSerie, nombrePac, objetivosLib, objsPorPaciente, ordenando, perdido, plegadas, quitarSerie, reordenarParte, repPorPaciente, sala, seleccion, setActivo, setAnadiendo, setAnadiendoPac, setCitaVelo, setComent, setLado, setAgarre, setListaTests, setOrdenando, setRegimen, setVista, setVolumen, sinTest, solo, sustituir, testsHoy, toggleItem, toggleObjetivo, trayendo, vista } = p
   // Al acabar una parte (todo hecho o «No lo hizo»), se recoge sola. Ver plegarSolo.
   usePlegarAcabadas(act ? [{ datos: act.datos || [], nh: act.sesionId ? leerNoHechos(act.paciente.id, act.sesionId) : [],
@@ -188,10 +190,10 @@ export default function ClaseEnCurso(p: any) {
                 })()}
               </div>
             </div>
-            <div style={{flex:1,display:'flex',justifyContent:'center'}}>
-              {/* Las patologias, molestias y alertas de este paciente, y los objetivos
-                  de la sesion con su moneda. Ver `IconosContexto`. */}
-              <IconosContexto que="contexto" ctx={ctxPorPaciente[act.paciente.id] || {}} sesionId={act.sesionId}/>
+            <div style={{flex:1,minWidth:240,display:'flex',justifyContent:'flex-start'}}>
+              {/* Las patologias, molestias y alertas de este paciente, ESCRITAS: con iconos
+                  habia que tocarlos uno a uno para leerlas. Ver `TextoContexto`. */}
+              <TextoContexto ctx={ctxPorPaciente[act.paciente.id] || {}}/>
             </div>
             {/* CUÁNTO DE SU SESIÓN SUELE HACER: media hecha frente a lo previsto. Ver RoscoProgreso. */}
             {act.sesionId && (act.datos||[]).length > 0 && (
@@ -200,6 +202,11 @@ export default function ClaseEnCurso(p: any) {
             {/* UN SOLO GUARDADO: «✓ Finalizar» de arriba cierra a todos los de la clase
                 (también las de hoja libre). Lo que se apunta ya se guarda solo al tocarlo. */}
           </div>
+
+          {/* SUS CLASES DE UN VISTAZO: qué hizo cada día y qué le toca, y desde la misma
+              tira se pone o cambia la sesión. Ver `FranjaSesiones`. */}
+          <FranjaSesiones pacienteId={act.paciente.id} etiqueta={nombrePac(act.paciente) + (act.hora ? ' · ' + act.hora : '')}
+            puedeHoy={!!cambiaSes} puedeTodas={!!editaPlan} puedeBiblioteca={!!puedeBiblio} onCambio={() => trasCita?.()}/>
 
           {/* PREPARAR LA CLASE: antes de su hora, cambiar sí; apuntar no. */}
           {antesDeClase(act, fecha) && (

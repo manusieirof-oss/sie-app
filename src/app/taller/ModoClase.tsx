@@ -12,7 +12,8 @@ import { cargarReglas } from '@/lib/reglasClinicas'
 import { planDeCarga, admitePropuesta, proponerSeries } from '@/lib/propuestaCarga'
 import { useState, useRef, useEffect } from 'react'
 import TodosTaller from './TodosTaller'
-import { VeloCita, VeloAnadir } from './GestionCita'
+import { VeloAnadir } from './GestionCita'
+import RoscoCita from './RoscoCita'
 import { usePuede } from '@/lib/permisos'
 import { supabase } from '@/lib/supabase'
 import { modoParte, textoModo, descansoDeParte, transicionDeParte, descansoEfectivo, duplicarSesion, itemDeEjercicio } from '@/lib/sesiones'
@@ -2120,15 +2121,14 @@ export default function ModoClase({ solo }: { solo?: SoloTaller } = {}) {
       )}
 
       {/* CUERPO */}
-      <ClaseEnCurso {...{ abrirSustituir, abrirTest, act, addSerie, alternarNoHecho, alternarPlegada, aplicarMetodoParte, apuntarHoja, cambiaEj, cambiaSes, cambios, aceptarMedida, setMaterial, sugPorPaciente, cargarCatalogo, claveHechos, confirmar, confirmarSerie, desmarcarEj, ctxPorPaciente, desplegar, editaAgenda, editaPlan, enOtros, etiquetas, fecha, haceTests, hechosHoja, hojaAct, hojas, hora, leerNoHechos, listaTests, marcarTodosItems, metodos, moverEnParte, mutarSerie, nombrePac, objetivosLib, objsPorPaciente, ordenando, perdido, plegadas, quitarSerie, reordenarParte, repPorPaciente, sala, seleccion, setActivo, setAnadiendo, setAnadiendoPac, setCitaVelo, setComent, setLado, setAgarre, setListaTests, setOrdenando, setRegimen, setVista, setVolumen, sinTest, solo, sustituir, testsHoy, toggleItem, toggleObjetivo, trayendo, vista }} />
+      <ClaseEnCurso puedeBiblio={puede('biblioteca')} trasCita={trasCita} {...{ abrirSustituir, abrirTest, act, addSerie, alternarNoHecho, alternarPlegada, aplicarMetodoParte, apuntarHoja, cambiaEj, cambiaSes, cambios, aceptarMedida, setMaterial, sugPorPaciente, cargarCatalogo, claveHechos, confirmar, confirmarSerie, desmarcarEj, ctxPorPaciente, desplegar, editaAgenda, editaPlan, enOtros, etiquetas, fecha, haceTests, hechosHoja, hojaAct, hojas, hora, leerNoHechos, listaTests, marcarTodosItems, metodos, moverEnParte, mutarSerie, nombrePac, objetivosLib, objsPorPaciente, ordenando, perdido, plegadas, quitarSerie, reordenarParte, repPorPaciente, sala, seleccion, setActivo, setAnadiendo, setAnadiendoPac, setCitaVelo, setComent, setLado, setAgarre, setListaTests, setOrdenando, setRegimen, setVista, setVolumen, sinTest, solo, sustituir, testsHoy, toggleItem, toggleObjetivo, trayendo, vista }} />
 
       {/* ELEGIR EL EJERCICIO QUE SE HACE HOY EN SU LUGAR */}
       {citaVelo && (() => { const it = seleccion.find((x:any) => x.paciente.id === citaVelo); return it ? (
-        <VeloCita soloFalta={!puede('cancelar_cita') && !citasTaller} sinSala={!puede('cancelar_cita')} item={it} fecha={fecha} salas={salas} nombre={nombrePac(it.paciente)} onCerrar={() => setCitaVelo(null)} onHecho={trasCita}
+        <RoscoCita soloFalta={!puede('cancelar_cita') && !citasTaller} sinSala={!puede('cancelar_cita')} item={it} fecha={fecha} salas={salas} nombre={nombrePac(it.paciente)} onCerrar={() => setCitaVelo(null)} onHecho={trasCita}
           onAlertas={() => cargarCtxPaciente(it.paciente.id)}
-          arriba={<>
-            {/* SU SESIÓN Y SUS OBJETIVOS, dentro del velo: fuera ocupaban la ficha. */}
-            <div className="gc-lbl">Sesión de hoy</div>
+          sesion={<>
+            {/* SU SESIÓN Y SUS OBJETIVOS, en el quesito «Sesión de hoy» del rosco. */}
             <div style={{fontSize:14,fontWeight:600,color:'var(--n)',marginBottom:6}}>
               {it.sesionId ? (it.sesiones.find((x:any)=>x.id===it.sesionId)?.nombre || 'Sesión') : 'Sin sesión'}
             </div>
