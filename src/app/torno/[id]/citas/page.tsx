@@ -178,8 +178,14 @@ export default function CitasTorno({ params }: { params: { id: string } }) {
     setTipoClase((p as any)?.tipo_clase || null)
     // DESDE AHORA, NO DESDE HOY: si tuvo clase esta mañana y se programa por la tarde,
     // esa clase ya pasó (o ya está marcada como hecha o falta) y no se reparte.
-    const ahora = new Date(), hhmm = `${String(ahora.getHours()).padStart(2, '0')}:${String(ahora.getMinutes()).padStart(2, '0')}`
-    setCitas(((cs || []) as any[]).filter(c => c.fecha > hoy || (c.estado === 'programada' && String(c.hora || '').slice(0, 5) > hhmm)) as Cita[])
+    // PERO LA CLASE EN CURSO SÍ: se le pone la sesión en plena sala, cuando su hora ya ha
+    // empezado. Por eso cuentan las de hoy que empezaron hace menos de una hora, y
+    // siempre la cita desde la que se viene (taller o agenda), aunque sea de esta mañana:
+    // es justo la que se ha pedido programar.
+    const ahora = new Date(Date.now() - 60 * 60000), hhmm = `${String(ahora.getHours()).padStart(2, '0')}:${String(ahora.getMinutes()).padStart(2, '0')}`
+    const pedidaCita = encargoDe(new URLSearchParams(sp.toString()))?.citaId
+    setCitas(((cs || []) as any[]).filter(c => c.fecha > hoy || c.id === pedidaCita
+      || (c.estado === 'programada' && (ahora.getDate() !== new Date().getDate() || String(c.hora || '').slice(0, 5) > hhmm))) as Cita[])
 
     // El color de cada sesión, el mismo que en la ficha (lib/coloresSesion).
     const colorSes = await coloresDelPaciente(pid)
