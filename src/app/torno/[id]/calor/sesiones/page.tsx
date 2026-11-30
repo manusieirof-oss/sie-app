@@ -58,7 +58,8 @@ export default function SesionesCalorPage({ params }: { params: { id: string } }
         supabase.from('ajustes').select('clave,valor').in('clave', ['clinica_duracion_clase', 'calor_trabajo_medio']),
         supabase.from('etiquetas').select('id,nombre,categoria,padre_id'),
         supabase.from('pacientes_objetivos').select('logrado,nombre,objetivo_id,objetivos(id,nombre,articulacion_id,etiquetas,movimientos,busca)').eq('paciente_id', pid),
-        traerTodo((d, h) => supabase.from('ejercicios').select('*').order('nombre').range(d, h)),
+        // Con desempate por id: si dos se llamaran igual, el corte entre páginas podía repetir uno y saltarse otro.
+        traerTodo((d, h) => supabase.from('ejercicios').select('*').order('nombre').order('id').range(d, h)),
       ])
       if (!vivo) return
       planId.current = pl.data?.[0]?.id || null

@@ -55,13 +55,27 @@ export const configVacia = (): ConfigSes => ({ E: { todas: EST_DEFECTO() }, MIX:
 export interface EjCat {
   id: string, nombre: string, imagen_url: string, tipo_medida: string, variantes: any[]
   etiquetas: string[], int: string[], zonas: string[], movs: string[], objs: string[], lado: Lado, porTiempo: boolean
+  /** Las ejecuciones que admite (trabajo.eje): un estiramiento no se monta en concéntrico. */
+  eje: string[]
 }
 export function ladoPorNombre(n: string): Lado {
   if (/altern/i.test(n)) return 'Alterno'
   if (/unilateral|a una (mano|pierna)|un brazo|una pierna|b[uú]lgara|step ?up|zancada|pistol/i.test(n)) return 'Unilateral'
   return 'Bilateral'
 }
-export function catalogo(ejs: any[], idx: { rigDe: Record<string, string | null>, zonaDe: Record<string, string | null> },
+/**
+ * EL LADO, por lo que dice el ejercicio y no solo por su nombre: primero cómo se suele
+ * hacer (por_defecto.lado, lo que se marcó en el amasar), luego la etiqueta «Unilateral»
+ * de apoyo, y si no hay nada, lo que deja adivinar el nombre.
+ */
+function ladoDe(e: any, nombreTag: Record<string, string>): Lado {
+  const pd = e?.por_defecto?.lado
+  if (pd === 'Unilateral' || pd === 'Alterno' || pd === 'Bilateral') return pd
+  const et: string[] = Array.isArray(e?.etiquetas) ? e.etiquetas : []
+  if (et.some(id => nombreTag[id] === 'Unilateral')) return 'Unilateral'
+  return ladoPorNombre(e?.nombre || '')
+}
+export function catalogo(ejs: any[], idx: { rigDe: Record<string, string | null>, zonaDe: Record<string, string | null>, porId?: Record<string, any> },
   nombreTag: Record<string, string>, tagsMov: Set<string>, objetivos: { id: string, nombre: string }[],
   /** Etiquetas de la biblioteca: con ellas se usa el CRUCE ESTRICTO, como en el resto. */
   etiquetasLib: any[] = []): EjCat[] {
@@ -71,12 +85,15 @@ export function catalogo(ejs: any[], idx: { rigDe: Record<string, string | null>
     const zonas = new Set<string>()
     mus.forEach(x => { const g = idx.rigDe[x.u]; const z = ZPLAN.find(Z => g && Z.rig.includes(g)); if (z) zonas.add(z.k) })
     a.acc.forEach(x => { const z = idx.zonaDe[x.a]; if (z === 'pie' || z === 'tobillo') zonas.add('pie') })
+    // La musculatura del pie (Pie › Intrínseca) no tiene grupo en la malla: sin esto, un
+    // ejercicio de planta sin articulación marcada no caía en ninguna zona y no salía nunca.
+    if (idx.porId) mus.forEach(x => { let q = idx.porId![x.u]; const v = new Set<string>(); while (q && !v.has(q.id)) { v.add(q.id); if (q.nombre === 'Pie') { zonas.add('pie'); break } q = idx.porId![q.padre_id] } })
     const et: string[] = Array.isArray(e.etiquetas) ? e.etiquetas : []
     const objs = sugerirObjetivos(et, objetivos, {}, etiquetasLib.length ? { ej: e, etiquetas: etiquetasLib } : undefined).map(id => objetivos.find(o => o.id === id)!.nombre)
     return {
       id: e.id, nombre: e.nombre, imagen_url: e.imagen_url || '', tipo_medida: e.tipo_medida || '', variantes: e.variantes || [],
       etiquetas: et, int: t.int, zonas: Array.from(zonas), movs: et.filter(i => tagsMov.has(i)).map(i => nombreTag[i]),
-      objs, lado: ladoPorNombre(e.nombre), porTiempo: /tiempo/i.test(e.tipo_medida || ''),
+      objs, lado: ladoDe(e, nombreTag), porTiempo: /tiempo/i.test(e.tipo_medida || ''), eje: t.eje || [],
     }
   })
 }
@@ -149,6 +166,16 @@ export function montarSesion(o: {
       l.forEach((k, j) => { const c = cat.find(x => x.id === k); if (c) (porInt[intDe(c)] ||= []).push(j) })
       const ejes: (string | undefined)[] = []
       Object.entries(porInt).forEach(([ii, js]) => { const a = asigna(mix.eje?.[ii] || MIX_DEFECTO[ii] || {}, js.length); js.forEach((j, n) => { ejes[j] = a[n] }) })
+      // LA EJECUCIÓN TIENE QUE SER UNA QUE EL EJERCICIO ADMITA. La mezcla reparte por
+      // intensidad sin mirar el ejercicio, y salía un estiramiento en «concéntrico» o una
+      // plancha en «excéntrico». Si la que toca no es suya, se usa la primera de las suyas
+      // que esté en la mezcla, y si ninguna, la primera suya.
+      l.forEach((k, j) => {
+        const c = cat.find(x => x.id === k); if (!c || !c.eje.length) return
+        if (ejes[j] && c.eje.includes(ejes[j]!)) return
+        const enMix = Object.keys(mix.eje?.[intDe(c)] || MIX_DEFECTO[intDe(c)] || {})
+        ejes[j] = c.eje.find(e => enMix.includes(e)) || c.eje[0]
+      })
       const lados = mix.lat ? asigna<Lado>(mix.lat, l.length) : null
       return l.map((k, j): EjMontado | null => {
         const c = cat.find(x => x.id === k); if (!c) return null
