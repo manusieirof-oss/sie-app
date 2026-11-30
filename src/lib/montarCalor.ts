@@ -46,7 +46,9 @@ export function opcionesEje(cfg: ConfigTrabajo, intId: string): string[] {
 export const seriesDe = (intId: string) => (intId === 'fuerza' || intId === 'fmax' ? 4 : 2)
 
 export interface MixSes { lat?: Record<string, number>, eje?: Record<string, Record<string, number>> }
-export interface ConfigSes { E: Record<string, ParteEst[]>, MIX: Record<string, MixSes> }
+export interface ConfigSes { E: Record<string, ParteEst[]>, MIX: Record<string, MixSes>
+  /** Preferir los ejercicios que nunca ha hecho o que menos hace. */
+  nov?: boolean }
 export const configVacia = (): ConfigSes => ({ E: { todas: EST_DEFECTO() }, MIX: {} })
 
 // ---------------------------------------------------------------------------
@@ -147,8 +149,12 @@ export function pideSesion(m: Mesa, si: number, minSes: number) {
 export function montarSesion(o: {
   m: Mesa, si: number, partes: ParteEst[], cat: EjCat[], cfg: ConfigTrabajo, minSes: number,
   mix: MixSes, elegido: Record<string, string[]>, ov: Record<string, Ov>, semilla: number,
+  /** Los ya puestos en las otras sesiones: no se repiten entre sesiones si hay con qué llenar. */
+  yaUsados?: Set<string>
+  /** Cuántos días ha hecho cada ejercicio, para preferir lo nuevo o lo que menos hace. */
+  veces?: Record<string, number>, novedad?: boolean
 }): ParteMontada[] {
-  const { m, si, partes, cat, cfg, minSes, mix, elegido, ov, semilla } = o
+  const { m, si, partes, cat, cfg, minSes, mix, elegido, ov, semilla, yaUsados, veces, novedad } = o
   const pide = pideSesion(m, si, minSes)
   const falta = new Map(pide.map(x => [x.el.capa + '|' + x.el.k, x.min * 60]))
   const usados = new Set<string>()
@@ -157,8 +163,17 @@ export function montarSesion(o: {
     const key = `${si}-${pi}`, meta = minSes * 60 * p.p / 100
     const intDe = (c: EjCat) => p.i.find(i => admite(c, i, cfg)) || p.i[0]
     // Puntuación: cuánto de lo que aún falta cubre; un poco de azar para que "rehacer" cambie
-    const nota = (c: EjCat) => pide.reduce((s, x) => s + (cubre(c, x.el) ? (falta.get(x.el.capa + '|' + x.el.k) || 0) : 0), 0) + azar(c.id) * 30
-    const candidatos = () => cat.filter(c => !usados.has(c.id) && p.i.some(i => admite(c, i, cfg)))
+    // LO NUEVO PRIMERO (si se pide): un empujón al que nunca ha hecho y menos cuanto más
+    // lo ha hecho. No pasa por delante de lo que hace falta cubrir: solo desempata.
+    const extra = (c: EjCat) => !novedad ? 0 : !(veces?.[c.id]) ? 500 : 300 / (1 + veces![c.id])
+    const nota = (c: EjCat) => pide.reduce((s, x) => s + (cubre(c, x.el) ? (falta.get(x.el.capa + '|' + x.el.k) || 0) : 0), 0) + azar(c.id) * 30 + extra(c)
+    // SIN REPETIR ENTRE SESIONES: con dos días salía la misma sesión. Lo puesto en las otras
+    // queda fuera; solo si así no queda nada que admita la intensidad, se repite.
+    const candidatos = () => {
+      const l = cat.filter(c => !usados.has(c.id) && p.i.some(i => admite(c, i, cfg)))
+      const sinRepetir = yaUsados ? l.filter(c => !yaUsados.has(c.id)) : l
+      return sinRepetir.length ? sinRepetir : l
+    }
     let lista = elegido[key]
     const calc = (l: string[]) => {
       // ejecución: por capacidad, con la mezcla de la sesión (a mano) o la de Ajustes

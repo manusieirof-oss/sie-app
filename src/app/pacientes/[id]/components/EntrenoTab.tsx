@@ -2,7 +2,7 @@
 import { finalizarSesion, diasActiva, avisoDias, AVISO_DIAS_DEFECTO, partesEnFecha } from '@/lib/sesionViva'
 import { VeloFinalizar } from '@/components/SustituirSesion'
 import { traerTodo } from '@/lib/paginar'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { supabase } from '@/lib/supabase'
 import ModalEditarCita from '@/app/agenda/components/ModalEditarCita'
 import ModalEditarSesion from '@/app/entrenamiento/components/ModalEditarSesion'
@@ -336,6 +336,20 @@ export default function EntrenoTab({ pacienteId, nombrePaciente, sesiones, onRef
     })
     return grupos
   }
+
+  /* LIBRE, A MANO: llegando del sitio de montar con ?nueva=1 se abre el editor de una
+     sesión nueva, y se quita el parámetro para que recargar no abra otra. */
+  const abrioNueva = useRef(false)
+  useEffect(() => {
+    // Espera a tener su nombre: con él se pone el nombre de la sesión nueva.
+    if (abrioNueva.current || !editaPlan || !nombrePaciente || typeof window === 'undefined') return
+    const q = new URLSearchParams(window.location.search)
+    if (q.get('nueva') !== '1') return
+    abrioNueva.current = true
+    q.delete('nueva')
+    routerAsig.replace(`${window.location.pathname}?${q.toString()}`)
+    crearSesionNueva()
+  }, [editaPlan, nombrePaciente]) // eslint-disable-line react-hooks/exhaustive-deps
 
   async function crearSesionNueva() {
     const fechaTxt = new Date().toLocaleDateString('es-ES',{day:'numeric',month:'short'})

@@ -47,7 +47,8 @@ export default function EntrenoSesiones(p: any) {
                   pacienteId, etiqueta: nombrePaciente || 'este paciente',
                   volver: `/pacientes/${pacienteId}?tab=entreno`,
                 }))}>Traer de la biblioteca</button>}
-                {editaPlan && <button className="btn btn-p btn-sm" onClick={crearSesionNueva}>+ Nueva sesión</button>}
+                {/* «Nueva sesión» lleva al sitio único de montar (con sus datos, por objetivos o libre). */}
+                {editaPlan && <button className="btn btn-p btn-sm" onClick={() => routerAsig.push(`/torno/${pacienteId}/origen?desde=ficha`)}>+ Nueva sesión</button>}
                 {/* Solo tiene sentido si hay programa en marcha: sin citas futuras con
                     sesión, no hay nada de lo que hacer una versión siguiente. */}
                 {editaPlan && citasFuturas.length>0 && sesionesDisp.length>0 && (

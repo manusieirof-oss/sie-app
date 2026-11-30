@@ -12,21 +12,28 @@ const MapaCalorMini = dynamic(() => import('@/components/MapaCalorMini'), { ssr:
 // ---------------------------------------------------------------------------
 // ¿CON QUÉ LO MONTAMOS?
 //
-// Paso entre "qué le preparamos" (ciclo o sesión, en el torno) y el montaje: dos
-// botones gigantes, uno a cada lado. Tocar uno ya lleva a su montaje, sin "Seguir".
-//   · Izquierda, de la biblioteca: el banco de siempre (objetivos y lo que los trabaja).
-//   · Derecha, con el mapa de calor: el reparto por zona e intención (en preparación).
+// EL SITIO ÚNICO PARA MONTAR. Se llega igual desde el torno y desde «+ Nueva sesión» de
+// su ficha, y hay tres maneras de hacerlo, una al lado de otra. Tocar una ya lleva a su
+// montaje, sin "Seguir".
+//   · Con sus datos: el mapa de calor (lo que ha trabajado, sus objetivos como una capa
+//     más, el % por zona e intención) y se monta solo. Un ciclo aquí son sus fases.
+//   · Por objetivos, a mano: el banco de siempre (sus objetivos y lo que ya los trabaja);
+//     ahí se elige si es un ciclo o una sesión.
+//   · Libre, a mano: el editor de sesión de la ficha, desde cero. Solo sesiones sueltas.
 // Lo que llegó en la URL (modo, progresión, fecha fin) se pasa tal cual al siguiente.
 // ---------------------------------------------------------------------------
 
 const CALOR_LISTO = true   // se enciende cuando esté el montaje con el mapa de calor
+type Via = 'bib' | 'calor' | 'libre'
 
 export default function OrigenPage({ params }: { params: { id: string } }) {
   const router = useRouter()
   const sp = useSearchParams()
   const pid = params.id
   const [nombre, setNombre] = useState('')
-  const [yendo, setYendo] = useState<'bib' | 'calor' | null>(null)
+  const [yendo, setYendo] = useState<Via | null>(null)
+  // Desde la ficha: «Atrás» vuelve a la ficha, no al torno.
+  const desdeFicha = sp.get('desde') === 'ficha'
   // Sus objetivos abiertos (lo logrado no se programa), para las bolas de la biblioteca.
   const [objetivos, setObjetivos] = useState<string[] | null>(null)
   const modo = sp.get('modo') || 'sesion'
@@ -44,15 +51,16 @@ export default function OrigenPage({ params }: { params: { id: string } }) {
     ? `Un ciclo · ${PROGRESIONES.find(p => p.valor === prog)?.nombre || ''}${fin ? ` hasta el ${new Date(fin + 'T12:00:00').toLocaleDateString('es-ES', { day: 'numeric', month: 'short' })}` : ''}`
     : 'Una sesión'
 
-  function ir(via: 'bib' | 'calor') {
+  function ir(via: Via) {
     if (via === 'calor' && !CALOR_LISTO) return
     setYendo(via)
     // Biblioteca: vuelve al torno a elegir ciclo o sesión. Mapa de calor: directo a la mesa.
-    const destino = via === 'bib' ? `/torno?elegir=${pid}` : `/torno/${pid}/calor`
+    // Libre: su ficha con el editor de sesión ya abierto (nueva=1).
+    const destino = via === 'bib' ? `/torno?elegir=${pid}` : via === 'calor' ? `/torno/${pid}/calor` : `/pacientes/${pid}?tab=entreno&nueva=1`
     setTimeout(() => router.push(destino), 300)
   }
 
-  const boton = (via: 'bib' | 'calor', ic: string, titulo: string, texto: string, dibujo: React.ReactNode, listo = true) => (
+  const boton = (via: Via, ic: string, titulo: string, texto: string, dibujo: React.ReactNode, listo = true) => (
     <button type="button" onClick={() => { if (via === 'bib') avisarGuia('torno-origen'); ir(via) }} disabled={!listo}
       data-guia={'origen-' + via} className="origen-b"
       style={{ fontFamily: 'inherit', textAlign: 'left', cursor: listo ? 'pointer' : 'default', padding: 26, borderRadius: 24,
@@ -72,14 +80,15 @@ export default function OrigenPage({ params }: { params: { id: string } }) {
     <div>
       <style>{`.origen-b:not(:disabled):hover{border-color:var(--g)!important;box-shadow:0 10px 30px rgba(90,150,158,.2)}`}</style>
       <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 16, flexWrap: 'wrap' }}>
-        <button className="btn btn-t btn-sm" onClick={() => router.push('/torno')}>← Torno</button>
+        <button className="btn btn-t btn-sm" onClick={() => router.push(desdeFicha ? `/pacientes/${pid}?tab=entreno` : '/torno')}>{desdeFicha ? '← Su ficha' : '← Torno'}</button>
         <div style={{ flex: 1 }}/>
         <span style={{ fontSize: 16, fontWeight: 600 }}>{nombre}</span>
       </div>
-      <div style={{ textAlign: 'center', fontSize: 13, color: 'var(--grl)', marginBottom: 14, letterSpacing: '.04em', textTransform: 'uppercase' }}>¿Con qué lo montamos?</div>
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(300px,1fr))', gap: 20 }}>
-        {boton('bib', 'objetivo', 'De la biblioteca', 'Eliges sus objetivos y salen los ciclos, sesiones y ejercicios que ya los trabajan. Como hasta ahora.', <Bolas nombres={objetivos}/>)}
-        {boton('calor', 'progreso', 'Con el mapa de calor', 'Ves lo que ha trabajado, pones el % por zona e intención y se monta solo. Luego lo retocas.', <MapaCalorMini pacienteId={pid}/>, CALOR_LISTO)}
+      <div style={{ textAlign: 'center', fontSize: 13, color: 'var(--grl)', marginBottom: 14, letterSpacing: '.04em', textTransform: 'uppercase' }}>¿Cómo lo montamos?</div>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(280px,1fr))', gap: 20 }}>
+        {boton('calor', 'progreso', 'Con sus datos', 'Lo que ha trabajado y sus objetivos en el mapa de calor: pones el % por zona e intención y se monta solo. Luego lo retocas. Para un ciclo, por fases.', <MapaCalorMini pacienteId={pid}/>, CALOR_LISTO)}
+        {boton('bib', 'objetivo', 'Por objetivos, a mano', 'Eliges sus objetivos y salen los ciclos, sesiones y ejercicios de la biblioteca que ya los trabajan. Tú eliges qué entra.', <Bolas nombres={objetivos}/>)}
+        {boton('libre', 'editar', 'Libre, a mano', 'El editor de sesión de su ficha, desde cero: partes, ejercicios y series como quieras. Una sesión suelta.', <Hoja/>)}
       </div>
     </div>
   )
@@ -132,6 +141,28 @@ function Bolas({ nombres }: { nombres: string[] | null }) {
           {n}
         </div>
       ))}
+    </div>
+  )
+}
+
+/** EL DIBUJO DEL EDITOR LIBRE: una hoja con sus partes y unas líneas de ejercicios. */
+function Hoja() {
+  const partes: [string, number][] = [['Calentamiento', 2], ['Parte principal', 4], ['Vuelta a la calma', 2]]
+  return (
+    <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', pointerEvents: 'none' }}>
+      <div style={{ width: 'min(260px, 90%)', background: '#fff', border: '1.5px solid var(--bd)', borderRadius: 14, padding: '14px 16px', boxShadow: '0 10px 26px rgba(38,40,37,.08)', display: 'flex', flexDirection: 'column', gap: 10 }}>
+        {partes.map(([n, k]) => (
+          <div key={n}>
+            <div style={{ fontSize: 11, fontWeight: 600, color: 'var(--gd)', marginBottom: 5 }}>{n}</div>
+            {Array.from({ length: k }, (_, i) => (
+              <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 7, marginBottom: 4 }}>
+                <span style={{ width: 18, height: 18, borderRadius: 5, background: 'var(--gl)' }}/>
+                <span style={{ height: 6, borderRadius: 3, background: 'var(--bl)', width: `${45 + ((i * 23 + n.length * 7) % 40)}%` }}/>
+              </div>
+            ))}
+          </div>
+        ))}
+      </div>
     </div>
   )
 }

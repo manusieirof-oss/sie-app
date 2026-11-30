@@ -47,11 +47,16 @@ export default function SesionesCalorPage({ params }: { params: { id: string } }
   const [objs, setObjs] = useState<any[]>([])
   const [ejs, setEjs] = useState<any[]>([])
   const [cargado, setCargado] = useState(false)
+  const [veces, setVeces] = useState<Record<string, number>>({})
+  /* LA ÚLTIMA CONFIGURACIÓN USADA (estructura, organización, mezcla): una mesa nueva
+     arranca con ella y no con la de fábrica, para no volver a ponerla cada vez. Va en
+     este navegador; si no hay, la de siempre. */
+  const [ultima] = useState<ConfigSes | null>(() => { try { const t = localStorage.getItem('calor_ses_ultima'); return t ? JSON.parse(t) : null } catch { return null } })
 
   useEffect(() => {
     let vivo = true
     ;(async () => {
-      const [pl, p, ci, aj, et, po, ej] = await Promise.all([
+      const [pl, p, ci, aj, et, po, ej, rg] = await Promise.all([
         supabase.from('planes_calor').select('id,datos').eq('paciente_id', pid).order('actualizado', { ascending: false }).limit(1),
         supabase.from('pacientes').select('nombre,apellidos,nombre_clinica,fecha_nacimiento,sexo').eq('id', pid).maybeSingle(),
         supabase.from('citas').select('id,fecha,hora,sesion_id').eq('paciente_id', pid).gte('fecha', hoyISO()).neq('estado', 'cancelada').order('fecha').order('hora'),
@@ -60,6 +65,8 @@ export default function SesionesCalorPage({ params }: { params: { id: string } }
         supabase.from('pacientes_objetivos').select('logrado,nombre,objetivo_id,objetivos(id,nombre,articulacion_id,etiquetas,movimientos,busca)').eq('paciente_id', pid),
         // Con desempate por id: si dos se llamaran igual, el corte entre páginas podía repetir uno y saltarse otro.
         traerTodo((d, h) => supabase.from('ejercicios').select('*').order('nombre').order('id').range(d, h)),
+        // Lo que ha hecho, para poder preferir lo nuevo o lo que menos hace.
+        traerTodo((d, h) => supabase.from('registros_ejercicio').select('ejercicio_id,fecha').eq('paciente_id', pid).order('id').range(d, h)),
       ])
       if (!vivo) return
       planId.current = pl.data?.[0]?.id || null
@@ -71,6 +78,10 @@ export default function SesionesCalorPage({ params }: { params: { id: string } }
       setEts(et.data || [])
       setObjs((po.data || []).filter((r: any) => !r.logrado && r.objetivos).map((r: any) => ({ ...r.objetivos, nombre: r.nombre || r.objetivos.nombre })))
       setEjs(ej.filas || [])
+      // Días distintos en que hizo cada ejercicio (varias series el mismo día cuentan una vez).
+      const dias: Record<string, Set<string>> = {}
+      ;(rg.filas || []).forEach((r: any) => { if (r.ejercicio_id) (dias[r.ejercicio_id] ||= new Set()).add(r.fecha) })
+      setVeces(Object.fromEntries(Object.entries(dias).map(([k, v]) => [k, v.size])))
       setCargado(true)
     })()
     return () => { vivo = false }
@@ -102,17 +113,34 @@ export default function SesionesCalorPage({ params }: { params: { id: string } }
   }, [ets, ejs, objs])
 
   // ---------------- configuración de las sesiones (se guarda en el plan) ----------------
-  const ses: ConfigSes = (mesa as any)?.ses || configVacia()
+  const ses: ConfigSes = (mesa as any)?.ses || ultima || configVacia()
   const estDe = (L: string) => ses.E[L] || ses.E.todas
   const guardaSes = (fn: (s: ConfigSes) => void, afecta: string[]) => {
     afecta.forEach(L => { const si = LETRA.indexOf(L); Object.keys(elegido.current).filter(k => k.startsWith(si + '-')).forEach(k => delete elegido.current[k]) })
-    setPlan(p => { const q = clonar(p!); const m: any = q.porFase[q.faseAct]; const s = m.ses ? m.ses : (m.ses = configVacia()); fn(s); return q })
+    setPlan(p => {
+      const q = clonar(p!); const m: any = q.porFase[q.faseAct]; const s = m.ses ? m.ses : (m.ses = clonar(ultima || configVacia())); fn(s)
+      try { localStorage.setItem('calor_ses_ultima', JSON.stringify(s)) } catch { /* sin almacenamiento: solo no se recuerda */ }
+      return q
+    })
+  }
+  /* GUARDAR SIN PERDER NADA. Se guardaba a los 0,9 s del último cambio, pero al volver a
+     la mesa antes de ese tiempo el guardado se cancelaba: al volver, la estructura y la
+     organización que se habían puesto aparecían como al principio. Ahora lo pendiente se
+     guarda también al salir de la página y al pulsar «Volver a la mesa». */
+  const pendiente = useRef<PlanCalor | null>(null)
+  const guardarYa = async () => {
+    const q = pendiente.current
+    if (!q || !planId.current) return
+    pendiente.current = null
+    await supabase.from('planes_calor').update({ datos: q, actualizado: new Date().toISOString() }).eq('id', planId.current)
   }
   useEffect(() => {
     if (!plan || !planId.current) return
-    const t = setTimeout(() => { supabase.from('planes_calor').update({ datos: plan, actualizado: new Date().toISOString() }).eq('id', planId.current!) }, 900)
+    pendiente.current = plan
+    const t = setTimeout(guardarYa, 900)
     return () => clearTimeout(t)
-  }, [plan])
+  }, [plan]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => () => { guardarYa() }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
   // ---------------- montaje ----------------
   const elegido = useRef<Record<string, string[]>>({})
@@ -122,20 +150,30 @@ export default function SesionesCalorPage({ params }: { params: { id: string } }
   const [semilla] = useState(() => Math.floor(Math.random() * 1000) + 1)
   const mont: ParteMontada[][] = useMemo(() => {
     if (!mesa || !cat.length) return []
-    return Array.from({ length: mesa.nses }, (_, si) => montarSesion({
-      m: mesa, si, partes: estDe(LETRA[si]), cat, cfg, minSes, mix: ses.MIX[LETRA[si]] || {}, elegido: elegido.current, ov, semilla,
-    }))
-  }, [mesa, cat, cfg, minSes, ov, ver, semilla, ses]) // eslint-disable-line react-hooks/exhaustive-deps
+    // Una detrás de otra, con lo ya puesto en las anteriores: así no se repiten entre sesiones.
+    const puestos = new Set<string>()
+    return Array.from({ length: mesa.nses }, (_, si) => {
+      const r = montarSesion({
+        m: mesa, si, partes: estDe(LETRA[si]), cat, cfg, minSes, mix: ses.MIX[LETRA[si]] || {}, elegido: elegido.current, ov, semilla,
+        yaUsados: puestos, veces, novedad: !!ses.nov,
+      })
+      r.forEach(x => x.ejs.forEach(e => puestos.add(e.k)))
+      return r
+    })
+  }, [mesa, cat, cfg, minSes, ov, ver, semilla, ses, veces]) // eslint-disable-line react-hooks/exhaustive-deps
   const sesDe = (i: number) => (mesa ? i % mesa.nses : 0)
   const catDe = (k: string) => cat.find(c => c.id === k)
 
   const rehacer = () => {
+    // Al rehacer tampoco se trae uno que ya esté en otra sesión.
+    const enUso = new Set(Object.values(elegido.current).flat())
     mont.forEach((s, si) => s.forEach((x, pi) => {
       const key = `${si}-${pi}`, l = elegido.current[key] || []
       l.forEach((k, ei) => {
         if (fijos.has(`${key}-${ei}`)) return
-        const al = alternativas(cat, k, x.p, cfg).filter(a => a.enc >= 50 && !l.includes(a.c.id))
-        if (al.length) l[ei] = al[Math.floor(Math.random() * Math.min(3, al.length))].c.id
+        const al = alternativas(cat, k, x.p, cfg).filter(a => a.enc >= 50 && !l.includes(a.c.id) && !enUso.has(a.c.id))
+          .sort((a, b) => !ses.nov ? 0 : (veces[a.c.id] || 0) - (veces[b.c.id] || 0))
+        if (al.length) { const nuevo = al[Math.floor(Math.random() * Math.min(3, al.length))].c.id; enUso.delete(k); enUso.add(nuevo); l[ei] = nuevo }
       })
     }))
     setVer(v => v + 1)
@@ -194,10 +232,17 @@ export default function SesionesCalorPage({ params }: { params: { id: string } }
     <div className="ms">
       <style>{CSS}</style>
       <div className="ms-top">
-        <button className="btn btn-t btn-sm" onClick={() => router.push(`/torno/${pid}/calor`)}>← Volver a la mesa</button>
+        <button className="btn btn-t btn-sm" onClick={async () => { await guardarYa(); router.push(`/torno/${pid}/calor`) }}>← Volver a la mesa</button>
         <span className="ms-chip">{nombreFase} · {GI.length} citas{FF.length ? ` · ${fechaCorta(FF[0])} → ${fechaCorta(FF[FF.length - 1])}` : ''}</span>
         <span style={{ flex: 1 }} />
         <b style={{ fontSize: 15 }}>{nombre}</b>
+        {/* LO NUEVO PRIMERO: prefiere lo que nunca ha hecho o lo que menos hace. Se guarda con
+            la configuración, así que se queda puesto. Cambia lo que se elija a partir de ahora
+            (rehacer para aplicarlo a lo ya montado). */}
+        <label className="ms-nov" title="Prefiere los ejercicios que nunca ha hecho o que menos hace">
+          <input type="checkbox" checked={!!ses.nov} onChange={e => { const v = e.target.checked; guardaSes(s => { s.nov = v }, []) }}/>
+          Lo que menos ha hecho
+        </label>
         <button className="btn btn-s btn-sm" onClick={rehacer}>↻ Rehacer lo no fijado</button>
         <button className="btn btn-p btn-sm" onClick={() => setVelo('crear')}>Dar por buenas y asignar a sus citas</button>
       </div>
@@ -420,6 +465,7 @@ function Mezcla({ mix, cfg, usadas, onCambia }: { mix: MixSes, cfg: any, usadas:
 }
 
 const CSS = `
+  .ms-nov { display:inline-flex; align-items:center; gap:6px; font-size:12.5px; color:var(--gr); cursor:pointer; padding:5px 10px; border:1px solid var(--bd); border-radius:99px; background:#fff }
 .ms{background:#fff;border-radius:14px;overflow:hidden}
 .ms-top{display:flex;align-items:center;gap:10px;padding:10px 18px;border-bottom:1px solid var(--bd);flex-wrap:wrap}
 .ms-chip{font-size:11.5px;padding:3px 10px;border-radius:99px;background:var(--gl);color:var(--gd)}
