@@ -11,6 +11,7 @@ import MonedaObjetivo from '@/components/MonedaObjetivo'
 import Torneado from './Torneado'
 import { avisarGuia } from '@/lib/guiaEventos'
 import SelectorObjetivos from '@/app/entrenamiento/components/SelectorObjetivos'
+import CosasAMejorar from '@/app/pacientes/[id]/components/CosasAMejorar'
 import { retratoDe } from '@/lib/objetivos'
 import { usePuede } from '@/lib/permisos'
 import { condicionesDe, avisosDe } from '@/lib/condiciones'
@@ -347,6 +348,15 @@ export default function BancoPage({ params }: { params: { id: string } }) {
           </button>
         )}
       </div>
+
+      {/* SUS COSAS A MEJORAR: los ítems de sus tests que no salieron bien. Se juntan aquí en
+          un objetivo (nuevo o de la biblioteca), igual que en su ficha, y entra arriba como
+          esfera para programarlo. */}
+      {!cargando && !aceptado && puedeObj && (
+        <div style={{ position: 'relative', zIndex: 2, maxWidth: 760, margin: '-24px auto 30px' }}>
+          <CosasAMejorar pacienteId={pid} objetivos={objs.map(o => ({ id: o.id, nombre: o.nombre }))} puede={puedeObj} abiertoDeEntrada onCambio={cargar}/>
+        </div>
+      )}
 
       {cargando && <div className="muted" style={{ textAlign: 'center', padding: 40, position: 'relative', zIndex: 2 }}>Trayendo la biblioteca…</div>}
 

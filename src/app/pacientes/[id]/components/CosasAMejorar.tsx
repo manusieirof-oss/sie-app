@@ -12,8 +12,10 @@ import { VIAS, type ViaOrigen } from '@/lib/viasObjetivo'
 // o se descartan. Lo descartado se puede recuperar. Ver lib/propuestas.
 // ---------------------------------------------------------------------------
 
-export default function CosasAMejorar({ pacienteId, objetivos = [], puede, onCambio }: {
+export default function CosasAMejorar({ pacienteId, objetivos = [], puede, onCambio, abiertoDeEntrada = false }: {
   pacienteId: string, objetivos: { id: string, nombre: string, logrado?: boolean }[], puede: boolean, onCambio: () => void
+  /** Montando su sesión se ve abierto: es lo que se viene a mirar. En la ficha, plegado. */
+  abiertoDeEntrada?: boolean
 }) {
   const [props, setProps] = useState<Propuesta[] | null>(null)
   const [sel, setSel] = useState<Set<string>>(new Set())
@@ -22,7 +24,7 @@ export default function CosasAMejorar({ pacienteId, objetivos = [], puede, onCam
   const [guardando, setGuardando] = useState(false)
   const [verDesc, setVerDesc] = useState(false)
   // PLEGADO DE ENTRADA: con muchas cosas a mejorar se comía la ficha. Se abre tocando el título.
-  const [abierto, setAbierto] = useState(false)
+  const [abierto, setAbierto] = useState(abiertoDeEntrada)
 
   async function cargar() {
     const ps = await propuestasDe(pacienteId)

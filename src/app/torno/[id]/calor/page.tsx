@@ -5,6 +5,8 @@ import { useRouter, useSearchParams } from 'next/navigation'
 import { supabase } from '@/lib/supabase'
 import { traerTodo } from '@/lib/paginar'
 import { objetivosDePendientes } from '@/lib/propuestas'
+import CosasAMejorar from '@/app/pacientes/[id]/components/CosasAMejorar'
+import { usePuede } from '@/lib/permisos'
 import { categoriaDe } from '@/lib/etiquetas'
 import { useConfigTrabajo } from '@/components/TrabajoEjercicio'
 import { ZONAS, MUS_RIG, indices, calcularMapa } from '@/lib/mapaTrabajo'
@@ -54,6 +56,18 @@ export default function CalorPage({ params }: { params: { id: string } }) {
      la biblioteca que lo trabaja (lib/propuestas). Salen aparte, resaltados, para que lo
      que pide un test llegue a los ejercicios sin crear antes el objetivo a mano. */
   const [objTests, setObjTests] = useState<{ nombre: string, porque: string[] }[]>([])
+  /* CREAR SUS OBJETIVOS AQUÍ MISMO, desde las cosas a mejorar (los ítems de sus tests que
+     no salieron bien), como en su ficha. El que se crea pasa a ser suyo en la mesa. */
+  const puedeObj = usePuede()('valoracion')
+  const [objIds, setObjIds] = useState<{ id: string, nombre: string }[]>([])
+  async function recargarObjs() {
+    const { data } = await supabase.from('pacientes_objetivos').select('objetivo_id,logrado,nombre,objetivos(nombre)').eq('paciente_id', pid)
+    const abiertos = (data || []).filter((r: any) => !r.logrado && r.objetivos)
+    const suyos = abiertos.map((r: any) => r.nombre || r.objetivos.nombre)
+    setObjIds(abiertos.map((r: any) => ({ id: r.objetivo_id, nombre: r.nombre || r.objetivos.nombre })))
+    setObjSuyos(suyos)
+    setObjTests((await objetivosDePendientes(pid)).filter(o => !suyos.includes(o.nombre)))
+  }
   const [ets, setEts] = useState<any[]>([])
   const [regs, setRegs] = useState<any[]>([])
   const [ejs, setEjs] = useState<Record<string, any>>({})
@@ -93,6 +107,7 @@ export default function CalorPage({ params }: { params: { id: string } }) {
       setObjSuyos(suyos)
       const deTests = (await objetivosDePendientes(pid)).filter(o => !suyos.includes(o.nombre))
       setObjTests(deTests)
+      recargarObjs()
       setObjOtros(Array.from(new Set((ob.data || []).map((r: any) => r.nombre))).filter((n: any) => !suyos.includes(n) && !deTests.some(t => t.nombre === n)).slice(0, 12) as string[])
       setEts(et.data || [])
       const filas = rg.filas || []
@@ -430,9 +445,16 @@ export default function CalorPage({ params }: { params: { id: string } }) {
 
       {/* =================== VELOS =================== */}
       {velo && mesa && velo === 'obj' && <VeloCaja titulo="Objetivos" sub="los de borde verde son suyos · toca para elegir" onCerrar={() => setVelo(null)}>
-        <Bolas suyos={objSuyos} deTests={objTests} otros={[...objOtros, ...mesa.extra]} sel={mesa.o}
-          onToggle={o => cambia(m => { m.o = m.o.includes(o) ? m.o.filter(x => x !== o) : [...m.o, o] })}
-          onNuevo={o => cambia(m => { m.extra.push(o); m.o.push(o) })} />
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 10, height: '100%' }}>
+          {puedeObj && <div style={{ maxHeight: '42%', overflow: 'auto', flexShrink: 0 }}>
+            <CosasAMejorar pacienteId={pid} objetivos={objIds} puede={puedeObj} abiertoDeEntrada onCambio={recargarObjs}/>
+          </div>}
+          <div style={{ flex: 1, minHeight: 320 }}>
+            <Bolas suyos={objSuyos} deTests={objTests} otros={[...objOtros, ...mesa.extra]} sel={mesa.o}
+              onToggle={o => cambia(m => { m.o = m.o.includes(o) ? m.o.filter(x => x !== o) : [...m.o, o] })}
+              onNuevo={o => cambia(m => { m.extra.push(o); m.o.push(o) })} />
+          </div>
+        </div>
       </VeloCaja>}
 
       {velo && mesa && velo === 'mov' && <VeloCaja titulo="Movimientos" sub="toca los que quieras" onCerrar={() => setVelo(null)}>
