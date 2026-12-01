@@ -219,3 +219,45 @@ export const segTxt = (m: number) => {
   return h ? `${h} h ${mi} min` : mi ? `${mi} min${se ? ' ' + String(se).padStart(2, '0') + ' s' : ''}` : `${se} s`
 }
 export const fechaCorta = (f: string) => new Date(f + 'T12:00:00').toLocaleDateString('es-ES', { day: 'numeric', month: 'short' }).replace('.', '')
+
+// ---------------------------------------------------------------------------
+// SU RITMO EN CLASE
+//
+// Lo que cabe en su cita no es igual para todos: la media de su grupo (edad y sexo) dice
+// cuánto trabaja una persona como él en una clase; su propio historial dice cuánto
+// trabaja ÉL. Comparando las dos sale su ritmo:
+//   · alto: trabaja claramente más que su grupo (> 110 %);
+//   · medio: como su grupo;
+//   · bajo: claramente menos (< 90 %).
+// Con al menos 4 clases suyas manda lo suyo (es su capacidad real), dentro de un margen
+// para que una clase rara no lo descoloque; si no, el de su grupo. Se puede forzar a mano.
+// El trabajo de cada ejercicio ya cuenta los unilaterales por dos (ver `dosis`).
+// ---------------------------------------------------------------------------
+export type Ritmo = 'alto' | 'medio' | 'bajo'
+export type EleccionRitmo = 'auto' | Ritmo
+export const MIN_CLASES_PROPIAS = 4
+export const FACTOR_RITMO: Record<Ritmo, number> = { alto: 1.15, medio: 1, bajo: 0.85 }
+
+/** Su trabajo medio por clase, en % de la duración: cada día que vino es una clase. */
+export function trabajoPropio(totalPorDia: (rs: any[]) => number, regs: any[], dur: number): { p: number, n: number } | null {
+  const porDia: Record<string, any[]> = {}
+  regs.forEach(r => { if (r?.fecha) (porDia[r.fecha] ||= []).push(r) })
+  const l = Object.values(porDia).map(rs => totalPorDia(rs) / 60 / dur * 100).filter(p => p > 0 && p <= 100)
+  if (!l.length) return null
+  return { p: Math.round(l.reduce((n, v) => n + v, 0) / l.length), n: l.length }
+}
+
+export function ritmoDe(propio: number, grupo: number): Ritmo {
+  const r = propio / (grupo || 1)
+  return r > 1.1 ? 'alto' : r < 0.9 ? 'bajo' : 'medio'
+}
+
+/** El % de la clase que se monta de trabajo, y por qué. */
+export function pctConRitmo(grupo: number, propio: { p: number, n: number } | null, eleccion: EleccionRitmo = 'auto') {
+  if (eleccion !== 'auto') return { pct: Math.round(grupo * FACTOR_RITMO[eleccion]), ritmo: eleccion as Ritmo, fuente: 'a mano' as const }
+  if (propio && propio.n >= MIN_CLASES_PROPIAS) {
+    const pct = Math.round(Math.max(grupo * 0.6, Math.min(grupo * 1.4, propio.p)))
+    return { pct, ritmo: ritmoDe(propio.p, grupo), fuente: 'su historial' as const }
+  }
+  return { pct: grupo, ritmo: 'medio' as Ritmo, fuente: 'su grupo' as const }
+}

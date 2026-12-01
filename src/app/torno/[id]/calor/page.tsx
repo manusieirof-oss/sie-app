@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from 'next/navigation'
 import { supabase } from '@/lib/supabase'
 import { traerTodo } from '@/lib/paginar'
 import { objetivosDePendientes } from '@/lib/propuestas'
+import { trabajoPropio, pctConRitmo } from '@/lib/planCalor'
 import CosasAMejorar from '@/app/pacientes/[id]/components/CosasAMejorar'
 import { usePuede } from '@/lib/permisos'
 import { categoriaDe } from '@/lib/etiquetas'
@@ -197,7 +198,13 @@ export default function CalorPage({ params }: { params: { id: string } }) {
   const grupo = grupoDe(pac?.fecha_nacimiento, pac?.sexo)
   const gMedio = tm?.grupos[grupo]
   const usaGrupo = !!gMedio && gMedio.n >= MIN_SESIONES_GRUPO
-  const pctTrabajo = usaGrupo ? gMedio!.p : tm?.general || 40
+  const pctGrupo = usaGrupo ? gMedio!.p : tm?.general || 40
+  // SU RITMO: con su historial de los 3 últimos meses frente a su grupo (ver planCalor).
+  const propio = useMemo(() => trabajoPropio(rs => calcularMapa(rs, ejs, idxMedio, cfg, { int: [], eje: [], combinada: false }).total, regs, dur),
+    [regs, ejs, idxMedio, cfg, dur])
+  // La elección de ritmo va con la configuración de las sesiones de la fase activa.
+  const conRitmo = pctConRitmo(pctGrupo, propio, ((plan?.porFase[plan?.faseAct ?? 0] as any)?.ses?.ritmo) || 'auto')
+  const pctTrabajo = conRitmo.pct
   const minSes = dur * pctTrabajo / 100
 
   const hayFases = !!plan?.fases.l.length
@@ -375,7 +382,9 @@ export default function CalorPage({ params }: { params: { id: string } }) {
                 ['Fechas', `${fechaCorta(citas[0].fecha)} → ${fechaCorta(citas[N - 1].fecha)}`],
                 ['Trabajo real (clínica)', tm ? `${tm.general}% · ${tm.n} ses.` : 'calculando…'],
                 [`Su grupo: ${grupo.replace('|', ', ').replace(/\?/g, 'sin dato')}`, gMedio ? `${gMedio.p}% · ${gMedio.n} ses.` : '—'],
-                ['Se usa', usaGrupo ? `la de su grupo (${pctTrabajo}%)` : `la de la clínica (${pctTrabajo}%)`],
+                ['Suyo', propio ? `${propio.p}% · ${propio.n} clases` : 'aún sin clases'],
+                ['Su ritmo', `${conRitmo.ritmo} (${conRitmo.fuente})`],
+                ['Se usa', `${pctTrabajo}% de la clase`],
                 ['Por sesión', segTxt(minSes)], ['Total', minTxt(minSes * N)],
               ]} />
               <button className="cb-btn cb-mini" title="Citas: añadir, quitar o mover (agenda)" onClick={() => window.open('/agenda', '_blank')}><IcoCal /></button>

@@ -48,7 +48,9 @@ export const seriesDe = (intId: string) => (intId === 'fuerza' || intId === 'fma
 export interface MixSes { lat?: Record<string, number>, eje?: Record<string, Record<string, number>> }
 export interface ConfigSes { E: Record<string, ParteEst[]>, MIX: Record<string, MixSes>
   /** Preferir los ejercicios que nunca ha hecho o que menos hace. */
-  nov?: boolean }
+  nov?: boolean
+  /** Su ritmo en clase: 'auto' (por su historial y su grupo) o forzado. Ver planCalor. */
+  ritmo?: 'auto' | 'alto' | 'medio' | 'bajo' }
 export const configVacia = (): ConfigSes => ({ E: { todas: EST_DEFECTO() }, MIX: {} })
 
 // ---------------------------------------------------------------------------

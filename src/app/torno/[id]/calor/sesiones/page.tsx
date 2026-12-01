@@ -1,5 +1,6 @@
 'use client'
-import { apuntarHistorial } from '@/lib/sesionViva'
+import { apuntarHistorial, finalizarSesion } from '@/lib/sesionViva'
+import { trabajoPropio, pctConRitmo, type EleccionRitmo } from '@/lib/planCalor'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { condicionesDe, avisosDe, SIN_CONDICIONES, type Condiciones } from '@/lib/condiciones'
@@ -8,7 +9,7 @@ import { supabase } from '@/lib/supabase'
 import { traerTodo } from '@/lib/paginar'
 import { categoriaDe } from '@/lib/etiquetas'
 import { useConfigTrabajo } from '@/components/TrabajoEjercicio'
-import { indices } from '@/lib/mapaTrabajo'
+import { indices, calcularMapa } from '@/lib/mapaTrabajo'
 import { registrarSesion } from '@/lib/sesiones'
 import {
   type PlanCalor, type Mesa, citasDeFase, grupoDe, MIN_SESIONES_GRUPO, LETRA, colSes, bloques, segTxt, fechaCorta, clonar,
@@ -48,6 +49,11 @@ export default function SesionesCalorPage({ params }: { params: { id: string } }
   const [ets, setEts] = useState<any[]>([])
   const [objsSuyos, setObjs] = useState<any[]>([])
   const [objLib, setObjLib] = useState<any[]>([])
+  const [regs3, setRegs3] = useState<any[]>([])
+  const [activas, setActivas] = useState<any[]>([])
+  /* LAS QUE YA TENÍA: al dar por buenas las nuevas se pregunta si se finalizan (las nuevas
+     las sustituyen) o se dejan activas. Antes se quedaban todas abiertas. */
+  const [finalizarViejas, setFinalizarViejas] = useState(true)
   const [ejs, setEjs] = useState<any[]>([])
   const [cargado, setCargado] = useState(false)
   const [veces, setVeces] = useState<Record<string, number>>({})
@@ -66,7 +72,7 @@ export default function SesionesCalorPage({ params }: { params: { id: string } }
   useEffect(() => {
     let vivo = true
     ;(async () => {
-      const [pl, p, ci, aj, et, po, ej, rg, ol] = await Promise.all([
+      const [pl, p, ci, aj, et, po, ej, rg, ol, rr, sa] = await Promise.all([
         supabase.from('planes_calor').select('id,datos').eq('paciente_id', pid).order('actualizado', { ascending: false }).limit(1),
         supabase.from('pacientes').select('nombre,apellidos,nombre_clinica,fecha_nacimiento,sexo').eq('id', pid).maybeSingle(),
         supabase.from('citas').select('id,fecha,hora,sesion_id').eq('paciente_id', pid).gte('fecha', hoyISO()).neq('estado', 'cancelada').order('fecha').order('hora'),
@@ -80,6 +86,11 @@ export default function SesionesCalorPage({ params }: { params: { id: string } }
         // Los objetivos de la biblioteca: en la mesa se pueden elegir también los que no son
         // suyos (los «de sus tests» y otros), y hay que saber qué ejercicios los trabajan.
         supabase.from('objetivos').select('id,nombre,articulacion_id,etiquetas,movimientos,busca').eq('activo', true),
+        // Sus clases de los 3 últimos meses, para su ritmo.
+        traerTodo((d, h) => supabase.from('registros_ejercicio').select('fecha,ejercicio_id,series,regimen,sesion_id').eq('paciente_id', pid)
+          .gte('fecha', new Date(Date.now() - 91 * 864e5).toISOString().slice(0, 10)).order('id').range(d, h)),
+        // Sus sesiones activas: al crear las nuevas se pregunta qué hacer con ellas.
+        supabase.from('sesiones').select('*').eq('paciente_id', pid).is('finalizada_en', null),
       ])
       if (!vivo) return
       planId.current = pl.data?.[0]?.id || null
@@ -92,6 +103,8 @@ export default function SesionesCalorPage({ params }: { params: { id: string } }
       setObjs((po.data || []).filter((r: any) => !r.logrado && r.objetivos).map((r: any) => ({ ...r.objetivos, nombre: r.nombre || r.objetivos.nombre })))
       setEjs(ej.filas || [])
       setObjLib(ol.data || [])
+      setRegs3(rr.filas || [])
+      setActivas(sa.data || [])
       // Días distintos en que hizo cada ejercicio (varias series el mismo día cuentan una vez).
       const dias: Record<string, Set<string>> = {}
       ;(rg.filas || []).forEach((r: any) => { if (r.ejercicio_id) (dias[r.ejercicio_id] ||= new Set()).add(r.fecha) })
@@ -113,7 +126,16 @@ export default function SesionesCalorPage({ params }: { params: { id: string } }
   const GI = plan && dias.length ? (hayFases ? citasDeFase(plan, dias, act) : dias.map((_, i) => i)) : []
   const FF = GI.map(i => citas[i].fecha)
   const g = tm?.grupos?.[grupoDe(pac?.fecha_nacimiento, pac?.sexo)]
-  const pct = g && g.n >= MIN_SESIONES_GRUPO ? g.p : tm?.general || 40
+  const pctGrupo = g && g.n >= MIN_SESIONES_GRUPO ? g.p : tm?.general || 40
+  // SU RITMO (planCalor): su trabajo real por clase frente al de su grupo, o forzado a mano.
+  const propio = useMemo(() => {
+    if (!ejs.length || !ets.length) return null
+    const porId = Object.fromEntries(ejs.map(e => [e.id, e])), ix = indices(ets)
+    return trabajoPropio(rs => calcularMapa(rs, porId, ix, cfg, { int: [], eje: [], combinada: false }).total, regs3, dur)
+  }, [regs3, ejs, ets, cfg, dur])
+  const eleccionRitmo: EleccionRitmo = ((mesa as any)?.ses?.ritmo) || 'auto'
+  const conRitmo = pctConRitmo(pctGrupo, propio, eleccionRitmo)
+  const pct = conRitmo.pct
   const minSes = dur * pct / 100
   const nombreFase = hayFases ? plan!.fases.l[act].n : 'Plan'
 
@@ -234,6 +256,14 @@ export default function SesionesCalorPage({ params }: { params: { id: string } }
         if (e2) { setError('La sesión ' + LETRA[si] + ' se creó pero no se pudo poner en sus citas: ' + e2.message); setCreando(false); return }
       }
     }
+    // Las que tenía, finalizadas si se pidió: lo hecho con ellas queda, y sus citas
+    // por delante ya llevan las nuevas (las que no, se quedan libres para ponerles otra).
+    if (finalizarViejas) {
+      for (const v of activas) {
+        const r = await finalizarSesion(v, pid, 'cerrar', 'Sustituida por las del mapa de calor')
+        if (!r.ok) { setError(`Las nuevas están creadas, pero «${v.nombre}» no se ha podido finalizar: ${r.error}`); setCreando(false); return }
+      }
+    }
     await registrarSesion(pid, `Sesiones creadas con el mapa de calor (${nombreFase})`, `${ids.length} sesiones en ${GI.length} citas`)
     const q = clonar(plan); q.estadoF[act] = 'creada'; (q.porFase[act] as any).creadas = ids
     if (planId.current) await supabase.from('planes_calor').update({ datos: q, actualizado: new Date().toISOString() }).eq('id', planId.current)
@@ -273,7 +303,17 @@ export default function SesionesCalorPage({ params }: { params: { id: string } }
       </div>
       <div className="ms-res">
         <div><div className="k">Sesiones</div><b>{mesa.nses} distintas</b>{mesa.rep > 1 && <span className="g"> · reparte todo cada {mesa.rep}: {bloques(mesa).map(b => b.join('+')).join(' · ')}</span>}</div>
-        <div><div className="k">Trabajo por sesión</div><b>{segTxt(minSes)}</b> <span className="g">de {dur} min</span></div>
+        <div><div className="k">Trabajo por sesión</div><b>{segTxt(minSes)}</b> <span className="g">de {dur} min</span>
+          {/* SU RITMO: decide cuánto cabe. Auto = por su historial (con 4 clases o más) o su grupo. */}
+          <div className="ms-ritmo" title={`Su grupo trabaja el ${pctGrupo}% de la clase${propio ? `; él, el ${propio.p}% (${propio.n} clases en 3 meses)` : '; él aún no tiene clases apuntadas'}. Se monta con el ${pct}%.`}>
+            <span>Ritmo</span>
+            {(['auto', 'alto', 'medio', 'bajo'] as EleccionRitmo[]).map(r => (
+              <button key={r} type="button" className={eleccionRitmo === r ? 'on' : ''}
+                onClick={() => guardaSes(sx => { sx.ritmo = r }, LETRA.slice(0, mesa.nses).split(''))}>
+                {r === 'auto' ? `Auto · ${conRitmo.fuente === 'a mano' ? '' : conRitmo.ritmo}` : r[0].toUpperCase() + r.slice(1)}</button>
+            ))}
+          </div>
+        </div>
         <div style={{ minWidth: 220 }}><div className="k">Estructura</div>{barra(ses.E.todas)}{Object.keys(ses.E).length > 1 && <div className="ms-nota">+ {Object.keys(ses.E).length - 1} con estructura propia</div>}</div>
         <button className="btn btn-s btn-sm" onClick={() => { setSelS(LETRA.slice(0, mesa.nses).split('')); setVelo('estr') }}>Estructura e intensidades</button>
         {/* LO QUE SE HA APARTADO Y POR QUÉ: que se vea que se ha tenido en cuenta. */}
@@ -384,6 +424,14 @@ export default function SesionesCalorPage({ params }: { params: { id: string } }
             <span>{mont[si].reduce((n, x) => n + x.ejs.length, 0)} ejercicios · {segTxt(mont[si].reduce((n, x) => n + x.seg, 0) / 60)}</span>
             <span>{FF.filter((_, i) => sesDe(i) === si).map(fechaCorta).join(' · ')}</span></div>)}</div>
           {yaTienen > 0 && <div className="ms-aviso">⚠ {yaTienen} de estas citas ya tienen una sesión puesta: se cambiará por la nueva.</div>}
+          {/* ¿Y LAS QUE YA TENÍA? Crear nuevas sin cerrar las viejas las dejaba todas abiertas. */}
+          {activas.length > 0 && (
+            <div className="ms-viejas">
+              <b>Tiene {activas.length} sesión{activas.length === 1 ? '' : 'es'} activa{activas.length === 1 ? '' : 's'}:</b> {activas.map(a => a.nombre).join(' · ')}
+              <label><input type="radio" checked={finalizarViejas} onChange={() => setFinalizarViejas(true)}/> Finalizarlas: las nuevas las sustituyen (sus citas por delante que no cubran las nuevas se quedan sin sesión, para ponerles otra)</label>
+              <label><input type="radio" checked={!finalizarViejas} onChange={() => setFinalizarViejas(false)}/> Dejarlas activas</label>
+            </div>
+          )}
           {error && <div className="ms-aviso" style={{ background: '#FBE9E4' }}>{error}</div>}
           <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end' }}>
             <button className="btn btn-s" onClick={() => setVelo(null)}>Seguir retocando</button>
@@ -500,6 +548,9 @@ function Mezcla({ mix, cfg, usadas, onCambia }: { mix: MixSes, cfg: any, usadas:
 }
 
 const CSS = `
+  .ms-ritmo { display:flex; align-items:center; gap:4px; margin-top:5px; flex-wrap:wrap } .ms-ritmo span { font-size:10px; text-transform:uppercase; letter-spacing:.05em; color:var(--grl); margin-right:2px }
+  .ms-ritmo button { font-family:inherit; font-size:11.5px; padding:2px 9px; border-radius:99px; border:1px solid var(--bd); background:#fff; cursor:pointer; color:var(--gr) } .ms-ritmo button.on { background:var(--g); border-color:var(--g); color:#fff }
+  .ms-viejas { display:flex; flex-direction:column; gap:6px; font-size:13px; background:var(--bl); border-radius:12px; padding:10px 12px } .ms-viejas label { display:flex; gap:7px; align-items:flex-start; cursor:pointer; color:var(--gr); line-height:1.4 }
   .ms-cond { min-width:180px } .ms-cond .k { font-size:10px; text-transform:uppercase; letter-spacing:.05em; color:var(--grl) } .ms-cond .g { display:block; font-size:12px; color:var(--gr) }
   .tag.av { border-color:#D9B85C; color:#7A5800; background:#FFF8E6 } .tag.av.ev { border-color:#C0504D; color:#C0504D; background:#FBEAEA }
   .ms-nov { display:inline-flex; align-items:center; gap:6px; font-size:12.5px; color:var(--gr); cursor:pointer; padding:5px 10px; border:1px solid var(--bd); border-radius:99px; background:#fff }
