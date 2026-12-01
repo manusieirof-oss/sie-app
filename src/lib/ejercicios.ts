@@ -201,7 +201,26 @@ export async function crearEjercicioRapido(nombre: string, tipoMedida: string) {
  * trabajan, qué articulación mueven y con qué patrón — no que se usen con el mismo
  * hierro. Lo mismo con el agarre, el apoyo o la posición.
  */
-const CATEGORIAS_SIMILITUD = ['musculo', 'articulacion', 'movimiento', 'patron', 'patologia']
+export const CATEGORIAS_SIMILITUD = ['musculo', 'articulacion', 'movimiento', 'patron', 'patologia']
+
+/**
+ * CUÁNTO SE PARECEN DOS EJERCICIOS, con el mismo criterio de `similaresA` (etiquetas de
+ * músculo, articulación, movimiento, patrón y patología; dos en común como mínimo). Lo
+ * usan también el montaje con el mapa de calor y sus «↻ cambiar», para que «parecido»
+ * signifique lo mismo en todas partes. Devuelve 0-100 (0 = no son parecidos).
+ */
+export function parecidoEntre(a: any, b: any, etiquetas: any[] = []): number {
+  const relevante = (id: string) => {
+    if (etiquetas.length === 0) return true
+    const et = etiquetas.find((e: any) => e.id === id)
+    return !!et && CATEGORIAS_SIMILITUD.includes(categoriaDe(etiquetas, et))
+  }
+  const propias = (a?.etiquetas || []).filter(relevante)
+  if (!propias.length) return 0
+  const comunes = (b?.etiquetas || []).filter((id: string) => propias.includes(id)).length
+  if (comunes < Math.min(2, propias.length)) return 0
+  return Math.round(comunes / propias.length * 100)
+}
 
 /**
  * Ejercicios parecidos al dado, ordenados por cuántas etiquetas relevantes comparten.

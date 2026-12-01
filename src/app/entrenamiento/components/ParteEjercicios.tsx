@@ -13,6 +13,7 @@ import { similaresA, crearEjercicioRapido } from '@/lib/ejercicios'
 import { categoriaDe, agarresDe } from '@/lib/etiquetas'
 import { contraindicacionesDe, motivoDe, type Contraindicacion } from '@/lib/contraindicaciones'
 import { avisosDe } from '@/lib/condiciones'
+import { avisoIntensidad } from '@/lib/usarTrabajo'
 import { contiene } from '@/lib/texto'
 import { aplicarAjustes, calcularAjustes, sinAjustes } from '@/lib/ajustesCita'
 import SelectorObjetivos from './SelectorObjetivos'
@@ -206,6 +207,14 @@ export default function ParteEjercicios(p: any) {
                         {/* AVISA, NO IMPIDE. Hay motivos para prescribirlo igual —carga
                             baja, rango parcial— y un bloqueo duro se esquiva fuera de la
                             app, que es peor porque entonces no queda registrado. */}
+                        {/* LA INTENSIDAD QUE LLEVA, ¿LA ADMITE? Lo que el mapa de calor nunca haría
+                            (un estiramiento en fuerza), a mano se avisa. */}
+                        {(() => {
+                          const bib = catalogo.find((e:any)=>e.id===ej.ejercicio_id)
+                          const av = bib ? avisoIntensidad(cfgTrabajo, bib, ej.capacidad) : null
+                          return av ? <div className="ej-sub"><span style={{fontSize:12,color:'#7A5800',background:'var(--ambl)',borderRadius:99,padding:'1px 8px',display:'inline-flex',alignItems:'center',gap:4}}
+                            title="El ejercicio no tiene marcada esta intensidad en la biblioteca"><Ic name="alerta" size={10}/> {av}</span></div> : null
+                        })()}
                         {(() => {
                           const bib = catalogo.find((e:any)=>e.id===ej.ejercicio_id)
                           // CON PACIENTE: todas sus condiciones (molestias, patologías, su

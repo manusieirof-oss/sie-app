@@ -79,3 +79,18 @@ export function sugerenciaCapacidad(cfg: ConfigTrabajo, nombre: string, porTiemp
   }
   return out
 }
+
+/**
+ * ¿EL EJERCICIO ADMITE LA INTENSIDAD QUE SE LE HA PUESTO? (su «capacidad» en la sesión).
+ * El montaje con el mapa de calor nunca pone un ejercicio en una intensidad que no tiene
+ * marcada; a mano sí se podía (un estiramiento en una parte de fuerza) sin que nada avisara.
+ * Devuelve el aviso, o null si encaja o no se puede saber (sin intensidad o sin marcar).
+ */
+export function avisoIntensidad(cfg: ConfigTrabajo, ejBib: any, capacidad?: string | null): string | null {
+  const ints: string[] = Array.isArray(ejBib?.trabajo?.int) ? ejBib.trabajo.int : []
+  if (!capacidad || !ints.length) return null
+  const I = cfg.intensidades.find(i => i.nombre === capacidad)
+  if (!I || ints.includes(I.id)) return null
+  const suyas = ints.map(id => cfg.intensidades.find(i => i.id === id)?.nombre).filter(Boolean).join(', ')
+  return `No es de ${I.nombre.toLowerCase()}${suyas ? ` · admite ${suyas.toLowerCase()}` : ''}`
+}

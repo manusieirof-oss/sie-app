@@ -4,6 +4,8 @@ import ImagenEjercicio from '@/components/ImagenEjercicio'
 import { useEffect, useState } from 'react'
 import { supabase } from '@/lib/supabase'
 import MedidaPaciente from '@/components/MedidaPaciente'
+import { useConfigTrabajo } from '@/components/TrabajoEjercicio'
+import { avisoIntensidad } from '@/lib/usarTrabajo'
 import MonedaObjetivo from '@/components/MonedaObjetivo'
 import { Ic } from '@/lib/icons'
 import { sugerirObjetivos } from '@/lib/ejercicioObjetivos'
@@ -75,6 +77,7 @@ export default function Torneado({ modo, elegidos, bib, objs, pid, paciente, pro
   bib: { ses: Record<string, any>, ciclos: Record<string, any>, ej: Record<string, any>, etq: any[] }
   objs: any[]
 }) {
+  const cfgT = useConfigTrabajo()
   const [ses, setSes] = useState<Record<string, any>>(bib.ses)
   const [abiertos, setAbiertos] = useState<string[]>([])
   const [carga, setCarga] = useState<Carga | null>(null)
@@ -234,6 +237,9 @@ export default function Torneado({ modo, elegidos, bib, objs, pid, paciente, pro
       <ImagenEjercicio insignias={false} src={ej.imagen_url} ejercicioId={ej.ejercicio_id || ej.id} fondo="#fff"/>
       <div style={{ fontSize: 9.5, lineHeight: 1.2, marginTop: 3, overflow: 'hidden', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical' }}>{ej.nombre}</div>
       {!peq && <div style={{ marginTop: 2 }}>{esferas(objsEj(ej))}</div>}
+      {/* En lo que se le programa: si la intensidad que trae no la admite el ejercicio. */}
+      {peq && (() => { const av = avisoIntensidad(cfgT, bib.ej[ej.ejercicio_id], ej.capacidad); return av
+        ? <div title={av} style={{ fontSize: 9, lineHeight: 1.2, marginTop: 2, color: '#7A5800', background: 'var(--ambl)', borderRadius: 6, padding: '1px 3px' }}>⚠ {av}</div> : null })()}
     </div>
   )
 

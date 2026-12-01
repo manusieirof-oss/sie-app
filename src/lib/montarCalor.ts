@@ -16,6 +16,7 @@
 import { segundosPorRep, type ConfigTrabajo } from '@/lib/trabajo'
 import { trabajoDe, anatomiaDe } from '@/components/TrabajoEjercicio'
 import { sugerirObjetivos } from '@/lib/ejercicioObjetivos'
+import { parecidoEntre } from '@/lib/ejercicios'
 import { type Mesa, ZPLAN, contenido, pctCapa, pctItem, type Elemento } from '@/lib/planCalor'
 
 export type Org = 'ejercicio' | 'superserie' | 'circuito'
@@ -87,7 +88,13 @@ function ladoDe(e: any, nombreTag: Record<string, string>): Lado {
 export function catalogo(ejs: any[], idx: { rigDe: Record<string, string | null>, zonaDe: Record<string, string | null>, porId?: Record<string, any> },
   nombreTag: Record<string, string>, tagsMov: Set<string>, objetivos: { id: string, nombre: string }[],
   /** Etiquetas de la biblioteca: con ellas se usa el CRUCE ESTRICTO, como en el resto. */
-  etiquetasLib: any[] = []): EjCat[] {
+  etiquetasLib: any[] = [],
+  /**
+   * EL VÍNCULO GUARDADO: los objetivos con que se enganchó cada ejercicio en las sesiones
+   * de la biblioteca (ejercicio → ids de objetivo). Igual que el banco por objetivos: así un
+   * ejercicio que alguien enganchó a un objetivo cuenta para él aquí también.
+   */
+  vinculos: Record<string, string[]> = {}): EjCat[] {
   return ejs.map(e => {
     const t = trabajoDe(e), a = anatomiaDe(e)
     const mus = a.mus.some(x => x.p) ? a.mus.filter(x => x.p) : a.mus
@@ -98,7 +105,9 @@ export function catalogo(ejs: any[], idx: { rigDe: Record<string, string | null>
     // ejercicio de planta sin articulación marcada no caía en ninguna zona y no salía nunca.
     if (idx.porId) mus.forEach(x => { let q = idx.porId![x.u]; const v = new Set<string>(); while (q && !v.has(q.id)) { v.add(q.id); if (q.nombre === 'Pie') { zonas.add('pie'); break } q = idx.porId![q.padre_id] } })
     const et: string[] = Array.isArray(e.etiquetas) ? e.etiquetas : []
-    const objs = sugerirObjetivos(et, objetivos, {}, etiquetasLib.length ? { ej: e, etiquetas: etiquetasLib } : undefined).map(id => objetivos.find(o => o.id === id)!.nombre)
+    const porCruce = sugerirObjetivos(et, objetivos, {}, etiquetasLib.length ? { ej: e, etiquetas: etiquetasLib } : undefined)
+    const objs = Array.from(new Set([...porCruce, ...(vinculos[e.id] || []).filter(id => objetivos.some(o => o.id === id))]))
+      .map(id => objetivos.find(o => o.id === id)!.nombre)
     return {
       id: e.id, nombre: e.nombre, imagen_url: e.imagen_url || '', tipo_medida: e.tipo_medida || '', variantes: e.variantes || [],
       etiquetas: et, int: t.int, zonas: Array.from(zonas), movs: et.filter(i => tagsMov.has(i)).map(i => nombreTag[i]),
@@ -269,16 +278,18 @@ export function montarSesion(o: {
   })
 }
 
-/** Alternativas para cambiar un ejercicio: que admitan la intensidad de la parte, por lo que comparten. */
-export function alternativas(cat: EjCat[], k: string, p: ParteEst, cfg: ConfigTrabajo) {
+/**
+ * ALTERNATIVAS PARA CAMBIAR UN EJERCICIO: las parecidas con el MISMO criterio que el
+ * editor y el taller (`parecidoEntre`: músculo, articulación, movimiento y patrón), que
+ * admitan la intensidad de la parte y que no haya que evitar. Antes aquí «parecido» era
+ * compartir zona, movimiento u objetivo, y daba alternativas distintas a las del taller.
+ */
+export function alternativas(cat: EjCat[], k: string, p: ParteEst, cfg: ConfigTrabajo, etiquetasLib: any[] = []) {
   const c = cat.find(x => x.id === k)
   if (!c) return []
-  const mios = [...c.zonas.map(z => 'z' + z), ...c.movs.map(x => 'm' + x), ...c.objs.map(x => 'o' + x)]
-  return cat.filter(x => x.id !== k && !x.evitar && p.i.some(i => admite(x, i, cfg))).map(x => {
-    const sus = [...x.zonas.map(z => 'z' + z), ...x.movs.map(y => 'm' + y), ...x.objs.map(y => 'o' + y)]
-    const com = mios.filter(y => sus.includes(y)).length
-    return { c: x, enc: Math.round(com / Math.max(1, mios.length, sus.length) * 100) }
-  }).filter(a => a.enc > 0).sort((a, b) => b.enc - a.enc).slice(0, 40)
+  return cat.filter(x => x.id !== k && !x.evitar && p.i.some(i => admite(x, i, cfg)))
+    .map(x => ({ c: x, enc: parecidoEntre(c, x, etiquetasLib) }))
+    .filter(a => a.enc > 0).sort((a, b) => b.enc - a.enc).slice(0, 40)
 }
 
 // ---------------------------------------------------------------------------

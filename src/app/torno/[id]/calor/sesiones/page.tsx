@@ -51,6 +51,7 @@ export default function SesionesCalorPage({ params }: { params: { id: string } }
   const [objLib, setObjLib] = useState<any[]>([])
   const [regs3, setRegs3] = useState<any[]>([])
   const [activas, setActivas] = useState<any[]>([])
+  const [vinculos, setVinculos] = useState<Record<string, string[]>>({})
   /* LAS QUE YA TENÍA: al dar por buenas las nuevas se pregunta si se finalizan (las nuevas
      las sustituyen) o se dejan activas. Antes se quedaban todas abiertas. */
   const [finalizarViejas, setFinalizarViejas] = useState(true)
@@ -72,7 +73,7 @@ export default function SesionesCalorPage({ params }: { params: { id: string } }
   useEffect(() => {
     let vivo = true
     ;(async () => {
-      const [pl, p, ci, aj, et, po, ej, rg, ol, rr, sa] = await Promise.all([
+      const [pl, p, ci, aj, et, po, ej, rg, ol, rr, sa, sl] = await Promise.all([
         supabase.from('planes_calor').select('id,datos').eq('paciente_id', pid).order('actualizado', { ascending: false }).limit(1),
         supabase.from('pacientes').select('nombre,apellidos,nombre_clinica,fecha_nacimiento,sexo').eq('id', pid).maybeSingle(),
         supabase.from('citas').select('id,fecha,hora,sesion_id').eq('paciente_id', pid).gte('fecha', hoyISO()).neq('estado', 'cancelada').order('fecha').order('hora'),
@@ -91,6 +92,8 @@ export default function SesionesCalorPage({ params }: { params: { id: string } }
           .gte('fecha', new Date(Date.now() - 91 * 864e5).toISOString().slice(0, 10)).order('id').range(d, h)),
         // Sus sesiones activas: al crear las nuevas se pregunta qué hacer con ellas.
         supabase.from('sesiones').select('*').eq('paciente_id', pid).is('finalizada_en', null),
+        // Las sesiones de la biblioteca, por el vínculo ejercicio → objetivo que guardan.
+        traerTodo((d, h) => supabase.from('sesiones').select('partes').is('paciente_id', null).order('id').range(d, h)),
       ])
       if (!vivo) return
       planId.current = pl.data?.[0]?.id || null
@@ -105,6 +108,11 @@ export default function SesionesCalorPage({ params }: { params: { id: string } }
       setObjLib(ol.data || [])
       setRegs3(rr.filas || [])
       setActivas(sa.data || [])
+      const vin: Record<string, string[]> = {}
+      ;(sl.filas || []).forEach((s0: any) => (s0.partes || []).forEach((pt: any) => (pt.ejercicios || []).forEach((e: any) => {
+        if (e?.ejercicio_id && Array.isArray(e.objetivos)) vin[e.ejercicio_id] = [...(vin[e.ejercicio_id] || []), ...e.objetivos]
+      })))
+      setVinculos(vin)
       // Días distintos en que hizo cada ejercicio (varias series el mismo día cuentan una vez).
       const dias: Record<string, Set<string>> = {}
       ;(rg.filas || []).forEach((r: any) => { if (r.ejercicio_id) (dias[r.ejercicio_id] ||= new Set()).add(r.fecha) })
@@ -179,9 +187,9 @@ export default function SesionesCalorPage({ params }: { params: { id: string } }
     const raices = new Set(ets.filter(e => !e.padre_id).map(e => e.id))
     const tags = ets.filter(e => (categoriaDe(ets, e) === 'patron' || categoriaDe(ets, e) === 'plano_eje') && !raices.has(e.id))
     const porId: Record<string, any> = Object.fromEntries(ejs.map(e => [e.id, e]))
-    return catalogo(ejs, idx, Object.fromEntries(ets.map(e => [e.id, e.nombre])), new Set(tags.map(t => t.id)), objs, ets)
+    return catalogo(ejs, idx, Object.fromEntries(ets.map(e => [e.id, e.nombre])), new Set(tags.map(t => t.id)), objs, ets, vinculos)
       .map(c => ({ ...c, ...avisosDe(cond, ets, porId[c.id]) }))
-  }, [ets, ejs, objs, cond, reglasV]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [ets, ejs, objs, cond, reglasV, vinculos]) // eslint-disable-line react-hooks/exhaustive-deps
   const apartados = cat.filter(c => c.evitar)
 
   // ---------------- configuración de las sesiones (se guarda en el plan) ----------------
@@ -243,7 +251,7 @@ export default function SesionesCalorPage({ params }: { params: { id: string } }
       const key = `${si}-${pi}`, l = elegido.current[key] || []
       l.forEach((k, ei) => {
         if (fijos.has(`${key}-${ei}`)) return
-        const al = alternativas(cat, k, x.p, cfg).filter(a => a.enc >= 50 && !l.includes(a.c.id) && !enUso.has(a.c.id))
+        const al = alternativas(cat, k, x.p, cfg, ets).filter(a => a.enc >= 50 && !l.includes(a.c.id) && !enUso.has(a.c.id))
           .sort((a, b) => !ses.nov ? 0 : (veces[a.c.id] || 0) - (veces[b.c.id] || 0))
         if (al.length) { const nuevo = al[Math.floor(Math.random() * Math.min(3, al.length))].c.id; enUso.delete(k); enUso.add(nuevo); l[ei] = nuevo }
       })
@@ -439,9 +447,9 @@ export default function SesionesCalorPage({ params }: { params: { id: string } }
       {velo === 'cambiar' && cambio && (() => {
         const x = mont[cambio.si][cambio.pi], k = elegido.current[`${cambio.si}-${cambio.pi}`][cambio.ei], c = catDe(k)!
         return <Velo titulo={'Cambiar ' + c.nombre} sub={`Sesión ${LETRA[cambio.si]} · ${x.p.n} (${x.p.i.map(nomInt).join(', ')})`} onCerrar={() => setVelo(null)} pie={false}>
-          <div className="ms-alts">{alternativas(cat, k, x.p, cfg).map(a => <button key={a.c.id} className="alt" onClick={() => { elegido.current[`${cambio.si}-${cambio.pi}`][cambio.ei] = a.c.id; setVer(v => v + 1); setVelo(null) }}>
+          <div className="ms-alts">{alternativas(cat, k, x.p, cfg, ets).map(a => <button key={a.c.id} className="alt" onClick={() => { elegido.current[`${cambio.si}-${cambio.pi}`][cambio.ei] = a.c.id; setVer(v => v + 1); setVelo(null) }}>
             <div className="img">{a.c.imagen_url ? <img src={a.c.imagen_url} alt="" /> : null}</div>
-            <div><div className="enc">{a.enc}% encaja</div><div className="nm">{a.c.nombre}</div>
+            <div><div className="enc">{a.enc}% parecido</div><div className="nm">{a.c.nombre}</div>
               <div className="tags">{a.c.zonas.map(z => <span key={z} className="tag" style={{ borderColor: COLC.zon, color: COLC.zon }}>{z}</span>)}{a.c.movs.slice(0, 2).map(m => <span key={m} className="tag" style={{ borderColor: COLC.mov, color: COLC.mov }}>{m}</span>)}</div></div>
           </button>)}</div>
         </Velo>
