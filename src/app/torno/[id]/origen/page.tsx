@@ -4,6 +4,7 @@ import { useRouter, useSearchParams } from 'next/navigation'
 import { supabase } from '@/lib/supabase'
 import { Ic } from '@/lib/icons'
 import { PROGRESIONES } from '@/lib/sistemas'
+import { hoyISO } from '@/lib/fechas'
 import dynamic from 'next/dynamic'
 import { avisarGuia } from '@/lib/guiaEventos'
 // El cuerpo 3D (three.js) se carga aparte, para no frenar la entrada.
@@ -32,8 +33,27 @@ export default function OrigenPage({ params }: { params: { id: string } }) {
   const pid = params.id
   const [nombre, setNombre] = useState('')
   const [yendo, setYendo] = useState<Via | null>(null)
-  // Desde la ficha: «Atrás» vuelve a la ficha, no al torno.
-  const desdeFicha = sp.get('desde') === 'ficha'
+  // De dónde se viene: «Atrás» vuelve allí (la ficha, el planificador de citas o el torno),
+  // y se pasa al montaje para que también sepa volver.
+  const desde = sp.get('desde') || ''
+  const desdeFicha = desde === 'ficha'
+  const volverA = desde === 'ficha' ? `/pacientes/${pid}?tab=entreno` : desde === 'citas' ? `/torno/${pid}/citas` : '/torno'
+  /* POR OBJETIVOS, SIN DAR LA VUELTA. Antes llevaba a la lista de pacientes del torno para
+     preguntar allí si era un ciclo o una sesión, y parecía que se había perdido el paso.
+     Ahora se pregunta aquí mismo y se va directo al banco. */
+  const [pidiendo, setPidiendo] = useState(sp.get('via') === 'bib')
+  const [tipoB, setTipoB] = useState<'ciclo' | 'sesion' | null>(null)
+  const [progB, setProgB] = useState('objetivos')
+  const [finB, setFinB] = useState('')
+  function empezarBib() {
+    if (!tipoB) return
+    avisarGuia('torno-empezar')
+    const q = new URLSearchParams({ modo: tipoB })
+    if (tipoB === 'ciclo') { q.set('prog', progB); if (progB === 'fecha_fin' && finB) q.set('fin', finB) }
+    if (desde) q.set('desde', desde)
+    setPidiendo(false); setYendo('bib')
+    setTimeout(() => router.push(`/torno/${pid}?${q.toString()}`), 300)
+  }
   // Sus objetivos abiertos (lo logrado no se programa), para las bolas de la biblioteca.
   const [objetivos, setObjetivos] = useState<string[] | null>(null)
   const modo = sp.get('modo') || 'sesion'
@@ -53,10 +73,11 @@ export default function OrigenPage({ params }: { params: { id: string } }) {
 
   function ir(via: Via) {
     if (via === 'calor' && !CALOR_LISTO) return
+    if (via === 'bib') { setPidiendo(true); return }
     setYendo(via)
     // Biblioteca: vuelve al torno a elegir ciclo o sesión. Mapa de calor: directo a la mesa.
     // Libre: su ficha con el editor de sesión ya abierto (nueva=1).
-    const destino = via === 'bib' ? `/torno?elegir=${pid}` : via === 'calor' ? `/torno/${pid}/calor` : `/pacientes/${pid}?tab=entreno&nueva=1`
+    const destino = via === 'calor' ? `/torno/${pid}/calor${desde ? '?desde=' + desde : ''}` : `/pacientes/${pid}?tab=entreno&nueva=1`
     setTimeout(() => router.push(destino), 300)
   }
 
@@ -80,7 +101,7 @@ export default function OrigenPage({ params }: { params: { id: string } }) {
     <div>
       <style>{`.origen-b:not(:disabled):hover{border-color:var(--g)!important;box-shadow:0 10px 30px rgba(90,150,158,.2)}`}</style>
       <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 16, flexWrap: 'wrap' }}>
-        <button className="btn btn-t btn-sm" onClick={() => router.push(desdeFicha ? `/pacientes/${pid}?tab=entreno` : '/torno')}>{desdeFicha ? '← Su ficha' : '← Torno'}</button>
+        <button className="btn btn-t btn-sm" onClick={() => router.push(volverA)}>{desdeFicha ? '← Su ficha' : desde === 'citas' ? '← Sus citas' : '← Torno'}</button>
         <div style={{ flex: 1 }}/>
         <span style={{ fontSize: 16, fontWeight: 600 }}>{nombre}</span>
       </div>
@@ -90,6 +111,44 @@ export default function OrigenPage({ params }: { params: { id: string } }) {
         {boton('bib', 'objetivo', 'Por objetivos, a mano', 'Eliges sus objetivos y salen los ciclos, sesiones y ejercicios de la biblioteca que ya los trabajan. Tú eliges qué entra.', <Bolas nombres={objetivos}/>)}
         {boton('libre', 'editar', 'Libre, a mano', 'El editor de sesión de su ficha, desde cero: partes, ejercicios y series como quieras. Una sesión suelta.', <Hoja/>)}
       </div>
+
+      {/* POR OBJETIVOS: ¿un ciclo o una sesión? (y el ciclo, cómo avanza). Aquí mismo. */}
+      {pidiendo && (
+        <div onClick={() => setPidiendo(false)} style={{ position: 'fixed', inset: 0, zIndex: 40, display: 'flex', alignItems: 'center', justifyContent: 'center',
+          background: 'rgba(255,255,255,.72)', backdropFilter: 'blur(3px)' }}>
+          <div onClick={e => e.stopPropagation()} style={{ width: 'min(520px, 92vw)', background: 'var(--w)', borderRadius: 18, padding: '22px 22px 18px',
+            boxShadow: '0 24px 60px rgba(38,40,37,.18)', border: '1px solid var(--bd2)' }}>
+            <div style={{ textAlign: 'center', fontSize: 18 }}>{nombre}</div>
+            <div style={{ textAlign: 'center', fontSize: 12, color: 'var(--gr)', marginTop: 2 }}>Por objetivos · ¿qué le preparamos?</div>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, marginTop: 16 }}>
+              {([['ciclo', 'Un ciclo', 'Fases con sus sesiones'], ['sesion', 'Una sesión', 'Partes y ejercicios']] as const).map(([v, n, a]) => (
+                <button key={v} type="button" data-guia={'torno-' + v} onClick={() => setTipoB(v)}
+                  style={{ fontFamily: 'inherit', cursor: 'pointer', textAlign: 'center', padding: '16px 10px', borderRadius: 12,
+                    background: tipoB === v ? 'var(--gl)' : 'var(--w)', border: `1.5px solid ${tipoB === v ? 'var(--g)' : 'var(--bd)'}` }}>
+                  <div style={{ fontSize: 15, color: tipoB === v ? 'var(--gd)' : 'var(--n)' }}>{n}</div>
+                  <div style={{ fontSize: 11, color: 'var(--grl)', marginTop: 3 }}>{a}</div>
+                </button>
+              ))}
+            </div>
+            {tipoB === 'ciclo' && (
+              <div style={{ marginTop: 14, display: 'grid', gap: 6 }}>
+                {PROGRESIONES.map(p => (
+                  <label key={p.valor} style={{ display: 'flex', gap: 9, alignItems: 'flex-start', cursor: 'pointer', padding: '8px 10px',
+                    borderRadius: 9, border: `1px solid ${progB === p.valor ? 'var(--gm)' : 'var(--bd2)'}`, background: progB === p.valor ? 'var(--gl)' : 'transparent' }}>
+                    <input type="radio" checked={progB === p.valor} onChange={() => setProgB(p.valor)} style={{ marginTop: 3, accentColor: 'var(--g)' }}/>
+                    <span><span style={{ display: 'block', fontSize: 13 }}>{p.nombre}</span><span style={{ display: 'block', fontSize: 11, color: 'var(--grl)' }}>{p.ayuda}</span></span>
+                  </label>
+                ))}
+                {progB === 'fecha_fin' && <input type="date" className="input" value={finB} min={hoyISO()} onChange={e => setFinB(e.target.value)}/>}
+              </div>
+            )}
+            <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end', marginTop: 16 }}>
+              <button className="btn btn-s" onClick={() => setPidiendo(false)}>Cancelar</button>
+              <button className="btn btn-p" data-guia="torno-empezar" disabled={!tipoB || (tipoB === 'ciclo' && progB === 'fecha_fin' && !finB)} onClick={empezarBib}>Empezar</button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

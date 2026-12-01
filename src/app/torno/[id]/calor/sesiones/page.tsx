@@ -1,7 +1,7 @@
 'use client'
 import { apuntarHistorial } from '@/lib/sesionViva'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { useRouter } from 'next/navigation'
+import { useRouter, useSearchParams } from 'next/navigation'
 import { supabase } from '@/lib/supabase'
 import { traerTodo } from '@/lib/paginar'
 import { categoriaDe } from '@/lib/etiquetas'
@@ -48,6 +48,7 @@ export default function SesionesCalorPage({ params }: { params: { id: string } }
   const [ejs, setEjs] = useState<any[]>([])
   const [cargado, setCargado] = useState(false)
   const [veces, setVeces] = useState<Record<string, number>>({})
+  const desde = useSearchParams().get('desde') || ''
   /* LA ÚLTIMA CONFIGURACIÓN USADA (estructura, organización, mezcla): una mesa nueva
      arranca con ella y no con la de fábrica, para no volver a ponerla cada vez. Va en
      este navegador; si no hay, la de siempre. */
@@ -213,7 +214,8 @@ export default function SesionesCalorPage({ params }: { params: { id: string } }
     await registrarSesion(pid, `Sesiones creadas con el mapa de calor (${nombreFase})`, `${ids.length} sesiones en ${GI.length} citas`)
     const q = clonar(plan); q.estadoF[act] = 'creada'; (q.porFase[act] as any).creadas = ids
     if (planId.current) await supabase.from('planes_calor').update({ datos: q, actualizado: new Date().toISOString() }).eq('id', planId.current)
-    router.push(`/torno/${pid}/calor`)
+    // Creadas y puestas en sus citas: si se vino del planificador de citas, se vuelve allí a verlas.
+    router.push(desde === 'citas' ? `/torno/${pid}/citas` : `/torno/${pid}/calor${desde ? '?desde=' + desde : ''}`)
   }
 
   if (!cargado) return <div style={{ padding: 40, color: 'var(--grl)' }}>Montando las sesiones…</div>
@@ -232,7 +234,7 @@ export default function SesionesCalorPage({ params }: { params: { id: string } }
     <div className="ms">
       <style>{CSS}</style>
       <div className="ms-top">
-        <button className="btn btn-t btn-sm" onClick={async () => { await guardarYa(); router.push(`/torno/${pid}/calor`) }}>← Volver a la mesa</button>
+        <button className="btn btn-t btn-sm" onClick={async () => { await guardarYa(); router.push(`/torno/${pid}/calor${desde ? '?desde=' + desde : ''}`) }}>← Volver a la mesa</button>
         <span className="ms-chip">{nombreFase} · {GI.length} citas{FF.length ? ` · ${fechaCorta(FF[0])} → ${fechaCorta(FF[FF.length - 1])}` : ''}</span>
         <span style={{ flex: 1 }} />
         <b style={{ fontSize: 15 }}>{nombre}</b>

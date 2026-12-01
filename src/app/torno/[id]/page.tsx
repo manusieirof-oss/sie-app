@@ -10,6 +10,9 @@ import { sugerirObjetivos } from '@/lib/ejercicioObjetivos'
 import MonedaObjetivo from '@/components/MonedaObjetivo'
 import Torneado from './Torneado'
 import { avisarGuia } from '@/lib/guiaEventos'
+import SelectorObjetivos from '@/app/entrenamiento/components/SelectorObjetivos'
+import { retratoDe } from '@/lib/objetivos'
+import { usePuede } from '@/lib/permisos'
 
 // ---------------------------------------------------------------------------
 // EL BANCO DEL TORNO
@@ -62,6 +65,36 @@ export default function BancoPage({ params }: { params: { id: string } }) {
   const [elegidos, setElegidos] = useState<string[]>([])
   const [encima, setEncima] = useState<string | null>(null)
   const [aceptado, setAceptado] = useState(false)
+  // De dónde se viene (origen lo pasa): «Atrás» vuelve allí y no a la lista del torno.
+  const desde = sp.get('desde') || ''
+  const volverA = desde === 'ficha' ? `/pacientes/${pid}?tab=entreno` : desde === 'citas' ? `/torno/${pid}/citas` : `/torno/${pid}/origen`
+  /* PONERLE OBJETIVOS SIN SALIR. Antes, sin objetivos había que ir a su ficha y volver.
+     Ahora se eligen de la biblioteca (o se crea uno nuevo) aquí mismo y se le ponen, igual
+     que «Añadir objetivos» de la ficha. Es de quien valora, como allí. */
+  const puedeObj = usePuede()('valoracion')
+  const [anadiendoObj, setAnadiendoObj] = useState(false)
+  const [catObj, setCatObj] = useState<any[]>([])
+  const [etqObj, setEtqObj] = useState<any[]>([])
+  async function leerCatObj() {
+    const [{ data: c }, { data: e }] = await Promise.all([
+      supabase.from('objetivos').select('id,nombre,descripcion,movimientos,articulacion_id,etiquetas,imagen_url,busca').eq('activo', true).is('archivado_el', null).order('nombre'),
+      supabase.from('etiquetas').select('*').order('categoria').order('nombre'),
+    ])
+    setCatObj(c || []); setEtqObj(e || [])
+  }
+  async function ponerObjetivos(ids: string[], movs: Record<string, string[]>) {
+    const lista = catObj.filter(o => ids.includes(o.id))
+    if (!lista.length) return
+    const { error } = await supabase.from('pacientes_objetivos').insert(lista.map(o => ({
+      paciente_id: pid, objetivo_id: o.id, origen: 'manual', vias_origen: ['plan'], pide_texto: null,
+      // Una vía por específico elegido, como en la ficha; sin específicos, nace sin vías.
+      vias: (movs[o.id] || []).map(mid => ({ tipo: 'movimiento', ref: mid, mov: mid, etiqueta: etqObj.find(e => e.id === mid)?.nombre || '', resuelto: false })),
+      ...retratoDe(o),
+    })))
+    if (error) { alert('No se han podido poner: ' + error.message); return }
+    avisarGuia('objetivo')
+    await cargar()
+  }
   // Lo crudo de la biblioteca, para poder tornearlo después de aceptar.
   const [bib, setBib] = useState<{ ses: Record<string, any>, ciclos: Record<string, any>, ej: Record<string, any>, etq: any[] }>({ ses: {}, ciclos: {}, ej: {}, etq: [] })
 
@@ -261,11 +294,16 @@ export default function BancoPage({ params }: { params: { id: string } }) {
         .b-rot { text-align:center; font-size:10px; letter-spacing:.8px; text-transform:uppercase; color:var(--grl); margin-bottom:12px }
       `}</style>
       <svg className="hilos" ref={svg}/>
+      {anadiendoObj && (
+        <SelectorObjetivos objetivos={catObj} etiquetas={etqObj} titulo="Ponerle objetivos"
+          puestos={objs.map(o => o.id)} onRecargarBiblio={leerCatObj}
+          onCerrar={() => setAnadiendoObj(false)} onElegir={(ids: string[], movs: Record<string, string[]>) => ponerObjetivos(ids, movs)}/>
+      )}
 
       {/* CABECERA: quién y qué se le está haciendo. */}
       <div style={{ position: 'relative', zIndex: 2, display: 'flex', alignItems: 'center', gap: 10, marginBottom: 18 }}>
-        <button className="btn btn-t btn-sm" onClick={() => aceptado ? setAceptado(false) : router.push('/torno')}>
-          ← {aceptado ? 'Volver a elegir' : 'Torno'}
+        <button className="btn btn-t btn-sm" onClick={() => aceptado ? setAceptado(false) : router.push(volverA)}>
+          ← {aceptado ? 'Volver a elegir' : 'Atrás'}
         </button>
         <div style={{ flex: 1, textAlign: 'center' }}>
           <div style={{ fontSize: 17 }}>{nombre || '…'}</div>
@@ -289,7 +327,13 @@ export default function BancoPage({ params }: { params: { id: string } }) {
           )
         })}
         {!cargando && objs.length === 0 && (
-          <div style={{ fontSize: 13, color: 'var(--gr)' }}>No tiene objetivos abiertos. Pónselos en su ficha y vuelve.</div>
+          <div style={{ fontSize: 13, color: 'var(--gr)', alignSelf: 'center' }}>No tiene objetivos abiertos.</div>
+        )}
+        {!cargando && puedeObj && (
+          <button type="button" className="b-esf" onClick={() => { leerCatObj(); setAnadiendoObj(true) }} title="Ponerle objetivos (o crear uno nuevo)">
+            <span style={{ width: 64, height: 64, borderRadius: '50%', border: '2px dashed var(--gm)', display: 'grid', placeItems: 'center', fontSize: 26, color: 'var(--gd)', background: '#fff' }}>＋</span>
+            <span style={{ fontSize: 11, lineHeight: 1.25, color: 'var(--gd)' }}>Objetivo</span>
+          </button>
         )}
       </div>
 

@@ -19,6 +19,9 @@ import PasosProgramar, { CSS_PASOS } from './PasosProgramar'
 import { planReparto, diaSemana, seguirAlternando } from '@/lib/repartir'
 import { coloresDelPaciente } from '@/lib/coloresSesion'
 import { avisarGuia } from '@/lib/guiaEventos'
+import ModalEditarSesion from '@/app/entrenamiento/components/ModalEditarSesion'
+import { traerTodo } from '@/lib/paginar'
+import { usePuede } from '@/lib/permisos'
 
 // ---------------------------------------------------------------------------
 // PONERLO EN SUS CITAS
@@ -65,6 +68,28 @@ export default function CitasTorno({ params }: { params: { id: string } }) {
   // la dirección todavía es la de antes, y salía sin ninguna sesión.
   const sp = useSearchParams()
   const q = { ses: (sp.get('ses') || '').split(',').filter(Boolean), sis: (sp.get('sis') || '').split(',').filter(Boolean) }
+  /* MONTAR DESDE AQUÍ. Para hacerle una sesión había que salir de esta pantalla, ir al
+     torno y volver. Ahora los tres caminos salen desde aquí y vuelven aquí: con sus datos
+     (mapa de calor) y por objetivos llevan su «desde=citas»; el libre abre el editor
+     encima y la sesión nueva entra en la lista de esta pantalla para ponerla en sus citas. */
+  const editaPlan = usePuede()('editar_plan')
+  const [libre, setLibre] = useState<any | null>(null)
+  const [bibLibre, setBibLibre] = useState<{ ejs: any[], ets: any[] }>({ ejs: [], ets: [] })
+  async function abrirLibre() {
+    if (!bibLibre.ejs.length) {
+      const [{ filas }, { data: ets }] = await Promise.all([
+        traerTodo((d, h) => supabase.from('ejercicios').select('*').order('nombre').order('id').range(d, h)),
+        supabase.from('etiquetas').select('*').order('categoria').order('nombre'),
+      ])
+      setBibLibre({ ejs: filas || [], ets: ets || [] })
+    }
+    const f = new Date().toLocaleDateString('es-ES', { day: 'numeric', month: 'short' })
+    setLibre({ paciente_id: pid, nombre: `Sesión ${nombre || ''} · ${f}`.replace('  ', ' ').trim(), descripcion: '', partes: [{ nombre: 'Parte 1', ejercicios: [] }] })
+  }
+  function irAMontar(destino: string) {
+    if (cambios.length > 0 && !confirm(`Hay ${cambios.length} cambios sin confirmar. ¿Salir sin guardarlos?`)) return
+    router.push(destino)
+  }
   const [nombre, setNombre] = useState('')
   const [citas, setCitas] = useState<Cita[]>([])
   const [sesiones, setSesiones] = useState<Ses[]>([])
@@ -648,6 +673,14 @@ export default function CitasTorno({ params }: { params: { id: string } }) {
             </div>
           )}
           <div style={{ fontSize: 11.5, color: 'var(--gd)' }}>Ponerlo en sus citas</div>
+          {editaPlan && !encargo && (
+            <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6, marginTop: 8, flexWrap: 'wrap', justifyContent: 'center' }}>
+              <span style={{ fontSize: 11, color: 'var(--grl)' }}>Montarle sesiones:</span>
+              <button type="button" className="btn btn-s btn-sm" onClick={() => irAMontar(`/torno/${pid}/calor?desde=citas`)}><Ic name="progreso" size={12}/> Con sus datos</button>
+              <button type="button" className="btn btn-s btn-sm" onClick={() => irAMontar(`/torno/${pid}/origen?desde=citas&via=bib`)}><Ic name="objetivo" size={12}/> Por objetivos</button>
+              <button type="button" className="btn btn-s btn-sm" onClick={abrirLibre}><Ic name="editar" size={12}/> Libre</button>
+            </div>
+          )}
           {encargo?.citaId && (
             <div style={{ fontSize: 10.5, color: 'var(--grl)', marginTop: 2 }}>
               La cita de {encargo.etiqueta || 'hoy'} va marcada con un borde negro. Elige sesión, tócala y confirma.
@@ -884,6 +917,16 @@ export default function CitasTorno({ params }: { params: { id: string } }) {
           onVolver={() => router.push(`/torno/${pid}`)}
           // Al volver se recargan sus citas: lo que sí se guardó no se repite al reintentar.
           onCerrar={() => { setPieza(null); cargar() }}/>
+      )}
+      {libre && (
+        <ModalEditarSesion sesion={libre} ejercicios={bibLibre.ejs} etiquetas={bibLibre.ets}
+          onCerrar={() => setLibre(null)}
+          onGuardado={(id?: string) => {
+            // Si la pantalla llegó con unas sesiones concretas, la nueva se suma a ellas; si
+            // no, sale sola al recargar (son las suyas).
+            if (id && q.ses.length) { const n = new URLSearchParams(sp.toString()); n.set('ses', [...q.ses, id].join(',')); router.replace(`/torno/${pid}/citas?${n}`) }
+            else cargar()
+          }}/>
       )}
 
       {!pieza && (cambios.length > 0 || cambiosEval.length > 0) && (

@@ -280,7 +280,28 @@ export default function CalorPage({ params }: { params: { id: string } }) {
     if (v === 'piernas') { m.z = ['pierna', 'gluteo', 'core']; m.m = movs(['sentadilla', 'bisagra']); m.o = objSuyos.filter(o => /pierna|fuerza/i.test(o)).slice(0, 1); m.wi.zon = { pierna: 50, gluteo: 30, core: 20 }; m.nses = 4; m.rep = 2; m.prog = 0; m.proy.m = 15 }
     if (v === 'hombro') { m.z = ['brazo', 'espalda']; m.m = movs(['tracción horizontal', 'rotación']); m.o = objSuyos.filter(o => /hombro/i.test(o)).slice(0, 1); m.nses = 2; m.rep = 1; m.prog = 2 }
     if (v === 'general') { m.z = ZPLAN.map(z => z.k); m.m = movs(['empuje horizontal', 'tracción horizontal', 'sentadilla', 'bisagra']); m.nses = 3; m.rep = 3; m.prog = 1 }
+    // EMPUJES y TIRONES: sesiones de un solo tipo de patrón (horizontal y vertical), con las
+    // zonas que mueven. Dos sesiones distintas para no repetir.
+    if (v === 'empujes') { m.z = ['pectoral', 'brazo', 'core']; m.m = movs(['empuje']); m.wi.zon = { pectoral: 45, brazo: 40, core: 15 }; m.nses = 2; m.rep = 1; m.prog = 0 }
+    if (v === 'tirones') { m.z = ['espalda', 'brazo', 'core']; m.m = movs(['tracción', 'traccion']); m.wi.zon = { espalda: 55, brazo: 30, core: 15 }; m.nses = 2; m.rep = 1; m.prog = 0 }
+    // FULL BODY: todo el cuerpo en cada sesión (rep 1: cada sesión lo reparte todo), con los
+    // patrones básicos de tren superior e inferior.
+    if (v === 'fullbody') { m.z = ZPLAN.map(z => z.k); m.m = movs(['empuje', 'tracción', 'sentadilla', 'bisagra', 'zancada']); m.nses = 2; m.rep = 1; m.prog = 1 }
+    // COMPENSATORIO: lo que menos ha trabajado. Igual que «Compensar»: las zonas por debajo
+    // de la mediana de lo que hizo en 3 meses y los 4 movimientos que menos, con más peso
+    // cuanto menos hizo. Sus objetivos abiertos se mantienen.
+    if (v === 'compensatorio') {
+      const med = (o: Record<string, number>) => { const l = Object.values(o).sort((a, b) => a - b); return l[Math.floor(l.length / 2)] ?? 0 }
+      const pc = (o: Record<string, number>) => { const t = Object.values(o).reduce((n, x) => n + x, 0) || 1; return Object.fromEntries(Object.entries(o).map(([k, x]) => [k, x / t * 100])) as Record<string, number> }
+      const hz = pc(hechoZ), hm = pc(hechoM)
+      const zs = ZPLAN.map(z => z.k).filter(k => (hz[k] || 0) <= med(hz))
+      const ms = Object.keys(hm).sort((a, b) => hm[a] - hm[b]).slice(0, 4)
+      const peso = (sel: string[], h: Record<string, number>) => { const mx = Math.max(0, ...Object.values(h)), w = (k: string) => mx - (h[k] || 0) + 2, t = sel.reduce((n, k) => n + w(k), 0) || 1; return Object.fromEntries(sel.map(k => [k, Math.round(w(k) / t * 100)])) }
+      m.z = zs; m.m = ms; m.o = [...objSuyos]; m.wi.zon = peso(zs, hz); m.wi.mov = peso(ms, hm); m.nses = 2; m.rep = 1; m.prog = 0
+    }
   })
+  const PRESETS: [string, string][] = [['empujes', 'Empujes'], ['tirones', 'Tirones'], ['compensatorio', 'Compensatorio · lo que menos trabaja'], ['fullbody', 'Full body'],
+    ['piernas', 'Fuerza de piernas · 2 días'], ['hombro', 'Hombro · movilidad y control']]
 
   if (!plan || !citas) return <div style={{ padding: 40, color: 'var(--grl)' }}>Cargando…</div>
   const nombre = (pac?.nombre_clinica || `${pac?.nombre || ''} ${pac?.apellidos || ''}`).trim()
@@ -290,7 +311,7 @@ export default function CalorPage({ params }: { params: { id: string } }) {
       <style>{CSS}</style>
       {/* ---------- barra ---------- */}
       <div className="mc-top">
-        <button className="btn btn-t btn-sm" onClick={() => router.push(`/torno/${pid}/origen`)}>← Atrás</button>
+        <button className="btn btn-t btn-sm" onClick={() => router.push(`/torno/${pid}/origen${sp.get('desde') ? '?desde=' + sp.get('desde') : ''}`)}>← Atrás</button>
         {hayFases && <div className="mc-fbar">{plan.fases.l.map((f, k) => {
           const c = COLF[k % COLF.length], n = citasDeFase(plan, dias, k).length
           const e = plan.estadoF[k] === 'creada' ? ['sesiones creadas', 'var(--gd)'] : plan.porFase[k] && lista(plan.porFase[k]).length ? ['preparada', '#C9A227'] : ['sin preparar', 'var(--grl)']
@@ -301,9 +322,7 @@ export default function CalorPage({ params }: { params: { id: string } }) {
         <span className="mc-guard">{guardado === 'guardando' ? 'Guardando…' : guardado === 'ok' ? 'Guardado' : guardado === 'error' ? 'No se guarda: falta la tabla planes_calor (SQL)' : ''}</span>
         <select className="input" style={{ width: 'auto' }} value="" onChange={e => { if (e.target.value) preset(e.target.value) }}>
           <option value="">Ajustes rápidos…</option>
-          <option value="piernas">Fuerza de piernas · 2 días</option>
-          <option value="hombro">Hombro · movilidad y control</option>
-          <option value="general">General equilibrado · 3 días</option>
+          {PRESETS.map(([v, t]) => <option key={v} value={v}>{t}</option>)}
         </select>
         <b style={{ fontSize: 15 }}>{nombre}</b><span className="mc-chip">{N} citas</span>
         {/* Si hace falta alguna cita mas, aqui mismo, con la agenda de huecos. */}
@@ -314,7 +333,8 @@ export default function CalorPage({ params }: { params: { id: string } }) {
             const ahora = new Date().toISOString()
             if (planId.current) await supabase.from('planes_calor').update({ datos: plan, actualizado: ahora }).eq('id', planId.current)
             else { const r = await supabase.from('planes_calor').insert({ paciente_id: pid, datos: { ...plan, inicio: plan.inicio || ahora.slice(0, 10) }, actualizado: ahora }).select('id').single(); planId.current = (r.data as any)?.id || null }
-            router.push(`/torno/${pid}/calor/sesiones`)
+            // Se pasa de dónde se vino: desde el planificador de citas, al crear vuelve allí.
+            router.push(`/torno/${pid}/calor/sesiones${sp.get('desde') ? '?desde=' + sp.get('desde') : ''}`)
           }}>Crear sesiones{hayFases ? ' · ' + plan.fases.l[act].n : ''}</button>
       </div>
 
@@ -473,7 +493,7 @@ export default function CalorPage({ params }: { params: { id: string } }) {
           <button className="mc-op" onClick={() => { cambiaPlan(p => { p.porFase[act] = mesaVacia() }); setVelo(null) }}>
             <b>Empezar de cero</b><span>Mesa en blanco: eliges a qué apunta, sesiones y proyección solo para esta fase.</span></button>
           <div className="mc-op"><b>Ajuste rápido</b><span>Carga uno ya hecho y lo retocas.</span>
-            <div>{[['piernas', 'Fuerza de piernas · 2 días'], ['hombro', 'Hombro'], ['general', 'General equilibrado']].map(([v, t]) =>
+            <div>{PRESETS.map(([v, t]) =>
               <button key={v} className="mc-ig" style={{ margin: '4px 6px 0 0' }} onClick={() => { preset(v); setVelo(null) }}>{t}</button>)}</div></div>
         </div>
       </VeloCaja>}
