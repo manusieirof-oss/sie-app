@@ -46,7 +46,8 @@ export default function SesionesCalorPage({ params }: { params: { id: string } }
   const [dur, setDur] = useState(50)
   const [tm, setTm] = useState<any>(null)
   const [ets, setEts] = useState<any[]>([])
-  const [objs, setObjs] = useState<any[]>([])
+  const [objsSuyos, setObjs] = useState<any[]>([])
+  const [objLib, setObjLib] = useState<any[]>([])
   const [ejs, setEjs] = useState<any[]>([])
   const [cargado, setCargado] = useState(false)
   const [veces, setVeces] = useState<Record<string, number>>({})
@@ -65,7 +66,7 @@ export default function SesionesCalorPage({ params }: { params: { id: string } }
   useEffect(() => {
     let vivo = true
     ;(async () => {
-      const [pl, p, ci, aj, et, po, ej, rg] = await Promise.all([
+      const [pl, p, ci, aj, et, po, ej, rg, ol] = await Promise.all([
         supabase.from('planes_calor').select('id,datos').eq('paciente_id', pid).order('actualizado', { ascending: false }).limit(1),
         supabase.from('pacientes').select('nombre,apellidos,nombre_clinica,fecha_nacimiento,sexo').eq('id', pid).maybeSingle(),
         supabase.from('citas').select('id,fecha,hora,sesion_id').eq('paciente_id', pid).gte('fecha', hoyISO()).neq('estado', 'cancelada').order('fecha').order('hora'),
@@ -76,6 +77,9 @@ export default function SesionesCalorPage({ params }: { params: { id: string } }
         traerTodo((d, h) => supabase.from('ejercicios').select('*').order('nombre').order('id').range(d, h)),
         // Lo que ha hecho, para poder preferir lo nuevo o lo que menos hace.
         traerTodo((d, h) => supabase.from('registros_ejercicio').select('ejercicio_id,fecha').eq('paciente_id', pid).order('id').range(d, h)),
+        // Los objetivos de la biblioteca: en la mesa se pueden elegir también los que no son
+        // suyos (los «de sus tests» y otros), y hay que saber qué ejercicios los trabajan.
+        supabase.from('objetivos').select('id,nombre,articulacion_id,etiquetas,movimientos,busca').eq('activo', true),
       ])
       if (!vivo) return
       planId.current = pl.data?.[0]?.id || null
@@ -87,6 +91,7 @@ export default function SesionesCalorPage({ params }: { params: { id: string } }
       setEts(et.data || [])
       setObjs((po.data || []).filter((r: any) => !r.logrado && r.objetivos).map((r: any) => ({ ...r.objetivos, nombre: r.nombre || r.objetivos.nombre })))
       setEjs(ej.filas || [])
+      setObjLib(ol.data || [])
       // Días distintos en que hizo cada ejercicio (varias series el mismo día cuentan una vez).
       const dias: Record<string, Set<string>> = {}
       ;(rg.filas || []).forEach((r: any) => { if (r.ejercicio_id) (dias[r.ejercicio_id] ||= new Set()).add(r.fecha) })
@@ -113,6 +118,13 @@ export default function SesionesCalorPage({ params }: { params: { id: string } }
   const nombreFase = hayFases ? plan!.fases.l[act].n : 'Plan'
 
   // ---------------- catálogo de la biblioteca ----------------
+  /* LOS OBJETIVOS CON LOS QUE SE MONTA: los suyos y los de la biblioteca que se marcaron
+     en la mesa. Antes solo los suyos: un objetivo «de sus tests» o de otros marcado en la
+     mesa pedía tiempo pero ningún ejercicio lo cubría. */
+  const objs = useMemo(() => {
+    const marcados = new Set(mesa?.o || [])
+    return [...objsSuyos, ...objLib.filter(o => marcados.has(o.nombre) && !objsSuyos.some(x => x.nombre === o.nombre))]
+  }, [objsSuyos, objLib, mesa])
   const cat: EjCat[] = useMemo(() => {
     if (!ets.length || !ejs.length) return []
     const idx = indices(ets)

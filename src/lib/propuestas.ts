@@ -200,3 +200,31 @@ export async function sugeridosTaller(pacienteId: string): Promise<string[]> {
   const { data } = await supabase.from('propuestas_mejora').select('sugerido').eq('paciente_id', pacienteId).eq('tipo', 'ejecucion').eq('estado', 'pendiente')
   return (data || []).map((x: any) => x.sugerido).filter(Boolean)
 }
+
+/**
+ * LO QUE SALIÓ EN SUS TESTS, EN FORMA DE OBJETIVOS DE LA BIBLIOTECA.
+ *
+ * Las cosas a mejorar pendientes (aún sin juntar en un objetivo suyo) no llegaban a los
+ * ejercicios: los ejercicios se encuentran por objetivos. Aquí cada pendiente se traduce
+ * al objetivo de la biblioteca que lo trabaja: el que traiga sugerido, o el que se evalúa
+ * con ese mismo test (y ese ítem, si los dos lo dicen). Así el mapa de calor puede
+ * ofrecerlos como «de sus tests» sin que haya que crear antes el objetivo a mano.
+ * Devuelve cada objetivo una vez, con los hallazgos que lo piden.
+ */
+export async function objetivosDePendientes(pacienteId: string): Promise<{ id: string, nombre: string, porque: string[] }[]> {
+  const { data: pend } = await supabase.from('propuestas_mejora').select('test_id,item,sugerido,texto')
+    .eq('paciente_id', pacienteId).eq('estado', 'pendiente')
+  if (!pend?.length) return []
+  const tests = Array.from(new Set(pend.map((p: any) => p.test_id).filter(Boolean)))
+  const { data: enl } = tests.length ? await supabase.from('objetivos_tests').select('objetivo_id,test_id,item').in('test_id', tests) : { data: [] as any[] }
+  const por: Record<string, Set<string>> = {}
+  pend.forEach((p: any) => {
+    const ids = p.sugerido ? [p.sugerido]
+      : (enl || []).filter((e: any) => e.test_id === p.test_id && (!e.item || !p.item || e.item === p.item)).map((e: any) => e.objetivo_id)
+    ids.forEach((id: string) => { (por[id] ||= new Set()).add(p.texto) })
+  })
+  const ids = Object.keys(por)
+  if (!ids.length) return []
+  const { data: objs } = await supabase.from('objetivos').select('id,nombre').in('id', ids).eq('activo', true)
+  return (objs || []).map((o: any) => ({ id: o.id, nombre: o.nombre, porque: Array.from(por[o.id] || []) }))
+}

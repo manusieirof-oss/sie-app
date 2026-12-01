@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { supabase } from '@/lib/supabase'
 import { traerTodo } from '@/lib/paginar'
+import { objetivosDePendientes } from '@/lib/propuestas'
 import { categoriaDe } from '@/lib/etiquetas'
 import { useConfigTrabajo } from '@/components/TrabajoEjercicio'
 import { ZONAS, MUS_RIG, indices, calcularMapa } from '@/lib/mapaTrabajo'
@@ -49,6 +50,10 @@ export default function CalorPage({ params }: { params: { id: string } }) {
   const tmViejo = useRef(false)
   const [objSuyos, setObjSuyos] = useState<string[]>([])
   const [objOtros, setObjOtros] = useState<string[]>([])
+  /* DE SUS TESTS: lo que salió mal y aún no es un objetivo suyo, traducido al objetivo de
+     la biblioteca que lo trabaja (lib/propuestas). Salen aparte, resaltados, para que lo
+     que pide un test llegue a los ejercicios sin crear antes el objetivo a mano. */
+  const [objTests, setObjTests] = useState<{ nombre: string, porque: string[] }[]>([])
   const [ets, setEts] = useState<any[]>([])
   const [regs, setRegs] = useState<any[]>([])
   const [ejs, setEjs] = useState<Record<string, any>>({})
@@ -86,7 +91,9 @@ export default function CalorPage({ params }: { params: { id: string } }) {
       try { const t = JSON.parse(a.calor_trabajo_medio || ''); if (t?.v === 2) { setTm(t); tmViejo.current = Date.now() - +new Date(t.fecha) > 7 * 864e5 } else tmViejo.current = true } catch { tmViejo.current = true }
       const suyos = (po.data || []).filter((r: any) => !r.logrado && r.objetivos).map((r: any) => r.nombre || r.objetivos.nombre)
       setObjSuyos(suyos)
-      setObjOtros(Array.from(new Set((ob.data || []).map((r: any) => r.nombre))).filter((n: any) => !suyos.includes(n)).slice(0, 12) as string[])
+      const deTests = (await objetivosDePendientes(pid)).filter(o => !suyos.includes(o.nombre))
+      setObjTests(deTests)
+      setObjOtros(Array.from(new Set((ob.data || []).map((r: any) => r.nombre))).filter((n: any) => !suyos.includes(n) && !deTests.some(t => t.nombre === n)).slice(0, 12) as string[])
       setEts(et.data || [])
       const filas = rg.filas || []
       const ids = Array.from(new Set(filas.map((r: any) => r.ejercicio_id).filter(Boolean)))
@@ -423,7 +430,7 @@ export default function CalorPage({ params }: { params: { id: string } }) {
 
       {/* =================== VELOS =================== */}
       {velo && mesa && velo === 'obj' && <VeloCaja titulo="Objetivos" sub="los de borde verde son suyos · toca para elegir" onCerrar={() => setVelo(null)}>
-        <Bolas suyos={objSuyos} otros={[...objOtros, ...mesa.extra]} sel={mesa.o}
+        <Bolas suyos={objSuyos} deTests={objTests} otros={[...objOtros, ...mesa.extra]} sel={mesa.o}
           onToggle={o => cambia(m => { m.o = m.o.includes(o) ? m.o.filter(x => x !== o) : [...m.o, o] })}
           onNuevo={o => cambia(m => { m.extra.push(o); m.o.push(o) })} />
       </VeloCaja>}
@@ -482,7 +489,7 @@ export default function CalorPage({ params }: { params: { id: string } }) {
       </VeloCaja>}
 
       {velo === 'fases' && <VeloCaja titulo="Etapas y fases" sub="como en los ciclos: cómo se pasa de una fase a la siguiente" onCerrar={() => setVelo(null)}>
-        <VeloFases plan={plan} dias={dias} citas={citas} objetivos={[...objSuyos, ...objOtros]} cambiaPlan={cambiaPlan} />
+        <VeloFases plan={plan} dias={dias} citas={citas} objetivos={[...objSuyos, ...objTests.map(o => o.nombre), ...objOtros]} cambiaPlan={cambiaPlan} />
       </VeloCaja>}
 
       {velo === 'inicio' && hayFases && <VeloCaja titulo={'Empezar ' + plan.fases.l[act].n} sub={`${GI.length} citas${FF.length ? ` · ${fechaCorta(FF[0])} → ${fechaCorta(FF[FF.length - 1])}` : ''} · ¿cómo la preparamos?`}
@@ -553,18 +560,22 @@ function BarraGlobal({ mesa, TOT, onCambia }: { mesa: Mesa, TOT: number, onCambi
 }
 
 /** Objetivos flotando: los suyos más grandes y con borde verde. */
-function Bolas({ suyos, otros, sel, onToggle, onNuevo }: { suyos: string[], otros: string[], sel: string[], onToggle: (o: string) => void, onNuevo: (o: string) => void }) {
+function Bolas({ suyos, deTests = [], otros, sel, onToggle, onNuevo }: { suyos: string[], deTests?: { nombre: string, porque: string[] }[], otros: string[], sel: string[], onToggle: (o: string) => void, onNuevo: (o: string) => void }) {
   const caja = useRef<HTMLDivElement>(null)
   const [txt, setTxt] = useState('')
   // La clave es el texto: así marcar una bola no vuelve a lanzar la animación desde cero
-  const clave = suyos.join('|') + '#' + otros.join('|')
-  const todos = useMemo(() => [...suyos.map(n => ({ n, suyo: true })), ...otros.map(n => ({ n, suyo: false }))], [clave]) // eslint-disable-line react-hooks/exhaustive-deps
+  const clave = suyos.join('|') + '#' + deTests.map(t => t.nombre).join('|') + '#' + otros.join('|')
+  const todos = useMemo(() => [
+    ...suyos.map(n => ({ n, suyo: true, test: null as string[] | null })),
+    ...deTests.map(t => ({ n: t.nombre, suyo: false, test: t.porque })),
+    ...otros.map(n => ({ n, suyo: false, test: null as string[] | null })),
+  ], [clave]) // eslint-disable-line react-hooks/exhaustive-deps
   const refs = useRef<(HTMLDivElement | null)[]>([])
   useEffect(() => {
     const C = caja.current
     if (!C) return
     const W = C.clientWidth, H = C.clientHeight
-    const b = todos.map(o => { const r = o.suyo ? 62 : 46; return { r, x: r + Math.random() * Math.max(1, W - 2 * r), y: 60 + r + Math.random() * Math.max(1, H - 60 - 2 * r), vx: (Math.random() - 0.5) * 0.6, vy: (Math.random() - 0.5) * 0.6 } })
+    const b = todos.map(o => { const r = o.suyo ? 62 : o.test ? 54 : 46; return { r, x: r + Math.random() * Math.max(1, W - 2 * r), y: 60 + r + Math.random() * Math.max(1, H - 60 - 2 * r), vx: (Math.random() - 0.5) * 0.6, vy: (Math.random() - 0.5) * 0.6 } })
     let an = 0
     const paso = () => {
       b.forEach(q => { q.x += q.vx; q.y += q.vy; if (q.x < q.r || q.x > W - q.r) q.vx *= -1; if (q.y < q.r + 50 || q.y > H - q.r) q.vy *= -1; q.x = Math.max(q.r, Math.min(W - q.r, q.x)); q.y = Math.max(q.r + 50, Math.min(H - q.r, q.y)) })
@@ -583,8 +594,9 @@ function Bolas({ suyos, otros, sel, onToggle, onNuevo }: { suyos: string[], otro
       <input className="input" placeholder="Otro objetivo…" value={txt} onChange={e => setTxt(e.target.value)} onKeyDown={e => { if (e.key === 'Enter' && txt.trim()) { onNuevo(txt.trim()); setTxt('') } }} />
       <button className="btn btn-p btn-sm" onClick={() => { if (txt.trim()) { onNuevo(txt.trim()); setTxt('') } }}>Añadir</button>
     </div>
-    {todos.map((o, i) => <div key={o.n} ref={el => { refs.current[i] = el }} className={'mc-esf' + (o.suyo ? ' suyo' : '') + (sel.includes(o.n) ? ' on' : '')}
-      style={{ width: (o.suyo ? 124 : 92), height: (o.suyo ? 124 : 92) }} onClick={() => onToggle(o.n)}>{o.n}{o.suyo && <small>suyo</small>}</div>)}
+    {todos.map((o, i) => <div key={o.n} ref={el => { refs.current[i] = el }} className={'mc-esf' + (o.suyo ? ' suyo' : '') + (o.test ? ' test' : '') + (sel.includes(o.n) ? ' on' : '')}
+      title={o.test ? 'De sus tests: ' + o.test.join(' · ') : undefined}
+      style={{ width: (o.suyo ? 124 : o.test ? 108 : 92), height: (o.suyo ? 124 : o.test ? 108 : 92) }} onClick={() => onToggle(o.n)}>{o.n}{o.suyo && <small>suyo</small>}{o.test && <small>de un test</small>}</div>)}
     {!todos.length && <div className="mc-nota" style={{ paddingTop: 60 }}>No tiene objetivos abiertos. Escribe uno arriba.</div>}
   </div>
 }
@@ -931,7 +943,7 @@ const CSS = `
 .mc-sescol .it.gr{border:0;margin-top:8px;font-size:11px;letter-spacing:.05em;text-transform:uppercase;color:var(--grl);font-weight:600}
 .mc-sescol .it.tot{border:0;border-top:1.5px solid var(--n);margin-top:6px;font-weight:700}.mc-sescol .it.tot span{color:var(--n)}
 .mc-esf{position:absolute;left:0;top:0;border-radius:50%;display:grid;place-items:center;text-align:center;font-size:12px;line-height:1.15;padding:8px;color:var(--gd);border:1.5px solid #cfe2e4;background:radial-gradient(circle at 35% 30%,#fff,var(--gl));cursor:pointer;user-select:none}
-.mc-esf.suyo{border-color:var(--g)}.mc-esf.on{color:#fff;border-color:var(--gd);background:radial-gradient(circle at 35% 30%,#8fc0c6,var(--g))}
+.mc-esf.suyo{border-color:var(--g)}.mc-esf.test{border-color:#D9B85C;border-style:dashed;color:#7A5800;background:radial-gradient(circle at 35% 30%,#fff,#FFF3D6)}.mc-esf.on{color:#fff;border-color:var(--gd);background:radial-gradient(circle at 35% 30%,#8fc0c6,var(--g))}
 .mc-esf small{display:block;font-size:9.5px;opacity:.75;margin-top:2px}
 .mc-cuads{display:flex;flex-wrap:wrap;gap:10px}
 .mc-cuad{width:104px;height:104px;border-radius:14px;border:1.5px solid var(--bd);background:#fff;display:grid;place-items:center;text-align:center;padding:8px;font-size:13px;color:var(--n);cursor:pointer;font-family:inherit}
