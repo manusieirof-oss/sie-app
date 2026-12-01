@@ -50,7 +50,9 @@ export interface ConfigSes { E: Record<string, ParteEst[]>, MIX: Record<string, 
   /** Preferir los ejercicios que nunca ha hecho o que menos hace. */
   nov?: boolean
   /** Su ritmo en clase: 'auto' (por su historial y su grupo) o forzado. Ver planCalor. */
-  ritmo?: 'auto' | 'alto' | 'medio' | 'bajo' }
+  ritmo?: 'auto' | 'alto' | 'medio' | 'bajo'
+  /** Cuánto igual a lo que ya hacía: 0 totalmente nuevas … 100; sin poner, sin preferencia. */
+  igual?: number | null }
 export const configVacia = (): ConfigSes => ({ E: { todas: EST_DEFECTO() }, MIX: {} })
 
 // ---------------------------------------------------------------------------
@@ -129,6 +131,27 @@ export function dosis(cfg: ConfigTrabajo, c: EjCat, intId: string, eje: string |
   return { series, seg: 0, reps, trabajo: series * reps * sr * factorLado(lado) }
 }
 
+/**
+ * LA DOSIS A SU MEDIDA. Si ya hizo el ejercicio, se parte de lo que hizo la última vez
+ * (series, repeticiones o segundos, y su peso), pero DENTRO del rango de la intensidad
+ * que pide la parte: si la última vez hizo 20 repeticiones y ahora toca fuerza (6-8),
+ * se queda en 8. Si nunca lo hizo, la de siempre (el centro del rango). El tiempo de
+ * trabajo se recalcula con lo que queda.
+ */
+export function dosisSuya(cfg: ConfigTrabajo, c: EjCat, intId: string, eje: string | undefined, lado: Lado, u?: Ultima) {
+  const d = dosis(cfg, c, intId, eje, lado)
+  if (!u) return d
+  const I = cfg.intensidades.find(i => i.id === intId)
+  const ajusta = (v: number | null, min?: number | null, max?: number | null) => v == null ? null : Math.round(Math.max(min ?? v, Math.min(max ?? v, v)))
+  const series = Math.max(1, Math.min(6, u.series || d.series))
+  if (d.seg) {
+    const seg = ajusta(u.seg, I?.segMin, I?.segMax) ?? d.seg
+    return { ...d, series, seg, trabajo: d.trabajo / (d.series * d.seg || 1) * series * seg, peso: u.peso || undefined, aSuMedida: true }
+  }
+  const reps = ajusta(u.reps, I?.repsMin, I?.repsMax) ?? d.reps
+  return { ...d, series, reps, trabajo: d.trabajo / (d.series * (d.reps || 1)) * series * reps, peso: u.peso || undefined, aSuMedida: true }
+}
+
 /** Reparte una mezcla (% por clave) entre n elementos, en orden. */
 export function asigna<T extends string>(mix: Record<string, number>, n: number): (T | undefined)[] {
   const l = Object.entries(mix).filter(([, v]) => v > 0), t = l.reduce((a, [, v]) => a + v, 0)
@@ -139,7 +162,15 @@ export function asigna<T extends string>(mix: Record<string, number>, n: number)
 // ---------------------------------------------------------------------------
 // MONTAR UNA SESIÓN
 // ---------------------------------------------------------------------------
-export interface EjMontado { id: string, k: string, int: string, eje?: string, lado: Lado, series: number, reps: number, seg: number, trabajo: number }
+export interface EjMontado { id: string, k: string, int: string, eje?: string, lado: Lado, series: number, reps: number, seg: number, trabajo: number
+  /** Peso de partida: el de la última vez que lo hizo. */
+  peso?: string
+  /** La dosis sale de lo que hizo la última vez (dentro del rango de la intensidad). */
+  aSuMedida?: boolean
+  /** Ya lo hacía (en sus sesiones activas o en las últimas semanas). */
+  repetido?: boolean }
+/** Lo que hizo la última vez con un ejercicio. */
+export type Ultima = { series: number, reps: number | null, seg: number | null, peso: string | null }
 export interface ParteMontada { p: ParteEst, ejs: EjMontado[], seg: number }
 export interface Ov { k: string, eje?: string, lado?: Lado }
 
@@ -158,8 +189,15 @@ export function montarSesion(o: {
   yaUsados?: Set<string>
   /** Cuántos días ha hecho cada ejercicio, para preferir lo nuevo o lo que menos hace. */
   veces?: Record<string, number>, novedad?: boolean
+  /** Lo que hizo la última vez con cada ejercicio: la dosis sale de ahí. */
+  ultima?: Record<string, Ultima>
+  /** Lo que ya hacía (sesiones activas y últimas semanas) y cuánto se quiere igual (0-100). */
+  previos?: Set<string>, pctIgual?: number | null
 }): ParteMontada[] {
-  const { m, si, partes, cat, cfg, minSes, mix, elegido, ov, semilla, yaUsados, veces, novedad } = o
+  const { m, si, partes, cat, cfg, minSes, mix, elegido, ov, semilla, yaUsados, veces, novedad, ultima, previos, pctIgual } = o
+  // PARECIDO A LO ANTERIOR: se lleva la cuenta en toda la sesión para acercarse al % pedido.
+  let nTot = 0, nRep = 0
+  const esPrevio = (id: string) => !!previos?.has(id)
   const pide = pideSesion(m, si, minSes)
   const falta = new Map(pide.map(x => [x.el.capa + '|' + x.el.k, x.min * 60]))
   const usados = new Set<string>()
@@ -178,7 +216,13 @@ export function montarSesion(o: {
       // Lo que tiene que evitar (Clínico, su momento, un test positivo) no se propone solo.
       const l = cat.filter(c => !c.evitar && !usados.has(c.id) && p.i.some(i => admite(c, i, cfg)))
       const sinRepetir = yaUsados ? l.filter(c => !yaUsados.has(c.id)) : l
-      return sinRepetir.length ? sinRepetir : l
+      const base = sinRepetir.length ? sinRepetir : l
+      // CUÁNTO IGUAL A LO QUE YA HACÍA: si toca uno conocido para acercarse al %, de los
+      // conocidos; si no, de los nuevos. Si no hay de los que tocan, de todos.
+      if (pctIgual == null || !previos?.size) return base
+      const quiereConocido = (nRep + 0.5) / (nTot + 1) <= pctIgual / 100
+      const pref = base.filter(c => esPrevio(c.id) === quiereConocido)
+      return pref.length ? pref : base
     }
     let lista = elegido[key]
     const calc = (l: string[]) => {
@@ -202,7 +246,7 @@ export function montarSesion(o: {
         const c = cat.find(x => x.id === k); if (!c) return null
         const id = `${key}-${j}`, v = ov[id]?.k === k ? ov[id] : null, ii = intDe(c)
         const eje = v?.eje || ejes[j], lado = (v?.lado || lados?.[j] || c.lado) as Lado
-        return { id, k, int: ii, eje, lado, ...dosis(cfg, c, ii, eje, lado) }
+        return { id, k, int: ii, eje, lado, ...dosisSuya(cfg, c, ii, eje, lado, ultima?.[k]), repetido: esPrevio(k) }
       }).filter(Boolean) as EjMontado[]
     }
     if (!lista) {
@@ -213,12 +257,12 @@ export function montarSesion(o: {
         if (tot >= meta * 0.9) break
         const c = candidatos().filter(x => !lista!.includes(x.id)).sort((a, b) => nota(b) - nota(a))[0]
         if (!c) break
-        lista.push(c.id)
+        lista.push(c.id); nTot++; if (esPrevio(c.id)) nRep++
         const t = calc([c.id])[0]?.trabajo || 0
         pide.forEach(x => { if (cubre(c, x.el)) { const kk = x.el.capa + '|' + x.el.k; falta.set(kk, Math.max(0, (falta.get(kk) || 0) - t)) } })
       }
       elegido[key] = lista
-    }
+    } else { nTot += lista.length; nRep += lista.filter(esPrevio).length }
     lista.forEach(k => usados.add(k))
     const ejs = calc(lista)
     return { p, ejs, seg: ejs.reduce((n, e) => n + e.trabajo, 0) }
@@ -246,7 +290,7 @@ export function aPartes(mont: ParteMontada[], cat: EjCat[], cfg: ConfigTrabajo, 
     return {
       ejercicio_id: c.id, nombre: c.nombre, variante: '', capacidad: I?.nombre || '',
       regimen: cfg.ejecuciones.find(x => x.id === e.eje)?.nombre || 'Concéntrico',
-      series: String(e.series), reps: e.reps ? String(e.reps) : '', peso: '', tiempo: e.seg ? String(e.seg) : '',
+      series: String(e.series), reps: e.reps ? String(e.reps) : '', peso: e.peso || '', tiempo: e.seg ? String(e.seg) : '',
       descanso: I?.descanso != null ? String(I.descanso) : '', nota: '',
       lado: e.lado, imagen_url: c.imagen_url, variantes_disp: c.variantes || [], tipo_medida: c.tipo_medida,
       objetivos: objetivos.filter(o => c.objs.includes(o.nombre)).map(o => o.id), ...(grupo ? { grupo } : {}),

@@ -15,7 +15,7 @@ import {
   type PlanCalor, type Mesa, citasDeFase, grupoDe, MIN_SESIONES_GRUPO, LETRA, colSes, bloques, segTxt, fechaCorta, clonar,
 } from '@/lib/planCalor'
 import {
-  type ParteEst, type ConfigSes, type MixSes, type Ov, type Lado, type EjCat, type ParteMontada,
+  type ParteEst, type ConfigSes, type MixSes, type Ov, type Lado, type EjCat, type ParteMontada, type Ultima,
   configVacia, catalogo, montarSesion, alternativas, aPartes, pideSesion, cubre, opcionesEje, MIX_DEFECTO, LADOS,
 } from '@/lib/montarCalor'
 
@@ -133,6 +133,32 @@ export default function SesionesCalorPage({ params }: { params: { id: string } }
     const porId = Object.fromEntries(ejs.map(e => [e.id, e])), ix = indices(ets)
     return trabajoPropio(rs => calcularMapa(rs, porId, ix, cfg, { int: [], eje: [], combinada: false }).total, regs3, dur)
   }, [regs3, ejs, ets, cfg, dur])
+  /* LO QUE HIZO LA ÚLTIMA VEZ con cada ejercicio (de sus registros de 3 meses): la dosis
+     sale de ahí, dentro del rango de la intensidad (montarCalor › dosisSuya). */
+  const ultimaVez = useMemo(() => {
+    const u: Record<string, Ultima> = {}, fecha: Record<string, string> = {}
+    regs3.forEach((r: any) => {
+      if (!r.ejercicio_id || (fecha[r.ejercicio_id] && fecha[r.ejercicio_id] >= r.fecha)) return
+      const ss = (Array.isArray(r.series) ? r.series : []).filter((x: any) => ['peso', 'reps', 'segundos'].some(k => x?.[k] != null && String(x[k]).trim() !== ''))
+      if (!ss.length) return
+      const num = (v: any) => { const n = parseFloat(String(v ?? '').replace(',', '.')); return isFinite(n) && n > 0 ? n : null }
+      const reps = ss.map((x: any) => num(x.reps)).filter(Boolean) as number[], seg = ss.map((x: any) => num(x.segundos)).filter(Boolean) as number[]
+      const pesos = ss.map((x: any) => String(x.peso ?? '').trim()).filter(Boolean)
+      fecha[r.ejercicio_id] = r.fecha
+      u[r.ejercicio_id] = { series: ss.length, reps: reps.length ? Math.round(reps.reduce((a, b) => a + b, 0) / reps.length) : null,
+        seg: seg.length ? Math.max(...seg) : null, peso: pesos.length ? pesos[pesos.length - 1] : null }
+    })
+    return u
+  }, [regs3])
+  /* LO QUE YA HACÍA: lo de sus sesiones activas y lo hecho en las 6 últimas semanas. Sale
+     marcado en el montaje y sirve para decidir cuánto se parece a lo anterior. */
+  const previos = useMemo(() => {
+    const s6 = new Date(Date.now() - 42 * 864e5).toISOString().slice(0, 10)
+    const l = new Set<string>()
+    activas.forEach(a => (a.partes || []).forEach((pt: any) => (pt.ejercicios || []).forEach((e: any) => { if (e?.ejercicio_id) l.add(e.ejercicio_id) })))
+    regs3.forEach((r: any) => { if (r.ejercicio_id && r.fecha >= s6) l.add(r.ejercicio_id) })
+    return l
+  }, [activas, regs3])
   const eleccionRitmo: EleccionRitmo = ((mesa as any)?.ses?.ritmo) || 'auto'
   const conRitmo = pctConRitmo(pctGrupo, propio, eleccionRitmo)
   const pct = conRitmo.pct
@@ -201,12 +227,12 @@ export default function SesionesCalorPage({ params }: { params: { id: string } }
     return Array.from({ length: mesa.nses }, (_, si) => {
       const r = montarSesion({
         m: mesa, si, partes: estDe(LETRA[si]), cat, cfg, minSes, mix: ses.MIX[LETRA[si]] || {}, elegido: elegido.current, ov, semilla,
-        yaUsados: puestos, veces, novedad: !!ses.nov,
+        yaUsados: puestos, veces, novedad: !!ses.nov, ultima: ultimaVez, previos, pctIgual: ses.igual ?? null,
       })
       r.forEach(x => x.ejs.forEach(e => puestos.add(e.k)))
       return r
     })
-  }, [mesa, cat, cfg, minSes, ov, ver, semilla, ses, veces]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [mesa, cat, cfg, minSes, ov, ver, semilla, ses, veces, ultimaVez, previos]) // eslint-disable-line react-hooks/exhaustive-deps
   const sesDe = (i: number) => (mesa ? i % mesa.nses : 0)
   const catDe = (k: string) => cat.find(c => c.id === k)
 
@@ -294,6 +320,17 @@ export default function SesionesCalorPage({ params }: { params: { id: string } }
         {/* LO NUEVO PRIMERO: prefiere lo que nunca ha hecho o lo que menos hace. Se guarda con
             la configuración, así que se queda puesto. Cambia lo que se elija a partir de ahora
             (rehacer para aplicarlo a lo ya montado). */}
+        {/* PARECIDO A LO ANTERIOR: cuánto de la sesión nueva puede ser lo que ya hacía. */}
+        {previos.size > 0 && (
+          <select className="ms-igual" value={ses.igual == null ? '' : String(ses.igual)} title="Cuánto se parece a lo que ya hacía (sus sesiones activas y las 6 últimas semanas)"
+            onChange={e => { const v = e.target.value === '' ? null : Number(e.target.value); guardaSes(sx => { sx.igual = v }, LETRA.slice(0, mesa.nses).split('')) }}>
+            <option value="">Parecido a lo anterior: sin preferencia</option>
+            <option value="0">Totalmente nuevas</option>
+            <option value="25">25 % igual que lo anterior</option>
+            <option value="50">50 % igual que lo anterior</option>
+            <option value="75">75 % igual que lo anterior</option>
+          </select>
+        )}
         <label className="ms-nov" title="Prefiere los ejercicios que nunca ha hecho o que menos hace">
           <input type="checkbox" checked={!!ses.nov} onChange={e => { const v = e.target.checked; guardaSes(s => { s.nov = v }, []) }}/>
           Lo que menos ha hecho
@@ -337,6 +374,9 @@ export default function SesionesCalorPage({ params }: { params: { id: string } }
           return <div key={si} className="ms-ses">
             <div className="cab" style={{ borderTopColor: colSes(si) }}>
               <h3 style={{ color: colSes(si) }}>Sesión {L} <small>{fechas.length} citas · {fechas.map(fechaCorta).slice(0, 3).join(' · ')}{fechas.length > 3 ? '…' : ''}</small></h3>
+              {/* CUÁNTO SE PARECE A LO QUE YA HACÍA: para ver de un vistazo si es muy distinta. */}
+              {previos.size > 0 && n > 0 && (() => { const r = M.reduce((t, x) => t + x.ejs.filter(e => e.repetido).length, 0)
+                return <div className="ms-igualdad"><b>{Math.round(r / n * 100)} %</b> igual a lo que ya hacía · {r} de {n} ejercicios</div> })()}
               <div className="tiempo"><span>Trabajo</span><span className={'b' + (tot > minSes * 1.08 ? ' mas' : '')}><i style={{ width: Math.min(100, tot / minSes * 100) + '%' }} /></span><b>{segTxt(tot)}</b><span>/ {segTxt(minSes)}</span></div>
               {barra(estDe(L))}
               <button className="ms-mixbtn" onClick={() => { setSelS([L]); setVelo('mix') }}><span>Lateralidad y ejecución</span>
@@ -362,7 +402,8 @@ export default function SesionesCalorPage({ params }: { params: { id: string } }
                     <div className="img">{c.imagen_url ? <img src={c.imagen_url} alt="" /> : null}</div>
                     <div>
                       <div className="nm">{c.nombre}{e.lado === 'Unilateral' ? <span className="uni">×2</span> : e.lado === 'Alterno' ? <span className="uni" style={{ color: '#2F8F83' }}>×1,5</span> : null}</div>
-                      <div className="dosis">{e.series} × {e.seg ? `${e.seg} s` : e.reps}{e.lado !== 'Bilateral' ? ' / lado' : ''} <span>· {segTxt(e.trabajo / 60)}</span></div>
+                      <div className="dosis">{e.series} × {e.seg ? `${e.seg} s` : e.reps}{e.lado !== 'Bilateral' ? ' / lado' : ''}{e.peso ? ` · ${e.peso} kg` : ''} <span>· {segTxt(e.trabajo / 60)}</span>
+                        {e.aSuMedida && <span className="medida" title="Series, repeticiones y peso de la última vez que lo hizo, dentro del rango de la intensidad">a su medida</span>}</div>
                       <div className="tags">
                         {e.eje && <button className="tag tq" style={{ background: EJEC[e.eje] || '#6E716C', borderColor: EJEC[e.eje] || '#6E716C', color: '#fff' }}
                           onClick={ev => { ev.stopPropagation(); const r = (ev.currentTarget as HTMLElement).getBoundingClientRect(); setMenu({ id: e.id, k: e.k, campo: 'eje', ops: opcionesEje(cfg, e.int), x: r.left, y: r.bottom + 4 }) }}>{nomEje(e.eje)} ▾</button>}
@@ -372,6 +413,7 @@ export default function SesionesCalorPage({ params }: { params: { id: string } }
                         {c.movs.slice(0, 2).map(m => <span key={m} className="tag" style={{ borderColor: COLC.mov, color: COLC.mov }}>{m}</span>)}
                         {c.objs.map(o => <span key={o} className="tag" style={{ borderColor: COLC.obj, color: COLC.obj }}>{o}</span>)}
                         {/* Coincide con algo suyo: rojo si hay que evitarlo, ámbar si es su zona dolorida. */}
+                        {e.repetido && <span className="tag rep" title="Está en sus sesiones activas o lo ha hecho en las 6 últimas semanas">ya lo hacía</span>}
                         {(c.avisos || []).map((a, k) => <span key={'av' + k} className={'tag av' + (a.evitar ? ' ev' : '')} title={a.texto}>⚠ {a.texto}</span>)}
                       </div>
                     </div>
@@ -548,6 +590,9 @@ function Mezcla({ mix, cfg, usadas, onCambia }: { mix: MixSes, cfg: any, usadas:
 }
 
 const CSS = `
+  .ms-igual { font-family:inherit; font-size:12.5px; padding:5px 10px; border:1px solid var(--bd); border-radius:99px; background:#fff; color:var(--gr) }
+  .ms-igualdad { font-size:12px; color:var(--gr); margin:2px 0 4px } .ms-igualdad b { color:var(--n) }
+  .tag.rep { border-color:#8C6BB1; color:#8C6BB1; background:#F4EFFA } .dosis .medida { margin-left:6px; font-size:10px; padding:1px 7px; border-radius:99px; background:var(--gl); color:var(--gd) }
   .ms-ritmo { display:flex; align-items:center; gap:4px; margin-top:5px; flex-wrap:wrap } .ms-ritmo span { font-size:10px; text-transform:uppercase; letter-spacing:.05em; color:var(--grl); margin-right:2px }
   .ms-ritmo button { font-family:inherit; font-size:11.5px; padding:2px 9px; border-radius:99px; border:1px solid var(--bd); background:#fff; cursor:pointer; color:var(--gr) } .ms-ritmo button.on { background:var(--g); border-color:var(--g); color:#fff }
   .ms-viejas { display:flex; flex-direction:column; gap:6px; font-size:13px; background:var(--bl); border-radius:12px; padding:10px 12px } .ms-viejas label { display:flex; gap:7px; align-items:flex-start; cursor:pointer; color:var(--gr); line-height:1.4 }
