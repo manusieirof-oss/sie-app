@@ -12,6 +12,7 @@ import MonedaObjetivo from '@/components/MonedaObjetivo'
 import { similaresA, crearEjercicioRapido } from '@/lib/ejercicios'
 import { categoriaDe, agarresDe } from '@/lib/etiquetas'
 import { contraindicacionesDe, motivoDe, type Contraindicacion } from '@/lib/contraindicaciones'
+import { avisosDe } from '@/lib/condiciones'
 import { contiene } from '@/lib/texto'
 import { aplicarAjustes, calcularAjustes, sinAjustes } from '@/lib/ajustesCita'
 import SelectorObjetivos from './SelectorObjetivos'
@@ -207,6 +208,22 @@ export default function ParteEjercicios(p: any) {
                             app, que es peor porque entonces no queda registrado. */}
                         {(() => {
                           const bib = catalogo.find((e:any)=>e.id===ej.ejercicio_id)
+                          // CON PACIENTE: todas sus condiciones (molestias, patologías, su
+                          // momento y los tests), las mismas que en el taller. Ver lib/condiciones.
+                          if (bib && p.condic) {
+                            const av = avisosDe(p.condic, etiquetas, bib).avisos
+                            if (!av.length) return null
+                            return (
+                              <div className="ej-sub" style={{display:'flex',flexWrap:'wrap',gap:4}}>
+                                {av.map((a:any,k:number)=>(
+                                  <span key={k} title={a.nota || a.texto}
+                                    style={{fontSize:12,color:a.evitar?'#B4544F':'#8A6410',background:a.evitar?'#FBEAEA':'var(--ambl)',borderRadius:99,padding:'1px 8px',display:'inline-flex',alignItems:'center',gap:4}}>
+                                    <Ic name="alerta" size={10}/> {a.texto}
+                                  </span>
+                                ))}
+                              </div>
+                            )
+                          }
                           const m = bib ? motivoDe(bib, contra, etiquetas) : null
                           if (!m) return null
                           return (

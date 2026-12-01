@@ -13,6 +13,8 @@ import { avisarGuia } from '@/lib/guiaEventos'
 import SelectorObjetivos from '@/app/entrenamiento/components/SelectorObjetivos'
 import { retratoDe } from '@/lib/objetivos'
 import { usePuede } from '@/lib/permisos'
+import { condicionesDe, avisosDe } from '@/lib/condiciones'
+import { reglasListas } from '@/lib/reglasClinicas'
 
 // ---------------------------------------------------------------------------
 // EL BANCO DEL TORNO
@@ -73,6 +75,7 @@ export default function BancoPage({ params }: { params: { id: string } }) {
      que «Añadir objetivos» de la ficha. Es de quien valora, como allí. */
   const puedeObj = usePuede()('valoracion')
   const [anadiendoObj, setAnadiendoObj] = useState(false)
+  const [apartados, setApartados] = useState(0)
   const [catObj, setCatObj] = useState<any[]>([])
   const [etqObj, setEtqObj] = useState<any[]>([])
   async function leerCatObj() {
@@ -118,15 +121,22 @@ export default function BancoPage({ params }: { params: { id: string } }) {
 
     // Las etiquetas hacen falta para el CRUCE ESTRICTO (anatomia + capacidad), el
     // mismo que en el taller y al editar una sesion: asi en todos lados sale igual.
-    const [ciclos, { filas: ses }, { filas: ejs }, { data: etq }] = await Promise.all([
+    const [ciclos, { filas: ses }, { filas: ejs }, { data: etq }, cond] = await Promise.all([
       cargarSistemas(),
       traerTodo<any>((d, h) => supabase.from('sesiones')
         .select('id,nombre,partes,sesiones_objetivos(objetivo_id)').is('paciente_id', null).order('id').range(d, h)),
       traerTodo<any>((d, h) => supabase.from('ejercicios')
         .select('id,nombre,imagen_url,etiquetas,portada_id,tipo_medida,variantes,anatomia,trabajo,por_defecto').order('id').range(d, h)),
       supabase.from('etiquetas').select('id,nombre,categoria,padre_id'),
+      // Sus condiciones, con las reglas de Clínico ya cargadas: lo que debe evitar no se ofrece.
+      reglasListas().then(() => condicionesDe(pid)),
     ])
     const etiquetas = etq || []
+    /* LO QUE TIENE QUE EVITAR NO SE OFRECE (Clínico, su momento, un test positivo). Lo
+       demás que toca una zona con molestia sí sale: puede ser justo lo que hay que
+       trabajar. Ver lib/condiciones. */
+    const fuera = new Set(ejs.filter((e: any) => avisosDe(cond, etiquetas, e).evitar).map((e: any) => e.id))
+    setApartados(fuera.size)
 
     // EJERCICIOS: por lo que dicen las sesiones (el vínculo guardado) y, si no, por
     // etiquetas, igual que la sugerencia al montar una sesión.
@@ -134,7 +144,7 @@ export default function BancoPage({ params }: { params: { id: string } }) {
     ses.forEach((s: any) => (s.partes || []).forEach((pt: any) => (pt.ejercicios || []).forEach((ej: any) => {
       if (ej?.ejercicio_id && Array.isArray(ej.objetivos)) porVinculo[ej.ejercicio_id] = [...(porVinculo[ej.ejercicio_id] || []), ...ej.objetivos]
     })))
-    const ejTodos: Item[] = ejs.map((e: any) => ({
+    const ejTodos: Item[] = ejs.filter((e: any) => !fuera.has(e.id)).map((e: any) => ({
       clave: 'e:' + e.id, tipo: 'e' as const, id: e.id, nombre: e.nombre, imagen: e.imagen_url || '',
       objs: corta([...(porVinculo[e.id] || []), ...sugerirObjetivos(e.etiquetas || [], abiertos, {}, { ej: e, etiquetas })]), dentro: [],
       portada: e.portada_id || undefined,
@@ -308,6 +318,7 @@ export default function BancoPage({ params }: { params: { id: string } }) {
         <div style={{ flex: 1, textAlign: 'center' }}>
           <div style={{ fontSize: 17 }}>{nombre || '…'}</div>
           <div style={{ fontSize: 11.5, color: 'var(--gd)' }}>{modoTxt}</div>
+          {apartados > 0 && <div style={{ fontSize: 11, color: '#7A5800' }}>{apartados} ejercicio{apartados === 1 ? '' : 's'} fuera por lo que debe evitar</div>}
         </div>
         <div style={{ width: 90 }}/>
       </div>

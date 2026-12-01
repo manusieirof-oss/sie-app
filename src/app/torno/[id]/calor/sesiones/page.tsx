@@ -2,6 +2,8 @@
 import { apuntarHistorial } from '@/lib/sesionViva'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
+import { condicionesDe, avisosDe, SIN_CONDICIONES, type Condiciones } from '@/lib/condiciones'
+import { cargarReglas } from '@/lib/reglasClinicas'
 import { supabase } from '@/lib/supabase'
 import { traerTodo } from '@/lib/paginar'
 import { categoriaDe } from '@/lib/etiquetas'
@@ -49,6 +51,12 @@ export default function SesionesCalorPage({ params }: { params: { id: string } }
   const [cargado, setCargado] = useState(false)
   const [veces, setVeces] = useState<Record<string, number>>({})
   const desde = useSearchParams().get('desde') || ''
+  // SUS CONDICIONES (molestias, patologías, su momento, tests positivos): ver lib/condiciones.
+  // Las reglas de Clínico llegan aparte; al llegar se vuelve a mirar.
+  const [cond, setCond] = useState<Condiciones>(SIN_CONDICIONES)
+  const [reglasV, setReglasV] = useState(0)
+  useEffect(() => { condicionesDe(pid).then(setCond) }, [pid])
+  useEffect(() => { cargarReglas(); const f = () => setReglasV(v => v + 1); window.addEventListener('sie-reglas', f); return () => window.removeEventListener('sie-reglas', f) }, [])
   /* LA ÚLTIMA CONFIGURACIÓN USADA (estructura, organización, mezcla): una mesa nueva
      arranca con ella y no con la de fábrica, para no volver a ponerla cada vez. Va en
      este navegador; si no hay, la de siempre. */
@@ -110,8 +118,11 @@ export default function SesionesCalorPage({ params }: { params: { id: string } }
     const idx = indices(ets)
     const raices = new Set(ets.filter(e => !e.padre_id).map(e => e.id))
     const tags = ets.filter(e => (categoriaDe(ets, e) === 'patron' || categoriaDe(ets, e) === 'plano_eje') && !raices.has(e.id))
+    const porId: Record<string, any> = Object.fromEntries(ejs.map(e => [e.id, e]))
     return catalogo(ejs, idx, Object.fromEntries(ets.map(e => [e.id, e.nombre])), new Set(tags.map(t => t.id)), objs, ets)
-  }, [ets, ejs, objs])
+      .map(c => ({ ...c, ...avisosDe(cond, ets, porId[c.id]) }))
+  }, [ets, ejs, objs, cond, reglasV]) // eslint-disable-line react-hooks/exhaustive-deps
+  const apartados = cat.filter(c => c.evitar)
 
   // ---------------- configuración de las sesiones (se guarda en el plan) ----------------
   const ses: ConfigSes = (mesa as any)?.ses || ultima || configVacia()
@@ -253,6 +264,14 @@ export default function SesionesCalorPage({ params }: { params: { id: string } }
         <div><div className="k">Trabajo por sesión</div><b>{segTxt(minSes)}</b> <span className="g">de {dur} min</span></div>
         <div style={{ minWidth: 220 }}><div className="k">Estructura</div>{barra(ses.E.todas)}{Object.keys(ses.E).length > 1 && <div className="ms-nota">+ {Object.keys(ses.E).length - 1} con estructura propia</div>}</div>
         <button className="btn btn-s btn-sm" onClick={() => { setSelS(LETRA.slice(0, mesa.nses).split('')); setVelo('estr') }}>Estructura e intensidades</button>
+        {/* LO QUE SE HA APARTADO Y POR QUÉ: que se vea que se ha tenido en cuenta. */}
+        {(apartados.length > 0 || cond.momento || cond.fuentes.molestias.length > 0 || cond.fuentes.patologias.length > 0) && (
+          <div className="ms-cond" title={apartados.map(c => `${c.nombre}: ${(c.avisos || []).filter(a => a.evitar).map(a => a.texto).join(' · ')}`).join('\n')}>
+            <div className="k">Sus condiciones</div>
+            <b>{apartados.length ? `${apartados.length} ejercicio${apartados.length === 1 ? '' : 's'} apartado${apartados.length === 1 ? '' : 's'}` : 'Nada que apartar'}</b>
+            <span className="g">{[cond.momento, cond.fuentes.molestias.length ? `${cond.fuentes.molestias.length} molestia${cond.fuentes.molestias.length === 1 ? '' : 's'}` : '', cond.fuentes.patologias.length ? `${cond.fuentes.patologias.length} patología${cond.fuentes.patologias.length === 1 ? '' : 's'}` : ''].filter(Boolean).join(' · ')}</span>
+          </div>
+        )}
         <span className="ms-nota" style={{ marginLeft: 'auto' }}><b>↻</b> cambiar · <b>📌</b> fijar · toca ejecución o lateralidad para cambiarlas</span>
       </div>
 
@@ -300,6 +319,8 @@ export default function SesionesCalorPage({ params }: { params: { id: string } }
                         {c.zonas.map(z => <span key={z} className="tag" style={{ borderColor: COLC.zon, color: COLC.zon }}>{z}</span>)}
                         {c.movs.slice(0, 2).map(m => <span key={m} className="tag" style={{ borderColor: COLC.mov, color: COLC.mov }}>{m}</span>)}
                         {c.objs.map(o => <span key={o} className="tag" style={{ borderColor: COLC.obj, color: COLC.obj }}>{o}</span>)}
+                        {/* Coincide con algo suyo: rojo si hay que evitarlo, ámbar si es su zona dolorida. */}
+                        {(c.avisos || []).map((a, k) => <span key={'av' + k} className={'tag av' + (a.evitar ? ' ev' : '')} title={a.texto}>⚠ {a.texto}</span>)}
                       </div>
                     </div>
                     <div className="acc">
@@ -467,6 +488,8 @@ function Mezcla({ mix, cfg, usadas, onCambia }: { mix: MixSes, cfg: any, usadas:
 }
 
 const CSS = `
+  .ms-cond { min-width:180px } .ms-cond .k { font-size:10px; text-transform:uppercase; letter-spacing:.05em; color:var(--grl) } .ms-cond .g { display:block; font-size:12px; color:var(--gr) }
+  .tag.av { border-color:#D9B85C; color:#7A5800; background:#FFF8E6 } .tag.av.ev { border-color:#C0504D; color:#C0504D; background:#FBEAEA }
   .ms-nov { display:inline-flex; align-items:center; gap:6px; font-size:12.5px; color:var(--gr); cursor:pointer; padding:5px 10px; border:1px solid var(--bd); border-radius:99px; background:#fff }
 .ms{background:#fff;border-radius:14px;overflow:hidden}
 .ms-top{display:flex;align-items:center;gap:10px;padding:10px 18px;border-bottom:1px solid var(--bd);flex-wrap:wrap}

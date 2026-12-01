@@ -34,6 +34,22 @@ export function cargarReglas(forzar = false) {
   }, () => { pidiendo = false })
 }
 
+/**
+ * Espera a que estén las reglas (para quien las necesita antes de decidir, como el banco
+ * del torno, y no le vale repintar cuando lleguen). Si ya están, vuelve enseguida.
+ */
+export function reglasListas(): Promise<void> {
+  if (reglas) return Promise.resolve()
+  return new Promise(res => {
+    if (typeof window === 'undefined') { res(); return }
+    const f = () => { window.removeEventListener('sie-reglas', f); res() }
+    window.addEventListener('sie-reglas', f)
+    cargarReglas()
+    // Si la carga falla no llega el aviso: no se espera para siempre.
+    setTimeout(f, 4000)
+  })
+}
+
 /** Las reglas de un nombre (de patología, operación o molestia). Vacío si aún no han llegado. */
 export function reglasDe(nombre: string | null | undefined): Regla[] {
   if (!reglas) { cargarReglas(); return [] }

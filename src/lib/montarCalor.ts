@@ -59,6 +59,9 @@ export interface EjCat {
   etiquetas: string[], int: string[], zonas: string[], movs: string[], objs: string[], lado: Lado, porTiempo: boolean
   /** Las ejecuciones que admite (trabajo.eje): un estiramiento no se monta en concéntrico. */
   eje: string[]
+  /** Lo que dicen sus condiciones (lib/condiciones). Con `evitar`, montando solo no se propone. */
+  evitar?: boolean
+  avisos?: { texto: string, evitar: boolean }[]
 }
 export function ladoPorNombre(n: string): Lado {
   if (/altern/i.test(n)) return 'Alterno'
@@ -170,7 +173,8 @@ export function montarSesion(o: {
     // SIN REPETIR ENTRE SESIONES: con dos días salía la misma sesión. Lo puesto en las otras
     // queda fuera; solo si así no queda nada que admita la intensidad, se repite.
     const candidatos = () => {
-      const l = cat.filter(c => !usados.has(c.id) && p.i.some(i => admite(c, i, cfg)))
+      // Lo que tiene que evitar (Clínico, su momento, un test positivo) no se propone solo.
+      const l = cat.filter(c => !c.evitar && !usados.has(c.id) && p.i.some(i => admite(c, i, cfg)))
       const sinRepetir = yaUsados ? l.filter(c => !yaUsados.has(c.id)) : l
       return sinRepetir.length ? sinRepetir : l
     }
@@ -224,7 +228,7 @@ export function alternativas(cat: EjCat[], k: string, p: ParteEst, cfg: ConfigTr
   const c = cat.find(x => x.id === k)
   if (!c) return []
   const mios = [...c.zonas.map(z => 'z' + z), ...c.movs.map(x => 'm' + x), ...c.objs.map(x => 'o' + x)]
-  return cat.filter(x => x.id !== k && p.i.some(i => admite(x, i, cfg))).map(x => {
+  return cat.filter(x => x.id !== k && !x.evitar && p.i.some(i => admite(x, i, cfg))).map(x => {
     const sus = [...x.zonas.map(z => 'z' + z), ...x.movs.map(y => 'm' + y), ...x.objs.map(y => 'o' + y)]
     const com = mios.filter(y => sus.includes(y)).length
     return { c: x, enc: Math.round(com / Math.max(1, mios.length, sus.length) * 100) }

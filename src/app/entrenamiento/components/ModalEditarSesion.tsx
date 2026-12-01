@@ -12,6 +12,8 @@ import MonedaObjetivo from '@/components/MonedaObjetivo'
 import { similaresA, crearEjercicioRapido } from '@/lib/ejercicios'
 import { categoriaDe } from '@/lib/etiquetas'
 import { contraindicacionesDe, motivoDe, type Contraindicacion } from '@/lib/contraindicaciones'
+import { condicionesDe, type Condiciones } from '@/lib/condiciones'
+import { cargarReglas } from '@/lib/reglasClinicas'
 import { contiene } from '@/lib/texto'
 import { aplicarAjustes, calcularAjustes, sinAjustes } from '@/lib/ajustesCita'
 import SelectorObjetivos from './SelectorObjetivos'
@@ -185,6 +187,15 @@ export default function ModalEditarSesion({ sesion, ejercicios, etiquetas = [], 
     if (!pacienteSel) { setContra({}); return }
     contraindicacionesDe(pacienteSel).then(setContra)
   }, [pacienteSel])
+  /* Y EL RESTO DE SUS CONDICIONES (molestias, patologías, su momento): antes aquí solo
+     avisaban los tests positivos. Mismo cruce que el taller y el montaje (lib/condiciones). */
+  const [condic, setCondic] = useState<Condiciones | null>(null)
+  const [reglasV, setReglasV] = useState(0)
+  useEffect(() => {
+    if (!pacienteSel) { setCondic(null); return }
+    condicionesDe(pacienteSel).then(setCondic)
+  }, [pacienteSel])
+  useEffect(() => { cargarReglas(); const f = () => setReglasV(v => v + 1); window.addEventListener('sie-reglas', f); return () => window.removeEventListener('sie-reglas', f) }, [])
   const [busquedaPacModal, setBusquedaPacModal] = useState('')
   // Las bandas del centro (Ajustes), para prescribir con cuál.
   const [bandas, setBandas] = useState<string[]>([])
@@ -881,7 +892,7 @@ export default function ModalEditarSesion({ sesion, ejercicios, etiquetas = [], 
                 añadir). Con ejercicios, todo eso va en la fila «para todos», alineado. */}
             <ParteVacia {...{ conLetras, editarParte, formSesion, parte, parteActiva, setFormSesion, setParteActiva }} />
 
-            <ParteEjercicios {...{ arrEj, bandas, catPorId, catalogo, cfgTrabajo, conLetras, contra, editarEjercicio, editarParte, ejsHover, etiquetas, formSesion, fotoDe, medida, modoCita, moverEjercicio, notasAbiertas, objHover, objsAbiertos, objsDeEj, objsSesion, parte, parteActiva, quitarEjercicio, setAbrirBib, setArrEj, setCambiarEj, setFormSesion, setNotasAbiertas, setObjsAbiertos, setParteActiva, setSelBib, setSobreEj, sobreEj, sugeridoDe, variantesDe }} />
+            <ParteEjercicios condic={condic} reglasV={reglasV} {...{ arrEj, bandas, catPorId, catalogo, cfgTrabajo, conLetras, contra, editarEjercicio, editarParte, ejsHover, etiquetas, formSesion, fotoDe, medida, modoCita, moverEjercicio, notasAbiertas, objHover, objsAbiertos, objsDeEj, objsSesion, parte, parteActiva, quitarEjercicio, setAbrirBib, setArrEj, setCambiarEj, setFormSesion, setNotasAbiertas, setObjsAbiertos, setParteActiva, setSelBib, setSobreEj, sobreEj, sugeridoDe, variantesDe }} />
 
             {/* La biblioteca se abre a ráfagas: metes cuatro ejercicios y luego pasas
                 el rato ajustando series. Como panel fijo se comía un tercio del ancho
