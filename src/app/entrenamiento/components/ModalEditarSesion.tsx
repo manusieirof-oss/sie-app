@@ -25,6 +25,7 @@ import { camposSerie, ajustesMedida, COLOR_BANDA, partesMedida, idMedida } from 
 import { RoscoTiempo } from '@/app/taller/RoscoProgreso'
 import { previstoPorEjercicioPartes, descansos, sumar, historialSesion, type DiaSesion } from '@/lib/tiempoSesion'
 import CapaBiblioteca from './CapaBiblioteca'
+import MedidaPaciente from '@/components/MedidaPaciente'
 import ParteEjercicios from './ParteEjercicios'
 import ParteVacia from './ParteVacia'
 import ObjetivosSesion from './ObjetivosSesion'
@@ -814,6 +815,10 @@ export default function ModalEditarSesion({ sesion, ejercicios, etiquetas = [], 
           {/* CUÁNTO DURA Y CUÁNTO DE ESO SE HACE: previsto según sus series y la media de lo
               que se hizo las veces anteriores (lib/tiempoSesion). Cambia al tocar series y reps. */}
           <TiempoDeSesion sesionId={sesion.id} partes={formSesion.partes}/>
+          {/* FRENTE A ÉL: si se pasa de lo que suele trabajar, cuánto se parece a lo que ya
+              hacía y ajustar la dosis a su medida. Ver MedidaPaciente. */}
+          {!modoCita && <MedidaPaciente pacienteId={pacienteSel} partes={formSesion.partes}
+            onAjustar={partes => setFormSesion((f: any) => ({ ...f, partes }))}/>}
           <button className="btn btn-p" onClick={guardarSesion} disabled={guardando}>{guardando?'Guardando…':<><Ic name="guardar" size={13}/> Guardar</>}</button>
           <button className="modal-close" onClick={cerrarSinGuardar} aria-label="Cerrar"><Ic name="cerrar" size={14}/></button>
         </div>

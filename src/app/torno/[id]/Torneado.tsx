@@ -3,6 +3,7 @@ import { itemDeEjercicio, adaptarALaParte } from '@/lib/sesiones'
 import ImagenEjercicio from '@/components/ImagenEjercicio'
 import { useEffect, useState } from 'react'
 import { supabase } from '@/lib/supabase'
+import MedidaPaciente from '@/components/MedidaPaciente'
 import MonedaObjetivo from '@/components/MonedaObjetivo'
 import { Ic } from '@/lib/icons'
 import { sugerirObjetivos } from '@/lib/ejercicioObjetivos'
@@ -482,6 +483,9 @@ export default function Torneado({ modo, elegidos, bib, objs, pid, paciente, pro
                       <button className="tn-x" title="Quitar la sesión"
                         onClick={e => { e.stopPropagation(); setFases(l => l.map(x => x.key === f.key ? { ...x, sesiones: x.sesiones.filter(y => y.key !== sd.key) } : x)) }}>✕</button>
                     </div>
+                    {/* FRENTE A ÉL: tiempo frente a su ritmo, parecido a lo que ya hacía y dosis a su medida. */}
+                    <MedidaPaciente compacto pacienteId={pid} partes={sd.partes}
+                      onAjustar={nuevas => setFases(l => l.map(x => x.key === f.key ? { ...x, sesiones: x.sesiones.map(y => y.key === sd.key ? { ...y, partes: nuevas as any } : y) } : x))}/>
                     {sd.partes.map((pt, pi) => (
                       <div key={pi} {...destino(sd.key + ':' + pi, { fase: f.key, sesion: sd.key, parte: pi })}
                         className={`tn-dest ${sobre === sd.key + ':' + pi ? 'vivo' : ''}`} style={{ marginTop: 6, padding: '3px 5px 5px' }}>
