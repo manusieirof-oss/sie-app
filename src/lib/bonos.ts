@@ -291,7 +291,19 @@ export async function renovarCuotas(modoPrueba = false) {
     .filter((b: any) => b.sesiones_totales == null)
     .filter((b: any) => !(b.mes === mes && b.anio === anio))
     .filter((b: any) => !yaTieneDelMes.has(b.paciente_id))
-  const aRenovar = pendientesDeMes.filter((b: any) => SIGUE_SIENDO_CLIENTE.includes(estadoPaciente.get(b.paciente_id)))
+  const deClientes = pendientesDeMes.filter((b: any) => SIGUE_SIENDO_CLIENTE.includes(estadoPaciente.get(b.paciente_id)))
+  /* UNA CUOTA NUEVA POR PERSONA, AUNQUE TENGA VARIAS VIEJAS ACTIVAS. Quien tenía activas
+     la de octubre y la de noviembre (una sin cobrar que no se retiró) entraba dos veces:
+     la primera creaba la de diciembre y la segunda chocaba con ella («idx_bono_activo_unico»)
+     y salía el aviso de cuotas sin renovar. Se renueva desde la MÁS RECIENTE (es la que
+     dice qué bono y qué descuento lleva ahora) y las demás viejas se retiran con ella. */
+  const masReciente = new Map<string, any>()
+  for (const b of deClientes) {
+    const y = masReciente.get(b.paciente_id)
+    if (!y || b.anio > y.anio || (b.anio === y.anio && b.mes > y.mes)) masReciente.set(b.paciente_id, b)
+  }
+  const aRenovar = Array.from(masReciente.values())
+  const otrasViejas = (pid: string, menos: string) => deClientes.filter((b: any) => b.paciente_id === pid && b.id !== menos)
   // Se cuentan aparte para poder decirlo, no para esconderlo.
   const omitidos = {
     baja:  pendientesDeMes.filter((b: any) => estadoPaciente.get(b.paciente_id) === 'baja').length,
@@ -329,8 +341,8 @@ export async function renovarCuotas(modoPrueba = false) {
     // apunta: una renovación que se come tres bonos en silencio deja a tres
     // pacientes sin cuota y nadie se entera hasta que alguien la echa en falta.
     if (errIns) { fallidos.push(`${b.paciente_id}: ${errIns.message}`); continue }
-    // Desactivar el viejo
-    await supabase.from('bonos').update({ activo: false }).eq('id', b.id)
+    // Desactivar el viejo (y las otras viejas que tuviera activas: ya hay cuota del mes)
+    await supabase.from('bonos').update({ activo: false }).in('id', [b.id, ...otrasViejas(b.paciente_id, b.id).map((x: any) => x.id)])
     // Registrar en el historial del paciente
     await supabase.from('eventos_paciente').insert({
       paciente_id: b.paciente_id, tipo: 'cambio_bono',
