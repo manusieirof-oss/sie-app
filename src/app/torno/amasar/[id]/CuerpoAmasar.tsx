@@ -72,7 +72,8 @@ export default function CuerpoAmasar(p: any) {
                       </div>
                       <div className="nom" style={{ fontWeight: yo ? 600 : 400 }}>{yo ? (d.nombre || x.nombre) : x.nombre}</div>
                       {vistaArc !== 'nombre' && <div className="chips">
-                        {infoDe(x).map((l: any, k: number) => <span key={k} className={l.c ? '' : 'sin'} style={l.c ? { background: l.c } : undefined}>{l.t}</span>)}
+                        {infoDe(x).map((l: any, k: number) => l.raya ? <hr key={k}/>
+                          : <span key={k} className={!l.c ? 'sin' : l.borde ? 'borde' : ''} style={!l.c ? undefined : l.borde ? { color: l.c, borderColor: l.c } : { background: l.c }}>{l.t}</span>)}
                       </div>}
                     </div>
                   )

@@ -1060,13 +1060,15 @@ export default function AmasarRosco({ params }: { params: { id: string } }) {
   const [vistaArc, setVistaArc] = useState<VistaArc>(() => { try { const v = sessionStorage.getItem('amasar_vista'); return (v === 'ejecucion' ? 'trabajo' : v as VistaArc) || 'nombre' } catch { return 'nombre' } })
   useEffect(() => { try { sessionStorage.setItem('amasar_vista', vistaArc) } catch { /* nada */ } }, [vistaArc])
   // Cada dato con su color si lo tiene (las intensidades y las ejecuciones, los mismos que en «Qué trabaja»).
-  const infoDe = (x0: any): { t: string, c?: string }[] => {
+  const infoDe = (x0: any): { t: string, c?: string, borde?: boolean, raya?: boolean }[] => {
     const x = x0.id === params.id ? { ...x0, ...d } : x0
     const vacio = (t: string) => [{ t }]
     if (vistaArc === 'trabajo') {
-      const ejs = ((x.trabajo?.eje || []) as string[]).map(id => cfgTrabajo.ejecuciones.find(e => e.id === id)).filter(Boolean).map((e: any) => ({ t: e.nombre, c: colorEjecucion(e.id) }))
+      // Primero la intensidad (pastilla rellena) y, separada por una raya, la ejecución (solo el
+      // borde y la letra de su color): algunos colores se parecen y juntas no se distinguían.
+      const ejs = ((x.trabajo?.eje || []) as string[]).map(id => cfgTrabajo.ejecuciones.find(e => e.id === id)).filter(Boolean).map((e: any) => ({ t: e.nombre, c: colorEjecucion(e.id), borde: true }))
       const ints = ((x.trabajo?.int || []) as string[]).map(id => cfgTrabajo.intensidades.find(i => i.id === id)).filter(Boolean).map((i: any) => ({ t: i.nombre, c: i.color }))
-      return [...(ejs.length ? ejs : vacio('Sin ejecución')), ...(ints.length ? ints : vacio('Sin intensidad'))]
+      return [...(ints.length ? ints : vacio('Sin intensidad')), { t: '', raya: true }, ...(ejs.length ? ejs : vacio('Sin ejecución'))]
     }
     if (vistaArc === 'anatomia') {
       const n = (id?: string | null) => (id && ets.find((e: any) => e.id === id)?.nombre) || ''
@@ -1292,6 +1294,8 @@ export default function AmasarRosco({ params }: { params: { id: string } }) {
         .am-pj .chips { display:flex; flex-wrap:wrap; gap:3px; justify-content:center; margin-top:4px }
         .am-pj .chips span { font-size:10px; line-height:1.2; padding:2px 6px; border-radius:99px; color:#fff }
         .am-pj .chips span.sin { color:var(--gd); background:var(--gl) }
+        .am-pj .chips span.borde { background:#fff; border:1.5px solid; padding:1px 6px }
+        .am-pj .chips hr { flex-basis:100%; border:none; border-top:1px dashed var(--bd); margin:3px 8px }
         .am-vistas { display:flex; flex-wrap:wrap; gap:4px; margin:-2px 0 10px }
         .am-vistas button { font-family:inherit; font-size:11.5px; padding:3px 10px; border-radius:99px; border:1px solid var(--bd); background:#fff; color:var(--gr); cursor:pointer }
         .am-vistas button.on { background:var(--n); border-color:var(--n); color:#fff }
