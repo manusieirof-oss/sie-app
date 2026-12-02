@@ -713,7 +713,7 @@ export default function AmasarRosco({ params }: { params: { id: string } }) {
               onChange={e => { const f = e.target.files?.[0]; if (f) { setFoto(f); setPreview(URL.createObjectURL(f)) }; e.target.value = '' }}/>
           </label>
           {(preview || d.imagen_url) && <button type="button" className="am-ico rojo" title="Quitar la foto (vuelve la figura automática)"
-            onClick={() => { setFoto(null); setPreview(''); set('imagen_url', '') }}><Ic name="papelera" size={16}/></button>}
+            onClick={() => { if (!confirm('¿Quitar la foto que tiene ahora?')) return; setFoto(null); setPreview(''); set('imagen_url', '') }}><Ic name="papelera" size={16}/></button>}
           <button type="button" className={'am-ico' + (d.video_url || verEnlace ? ' on' : '')} title={d.video_url ? 'Enlace de vídeo: ' + d.video_url : 'Poner enlace de vídeo'}
             onClick={() => setVerEnlace(v => !v)}><Ic name="play" size={16}/></button>
         </div>
