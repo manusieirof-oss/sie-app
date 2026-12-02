@@ -944,8 +944,8 @@ export default function AmasarRosco({ params }: { params: { id: string } }) {
     setAviso(`✓ Guardados ${ok + (cambiado ? 1 : 0)}` + (no.length ? ` · sin guardar: ${no.join(', ')}` : ''))
   }
   const nPendientes = Object.keys(pendientes).filter(id => id !== params.id && cola.includes(id)).length + (cambiado ? 1 : 0)
-  // Los parecidos por etiquetas (fuera de su familia, que ya sale aparte).
-  const parecidos = useMemo(() => nuevo || grupo ? [] : similaresA(ejs, { ...d, id: params.id }, 8, ets), [ejs, d.etiquetas, ets]) // eslint-disable-line react-hooks/exhaustive-deps
+  // Los parecidos por su anatomía principal (fuera de su familia, que ya sale aparte).
+  const parecidos = useMemo(() => nuevo || grupo ? [] : similaresA(ejs, { ...d, id: params.id }, 8, ets), [ejs, d.etiquetas, d.anatomia, d.trabajo, ets]) // eslint-disable-line react-hooks/exhaustive-deps
   async function nuevaVariante() {
     if (!nombreVar?.trim()) return
     if (ejs.some(x => normalizar(x.nombre).trim() === normalizar(nombreVar).trim())) { setAviso('Ese nombre ya existe'); return }
@@ -1195,7 +1195,7 @@ export default function AmasarRosco({ params }: { params: { id: string } }) {
 
         {parecidos.length > 0 && (
           <div className="am-sec" style={{ cursor: 'default' }}>
-            <div className="et-mini" style={{ marginBottom: 7 }}>Con sus mismas etiquetas</div>
+            <div className="et-mini" style={{ marginBottom: 7 }}>Parecidos (mismo gesto y músculo principal)</div>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(88px,1fr))', gap: 8 }}>
               {parecidos.map((x: any) => (
                 <div key={x.id} onClick={() => ir(aEj(x.id))} title="Abrir su rosco"

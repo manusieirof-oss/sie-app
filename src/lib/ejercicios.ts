@@ -203,13 +203,49 @@ export async function crearEjercicioRapido(nombre: string, tipoMedida: string) {
  */
 export const CATEGORIAS_SIMILITUD = ['musculo', 'articulacion', 'movimiento', 'patron', 'patologia']
 
-/**
- * CUÁNTO SE PARECEN DOS EJERCICIOS, con el mismo criterio de `similaresA` (etiquetas de
- * músculo, articulación, movimiento, patrón y patología; dos en común como mínimo). Lo
- * usan también el montaje con el mapa de calor y sus «↻ cambiar», para que «parecido»
- * signifique lo mismo en todas partes. Devuelve 0-100 (0 = no son parecidos).
- */
-export function parecidoEntre(a: any, b: any, etiquetas: any[] = []): number {
+/* ---------------------------------------------------------------------------
+ * CUÁNTO SE PARECEN DOS EJERCICIOS (0-100; 0 = no son parecidos).
+ *
+ * Antes se contaban las etiquetas sueltas en común, y la anatomía se guarda también en
+ * `etiquetas` troceada: «Rodilla», «Extensión», «Cuádriceps»… cada una por su lado y sin
+ * distinguir lo principal de lo secundario. Con eso una extensión de rodilla sentada se
+ * parecía a un burpee (rodilla + extensión + cuádriceps) o a un estiramiento de isquio.
+ *
+ * Ahora se mira la ANATOMÍA PRINCIPAL (lo marcado con ★; si no hay nada marcado, todo):
+ *  - el gesto: articulación + movimiento JUNTOS («Rodilla · Extensión», no «Extensión»);
+ *  - los músculos, contando el músculo padre (Vasto medial cuenta como Cuádriceps);
+ *  - y el tipo de ejecución: un estiramiento no se parece a uno de fuerza.
+ * Tienen que compartir al menos un gesto y un músculo principal, y la nota es cuánto
+ * coinciden (lo común entre todo lo de los dos): un burpee, que mueve medio cuerpo, se
+ * queda muy lejos de una extensión de rodilla aunque comparta el gesto.
+ * Sin anatomía en alguno de los dos, se usa el criterio antiguo de etiquetas.
+ * ------------------------------------------------------------------------- */
+const EJE_ESTIRAR = ['eest', 'efnp', 'ebal', 'edin']
+const NOTA_MINIMA = 30
+
+function principalDe(ej: any) {
+  const a = ej?.anatomia || {}
+  const acc: any[] = Array.isArray(a.acc) ? a.acc : [], mus: any[] = Array.isArray(a.mus) ? a.mus : []
+  const accP = acc.some(x => x.p) ? acc.filter(x => x.p) : acc
+  const musP = mus.some(x => x.p) ? mus.filter(x => x.p) : mus
+  const eje: string[] = Array.isArray(ej?.trabajo?.eje) ? ej.trabajo.eje : Array.isArray(ej?.eje) ? ej.eje : []
+  return { gestos: accP.map(x => `${x.a}|${x.m || ''}`), mus: musP.map(x => x.u as string), eje }
+}
+/** El músculo y sus padres (para que Vasto medial y Cuádriceps cuenten como lo mismo). */
+function conPadres(ids: string[], etiquetas: any[]) {
+  const porId: Record<string, any> = {}
+  etiquetas.forEach(e => { porId[e.id] = e })
+  const out = new Set<string>()
+  ids.forEach(id => { let q = porId[id], v = 0; out.add(id); while (q?.padre_id && v++ < 6) { q = porId[q.padre_id]; if (q && categoriaDe(etiquetas, q) === 'musculo') out.add(q.id) } })
+  return out
+}
+const jaccard = (a: Set<string>, b: Set<string>) => {
+  const u = new Set([...Array.from(a), ...Array.from(b)]).size
+  return u ? Array.from(a).filter(x => b.has(x)).length / u : 0
+}
+const tipoEje = (eje: string[]) => new Set(eje.map(e => EJE_ESTIRAR.includes(e) ? 'estirar' : 'fuerza'))
+
+function parecidoPorEtiquetas(a: any, b: any, etiquetas: any[]): number {
   const relevante = (id: string) => {
     if (etiquetas.length === 0) return true
     const et = etiquetas.find((e: any) => e.id === id)
@@ -222,26 +258,26 @@ export function parecidoEntre(a: any, b: any, etiquetas: any[] = []): number {
   return Math.round(comunes / propias.length * 100)
 }
 
+export function parecidoEntre(a: any, b: any, etiquetas: any[] = []): number {
+  const pa = principalDe(a), pb = principalDe(b)
+  if (!pa.gestos.length || !pb.gestos.length) return parecidoPorEtiquetas(a, b, etiquetas)
+  const ta = tipoEje(pa.eje), tb = tipoEje(pb.eje)
+  if (ta.size && tb.size && !Array.from(ta).some(t => tb.has(t))) return 0
+  const ga = new Set(pa.gestos), gb = new Set(pb.gestos)
+  const ma = conPadres(pa.mus, etiquetas), mb = conPadres(pb.mus, etiquetas)
+  const gComun = Array.from(ga).some(g => gb.has(g))
+  const mComun = !ma.size || !mb.size || Array.from(ma).some(m => mb.has(m))
+  if (!gComun || !mComun) return 0
+  const nota = Math.round((jaccard(ga, gb) * .6 + (ma.size && mb.size ? jaccard(ma, mb) : jaccard(ga, gb)) * .4) * 100)
+  return nota >= NOTA_MINIMA ? nota : 0
+}
+
 /**
- * Ejercicios parecidos al dado, ordenados por cuántas etiquetas relevantes comparten.
- *
+ * Ejercicios parecidos al dado, del más al menos parecido (con `parecidoEntre`).
  * La misma consulta estaba escrita tres veces: en la ficha del ejercicio, en el panel
- * del editor de sesión y en el explorador. Y en las tres bastaba UNA etiqueta común de
- * cualquier tipo para considerarlos similares.
+ * del editor de sesión y en el explorador.
  */
 export function similaresA(ejercicios: any[], ejercicio: any, max = 6, etiquetas: any[] = []) {
-  // Sin el árbol de etiquetas no se puede saber la categoría de cada una. En ese caso
-  // se cae al criterio antiguo: mejor algo aproximado que una lista vacía.
-  const relevante = (id: string) => {
-    if (etiquetas.length === 0) return true
-    const et = etiquetas.find((e: any) => e.id === id)
-    if (!et) return false
-    return CATEGORIAS_SIMILITUD.includes(categoriaDe(etiquetas, et))
-  }
-
-  const propias = (ejercicio?.etiquetas || []).filter(relevante)
-  if (propias.length === 0) return []
-
   /* FAMILIAS: los de su propia familia ya se ven en "Familia", así que aquí no se
      repiten; y de cada familia parecida sale solo la portada, una vez. Si no, el curl
      con barra enseñaba sus propias dos variantes como "similares". */
@@ -249,14 +285,9 @@ export function similaresA(ejercicios: any[], ejercicio: any, max = 6, etiquetas
   const suya = raiz(ejercicio)
   return ejercicios
     .filter(e => e.id !== ejercicio.id && raiz(e) !== suya && raiz(e) === e.id)
-    .map(e => ({
-      ejercicio: e,
-      comunes: (e.etiquetas || []).filter((id: string) => propias.includes(id) && relevante(id)).length,
-    }))
-    // Dos etiquetas en común es el mínimo para llamarlo parecido: con una sola,
-    // "Cuádriceps" emparejaría la sentadilla con cualquier cosa que use pierna.
-    .filter(x => x.comunes >= Math.min(2, propias.length))
-    .sort((a, b) => b.comunes - a.comunes)
+    .map(e => ({ ejercicio: e, nota: parecidoEntre(ejercicio, e, etiquetas) }))
+    .filter(x => x.nota > 0)
+    .sort((a, b) => b.nota - a.nota)
     .slice(0, max)
     .map(x => x.ejercicio)
 }
