@@ -1054,21 +1054,25 @@ export default function AmasarRosco({ params }: { params: { id: string } }) {
   /* QUÉ SE VE EN LA REJILLA DE LA FAMILIA: el nombre, o de cada uno su ejecución marcada,
      qué trabaja, cómo se mide o lo que le falta. Así se comparan los de la familia de un
      vistazo (si uno tiene otra ejecución, si a otro le falta la descripción…). */
-  type VistaArc = 'nombre' | 'ejecucion' | 'trabajo' | 'medida' | 'falta'
-  const [vistaArc, setVistaArc] = useState<VistaArc>(() => { try { return (sessionStorage.getItem('amasar_vista') as VistaArc) || 'nombre' } catch { return 'nombre' } })
+  // «Qué trabaja» va partido en dos: ejecución + intensidad por un lado y la anatomía (solo lo
+  // marcado con ★, lo principal) por otro. La vista antigua 'ejecucion' pasa a 'trabajo'.
+  type VistaArc = 'nombre' | 'trabajo' | 'anatomia' | 'medida' | 'falta'
+  const [vistaArc, setVistaArc] = useState<VistaArc>(() => { try { const v = sessionStorage.getItem('amasar_vista'); return (v === 'ejecucion' ? 'trabajo' : v as VistaArc) || 'nombre' } catch { return 'nombre' } })
   useEffect(() => { try { sessionStorage.setItem('amasar_vista', vistaArc) } catch { /* nada */ } }, [vistaArc])
   // Cada dato con su color si lo tiene (las intensidades y las ejecuciones, los mismos que en «Qué trabaja»).
   const infoDe = (x0: any): { t: string, c?: string }[] => {
     const x = x0.id === params.id ? { ...x0, ...d } : x0
     const vacio = (t: string) => [{ t }]
-    if (vistaArc === 'ejecucion') {
-      const l = ((x.trabajo?.eje || []) as string[]).map(id => cfgTrabajo.ejecuciones.find(e => e.id === id)).filter(Boolean).map((e: any) => ({ t: e.nombre, c: colorEjecucion(e.id) }))
-      return l.length ? l : vacio('Sin ejecución')
-    }
     if (vistaArc === 'trabajo') {
+      const ejs = ((x.trabajo?.eje || []) as string[]).map(id => cfgTrabajo.ejecuciones.find(e => e.id === id)).filter(Boolean).map((e: any) => ({ t: e.nombre, c: colorEjecucion(e.id) }))
       const ints = ((x.trabajo?.int || []) as string[]).map(id => cfgTrabajo.intensidades.find(i => i.id === id)).filter(Boolean).map((i: any) => ({ t: i.nombre, c: i.color }))
-      const mus = ((x.anatomia?.mus || []) as any[]).filter(m => m.p).map(m => ets.find((e: any) => e.id === m.u)?.nombre).filter(Boolean)
-      return [...(ints.length ? ints : vacio('Sin intensidad')), { t: mus.length ? mus.join(', ') : 'Sin músculos' }]
+      return [...(ejs.length ? ejs : vacio('Sin ejecución')), ...(ints.length ? ints : vacio('Sin intensidad'))]
+    }
+    if (vistaArc === 'anatomia') {
+      const n = (id?: string | null) => (id && ets.find((e: any) => e.id === id)?.nombre) || ''
+      const acc = ((x.anatomia?.acc || []) as any[]).filter(a => a.p).map(a => ({ t: [n(a.a), n(a.m)].filter(Boolean).join(' · ') })).filter(a => a.t)
+      const mus = ((x.anatomia?.mus || []) as any[]).filter(m => m.p).map(m => ({ t: n(m.u) })).filter(m => m.t)
+      return acc.length || mus.length ? [...acc, ...mus] : vacio('Sin anatomía ★')
     }
     if (vistaArc === 'medida') return [TIPOS_MEDIDA.find(m => m.id === x.tipo_medida)?.nombre || 'Sin medida', ...[x.por_defecto?.regimen, x.por_defecto?.lado].filter(Boolean)].map(t => ({ t }))
     if (vistaArc === 'falta') { const f = faltasAmasar(x); return f.length ? f.map(k => ({ t: FALTAS_AMASAR.find(z => z.k === k)?.t || k, c: '#C0504D' })) : [{ t: 'Todo hecho', c: 'var(--g)' }] }

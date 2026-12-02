@@ -47,7 +47,7 @@ export default function CuerpoAmasar(p: any) {
               <h3>{famNombre || 'Su familia'} <small>{familiaAnillo.length} · {familiaAnillo.filter((x: any) => vistos.has(x.id)).length} vistos · {familiaAnillo.filter(completo).length} completos</small></h3>
               {/* QUÉ SE VE DE CADA UNO: tocar cambia la información de todas las casillas. */}
               {(() => {
-                const V = [['nombre', 'Nombre'], ['ejecucion', 'Ejecución'], ['trabajo', 'Qué trabaja'], ['medida', 'Cómo se mide'], ['falta', 'Lo que falta']] as const
+                const V = [['nombre', 'Nombre'], ['trabajo', 'Ejecución e intensidad'], ['anatomia', 'Anatomía ★'], ['medida', 'Cómo se mide'], ['falta', 'Lo que falta']] as const
                 const i = Math.max(0, V.findIndex(v => v[0] === vistaArc)), sig = V[(i + 1) % V.length]
                 // El mismo botón que el de vistas de la ficha del cliente (.btn-vista): lo que se ve
                 // y un puntito por vista, encendido el actual.
