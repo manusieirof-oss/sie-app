@@ -1,4 +1,5 @@
 'use client'
+import { ampliarPrevios } from '@/lib/ejercicios'
 import { apuntarHistorial, finalizarSesion } from '@/lib/sesionViva'
 import { trabajoPropio, pctConRitmo, type EleccionRitmo } from '@/lib/planCalor'
 import { useEffect, useMemo, useRef, useState } from 'react'
@@ -167,8 +168,9 @@ export default function SesionesCalorPage({ params }: { params: { id: string } }
     const l = new Set<string>()
     activas.forEach(a => (a.partes || []).forEach((pt: any) => (pt.ejercicios || []).forEach((e: any) => { if (e?.ejercicio_id) l.add(e.ejercicio_id) })))
     regs3.forEach((r: any) => { if (r.ejercicio_id && r.fecha >= s6) l.add(r.ejercicio_id) })
-    return l
-  }, [activas, regs3])
+    // Con su familia y los muy parecidos: el rumano con mancuernas no es nuevo si hizo el de barra.
+    return ampliarPrevios(l, ejs, ets)
+  }, [activas, regs3, ejs, ets])
   const eleccionRitmo: EleccionRitmo = ((mesa as any)?.ses?.ritmo) || 'auto'
   const conRitmo = pctConRitmo(pctGrupo, propio, eleccionRitmo)
   const pct = conRitmo.pct
@@ -237,7 +239,7 @@ export default function SesionesCalorPage({ params }: { params: { id: string } }
     return Array.from({ length: mesa.nses }, (_, si) => {
       const r = montarSesion({
         m: mesa, si, partes: estDe(LETRA[si]), cat, cfg, minSes, mix: ses.MIX[LETRA[si]] || {}, elegido: elegido.current, ov, semilla,
-        yaUsados: puestos, veces, novedad: !!ses.nov, ultima: ultimaVez, previos, pctIgual: ses.igual ?? null,
+        yaUsados: puestos, veces, novedad: !!ses.nov, ultima: ultimaVez, previos, pctIgual: ses.igual ?? null, etiquetasLib: ets,
       })
       r.forEach(x => x.ejs.forEach(e => puestos.add(e.k)))
       return r

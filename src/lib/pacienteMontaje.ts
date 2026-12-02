@@ -1,5 +1,6 @@
 import { supabase } from './supabase'
 import { traerTodo } from './paginar'
+import { ampliarPrevios } from './ejercicios'
 import { indices, calcularMapa } from './mapaTrabajo'
 import { grupoDe, MIN_SESIONES_GRUPO, trabajoPropio, pctConRitmo, type Ritmo } from './planCalor'
 import type { Ultima } from './montarCalor'
@@ -68,7 +69,10 @@ export async function datosMontaje(pacienteId: string, cfg: ConfigTrabajo): Prom
   const previos = new Set<string>()
   ;(sa.data || []).forEach((s: any) => (s.partes || []).forEach((pt: any) => (pt.ejercicios || []).forEach((e: any) => { if (e?.ejercicio_id) previos.add(e.ejercicio_id) })))
   regs.forEach((x: any) => { if (x.ejercicio_id && x.fecha >= s6) previos.add(x.ejercicio_id) })
-  return { dur, minTrabajo: dur * r.pct / 100, pct: r.pct, pctGrupo, ritmo: r.ritmo, fuente: r.fuente, propio, ultima: ultimaDe(regs), previos }
+  // Con su familia y los muy parecidos (como en el montaje con el mapa de calor).
+  const todos = previos.size ? (await traerTodo((d, h) => supabase.from('ejercicios').select('id,etiquetas,anatomia,trabajo').order('id').range(d, h))).filas || [] : []
+  const previosAmp = ampliarPrevios(previos, todos, et.data || [])
+  return { dur, minTrabajo: dur * r.pct / 100, pct: r.pct, pctGrupo, ritmo: r.ritmo, fuente: r.fuente, propio, ultima: ultimaDe(regs), previos: previosAmp }
 }
 
 /**

@@ -238,15 +238,17 @@ function principalDe(ej: any) {
    frontal con barra llega a fuerza máxima; una sentadilla al cajón sin peso, a fuerza-
    resistencia: mueven lo mismo pero no sirven para lo mismo. Sin intensidades de fuerza, 0. */
 const NIVEL_TECHO: Record<string, number> = { fmax: 5, fuerza: 4, hiper: 3, fres: 2, res: 1 }
-const techoDe = (int: string[]) => Math.max(0, ...int.map(i => NIVEL_TECHO[i] || 0))
+export const techoDe = (int: string[]) => Math.max(0, ...int.map(i => NIVEL_TECHO[i] || 0))
 /** Lo que suma el techo según cuántos escalones los separan (igual, 1, 2, 3 o más). */
 const CERCA_TECHO = [1, .7, .4, .1]
 /** El músculo y sus padres (para que Vasto medial y Cuádriceps cuenten como lo mismo). */
+const cachePorId = new WeakMap<any[], Record<string, any>>()
 function conPadres(ids: string[], etiquetas: any[]) {
-  const porId: Record<string, any> = {}
-  etiquetas.forEach(e => { porId[e.id] = e })
+  // El índice se hace una vez por lista de etiquetas: se llama miles de veces al montar.
+  let porId = cachePorId.get(etiquetas)
+  if (!porId) { porId = {}; etiquetas.forEach(e => { porId![e.id] = e }); cachePorId.set(etiquetas, porId) }
   const out = new Set<string>()
-  ids.forEach(id => { let q = porId[id], v = 0; out.add(id); while (q?.padre_id && v++ < 6) { q = porId[q.padre_id]; if (q && categoriaDe(etiquetas, q) === 'musculo') out.add(q.id) } })
+  ids.forEach(id => { let q = porId![id], v = 0; out.add(id); while (q?.padre_id && v++ < 6) { q = porId![q.padre_id]; if (q && categoriaDe(etiquetas, q) === 'musculo') out.add(q.id) } })
   return out
 }
 const jaccard = (a: Set<string>, b: Set<string>) => {
@@ -307,6 +309,32 @@ export function similaresA(ejercicios: any[], ejercicio: any, max = 6, etiquetas
     .sort((a, b) => b.nota - a.nota)
     .slice(0, max)
     .map(x => x.ejercicio)
+}
+
+/** Las familias (etiquetas de categoría familia) que lleva un ejercicio. */
+export function familiasDe(ej: any, etiquetas: any[]): string[] {
+  const fam = new Set(etiquetas.filter(e => e.categoria === 'familia').map(e => e.id))
+  return ((ej?.etiquetas || []) as string[]).filter(id => fam.has(id))
+}
+/** A partir de esta nota, dos ejercicios cuentan como «casi lo mismo». */
+export const MUY_PARECIDO = 60
+
+/**
+ * LO QUE YA HACÍA, AMPLIADO: además de los ejercicios exactos, los de su misma familia y
+ * los muy parecidos. Si la semana pasada hizo peso muerto rumano con barra, el de
+ * mancuernas no es «nuevo».
+ */
+export function ampliarPrevios(previos: Set<string>, ejercicios: any[], etiquetas: any[]): Set<string> {
+  if (!previos.size) return previos
+  const porId: Record<string, any> = Object.fromEntries(ejercicios.map(e => [e.id, e]))
+  const hechos = Array.from(previos).map(id => porId[id]).filter(Boolean)
+  const fams = new Set(hechos.flatMap(e => familiasDe(e, etiquetas)))
+  const out = new Set(previos)
+  ejercicios.forEach(e => {
+    if (out.has(e.id)) return
+    if (familiasDe(e, etiquetas).some(f => fams.has(f)) || hechos.some(h => parecidoEntre(h, e, etiquetas) >= MUY_PARECIDO)) out.add(e.id)
+  })
+  return out
 }
 
 /**

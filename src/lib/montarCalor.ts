@@ -16,7 +16,7 @@
 import { segundosPorRep, type ConfigTrabajo } from '@/lib/trabajo'
 import { trabajoDe, anatomiaDe } from '@/components/TrabajoEjercicio'
 import { sugerirObjetivos } from '@/lib/ejercicioObjetivos'
-import { parecidoEntre } from '@/lib/ejercicios'
+import { parecidoEntre, familiasDe, techoDe, MUY_PARECIDO } from '@/lib/ejercicios'
 import { type Mesa, ZPLAN, contenido, pctCapa, pctItem, type Elemento } from '@/lib/planCalor'
 
 export type Org = 'ejercicio' | 'superserie' | 'circuito'
@@ -66,6 +66,8 @@ export interface EjCat {
   eje: string[]
   /** Su anatomía, para medir el parecido con el mismo criterio que la biblioteca. */
   anatomia?: any
+  /** Sus familias: dos de la misma familia en la misma sesión son casi lo mismo. */
+  fams?: string[]
   /** Lo que dicen sus condiciones (lib/condiciones). Con `evitar`, montando solo no se propone. */
   evitar?: boolean
   avisos?: { texto: string, evitar: boolean }[]
@@ -113,7 +115,7 @@ export function catalogo(ejs: any[], idx: { rigDe: Record<string, string | null>
     return {
       id: e.id, nombre: e.nombre, imagen_url: e.imagen_url || '', tipo_medida: e.tipo_medida || '', variantes: e.variantes || [],
       etiquetas: et, int: t.int, zonas: Array.from(zonas), movs: et.filter(i => tagsMov.has(i)).map(i => nombreTag[i]),
-      objs, lado: ladoDe(e, nombreTag), porTiempo: /tiempo/i.test(e.tipo_medida || ''), eje: t.eje || [], anatomia: e.anatomia,
+      objs, lado: ladoDe(e, nombreTag), porTiempo: /tiempo/i.test(e.tipo_medida || ''), eje: t.eje || [], anatomia: e.anatomia, fams: familiasDe(e, etiquetasLib),
     }
   })
 }
@@ -204,8 +206,15 @@ export function montarSesion(o: {
   ultima?: Record<string, Ultima>
   /** Lo que ya hacía (sesiones activas y últimas semanas) y cuánto se quiere igual (0-100). */
   previos?: Set<string>, pctIgual?: number | null
+  /** Las etiquetas de la biblioteca, para medir el parecido (músculos con su padre). */
+  etiquetasLib?: any[]
 }): ParteMontada[] {
   const { m, si, partes, cat, cfg, minSes, mix, elegido, ov, semilla, yaUsados, veces, novedad, ultima, previos, pctIgual } = o
+  const etiquetasLib = o.etiquetasLib || []
+  /* NO DOS CASI IGUALES EN LA MISMA SESIÓN: ni de la misma familia ni muy parecidos (una
+     goblet y una frontal, tres curls). Solo si no queda otra cosa que admita la parte. */
+  const yaEnSesion: EjCat[] = []
+  const casiIgual = (c: EjCat) => yaEnSesion.some(x => (c.fams || []).some(f => (x.fams || []).includes(f)) || parecidoEntre(x, c, etiquetasLib) >= MUY_PARECIDO)
   // PARECIDO A LO ANTERIOR: se lleva la cuenta en toda la sesión para acercarse al % pedido.
   let nTot = 0, nRep = 0
   const esPrevio = (id: string) => !!previos?.has(id)
@@ -227,7 +236,9 @@ export function montarSesion(o: {
       // Lo que tiene que evitar (Clínico, su momento, un test positivo) no se propone solo.
       const l = cat.filter(c => !c.evitar && !usados.has(c.id) && p.i.some(i => admite(c, i, cfg)))
       const sinRepetir = yaUsados ? l.filter(c => !yaUsados.has(c.id)) : l
-      const base = sinRepetir.length ? sinRepetir : l
+      const base0 = sinRepetir.length ? sinRepetir : l
+      const distintos = base0.filter(c => !casiIgual(c))
+      const base = distintos.length ? distintos : base0
       // CUÁNTO IGUAL A LO QUE YA HACÍA: si toca uno conocido para acercarse al %, de los
       // conocidos; si no, de los nuevos. Si no hay de los que tocan, de todos.
       if (pctIgual == null || !previos?.size) return base
@@ -268,12 +279,19 @@ export function montarSesion(o: {
         if (tot >= meta * 0.9) break
         const c = candidatos().filter(x => !lista!.includes(x.id)).sort((a, b) => nota(b) - nota(a))[0]
         if (!c) break
-        lista.push(c.id); nTot++; if (esPrevio(c.id)) nRep++
+        lista.push(c.id); yaEnSesion.push(c); nTot++; if (esPrevio(c.id)) nRep++
         const t = calc([c.id])[0]?.trabajo || 0
         pide.forEach(x => { if (cubre(c, x.el)) { const kk = x.el.capa + '|' + x.el.k; falta.set(kk, Math.max(0, (falta.get(kk) || 0) - t)) } })
       }
+      // EL ORDEN: primero los que más se pueden cargar (más techo) y luego los pequeños.
+      // Solo al montarlo solo; si lo has colocado a mano, se respeta tu orden.
+      const techo = (k: string) => techoDe(cat.find(x => x.id === k)?.int || [])
+      lista = lista.map((k, n) => ({ k, n })).sort((a, b) => techo(b.k) - techo(a.k) || a.n - b.n).map(x => x.k)
       elegido[key] = lista
-    } else { nTot += lista.length; nRep += lista.filter(esPrevio).length }
+    } else {
+      nTot += lista.length; nRep += lista.filter(esPrevio).length
+      lista.forEach(k => { const c = cat.find(x => x.id === k); if (c) yaEnSesion.push(c) })
+    }
     lista.forEach(k => usados.add(k))
     const ejs = calc(lista)
     return { p, ejs, seg: ejs.reduce((n, e) => n + e.trabajo, 0) }
