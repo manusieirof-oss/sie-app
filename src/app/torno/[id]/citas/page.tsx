@@ -677,7 +677,7 @@ export default function CitasTorno({ params }: { params: { id: string } }) {
             <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6, marginTop: 8, flexWrap: 'wrap', justifyContent: 'center' }}>
               <span style={{ fontSize: 11, color: 'var(--grl)' }}>Montarle sesiones:</span>
               <button type="button" className="btn btn-s btn-sm" onClick={() => irAMontar(`/torno/${pid}/calor?desde=citas`)}><Ic name="progreso" size={12}/> Con sus datos</button>
-              <button type="button" className="btn btn-s btn-sm" onClick={() => irAMontar(`/torno/${pid}/origen?desde=citas&via=bib`)}><Ic name="objetivo" size={12}/> Por objetivos</button>
+              <button type="button" className="btn btn-s btn-sm" onClick={() => irAMontar(`/torno/${pid}?modo=sesion&desde=citas`)}><Ic name="objetivo" size={12}/> Por objetivos</button>
               <button type="button" className="btn btn-s btn-sm" onClick={abrirLibre}><Ic name="editar" size={12}/> Libre</button>
             </div>
           )}

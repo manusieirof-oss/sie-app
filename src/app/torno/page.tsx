@@ -178,7 +178,8 @@ export default function TornoPage() {
     const id = new URLSearchParams(window.location.search).get('elegir')
     if (!id || !filas.length || panel) return
     const f = filas.find(x => x.id === id)
-    if (f) { setPanel(f); setTipo(null); setFin(''); window.history.replaceState(null, '', '/torno') }
+    // Directo a montar una sesión: ya no se pregunta «¿ciclo o sesión?» (el ciclo se pone en su ficha).
+    if (f) { window.history.replaceState(null, '', '/torno'); router.push(`/torno/${f.id}?modo=sesion`) }
   }, [filas]) // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {

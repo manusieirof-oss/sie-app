@@ -41,7 +41,7 @@ export default function OrigenPage({ params }: { params: { id: string } }) {
   /* POR OBJETIVOS, SIN DAR LA VUELTA. Antes llevaba a la lista de pacientes del torno para
      preguntar allí si era un ciclo o una sesión, y parecía que se había perdido el paso.
      Ahora se pregunta aquí mismo y se va directo al banco. */
-  const [pidiendo, setPidiendo] = useState(sp.get('via') === 'bib')
+  const [pidiendo, setPidiendo] = useState(false)
   const [tipoB, setTipoB] = useState<'ciclo' | 'sesion' | null>(null)
   const [progB, setProgB] = useState('objetivos')
   const [finB, setFinB] = useState('')
@@ -73,7 +73,9 @@ export default function OrigenPage({ params }: { params: { id: string } }) {
 
   function ir(via: Via) {
     if (via === 'calor' && !CALOR_LISTO) return
-    if (via === 'bib') { setPidiendo(true); return }
+    // POR OBJETIVOS = UNA SESIÓN, directo al banco. Ya no se pregunta «¿ciclo o sesión?»:
+    // el ciclo es solo el calendario y se pone en su ficha; aquí se hacen sesiones.
+    if (via === 'bib') { setTipoB('sesion'); avisarGuia('torno-empezar'); const q = new URLSearchParams({ modo: 'sesion' }); if (desde) q.set('desde', desde); setYendo('bib'); setTimeout(() => router.push(`/torno/${pid}?${q.toString()}`), 300); return }
     setYendo(via)
     // Biblioteca: vuelve al torno a elegir ciclo o sesión. Mapa de calor: directo a la mesa.
     // Libre: su ficha con el editor de sesión ya abierto (nueva=1).
@@ -108,7 +110,7 @@ export default function OrigenPage({ params }: { params: { id: string } }) {
       <div style={{ textAlign: 'center', fontSize: 13, color: 'var(--grl)', marginBottom: 14, letterSpacing: '.04em', textTransform: 'uppercase' }}>¿Cómo lo montamos?</div>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(280px,1fr))', gap: 20 }}>
         {boton('calor', 'progreso', 'Con sus datos', 'Lo que ha trabajado y sus objetivos en el mapa de calor: pones el % por zona e intención y se monta solo. Luego lo retocas. Para un ciclo, por fases.', <MapaCalorMini pacienteId={pid}/>, CALOR_LISTO)}
-        {boton('bib', 'objetivo', 'Por objetivos, a mano', 'Eliges sus objetivos y salen los ciclos, sesiones y ejercicios de la biblioteca que ya los trabajan. Tú eliges qué entra.', <Bolas nombres={objetivos}/>)}
+        {boton('bib', 'objetivo', 'Por objetivos, a mano', 'Eliges sus objetivos y salen las sesiones y ejercicios de la biblioteca que ya los trabajan. Tú eliges qué entra.', <Bolas nombres={objetivos}/>)}
         {boton('libre', 'editar', 'Libre, a mano', 'El editor de sesión de su ficha, desde cero: partes, ejercicios y series como quieras. Una sesión suelta.', <Hoja/>)}
       </div>
 
