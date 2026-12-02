@@ -1,5 +1,5 @@
 'use client'
-import { FranjaActualmente } from '@/lib/actualmente'
+import { FranjaActualmente, textoActualmente } from '@/lib/actualmente'
 import { useNivel } from '@/lib/permisos'
 import { abrirAlerta, cerrarAlerta, LBL_ALERTA, type CuerpoAlerta } from '@/lib/alertas'
 import { ZONAS } from '@/lib/mapaTrabajo'
@@ -82,13 +82,13 @@ export function BloqueAlertas({ pacienteId, onCambio }: { pacienteId: string, on
   const [comoA, setComoA] = useState<CuerpoAlerta['como']>('molestia')
   /* SE ELIGE DE LA BIBLIOTECA (Clínico: molestias, patologías y operaciones), no se escribe:
      así es algo que ya se registra, con su zona y con lo que dice Clínico que hay que evitar. */
-  const [cat, setCat] = useState<{ tipo: 'molestia' | 'patologia' | 'operacion', id: string, nombre: string, zona: string | null }[]>([])
+  const [cat, setCat] = useState<{ tipo: 'molestia' | 'patologia' | 'operacion', id: string, nombre: string, zona: string | null, desc?: string }[]>([])
   const [buscaC, setBuscaC] = useState('')
   const [elegidoC, setElegidoC] = useState<{ tipo: 'molestia' | 'patologia' | 'operacion', id: string, nombre: string, zona: string | null } | null>(null)
   useEffect(() => {
     const tablas: ['molestia' | 'patologia' | 'operacion', string][] = [['molestia', 'molestias_biblioteca'], ['patologia', 'patologias_biblioteca'], ['operacion', 'operaciones_biblioteca']]
-    Promise.all(tablas.map(([, t]) => supabase.from(t).select('id,nombre,zona').eq('activo', true).order('nombre'))).then(rs =>
-      setCat(rs.flatMap((r, i) => (r.data || []).map((x: any) => ({ tipo: tablas[i][0], id: x.id, nombre: x.nombre, zona: x.zona || null })))))
+    Promise.all(tablas.map(([, t]) => supabase.from(t).select('*').eq('activo', true).order('nombre'))).then(rs =>
+      setCat(rs.flatMap((r, i) => (r.data || []).map((x: any) => ({ tipo: tablas[i][0], id: x.id, nombre: x.nombre, zona: x.zona || null, desc: (x.descripcion || x.observaciones || '').trim() })))))
   }, [])
   const conCuerpo = tipoA === 'dolor' || tipoA === 'lesion'
   const zDef = ZONAS.find(z => z.n === zonaA)
@@ -108,7 +108,8 @@ export function BloqueAlertas({ pacienteId, onCambio }: { pacienteId: string, on
     // El nombre tal cual está en la biblioteca: con él Clínico sabe qué evitar.
     const r = await abrirAlerta(pacienteId, tipo, true, elegidoC.nombre,
       zEl && elegidoC.tipo !== 'operacion' ? { zona: zEl.n, lado, como: elegidoC.tipo === 'molestia' ? 'molestia' : 'patologia' } : null,
-      { desde: desdeA, hasta: hastaA || null })
+      { desde: desdeA, hasta: hastaA || null },
+      { lado, zona: elegidoC.zona, bib_tipo: elegidoC.tipo, bib_id: String(elegidoC.id) })
     setOcupado(false)
     if (!r.ok) { setMsg('No se ha podido guardar: ' + r.error); return }
     setElegidoC(null); setBuscaC(''); setLadoA(null); setDesdeA(hoyISO()); setHastaA('')
@@ -183,8 +184,10 @@ export function BloqueAlertas({ pacienteId, onCambio }: { pacienteId: string, on
     {alertas.map(a => (
       <div key={a.id} className={'gc-alerta' + (a.afecta_sesion ? ' afecta' : '')}>
         <div style={{ flex: 1, minWidth: 0 }}>
-          <b>{LBL_ALERTA[a.tipo] || a.tipo}</b>{a.afecta_sesion && <span className="gc-afecta">afecta a la sesión</span>}
-          {a.descripcion && <div>{a.descripcion}</div>}
+          {/* Lo de la biblioteca: su nombre con el lado, de qué tipo es, su zona y su descripción. */}
+          <b>{textoActualmente(a)}</b>
+          <div style={{ fontSize: 11.5, color: 'var(--grl)' }}>{[({ molestia: 'Molestia', patologia: 'Patología', operacion: 'Operación' } as any)[a.bib_tipo] || LBL_ALERTA[a.tipo] || a.tipo, a.zona].filter(Boolean).join(' · ')}</div>
+          {(() => { const d = cat.find(x => a.bib_id && String(x.id) === String(a.bib_id))?.desc; return d ? <div style={{ fontSize: 12, color: 'var(--gr)', marginTop: 2, lineHeight: 1.45 }}>{d}</div> : null })()}
           {a.fecha_inicio && <div style={{ marginTop: 4 }}><FranjaActualmente a={a} ancho={300}/></div>}
         </div>
         <button disabled={ocupado} onClick={() => quitarAlerta(a)}>Cerrar</button>

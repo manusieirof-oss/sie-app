@@ -25,11 +25,16 @@ export type CuerpoAlerta = { zona: string, lado: 'izquierdo' | 'derecho' | 'bila
 
 export async function abrirAlerta(pacienteId: string, tipo: string, afectaSesion: boolean, descripcion: string, cuerpo?: CuerpoAlerta | null,
   /** «Actualmente»: desde cuándo le pasa (si no, hoy) y hasta cuándo se espera (opcional). */
-  fechas?: { desde?: string | null, hasta?: string | null }) {
+  fechas?: { desde?: string | null, hasta?: string | null },
+  /** Elegido de la biblioteca: su lado, su zona y de qué ficha viene (para enseñarlo luego). */
+  extra?: { lado?: string | null, zona?: string | null, bib_tipo?: string | null, bib_id?: string | null }) {
   const fila: any = { paciente_id: pacienteId, tipo, afecta_sesion: afectaSesion, descripcion, activa: true }
   if (fechas?.desde) fila.fecha_inicio = fechas.desde
   if (fechas?.hasta) fila.fecha_fin_prevista = fechas.hasta
+  if (extra) Object.entries(extra).forEach(([k, v]) => { if (v) fila[k] = v })
   let { data: al, error } = await supabase.from('alertas_paciente').insert(fila).select('id').single()
+  // Sin las columnas del detalle (falta sql/actualmente-detalle.sql) se guarda sin ellas.
+  if (error && /lado|zona|bib_tipo|bib_id/.test(error.message)) { ['lado', 'zona', 'bib_tipo', 'bib_id'].forEach(k => delete fila[k]); ({ data: al, error } = await supabase.from('alertas_paciente').insert(fila).select('id').single()) }
   // Sin la columna nueva (falta sql/actualmente.sql) se guarda igual, sin la fecha de fin.
   if (error && /fecha_fin_prevista/.test(error.message)) { delete fila.fecha_fin_prevista; ({ data: al, error } = await supabase.from('alertas_paciente').insert(fila).select('id').single()) }
   if (error) return { ok: false, error: error.message }

@@ -27,7 +27,12 @@ export function llevaTexto(desde?: string | null) {
   return `lleva ${Math.round(d / 30.4)} meses`
 }
 
-export const textoActualmente = (a: any) => (a?.descripcion || '').trim() || LBL_ALERTA[a?.tipo] || a?.tipo || ''
+const LADO_TXT: Record<string, string> = { izquierdo: 'izquierdo', derecho: 'derecho', bilateral: 'los dos lados' }
+/** «Dolor lateral de hombro · derecho»: el nombre (de la biblioteca) y su lado si lo tiene. */
+export const textoActualmente = (a: any) => {
+  const n = (a?.descripcion || '').trim() || LBL_ALERTA[a?.tipo] || a?.tipo || ''
+  return a?.lado ? `${n} · ${LADO_TXT[a.lado] || a.lado}` : n
+}
 
 /** LA FRANJA: cuánto lleva así. Con fecha prevista de fin, hasta dónde va; sin ella, solo lo que lleva. */
 export function FranjaActualmente({ a, ancho = 260, claro = false }: { a: any, ancho?: number, claro?: boolean }) {
