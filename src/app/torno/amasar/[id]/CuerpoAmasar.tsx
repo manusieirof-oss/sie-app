@@ -22,7 +22,7 @@ import { C, R0, R1, HUECO, polar, quesito } from './geometria'
 // por props desde alli.
 
 export default function CuerpoAmasar(p: any) {
-  const { vistos, completo, famNombre, QUESITOS, abierto, cargando, d, editor, encima, familiaAnillo, ficha, grupo, grupoEjs, nuevo, params, paso, preview, q, recien, resumen, resumenOn, rev, set, setAbierto, setD, setEncima, setFichaOn, setResumenOn, setRev, verFicha, volarA } = p
+  const { vistaArc, setVistaArc, infoDe, irFamilia, famAnt, famSig, vistos, completo, famNombre, QUESITOS, abierto, cargando, d, editor, encima, familiaAnillo, ficha, grupo, grupoEjs, nuevo, params, paso, preview, q, recien, resumen, resumenOn, rev, set, setAbierto, setD, setEncima, setFichaOn, setResumenOn, setRev, verFicha, volarA } = p
   return (<>{cargando ? <div className="muted" style={{ textAlign: 'center', padding: 60 }}>Preparando el barro…</div> : (
         <>
         {/* LA COLUMNA DE LA TANDA SE QUITÓ: junto al anillo de la familia no se sabía qué
@@ -37,7 +37,20 @@ export default function CuerpoAmasar(p: any) {
               «visto» y los que tienen todo hecho, ✓. Tocar uno lo trae al rosco. */}
           {!nuevo && !grupo && familiaAnillo.length > 1 && (
             <div className="am-arcade">
+              {/* DE FAMILIA EN FAMILIA (por nombre). */}
+              {famNombre && (famAnt || famSig) && (
+                <div className="am-famnav">
+                  <button type="button" onClick={() => irFamilia(-1)} title={'Familia anterior: ' + famAnt}>‹ {famAnt}</button>
+                  <button type="button" onClick={() => irFamilia(1)} title={'Familia siguiente: ' + famSig}>{famSig} ›</button>
+                </div>
+              )}
               <h3>{famNombre || 'Su familia'} <small>{familiaAnillo.length} · {familiaAnillo.filter((x: any) => vistos.has(x.id)).length} vistos · {familiaAnillo.filter(completo).length} completos</small></h3>
+              {/* QUÉ SE VE DE CADA UNO: tocar cambia la información de todas las casillas. */}
+              <div className="am-vistas">
+                {([['nombre', 'Nombre'], ['ejecucion', 'Ejecución'], ['trabajo', 'Qué trabaja'], ['medida', 'Cómo se mide'], ['falta', 'Lo que falta']] as const).map(([v, t]) => (
+                  <button key={v} type="button" className={vistaArc === v ? 'on' : ''} onClick={() => setVistaArc(v)}>{t}</button>
+                ))}
+              </div>
               <div className="am-rej">
                 {familiaAnillo.map((x: any) => {
                   const yo = x.id === params.id, visto = vistos.has(x.id), ok = completo(x)
@@ -53,6 +66,7 @@ export default function CuerpoAmasar(p: any) {
                         {ok ? <span style={{ color: '#fff', background: 'var(--g)' }}>✓</span> : <i/>}
                       </div>
                       <div className="nom" style={{ fontWeight: yo ? 600 : 400 }}>{yo ? (d.nombre || x.nombre) : x.nombre}</div>
+                      {infoDe(x).map((l: string, k: number) => <div key={k} className="info">{l}</div>)}
                     </div>
                   )
                 })}

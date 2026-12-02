@@ -17,6 +17,7 @@ import { CARGAS, VOLUMENES, partesMedida, idMedida, type Carga, type Volumen } f
 import { EditorLista } from '@/app/entrenamiento/components/BibliotecaTab'
 import { EditorTrabajo, EditorAnatomia, useConfigTrabajo, trabajoDe, anatomiaDe, idsAnatomia, trabajoVacio, anatomiaVacia, type TrabajoEj, type AnatomiaEj } from '@/components/TrabajoEjercicio'
 import { C, R0, R1, HUECO, polar, quesito } from './geometria'
+import { ejecucionesPara } from '@/lib/usarTrabajo'
 import CuerpoAmasar from './CuerpoAmasar'
 import { avisarGuia } from '@/lib/guiaEventos'
 
@@ -138,6 +139,8 @@ export default function AmasarRosco({ params }: { params: { id: string } }) {
   const [cuerpo3D, setCuerpo3D] = useState(false)
   const [modoFam, setModoFam] = useState<'suelto' | 'variante' | 'portada' | null>(null)
   const [buscaFam, setBuscaFam] = useState('')
+  // El enlace de vídeo se abre con su icono (si ya hay uno, se ve abierto).
+  const [verEnlace, setVerEnlace] = useState(false)
   // VARIOS A LA VEZ: la familia (etiqueta) que se les pone a todos. Antes se elegía un
   // «principal» del sistema viejo y el resto pasaban a ser sus variantes.
   const [famGrupo, setFamGrupo] = useState<string | null>(null)
@@ -184,7 +187,7 @@ export default function AmasarRosco({ params }: { params: { id: string } }) {
     const [a, b, o] = await Promise.all([
       traerTodo((dd, h) => supabase.from('etiquetas').select('*').order('id').range(dd, h)),
       // Con lo que cuenta para «completo» (faltasAmasar): la rejilla de la familia lo marca.
-      traerTodo((dd, h) => supabase.from('ejercicios').select('id,nombre,portada_id,etiquetas,imagen_url,descripcion,tipo_medida,items_ejecucion,feedbacks,por_revisar').order('nombre').order('id').range(dd, h)),
+      traerTodo((dd, h) => supabase.from('ejercicios').select('id,nombre,portada_id,etiquetas,imagen_url,descripcion,tipo_medida,items_ejecucion,feedbacks,por_revisar,trabajo,anatomia,por_defecto').order('nombre').order('id').range(dd, h)),
       supabase.from('objetivos').select('id,nombre,imagen_url,articulacion_id,etiquetas,movimientos').eq('activo', true).order('nombre'),
     ])
     setEts(a.filas); setEjs(b.filas); setObjetivos(o.data || [])
@@ -701,18 +704,19 @@ export default function AmasarRosco({ params }: { params: { id: string } }) {
       case 'ejecucion': return <EditorLista items={d.items_ejecucion} onChange={(v: any[]) => setRev('items_ejecucion', 'ejecucion', v)} label="Qué tiene que cumplir" placeholder="Ej. Rodilla alineada con el pie" icono="ok"/>
       case 'feedbacks': return <EditorLista items={d.feedbacks} onChange={(v: any[]) => setRev('feedbacks', 'feedbacks', v)} label="Lo que se le dice en la sala" placeholder="Ej. Rodilla hacia fuera" icono="mensaje"/>
       case 'foto': return (<>
-        <label style={{ display: 'block', cursor: 'pointer' }}>
-          <div className="btn btn-s" style={{ justifyContent: 'center', width: '100%' }}><Ic name="camara" size={13}/> {preview || d.imagen_url ? 'Cambiar foto' : 'Subir foto'}</div>
-          <input type="file" accept="image/*" style={{ display: 'none' }}
-            onChange={e => { const f = e.target.files?.[0]; if (f) { setFoto(f); setPreview(URL.createObjectURL(f)) }; e.target.value = '' }}/>
-        </label>
-        {(preview || d.imagen_url) && (
-          <button className="btn btn-t btn-sm" style={{ marginTop: 8 }} onClick={() => { setFoto(null); setPreview(''); set('imagen_url', '') }}>
-            Quitar la foto (vuelve la figura automática)
-          </button>
-        )}
-        <div className="field" style={{ marginTop: 14 }}><label>Enlace de vídeo</label>
-          <input className="input" value={d.video_url} onChange={e => set('video_url', e.target.value)} placeholder="https://…"/></div>
+        {/* EN ICONOS: cambiar o subir la foto, quitarla (vuelve la figura) y el enlace del vídeo. */}
+        <div className="am-iconos">
+          <label className="am-ico" title={preview || d.imagen_url ? 'Cambiar la foto' : 'Subir foto'}>
+            <Ic name="camara" size={16}/>
+            <input type="file" accept="image/*" style={{ display: 'none' }}
+              onChange={e => { const f = e.target.files?.[0]; if (f) { setFoto(f); setPreview(URL.createObjectURL(f)) }; e.target.value = '' }}/>
+          </label>
+          {(preview || d.imagen_url) && <button type="button" className="am-ico rojo" title="Quitar la foto (vuelve la figura automática)"
+            onClick={() => { setFoto(null); setPreview(''); set('imagen_url', '') }}><Ic name="papelera" size={16}/></button>}
+          <button type="button" className={'am-ico' + (d.video_url || verEnlace ? ' on' : '')} title={d.video_url ? 'Enlace de vídeo: ' + d.video_url : 'Poner enlace de vídeo'}
+            onClick={() => setVerEnlace(v => !v)}><Ic name="play" size={16}/></button>
+        </div>
+        {(verEnlace || !!d.video_url) && <input className="input" style={{ marginTop: 10 }} value={d.video_url} onChange={e => set('video_url', e.target.value)} placeholder="Enlace del vídeo · https://…"/>}
       </>)
       case 'manera': {
         const p = d.por_defecto || {}
@@ -722,7 +726,11 @@ export default function AmasarRosco({ params }: { params: { id: string } }) {
           <div style={{ fontSize: 12.5, color: 'var(--gr)', marginBottom: 4 }}>Lo más habitual. Al meterlo en una sesión sale ya así, y en la sesión se cambia lo que haga falta.</div>
           <div className="et-mini" style={{ margin: '8px 0 6px' }}>Ejecución</div>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 5 }}>
-            {['Concéntrico', 'Excéntrico', 'Isométrico', 'Explosivo', 'Pliométrico'].map(r => <button key={r} type="button" className={'chip-sel' + ((p.regimen || '') === r ? ' on' : '')} style={{ textTransform: 'none', letterSpacing: 0 }}
+            {/* LAS SUYAS: las ejecuciones que tiene marcadas en «Qué trabaja» (un estiramiento,
+                las de estirar); sin ninguna marcada, las de su tipo. */}
+            {(cfgTrabajo.ejecuciones.filter(e => (d.trabajo?.eje || []).includes(e.id)).map(e => e.nombre).length
+              ? cfgTrabajo.ejecuciones.filter(e => (d.trabajo?.eje || []).includes(e.id)).map(e => e.nombre)
+              : ejecucionesPara(cfgTrabajo, d.trabajo)).map(r => <button key={r} type="button" className={'chip-sel' + ((p.regimen || '') === r ? ' on' : '')} style={{ textTransform: 'none', letterSpacing: 0 }}
               onClick={() => ponPd('regimen', p.regimen === r ? '' : r)}>{r}</button>)}
           </div>
           <div className="et-mini" style={{ margin: '12px 0 6px' }}>Lado</div>
@@ -745,7 +753,6 @@ export default function AmasarRosco({ params }: { params: { id: string } }) {
           if (error || !data) { setAviso('No se ha creado la familia: ' + (error?.message || '')); return }
           setEts(p => [...p, data]); ponerFamilia(data.id); setBuscaFam('')
         }
-        const companeros = famActual ? ejs.filter(x => x.id !== params.id && (x.etiquetas || []).includes(famActual.id)) : []
         const renombrarFamilia = async () => {
           const nombre = (renFam || '').trim(); if (!famActual || !nombre) return
           if (familiasEt.some((f: any) => f.id !== famActual.id && normalizar(f.nombre).trim() === normalizar(nombre).trim())) { setAviso('Ya hay una familia con ese nombre: elígela en la lista.'); return }
@@ -795,30 +802,28 @@ export default function AmasarRosco({ params }: { params: { id: string } }) {
           {famActual && !fusionando && (renFam === null
             ? <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 10, flexWrap: 'wrap' }}>
                 <span className="chip-sel on" style={{ fontSize: 13, textTransform: 'none', letterSpacing: 0 }}>{famActual.nombre}</span>
-                <button className="btn btn-t btn-sm" onClick={() => ponerFamilia(null)}>Quitar de esta familia</button>
-                {/* SI TE EQUIVOCASTE: cambiarle el nombre (para todos los que la llevan) o
-                    borrarla entera (todos quedan sin familia). */}
-                <button className="btn btn-t btn-sm" onClick={() => setRenFam(famActual.nombre)}><Ic name="editar" size={11}/> Renombrar</button>
-                <button className="btn btn-t btn-sm" onClick={() => setFusionando(true)}>Fusionar con otra</button>
-                <button className="btn btn-t btn-sm" style={{ color: 'var(--red)' }} onClick={borrarFamilia}><Ic name="papelera" size={11}/> Borrar familia</button>
+                {/* EN ICONOS (el nombre sale al pasar por encima). Si te equivocaste: quitarlo de
+                    la familia, renombrarla para todos, juntarla con otra o borrarla entera. */}
+                <span className="am-iconos">
+                  <button type="button" className="am-ico" title="Quitar de esta familia" onClick={() => ponerFamilia(null)}><Ic name="cerrar" size={15}/></button>
+                  <button type="button" className="am-ico" title="Renombrar la familia (para todos)" onClick={() => setRenFam(famActual.nombre)}><Ic name="editar" size={15}/></button>
+                  <button type="button" className="am-ico" title="Fusionar con otra familia" onClick={() => setFusionando(true)}><Ic name="cambio" size={15}/></button>
+                  <button type="button" className="am-ico rojo" title="Borrar la familia (los ejercicios quedan sin familia)" onClick={borrarFamilia}><Ic name="papelera" size={15}/></button>
+                </span>
               </div>
             : <div style={{ display: 'flex', gap: 6, marginBottom: 10 }}>
                 <input className="input" autoFocus value={renFam} onChange={e => setRenFam(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') renombrarFamilia() }}/>
                 <button className="btn btn-p btn-sm" disabled={!renFam.trim()} onClick={renombrarFamilia}>Guardar</button>
                 <button className="btn btn-t btn-sm" onClick={() => setRenFam(null)}>Cancelar</button>
               </div>)}
-          <input className="input" value={buscaFam} onChange={e => setBuscaFam(e.target.value)} placeholder="Buscar o crear una familia (p. ej. Curl de bíceps)"/>
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 5, marginTop: 8, maxHeight: 220, overflow: 'auto' }}>
+          <input className="input" value={buscaFam} onChange={e => setBuscaFam(e.target.value)} placeholder={famActual ? 'Cambiar a otra familia: escribe para buscar' : 'Buscar o crear una familia (p. ej. Curl de bíceps)'}/>
+          {/* SOLO AL BUSCAR: la lista entera de familias no aportaba nada aquí. Al escribir salen
+              las que coinciden (y fusionando, también). */}
+          {(qf || fusionando) && <div style={{ display: 'flex', flexWrap: 'wrap', gap: 5, marginTop: 8, maxHeight: 220, overflow: 'auto' }}>
             {lista.map((f: any) => <button key={f.id} type="button" className={'chip-sel' + (famActual?.id === f.id ? ' on' : '')} style={{ textTransform: 'none', letterSpacing: 0 }}
               onClick={() => fusionando ? fusionarCon(f) : ponerFamilia(famActual?.id === f.id ? null : f.id)}>{f.nombre}</button>)}
-          </div>
+          </div>}
           {buscaFam.trim() && !existe && <button className="btn btn-s btn-sm" style={{ marginTop: 8 }} onClick={crear}>+ Crear la familia «{buscaFam.trim()}»</button>}
-          {companeros.length > 0 && (<>
-            <div className="et-mini" style={{ margin: '14px 0 6px' }}>También en esta familia · {companeros.length}</div>
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 5 }}>
-              {companeros.map(x => <span key={x.id} className="chip-sel" style={{ fontSize: 12, textTransform: 'none', letterSpacing: 0 }} onClick={() => ir(aEj(x.id))}>{x.nombre}</span>)}
-            </div>
-          </>)}
           <div style={{ fontSize: 11.5, color: 'var(--grl)', marginTop: 10 }}>Una sola familia por ejercicio. Se aplica al guardar.</div>
         </>)
       }
@@ -1045,6 +1050,32 @@ export default function AmasarRosco({ params }: { params: { id: string } }) {
     setVistos(v => { if (v.has(params.id)) return v; const n = new Set(v); n.add(params.id); try { sessionStorage.setItem('amasar_vistos', JSON.stringify(Array.from(n))) } catch { /* sin almacenamiento */ } return n })
   }, [params.id]) // eslint-disable-line react-hooks/exhaustive-deps
   const completo = (x: any) => faltasAmasar(x.id === params.id ? d : x).length === 0
+  /* QUÉ SE VE EN LA REJILLA DE LA FAMILIA: el nombre, o de cada uno su ejecución marcada,
+     qué trabaja, cómo se mide o lo que le falta. Así se comparan los de la familia de un
+     vistazo (si uno tiene otra ejecución, si a otro le falta la descripción…). */
+  type VistaArc = 'nombre' | 'ejecucion' | 'trabajo' | 'medida' | 'falta'
+  const [vistaArc, setVistaArc] = useState<VistaArc>(() => { try { return (sessionStorage.getItem('amasar_vista') as VistaArc) || 'nombre' } catch { return 'nombre' } })
+  useEffect(() => { try { sessionStorage.setItem('amasar_vista', vistaArc) } catch { /* nada */ } }, [vistaArc])
+  const infoDe = (x0: any): string[] => {
+    const x = x0.id === params.id ? { ...x0, ...d } : x0
+    const nom = (ids: string[], l: any[]) => ids.map(id => l.find((e: any) => e.id === id)?.nombre).filter(Boolean)
+    if (vistaArc === 'ejecucion') { const l = nom(x.trabajo?.eje || [], cfgTrabajo.ejecuciones); return l.length ? l : ['Sin ejecución'] }
+    if (vistaArc === 'trabajo') {
+      const ints = nom(x.trabajo?.int || [], cfgTrabajo.intensidades)
+      const mus = nom(((x.anatomia?.mus || []) as any[]).filter(m => m.p).map(m => m.u), ets)
+      return [ints.length ? ints.join(', ') : 'Sin intensidad', mus.length ? mus.join(', ') : 'Sin músculos']
+    }
+    if (vistaArc === 'medida') return [TIPOS_MEDIDA.find(m => m.id === x.tipo_medida)?.nombre || 'Sin medida', ...[x.por_defecto?.regimen, x.por_defecto?.lado].filter(Boolean)]
+    if (vistaArc === 'falta') { const f = faltasAmasar(x); return f.length ? f.map(k => FALTAS_AMASAR.find(z => z.k === k)?.t || k) : ['Todo hecho'] }
+    return []
+  }
+  /* DE FAMILIA EN FAMILIA: la anterior y la siguiente (por nombre) que tienen ejercicios;
+     se va a su primero, también por nombre. */
+  const famsConEj = familiasEt.filter((f: any) => ejs.some(x => (x.etiquetas || []).includes(f.id)))
+  const iFam = famActual ? famsConEj.findIndex((f: any) => f.id === famActual.id) : -1
+  const primeroDe = (f: any) => ejs.filter(x => (x.etiquetas || []).includes(f.id)).sort((a, b) => (a.nombre || '').localeCompare(b.nombre || '', 'es'))[0]
+  const famVecina = (paso: number) => iFam < 0 ? null : famsConEj[(iFam + paso + famsConEj.length) % famsConEj.length]
+  const irFamilia = (paso: number) => { const f = famVecina(paso); const x = f && primeroDe(f); if (x) ir(aEj(x.id)) }
   /** El nombre corto en el anillo: sin repetir el de la principal ("con polea", no "Curl de bíceps con polea"). */
   const nombreCorto = (x: any) => {
     // Se recorta con el nombre de la FAMILIA (la etiqueta), igual en todos.
@@ -1246,8 +1277,21 @@ export default function AmasarRosco({ params }: { params: { id: string } }) {
         .am-pj.visto { background:var(--bl) }
         .am-pj .nom { font-size:11.5px; line-height:1.2; color:var(--n); margin-top:5px; overflow-wrap:anywhere }
         .am-abierto .am-pj .nom { font-size:10px }
+        .am-vistas { display:flex; flex-wrap:wrap; gap:4px; margin:-2px 0 10px }
+        .am-vistas button { font-family:inherit; font-size:11.5px; padding:3px 10px; border-radius:99px; border:1px solid var(--bd); background:#fff; color:var(--gr); cursor:pointer }
+        .am-vistas button.on { background:var(--n); border-color:var(--n); color:#fff }
+        .am-famnav { display:flex; gap:6px; margin-bottom:8px }
+        .am-famnav button { flex:1; min-width:0; font-family:inherit; font-size:11.5px; padding:5px 8px; border-radius:10px; border:1px solid var(--bd); background:#fff; color:var(--gd); cursor:pointer; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+        .am-famnav button:hover { border-color:var(--g); background:var(--gl) }
+        .am-pj .info { font-size:10.5px; line-height:1.25; color:var(--gd); margin-top:3px; background:var(--gl); border-radius:6px; padding:2px 4px }
         .am-pj .marcas { position:absolute; top:4px; left:4px; right:4px; display:flex; justify-content:space-between; pointer-events:none; z-index:2 }
         .am-pj .marcas span { font-size:9.5px; font-weight:700; padding:1px 6px; border-radius:99px; background:#fff; box-shadow:0 1px 4px rgba(0,0,0,.12) }
+        .am-iconos { display:inline-flex; gap:6px; align-items:center }
+        .am-ico { width:36px; height:36px; border-radius:99px; border:1.5px solid var(--bd); background:#fff; color:var(--gd); cursor:pointer;
+                  display:inline-flex; align-items:center; justify-content:center; transition:border-color .15s, background .15s }
+        .am-ico:hover { border-color:var(--g); background:var(--gl) }
+        .am-ico.on { background:var(--g); border-color:var(--g); color:#fff }
+        .am-ico.rojo { color:var(--red) } .am-ico.rojo:hover { border-color:var(--red); background:#FBEAEA }
         .am-sec { padding:9px 10px; margin:0 -10px 4px; border-radius:12px; cursor:pointer; transition:background .15s }
         .am-sec:hover { background:var(--gl) }
         .am-q { cursor:pointer; transform-box:view-box; transform-origin:300px 300px;
@@ -1294,7 +1338,7 @@ export default function AmasarRosco({ params }: { params: { id: string } }) {
       {/* CÓMO SE HA HECHO EN LA SALA: otra carga u otro material, y crear la variante. */}
       {!nuevo && !grupo && !cargando && <UsosMaterial ejercicioId={params.id} ir={ir}/>}
 
-      <CuerpoAmasar {...{ vistos, completo, famNombre: famActual?.nombre || '', QUESITOS, abierto, cargando, d, editor, encima, familiaAnillo, ficha, grupo, grupoEjs, nuevo, params, paso, preview, q, recien, resumen, resumenOn, rev, set, setAbierto, setD, setEncima, setFichaOn, setResumenOn, setRev, verFicha, volarA }} />
+      <CuerpoAmasar {...{ vistaArc, setVistaArc, infoDe, irFamilia, famAnt: famVecina(-1)?.nombre || '', famSig: famVecina(1)?.nombre || '', vistos, completo, famNombre: famActual?.nombre || '', QUESITOS, abierto, cargando, d, editor, encima, familiaAnillo, ficha, grupo, grupoEjs, nuevo, params, paso, preview, q, recien, resumen, resumenOn, rev, set, setAbierto, setD, setEncima, setFichaOn, setResumenOn, setRev, verFicha, volarA }} />
 
       {/* GUARDAR, abajo y fijo, como en el resto del torno. */}
       {!cargando && (
