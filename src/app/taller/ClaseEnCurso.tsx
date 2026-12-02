@@ -15,6 +15,8 @@ import { useState, useRef, useEffect } from 'react'
 import TodosTaller from './TodosTaller'
 import { VeloCita, VeloAnadir, Velo, BloqueAlertas } from './GestionCita'
 import { textoActualmente, FranjaActualmente } from '@/lib/actualmente'
+import { sistemasDePaciente, enEvaluacion, quitarSistema } from '@/lib/sistemas'
+import { decidirFase } from '@/lib/evaluaciones'
 import { usePuede } from '@/lib/permisos'
 import { supabase } from '@/lib/supabase'
 import { modoParte, textoModo, descansoDeParte, transicionDeParte, descansoEfectivo, duplicarSesion, itemDeEjercicio } from '@/lib/sesiones'
@@ -66,6 +68,34 @@ export default function ClaseEnCurso(p: any) {
   const pidAct = act?.paciente?.id
   const leerActual = () => { if (pidAct) supabase.from('alertas_paciente').select('*').eq('paciente_id', pidAct).eq('activa', true).order('fecha_inicio', { ascending: false }).then(({ data }) => setActual(data || [])) }
   useEffect(() => { setActual([]); leerActual() }, [pidAct]) // eslint-disable-line react-hooks/exhaustive-deps
+  /* TOCA EVALUAR (ciclos por evaluación): cuando a su fase se le acaba la duración
+     estimada, aquí sale «¿pasa a la siguiente o alargamos?». Lo que se decide se guarda
+     en la evaluación de esa fase y la fase cambia en todas partes (ficha, mapa, citas). */
+  const [evalToca, setEvalToca] = useState<{ a: any, e: NonNullable<ReturnType<typeof enEvaluacion>>, sig: string | null, ciclo: string }[]>([])
+  const [decidiendo, setDecidiendo] = useState(false)
+  const leerEval = async () => {
+    if (!pidAct) return
+    const as = await sistemasDePaciente(pidAct)
+    const hoy = hoyISO()
+    setEvalToca(as.flatMap(a => {
+      if (!a.sistema || a.sistema.progresion !== 'objetivos' || !Array.isArray(a.decisiones)) return []
+      const e = enEvaluacion(a.sistema, a, hoy)
+      if (!e?.toca || hoy < e.toca) return []
+      const fs = a.sistema.fases || []
+      return [{ a, e, sig: e.ultima ? null : fs[e.indice + 1]?.nombre || null, ciclo: a.sistema.nombre }]
+    }))
+  }
+  useEffect(() => { setEvalToca([]); leerEval() }, [pidAct]) // eslint-disable-line react-hooks/exhaustive-deps
+  async function decidir(x: { a: any, e: any }, decision: 'pasa' | 'alarga', semanas?: number) {
+    if (decidiendo) return
+    setDecidiendo(true)
+    const r = await decidirFase({ pacienteId: pidAct, asignacionId: x.a.id, faseId: x.e.fase.id, decision, semanas })
+    setDecidiendo(false)
+    if (r.ok === false) { alert('No se ha podido guardar la evaluación: ' + r.error); return }
+    // La última fase dada por acabada: el ciclo termina (deja de estar activo; queda en su historial).
+    if (decision === 'pasa' && x.e.ultima) await quitarSistema(x.a.id)
+    leerEval()
+  }
   return (<>{seleccion.length===0 ? (
         <div style={{textAlign:'center',padding:60,color:'var(--grl)',fontSize:11}}>
           {trayendo ? 'Cargando…' : <>Nadie {sala ? `en la sala ${sala} ` : ''}{hora ? `a las ${hora}` : 'este día'}. Cambia la hora o la sala arriba, o añade a quien venga sin cita.</>}
@@ -97,6 +127,15 @@ export default function ClaseEnCurso(p: any) {
           <button type="button" onClick={() => setVeloActual(true)} title="Lo que le pasa ahora y cambia su entreno (lo que cuenta en clase)"
             style={{ float:'right', display:'inline-flex', alignItems:'center', gap:5, fontFamily:'inherit', fontSize:11.5, padding:'3px 10px', borderRadius:99, border:'1px dashed var(--bd)', background:'transparent', color:'var(--gr)', cursor:'pointer' }}>
             <Ic name="reloj" size={11}/> {actual.length ? '+ Actualmente' : 'Actualmente'}</button>
+          {evalToca.map(x => <div key={x.a.id} style={{ clear:'both', background:'#EEF4FB', border:'1px solid #B9CFE8', borderRadius:12, padding:'9px 12px', margin:'0 0 10px', fontSize:12.5 }}>
+            <div style={{ fontWeight:600, color:'#2F5D8A', marginBottom:6 }}>
+              Toca evaluar · {x.ciclo}: {x.e.fase.nombre}. {x.sig ? `¿Pasa a «${x.sig}» o alargamos?` : 'Es la última fase: ¿la damos por acabada o alargamos?'}
+            </div>
+            <div style={{ display:'flex', gap:6, flexWrap:'wrap' }}>
+              <button className="btn btn-p btn-sm" disabled={decidiendo} onClick={() => decidir(x, 'pasa')}>{x.sig ? 'Pasa de fase' : 'Acabada'}</button>
+              {[1, 2, 4].map(n => <button key={n} className="btn btn-s btn-sm" disabled={decidiendo} onClick={() => decidir(x, 'alarga', n)}>Alargar {n} sem.</button>)}
+            </div>
+          </div>)}
           {veloActual && pidAct && <Velo titulo={nombrePac(act.paciente)} sub="Actualmente" onCerrar={() => setVeloActual(false)}>
             <BloqueAlertas pacienteId={pidAct} onCambio={leerActual}/>
             <div className="gc-pie"><button className="btn btn-p btn-sm" onClick={() => setVeloActual(false)}>Listo</button></div>
