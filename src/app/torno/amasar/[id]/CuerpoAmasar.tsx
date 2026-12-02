@@ -22,7 +22,7 @@ import { C, R0, R1, HUECO, polar, quesito } from './geometria'
 // por props desde alli.
 
 export default function CuerpoAmasar(p: any) {
-  const { vistaArc, setVistaArc, infoDe, irFamilia, famAnt, famSig, vistos, completo, famNombre, QUESITOS, abierto, cargando, d, editor, encima, familiaAnillo, ficha, grupo, grupoEjs, nuevo, params, paso, preview, q, recien, resumen, resumenOn, rev, set, setAbierto, setD, setEncima, setFichaOn, setResumenOn, setRev, verFicha, volarA } = p
+  const { lado, vistaArc, setVistaArc, infoDe, irFamilia, famAnt, famSig, vistos, completo, famNombre, QUESITOS, abierto, cargando, d, editor, encima, familiaAnillo, ficha, grupo, grupoEjs, nuevo, params, paso, preview, q, recien, resumen, resumenOn, rev, set, setAbierto, setD, setEncima, setFichaOn, setResumenOn, setRev, verFicha, volarA } = p
   return (<>{cargando ? <div className="muted" style={{ textAlign: 'center', padding: 60 }}>Preparando el barro…</div> : (
         <>
         {/* LA COLUMNA DE LA TANDA SE QUITÓ: junto al anillo de la familia no se sabía qué
@@ -30,6 +30,7 @@ export default function CuerpoAmasar(p: any) {
             se dice en cuál vas («2 de 3»). */}
         <div className={`am-zona ${abierto || verFicha || (grupo && resumenOn) ? 'am-abierto' : ''}`}
 >
+          {lado}
           {/* SU FAMILIA, A LA IZQUIERDA, COMO ELEGIR PERSONAJE EN UNA RECREATIVA. Antes iban en
               anillo alrededor del rosco y se recolocaban: no se sabía cuál se había mirado.
               Ahora cada uno tiene SIEMPRE su casilla (por nombre), con su foto y su nombre
@@ -37,13 +38,7 @@ export default function CuerpoAmasar(p: any) {
               «visto» y los que tienen todo hecho, ✓. Tocar uno lo trae al rosco. */}
           {!nuevo && !grupo && familiaAnillo.length > 1 && (
             <div className="am-arcade">
-              {/* DE FAMILIA EN FAMILIA (por nombre). */}
-              {famNombre && (famAnt || famSig) && (
-                <div className="am-famnav">
-                  <button type="button" onClick={() => irFamilia(-1)} title={'Familia anterior: ' + famAnt}>‹ {famAnt}</button>
-                  <button type="button" onClick={() => irFamilia(1)} title={'Familia siguiente: ' + famSig}>{famSig} ›</button>
-                </div>
-              )}
+              {/* De familia en familia: en la columna de la izquierda. */}
               <h3>{famNombre || 'Su familia'} <small>{familiaAnillo.length} · {familiaAnillo.filter((x: any) => vistos.has(x.id)).length} vistos · {familiaAnillo.filter(completo).length} completos</small></h3>
               {/* QUÉ SE VE DE CADA UNO: tocar cambia la información de todas las casillas. */}
               {(() => {
