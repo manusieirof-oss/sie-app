@@ -55,3 +55,10 @@ export function FranjaActualmente({ a, ancho = 260, claro = false }: { a: any, a
     </div>
   )
 }
+
+/** Para el triangulito de la agenda: «Actualmente: Dolor lateral de hombro · derecho (lleva 3 semanas)». */
+export function tituloActualmente(alertas: any[], pid: string) {
+  const suyas = (alertas || []).filter(a => a.paciente_id === pid && a.activa !== false)
+  if (!suyas.length) return ''
+  return 'Actualmente: ' + suyas.map(a => `${textoActualmente(a)}${a.fecha_inicio ? ` (${llevaTexto(a.fecha_inicio)})` : ''}`).join(' · ')
+}

@@ -1,6 +1,4 @@
 'use client'
-import { COLOR_MOMENTO, textoMomento } from '@/lib/momento'
-import BarraMomento from '@/components/BarraMomento'
 import ChipPulso, { NombrePulso } from '@/components/ChipPulso'
 import CaraPaciente from '@/components/CaraPaciente'
 import MetodoParte from './MetodoParte'

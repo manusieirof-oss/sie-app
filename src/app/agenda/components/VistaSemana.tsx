@@ -1,6 +1,6 @@
 'use client'
 import { colorHueco } from '@/lib/semaforoAgenda'
-import { COLOR_MOMENTO, textoMomento } from '@/lib/momento'
+import { tituloActualmente } from '@/lib/actualmente'
 import AvisoTareas from './AvisoTareas'
 import { Ic } from '@/lib/icons'
 import { iconTipoClase } from '@/lib/tipos'
@@ -83,11 +83,10 @@ export default function VistaSemana({ fecha, hoy, citas, getFechasSemana, setFec
         )}
         {cd.map((c:any)=>(
           <div key={c.id} className="sem-pac" onClick={()=>setEditandoCita&&setEditandoCita({...c})}
-            title={`${getNombreCorto(c)}${c.pacientes?.momento ? ' · ' + textoMomento(c.pacientes) : ''} · ${nombreTipo(c.tipo)}`}
-            style={c.pacientes?.momento ? { boxShadow: `inset 3px 0 0 ${COLOR_MOMENTO.raya}` } : undefined}>
+            title={`${getNombreCorto(c)} · ${nombreTipo(c.tipo)}`}>
             <span className="ag-punto" style={{background:colorTipo(c.tipo),width:6,height:6}}/>
             <span className="sem-nom">{getNombreCorto(c)}</span>
-            {alertasPaciente.some((a:any)=>a.paciente_id===c.paciente_id)&&<span style={{display:'inline-flex',color:'var(--red)',flexShrink:0}} title="Tiene alertas"><Ic name="alerta" size={10}/></span>}
+            {alertasPaciente.some((a:any)=>a.paciente_id===c.paciente_id)&&<span style={{display:'inline-flex',color:'var(--red)',flexShrink:0}} title={tituloActualmente(alertasPaciente, c.paciente_id)}><Ic name="alerta" size={10}/></span>}
             {c._ultimaBono&&<span title="Gasta la última sesión de su bono: toca renovar" className="sem-ult">últ.</span>}
           </div>
         ))}

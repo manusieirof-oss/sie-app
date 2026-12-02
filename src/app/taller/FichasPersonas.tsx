@@ -1,6 +1,4 @@
 'use client'
-import { COLOR_MOMENTO, textoMomento } from '@/lib/momento'
-import BarraMomento from '@/components/BarraMomento'
 import ChipPulso, { NombrePulso } from '@/components/ChipPulso'
 import CaraPaciente from '@/components/CaraPaciente'
 import MetodoParte from './MetodoParte'
@@ -69,15 +67,15 @@ export default function FichasPersonas(p: any) {
             const activoChip = activo===s.paciente.id
             return (
             <div key={s.paciente.id} onClick={()=>{ if (activo===s.paciente.id) { setCitaVelo(s.paciente.id); avisarGuia('cita') } else { setActivo(s.paciente.id); avisarGuia('persona') } }}
-              title={(s.paciente?.momento?textoMomento(s.paciente)+' · ':'')+(estado==='fin'?'Finalizado':estado==='curso'?'En curso, sin finalizar':'Sin empezar')}
+              title={(estado==='fin'?'Finalizado':estado==='curso'?'En curso, sin finalizar':'Sin empezar')}
               /* EL SELECCIONADO VA EN OSCURO, el guardado en verde claro. Antes los dos
                  iban en el verde de la app (relleno uno, claro el otro) y en la sala se
                  confundian: no se sabia si estabas en ese paciente o si ya estaba hecho. */
               /* CON MOMENTO (embarazo, postoperatorio…): fondo amarillo suave, para verlo
                  antes de empezar. El seleccionado sigue en oscuro y el guardado en verde. */
               style={{display:'flex',alignItems:'center',gap:6,padding:'3px 10px 3px 3px',borderRadius:99,cursor:'pointer',
-                border:`1.5px solid ${activoChip?'var(--n)':(estado==='fin'?'var(--g)':s.paciente?.momento?COLOR_MOMENTO.borde:'var(--bd)')}`,
-                background:activoChip?'var(--n)':(estado==='fin'?'var(--gl)':s.paciente?.momento?COLOR_MOMENTO.fondo:'var(--w)'),
+                border:`1.5px solid ${activoChip?'var(--n)':(estado==='fin'?'var(--g)':'var(--bd)')}`,
+                background:activoChip?'var(--n)':(estado==='fin'?'var(--gl)':'var(--w)'),
                 color:activoChip?'var(--w)':(estado==='fin'?'var(--gd)':'var(--gr)'),
                 boxShadow:activoChip?'0 2px 6px rgba(0,0,0,.18)':'none'}}>
               {/* LA PERSONA: su cara (con el aro del color de cómo va) y su nombre de clínica.

@@ -1,7 +1,7 @@
 'use client'
 import { useRouter } from 'next/navigation'
 import { usePuede } from '@/lib/permisos'
-import { COLOR_MOMENTO, textoMomento } from '@/lib/momento'
+import { tituloActualmente } from '@/lib/actualmente'
 import { useEffect, useRef, useState } from 'react'
 import CaraPaciente from '@/components/CaraPaciente'
 import { Ic } from '@/lib/icons'
@@ -174,15 +174,14 @@ export default function VistaDia({ fecha, hoy, fechaDisplay, citas, totalPersona
       <button title={titulo} data-guia={'agenda-' + icono} onClick={e=>{e.stopPropagation();fn&&fn()}}><Ic name={icono} size={15}/></button>
     )
     return (
-      // Con momento (embarazo, postoperatorio…): raya dorada a la izquierda y el momento al pasar.
       <div className={`ag-pac ${falta?'falta':''}`} onClick={()=>setVerAlertasCita&&setVerAlertasCita(c)}
-        title={c.pacientes?.momento ? `${textoMomento(c.pacientes)} · ${nombreTipo(c.tipo)}` : nombreTipo(c.tipo)}
-        style={c.pacientes?.momento ? { boxShadow: `inset 3px 0 0 ${COLOR_MOMENTO.raya}` } : undefined}>
+        title={nombreTipo(c.tipo)}>
         <span className="ag-av"><CaraPaciente p={c.pacientes}/></span>
         <span className="ag-nom">{c.pacientes?.nombre} {c.pacientes?.apellidos}</span>
         {falta&&<span className="ag-tag" style={{background:'var(--redl)',color:'var(--red)'}}>falta</span>}
         {lente!=='normal' && datoLente(c)}
-        {lente==='normal' && tieneAlerta&&<span className="ag-tag" style={{background:'var(--redl)',color:'var(--red)'}} title="Tiene alertas activas">alerta</span>}
+        {/* ACTUALMENTE: el triangulito, y al pasar, qué le pasa y cuánto lleva. */}
+        {lente==='normal' && tieneAlerta&&<span style={{display:'inline-flex',color:'var(--red)',flexShrink:0}} title={tituloActualmente(alertasPaciente, c.paciente_id)}><Ic name="alerta" size={13}/></span>}
         {c._ultimaBono&&<span className="ag-tag" style={{background:'var(--ambl)',color:'#8A6410'}} title="Gasta la última sesión de su bono: toca renovar">última</span>}
         {/* Solo al pasar el ratón (en tablet, siempre: ver .ag-acc en globals.css). */}
         <span className="ag-acc">
