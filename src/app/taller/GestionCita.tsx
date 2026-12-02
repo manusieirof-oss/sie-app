@@ -1,5 +1,5 @@
 'use client'
-import { TIPOS_ACTUALMENTE, FranjaActualmente } from '@/lib/actualmente'
+import { FranjaActualmente } from '@/lib/actualmente'
 import { useNivel } from '@/lib/permisos'
 import { abrirAlerta, cerrarAlerta, LBL_ALERTA, type CuerpoAlerta } from '@/lib/alertas'
 import { ZONAS } from '@/lib/mapaTrabajo'
@@ -80,6 +80,16 @@ export function BloqueAlertas({ pacienteId, onCambio }: { pacienteId: string, on
   const [zonaA, setZonaA] = useState('')
   const [ladoA, setLadoA] = useState<CuerpoAlerta['lado']>(null)
   const [comoA, setComoA] = useState<CuerpoAlerta['como']>('molestia')
+  /* SE ELIGE DE LA BIBLIOTECA (Clínico: molestias, patologías y operaciones), no se escribe:
+     así es algo que ya se registra, con su zona y con lo que dice Clínico que hay que evitar. */
+  const [cat, setCat] = useState<{ tipo: 'molestia' | 'patologia' | 'operacion', id: string, nombre: string, zona: string | null }[]>([])
+  const [buscaC, setBuscaC] = useState('')
+  const [elegidoC, setElegidoC] = useState<{ tipo: 'molestia' | 'patologia' | 'operacion', id: string, nombre: string, zona: string | null } | null>(null)
+  useEffect(() => {
+    const tablas: ['molestia' | 'patologia' | 'operacion', string][] = [['molestia', 'molestias_biblioteca'], ['patologia', 'patologias_biblioteca'], ['operacion', 'operaciones_biblioteca']]
+    Promise.all(tablas.map(([, t]) => supabase.from(t).select('id,nombre,zona').eq('activo', true).order('nombre'))).then(rs =>
+      setCat(rs.flatMap((r, i) => (r.data || []).map((x: any) => ({ tipo: tablas[i][0], id: x.id, nombre: x.nombre, zona: x.zona || null })))))
+  }, [])
   const conCuerpo = tipoA === 'dolor' || tipoA === 'lesion'
   const zDef = ZONAS.find(z => z.n === zonaA)
   const pares = !!zDef && zDef.huesos.some((h: string) => h.endsWith('D')) && zDef.huesos.some((h: string) => h.endsWith('I'))
@@ -88,6 +98,23 @@ export function BloqueAlertas({ pacienteId, onCambio }: { pacienteId: string, on
   const leerAlertas = () => supabase.from('alertas_paciente').select('*').eq('paciente_id', pacienteId).eq('activa', true)
     .order('fecha_inicio', { ascending: false }).then(({ data }) => setAlertas(data || []))
   useEffect(() => { leerAlertas() }, [pacienteId]) // eslint-disable-line react-hooks/exhaustive-deps
+  async function nuevaElegida() {
+    if (!elegidoC || ocupado) return
+    setOcupado(true); setMsg('')
+    const zEl = ZONAS.find(z => z.n === elegidoC.zona)
+    const dosLados = !!zEl && zEl.huesos.some((h: string) => h.endsWith('D')) && zEl.huesos.some((h: string) => h.endsWith('I'))
+    const lado = dosLados ? (ladoA || 'bilateral') : null
+    const tipo = elegidoC.tipo === 'molestia' ? 'dolor' : elegidoC.tipo === 'patologia' ? 'lesion' : 'otro'
+    // El nombre tal cual está en la biblioteca: con él Clínico sabe qué evitar.
+    const r = await abrirAlerta(pacienteId, tipo, true, elegidoC.nombre,
+      zEl && elegidoC.tipo !== 'operacion' ? { zona: zEl.n, lado, como: elegidoC.tipo === 'molestia' ? 'molestia' : 'patologia' } : null,
+      { desde: desdeA, hasta: hastaA || null })
+    setOcupado(false)
+    if (!r.ok) { setMsg('No se ha podido guardar: ' + r.error); return }
+    setElegidoC(null); setBuscaC(''); setLadoA(null); setDesdeA(hoyISO()); setHastaA('')
+    avisarGuia('alerta')
+    await leerAlertas(); onCambio?.()
+  }
   async function nuevaAlerta() {
     if (!desc.trim() || ocupado) return
     setOcupado(true); setMsg('')
@@ -163,37 +190,39 @@ export function BloqueAlertas({ pacienteId, onCambio }: { pacienteId: string, on
         <button disabled={ocupado} onClick={() => quitarAlerta(a)}>Cerrar</button>
       </div>
     ))}
-    <div className="gc-chips">{TIPOS_ACTUALMENTE.map(([k, l]) => (
-      <button key={k} className={tipoA === k ? 'on' : ''} onClick={() => { setTipoA(k); setAfecta(true); setComoA(k === 'lesion' ? 'patologia' : 'molestia') }}>{l}</button>
-    ))}</div>
-    <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12.5, color: afecta ? 'var(--red)' : 'var(--gr)', margin: '2px 0 8px', cursor: 'pointer' }}>
-      <input type="checkbox" checked={afecta} onChange={e => setAfecta(e.target.checked)}/> Afecta a la sesión (adaptar el entreno)
-    </label>
-    {/* MARCARLO EN EL CUERPO: un interruptor y, si está puesto, dónde. */}
-    {conCuerpo && <>
-      <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12.5, color: enCuerpo ? 'var(--gd)' : 'var(--gr)', margin: '0 0 6px', cursor: 'pointer' }}>
-        <input type="checkbox" checked={enCuerpo} onChange={e => setEnCuerpo(e.target.checked)}/> Marcarlo en el cuerpo
-      </label>
-      {enCuerpo && <>
-        <div className="gc-chips">
-          <button className={comoA === 'molestia' ? 'on' : ''} onClick={() => setComoA('molestia')}>Molestia (se quita con la alerta)</button>
-          <button className={comoA === 'patologia' ? 'on' : ''} onClick={() => setComoA('patologia')}>Patología a trabajar</button>
-        </div>
-        <div className="gc-chips">{ZONAS.map(z => <button key={z.k} className={zonaA === z.n ? 'on' : ''} onClick={() => setZonaA(zonaA === z.n ? '' : z.n)}>{z.n}</button>)}</div>
-        {pares && <div className="gc-chips">{([['izquierdo', 'Izquierda'], ['derecho', 'Derecha'], ['bilateral', 'Las dos']] as const).map(([k, t]) =>
-          <button key={k} className={(ladoA || 'bilateral') === k ? 'on' : ''} onClick={() => setLadoA(k)}>{t}</button>)}</div>}
-      </>}
-    </>}
-    <div style={{ display: 'flex', gap: 6 }}>
-      <input className="input" value={desc} onChange={e => setDesc(e.target.value)} placeholder="Dolor de hombro al subir el brazo, viene de un esguince…"
-        onKeyDown={e => { if (e.key === 'Enter') nuevaAlerta() }} style={{ flex: 1, fontSize: 13 }}/>
-      <button className="btn btn-p btn-sm" disabled={!desc.trim() || ocupado} onClick={nuevaAlerta}>Activar</button>
-    </div>
-    <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap', fontSize: 12, color: 'var(--gr)', marginTop: 6 }}>
+    {/* Elegir de la biblioteca: se busca por nombre o zona y se toca. */}
+    <input className="input" value={buscaC} onChange={e => { setBuscaC(e.target.value); setElegidoC(null) }} placeholder="Buscar: hombro, esguince, lumbalgia…"
+      style={{ width: '100%', fontSize: 13, boxSizing: 'border-box', marginBottom: 6 }}/>
+    {(() => {
+      const q = buscaC.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+      const n = (t: string) => (t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+      const lista = q ? cat.filter(x => n(x.nombre).includes(q) || n(x.zona || '').includes(q)) : []
+      const ETQ = { molestia: 'Molestia', patologia: 'Patología', operacion: 'Operación' }
+      if (elegidoC) {
+        const zEl = ZONAS.find(z => z.n === elegidoC.zona)
+        const dosLados = !!zEl && zEl.huesos.some((h: string) => h.endsWith('D')) && zEl.huesos.some((h: string) => h.endsWith('I'))
+        return <>
+          <div className="gc-alerta afecta" style={{ marginBottom: 6 }}>
+            <div style={{ flex: 1 }}><b>{elegidoC.nombre}</b> <span style={{ color: 'var(--grl)', fontSize: 11.5 }}>· {ETQ[elegidoC.tipo]}{elegidoC.zona ? ' · ' + elegidoC.zona : ''}</span></div>
+            <button onClick={() => setElegidoC(null)}>Cambiar</button>
+          </div>
+          {dosLados && <div className="gc-chips">{([['izquierdo', 'Izquierda'], ['derecho', 'Derecha'], ['bilateral', 'Las dos']] as const).map(([k, t]) =>
+            <button key={k} className={(ladoA || 'bilateral') === k ? 'on' : ''} onClick={() => setLadoA(k)}>{t}</button>)}</div>}
+        </>
+      }
+      if (!q) return <div className="gc-nota" style={{ marginTop: 0 }}>Escribe para buscar en las molestias, patologías y operaciones de la biblioteca.</div>
+      if (!lista.length) return <div className="gc-nota" style={{ marginTop: 0 }}>No está en la biblioteca. Añádelo en Biblioteca › Clínico y vuelve.</div>
+      return <div style={{ maxHeight: 180, overflow: 'auto', display: 'grid', gap: 3, marginBottom: 6 }}>
+        {lista.slice(0, 30).map(x => <button key={x.tipo + x.id} type="button" onClick={() => { setElegidoC(x); setLadoA(null) }}
+          style={{ textAlign: 'left', fontFamily: 'inherit', fontSize: 13, padding: '6px 10px', borderRadius: 9, border: '1px solid var(--bd)', background: '#fff', cursor: 'pointer' }}>
+          {x.nombre} <span style={{ color: 'var(--grl)', fontSize: 11.5 }}>· {ETQ[x.tipo]}{x.zona ? ' · ' + x.zona : ''}</span></button>)}
+      </div>
+    })()}
+    <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap', fontSize: 12, color: 'var(--gr)', marginTop: 4 }}>
       <label>Desde <input className="input" type="date" value={desdeA} onChange={e => setDesdeA(e.target.value)} style={{ fontSize: 12, padding: '3px 6px' }}/></label>
       <label>Hasta <span style={{ color: 'var(--grl)' }}>(si se sabe)</span> <input className="input" type="date" value={hastaA} onChange={e => setHastaA(e.target.value)} style={{ fontSize: 12, padding: '3px 6px' }}/></label>
+      <button className="btn btn-p btn-sm" style={{ marginLeft: 'auto' }} disabled={!elegidoC || ocupado} onClick={nuevaElegida}>Activar</button>
     </div>
-    <div className="gc-nota">Solo lo que cambia su entreno (no consultas médicas ni recados). Queda en su ficha y en su historial.</div>
     {msg && <div className="gc-error">{msg}</div>}
     </>}
   </>
