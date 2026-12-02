@@ -214,14 +214,16 @@ export const CATEGORIAS_SIMILITUD = ['musculo', 'articulacion', 'movimiento', 'p
  * Ahora se mira la ANATOMÍA PRINCIPAL (lo marcado con ★; si no hay nada marcado, todo):
  *  - el gesto: articulación + movimiento JUNTOS («Rodilla · Extensión», no «Extensión»);
  *  - los músculos, contando el músculo padre (Vasto medial cuenta como Cuádriceps);
- *  - y el tipo de ejecución: un estiramiento no se parece a uno de fuerza.
+ *  - el tipo de ejecución: un estiramiento no se parece a uno de fuerza;
+ *  - y el techo (hasta dónde se puede cargar), que acerca o aleja.
  * Tienen que compartir al menos un gesto y un músculo principal, y la nota es cuánto
  * coinciden (lo común entre todo lo de los dos): un burpee, que mueve medio cuerpo, se
  * queda muy lejos de una extensión de rodilla aunque comparta el gesto.
  * Sin anatomía en alguno de los dos, se usa el criterio antiguo de etiquetas.
  * ------------------------------------------------------------------------- */
 const EJE_ESTIRAR = ['eest', 'efnp', 'ebal', 'edin']
-const NOTA_MINIMA = 30
+// 40 y no 30: el techo siempre suma algo, y con 30 volvía a colarse el burpee.
+const NOTA_MINIMA = 40
 
 function principalDe(ej: any) {
   const a = ej?.anatomia || {}
@@ -229,8 +231,16 @@ function principalDe(ej: any) {
   const accP = acc.some(x => x.p) ? acc.filter(x => x.p) : acc
   const musP = mus.some(x => x.p) ? mus.filter(x => x.p) : mus
   const eje: string[] = Array.isArray(ej?.trabajo?.eje) ? ej.trabajo.eje : Array.isArray(ej?.eje) ? ej.eje : []
-  return { gestos: accP.map(x => `${x.a}|${x.m || ''}`), mus: musP.map(x => x.u as string), eje }
+  const int: string[] = Array.isArray(ej?.trabajo?.int) ? ej.trabajo.int : Array.isArray(ej?.int) ? ej.int : []
+  return { gestos: accP.map(x => `${x.a}|${x.m || ''}`), mus: musP.map(x => x.u as string), eje, techo: techoDe(int) }
 }
+/* EL TECHO: hasta dónde se puede cargar (la intensidad más alta que admite). Una sentadilla
+   frontal con barra llega a fuerza máxima; una sentadilla al cajón sin peso, a fuerza-
+   resistencia: mueven lo mismo pero no sirven para lo mismo. Sin intensidades de fuerza, 0. */
+const NIVEL_TECHO: Record<string, number> = { fmax: 5, fuerza: 4, hiper: 3, fres: 2, res: 1 }
+const techoDe = (int: string[]) => Math.max(0, ...int.map(i => NIVEL_TECHO[i] || 0))
+/** Lo que suma el techo según cuántos escalones los separan (igual, 1, 2, 3 o más). */
+const CERCA_TECHO = [1, .7, .4, .1]
 /** El músculo y sus padres (para que Vasto medial y Cuádriceps cuenten como lo mismo). */
 function conPadres(ids: string[], etiquetas: any[]) {
   const porId: Record<string, any> = {}
@@ -268,7 +278,10 @@ export function parecidoEntre(a: any, b: any, etiquetas: any[] = []): number {
   const gComun = Array.from(ga).some(g => gb.has(g))
   const mComun = !ma.size || !mb.size || Array.from(ma).some(m => mb.has(m))
   if (!gComun || !mComun) return 0
-  const nota = Math.round((jaccard(ga, gb) * .6 + (ma.size && mb.size ? jaccard(ma, mb) : jaccard(ga, gb)) * .4) * 100)
+  // Gesto 45 %, músculos 35 % y techo 20 %: con el mismo movimiento, sale antes el que se
+  // puede cargar parecido; el que se queda lejos baja, pero no desaparece.
+  const techo = CERCA_TECHO[Math.min(3, Math.abs(pa.techo - pb.techo))]
+  const nota = Math.round((jaccard(ga, gb) * .45 + (ma.size && mb.size ? jaccard(ma, mb) : jaccard(ga, gb)) * .35 + techo * .2) * 100)
   return nota >= NOTA_MINIMA ? nota : 0
 }
 
