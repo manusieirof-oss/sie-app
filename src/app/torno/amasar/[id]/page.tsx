@@ -1282,10 +1282,7 @@ export default function AmasarRosco({ params }: { params: { id: string } }) {
         .am-pj.visto { background:var(--bl) }
         .am-pj .nom { font-size:11.5px; line-height:1.2; color:var(--n); margin-top:5px; overflow-wrap:anywhere }
         .am-abierto .am-pj .nom { font-size:10px }
-        /* LA VISTA, UN SOLO BOTÓN: cada toque pasa a la siguiente, como los demás de la app; la
-           rejilla cambia con un velo (se difumina y vuelve). */
-        .am-vista { display:inline-flex; align-items:center; gap:8px; font-family:inherit; font-size:12.5px; padding:6px 14px; border-radius:99px; border:1.5px solid var(--n); background:#fff; color:var(--n); cursor:pointer; margin:-2px 0 10px }
-        .am-vista small { color:var(--grl); font-size:11px }
+        /* Al cambiar de vista la rejilla cambia con un velo (se difumina y vuelve). */
         .am-velo { animation: am-velo .35s ease }
         @keyframes am-velo { 0% { opacity:0; filter:blur(4px); transform:scale(.98) } 100% { opacity:1; filter:none; transform:none } }
         .am-pj .chips { display:flex; flex-wrap:wrap; gap:3px; justify-content:center; margin-top:4px }

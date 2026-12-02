@@ -49,8 +49,12 @@ export default function CuerpoAmasar(p: any) {
               {(() => {
                 const V = [['nombre', 'Nombre'], ['ejecucion', 'Ejecución'], ['trabajo', 'Qué trabaja'], ['medida', 'Cómo se mide'], ['falta', 'Lo que falta']] as const
                 const i = Math.max(0, V.findIndex(v => v[0] === vistaArc)), sig = V[(i + 1) % V.length]
-                return <button type="button" className="am-vista" onClick={() => setVistaArc(sig[0])} title={`Tocar para ver: ${sig[1]}`}>
-                  Ver: <b>{V[i][1]}</b> <small>› {sig[1]}</small></button>
+                // El mismo botón que el de vistas de la ficha del cliente (.btn-vista): lo que se ve
+                // y un puntito por vista, encendido el actual.
+                return <div style={{ margin: '-2px 0 10px' }}><button type="button" className="btn-vista" onClick={() => setVistaArc(sig[0])} title="Cambiar lo que se ve">
+                  {V[i][1]}
+                  <span style={{ display: 'inline-flex', gap: 2, marginLeft: 2 }}>{V.map((_, k) => <i key={k} style={{ width: 4, height: 4, borderRadius: '50%', background: 'currentColor', opacity: k === i ? 1 : .3 }}/>)}</span>
+                </button></div>
               })()}
               <div className="am-rej am-velo" key={vistaArc}>
                 {familiaAnillo.map((x: any) => {
