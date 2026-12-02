@@ -46,7 +46,7 @@ import { traerTodo } from '@/lib/paginar'
 import IconosContexto from './IconosContexto'
 import HojaLibre from '@/components/HojaLibre'
 import { leerHoja, registrosDeHoja, type Hoja } from '@/lib/hoja'
-import { CAMPOS_MEDIDA, CAMPOS_SERIE, serieLlena, antesDeClase, sinEjerciciosBorrados, cerrarBorrador, guardarBorradorEjercicio, clavePendiente, apuntarPendiente, quitarPendiente, cuantosPendientes, leerPendientes, enviarPendientes } from './guardarTaller'
+import { CAMPOS_MEDIDA, CAMPOS_SERIE, serieLlena, antesDeClase, sinEjerciciosBorrados, cerrarBorrador, guardarBorradorEjercicio, partePos, clavePendiente, apuntarPendiente, quitarPendiente, cuantosPendientes, leerPendientes, enviarPendientes } from './guardarTaller'
 import ClaseEnCurso from './ClaseEnCurso'
 import CabeceraTaller from './CabeceraTaller'
 import VeloCambioSesion from './VeloCambioSesion'
@@ -1346,7 +1346,8 @@ export default function ModoClase({ solo }: { solo?: SoloTaller } = {}) {
       // Solo el borrador de ESTE dia. Sin la fecha, uno olvidado de otra clase de la
       // misma sesion aparecia como apuntado hoy.
       const cursoMap:Record<string,any>={}
-      ;(curso||[]).forEach((r:any)=>{ cursoMap[claveVar(r.ejercicio_id,r.variante)]=r })
+      // Por ejercicio Y parte: el mismo ejercicio en dos partes son dos registros.
+      ;(curso||[]).forEach((r:any)=>{ cursoMap[r.ejercicio_id + '|' + (r.parte_pos || '')]=r })
       /* LA PROPUESTA DE CARGA sale del mapa de calor (lib/propuestaCarga): sube o baja
          solo si su proyeccion lo dice. Las molestias activas frenan la subida. */
       const prop = await planDeCarga(pid, fechaC).catch(() => null)
@@ -1418,7 +1419,7 @@ export default function ModoClase({ solo }: { solo?: SoloTaller } = {}) {
               e.hoy = hoy
             }
           }
-          const c = cursoMap[kv]
+          const c = cursoMap[e.ejercicio_id + '|' + partePos(e)] || cursoMap[e.ejercicio_id + '|']
           if (c) {
             if (Array.isArray(c.series)) {
               // fusionar: mantener nº de series de la plantilla, rellenar con lo guardado
@@ -1831,7 +1832,7 @@ export default function ModoClase({ solo }: { solo?: SoloTaller } = {}) {
     // Borradores de otro dia de esta misma sesion: se cierran antes con su fecha, si
     // no chocan con los de hoy (un solo borrador por ejercicio y sesion).
     const { data: otrosDias } = await supabase.from('registros_ejercicio')
-      .select('id,paciente_id,ejercicio_id,fecha').eq('paciente_id', pid).eq('sesion_id', item.sesionId)
+      .select('id,paciente_id,ejercicio_id,fecha,parte_pos').eq('paciente_id', pid).eq('sesion_id', item.sesionId)
       .eq('finalizado', false).neq('fecha', fechaC)
     for (const r of (otrosDias || [])) await cerrarBorrador(r)
     // forzar guardado de todo lo lleno
@@ -1858,7 +1859,7 @@ export default function ModoClase({ solo }: { solo?: SoloTaller } = {}) {
      * sin series si no se apunto ninguna: consta que se hizo, sin inventar cifras.
      */
     const { data: yaHay } = await supabase.from('registros_ejercicio')
-      .select('ejercicio_id,ejercicio_nombre,variante')
+      .select('ejercicio_id,ejercicio_nombre,variante,parte_pos')
       .eq('paciente_id', pid).eq('sesion_id', item.sesionId).eq('finalizado', false)
     /**
      * LA CLAVE ES LA DEL INDICE DE LA BASE, NO OTRA.
@@ -1873,13 +1874,15 @@ export default function ModoClase({ solo }: { solo?: SoloTaller } = {}) {
      * Ahora: por ejercicio si lo tiene (como el indice), por nombre si no; y cada clave
      * una sola vez. El registro vacio solo dice "se hizo", asi que con uno basta.
      */
-    const claveReg = (id: any, nombre: any) => id ? `id:${id}` : `n:${nombre || ''}`
-    const existentes = new Set((yaHay || []).map((r: any) => claveReg(r.ejercicio_id, r.ejercicio_nombre)))
+    // Con la parte, como el índice: el mismo ejercicio en otra parte es otro registro.
+    const claveReg = (id: any, nombre: any, pp: any) => id ? `id:${id}|${pp || ''}` : `n:${nombre || ''}`
+    const existentes = new Set((yaHay || []).map((r: any) => claveReg(r.ejercicio_id, r.ejercicio_nombre, r.parte_pos)))
     const vacios: any[] = []
     item.datos.forEach((ej: any, i: number) => {
       if (noHizo.includes(i)) return
-      const k = claveReg(ej.ejercicio_id, ej.nombre)
-      if (existentes.has(k)) return
+      const k = claveReg(ej.ejercicio_id, ej.nombre, partePos(ej))
+      // Un borrador sin parte (de antes) cuenta para su ejercicio.
+      if (existentes.has(k) || (ej.ejercicio_id && existentes.has(claveReg(ej.ejercicio_id, ej.nombre, '')))) return
       existentes.add(k)
       /* LO QUE SE VE EN GRIS ES LO QUE SE GUARDA. Una sola regla: el gris es lo
          ultimo anotado de ese ejercicio o, si nunca se anoto, lo de la sesion. Si no
@@ -1889,7 +1892,7 @@ export default function ModoClase({ solo }: { solo?: SoloTaller } = {}) {
       const seriesPlan = (ej.series || []).filter(serieLlena)
       vacios.push({
         paciente_id: pid, ejercicio_id: ej.ejercicio_id || null, ejercicio_nombre: ej.nombre,
-        sesion_id: item.sesionId, series: seriesPlan,
+        sesion_id: item.sesionId, series: seriesPlan, parte_pos: ej.ejercicio_id ? partePos(ej) : '',
         // Lo que haya en pantalla, no vacio: al volver a finalizar una clase ya
         // finalizada se borran los registros del dia y se rehacen desde aqui, y con
         // null se perdian la nota y la ejecucion de los ejercicios no retocados.

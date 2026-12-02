@@ -62,13 +62,20 @@ export async function sinEjerciciosBorrados<T extends { ejercicio_id?: any, ejer
  * mismo ejercicio (se corrigio despues de finalizar), manda el borrador, que es lo
  * ultimo que se apunto: el indice uniq_regej_finalizado_dia no admite dos.
  */
-export async function cerrarBorrador(r: { id: string, paciente_id: string, ejercicio_id: string | null, fecha: string }) {
+export async function cerrarBorrador(r: { id: string, paciente_id: string, ejercicio_id: string | null, fecha: string, parte_pos?: string | null }) {
   if (r.ejercicio_id) {
+    // Solo el de SU parte: el mismo ejercicio en otra parte es otro registro.
     await supabase.from('registros_ejercicio').delete()
-      .eq('paciente_id', r.paciente_id).eq('ejercicio_id', r.ejercicio_id).eq('fecha', r.fecha).eq('finalizado', true)
+      .eq('paciente_id', r.paciente_id).eq('ejercicio_id', r.ejercicio_id).eq('fecha', r.fecha).eq('finalizado', true).eq('parte_pos', r.parte_pos || '')
   }
   return supabase.from('registros_ejercicio').update({ finalizado: true }).eq('id', r.id)
 }
+
+/* EN QUÉ PARTE DE LA SESIÓN VA (sql/registro-por-parte.sql). El mismo ejercicio en la
+   parte 1 y en la parte 2 compartía un solo registro (uno por ejercicio y día) y al cambiar
+   uno cambiaba el otro, aunque fueran con otro método y otra ejecución. Ahora cada parte
+   tiene el suyo. Es el número de parte (no el puesto): moverlo dentro de la parte no lo cambia. */
+export const partePos = (ej: any) => String(ej?.pos || '').split('.')[0] || ''
 
 /** Cómo se midió: lo que lleva apuntado, o si no, lo que dice su medida. */
 function volumenDe(ej: any, series: any[]): 'reps' | 'segundos' | 'metros' {
@@ -88,6 +95,7 @@ export async function guardarBorradorEjercicio(pid: string, ej: any, sesionId: s
     paciente_id: pid, ejercicio_id: ej.ejercicio_id, ejercicio_nombre: ej.nombre,
     sesion_id: sesionId, series: seriesLlenas, comentario: ej.comentario||null, items_evaluados: iv, finalizado:false,
     fecha: fechaC,
+    parte_pos: partePos(ej),
     // Como se hizo HOY, que puede no ser como estaba prescrito.
     regimen: ej.regimen || ej.plan?.regimen || null,
     // Sin esto, la progresión de cargas mezclaba unilateral y bilateral.
@@ -112,19 +120,21 @@ export async function guardarBorradorEjercicio(pid: string, ej: any, sesionId: s
     // Con la variante en la clave: el mismo ejercicio puede salir dos veces en
     // la misma sesion —bilateral y unilateral— y sin esto el segundo pisaba al
     // primero, o `maybeSingle` fallaba por encontrar dos.
-    let q = supabase.from('registros_ejercicio')
-      .select('id,fecha').eq('paciente_id',pid).eq('ejercicio_id',ej.ejercicio_id)
-      .eq('sesion_id',sesionId).eq('finalizado',false)
-    q = ej.variante ? q.eq('variante', ej.variante) : q.is('variante', null)
-    let { data: existe } = await q.maybeSingle()
+    // La clave es la del índice de la base: paciente, ejercicio, sesión y PARTE.
+    const busca = (pp: string) => supabase.from('registros_ejercicio')
+      .select('id,fecha,parte_pos').eq('paciente_id',pid).eq('ejercicio_id',ej.ejercicio_id)
+      .eq('sesion_id',sesionId).eq('finalizado',false).eq('parte_pos', pp).maybeSingle()
+    let { data: existe } = await busca(fila.parte_pos)
+    // Un borrador de antes de guardar la parte (sin ella): se adopta y pasa a llevarla.
+    if (!existe && fila.parte_pos) ({ data: existe } = await busca(''))
     // Borrador de OTRO dia que se quedo sin guardar: se cierra con su fecha y se
     // empieza uno nuevo. Si se actualizara, lo de hoy quedaria con la fecha vieja.
     if (existe && existe.fecha && existe.fecha !== fechaC) {
-      await cerrarBorrador({ id: existe.id, paciente_id: pid, ejercicio_id: ej.ejercicio_id, fecha: existe.fecha })
+      await cerrarBorrador({ id: existe.id, paciente_id: pid, ejercicio_id: ej.ejercicio_id, fecha: existe.fecha, parte_pos: (existe as any).parte_pos })
       existe = null
     }
     if (existe){
-      const cambios: any = { carga: fila.carga, material: fila.material, series:seriesLlenas, comentario:ej.comentario||null, ejercicio_nombre:ej.nombre, items_evaluados:iv, variante:ej.variante||null, regimen: ej.regimen || ej.plan?.regimen || null, n_series: fila.n_series, lado: fila.lado, medida: fila.medida, capacidad: fila.capacidad, agarre: fila.agarre }
+      const cambios: any = { parte_pos: fila.parte_pos, carga: fila.carga, material: fila.material, series:seriesLlenas, comentario:ej.comentario||null, ejercicio_nombre:ej.nombre, items_evaluados:iv, variante:ej.variante||null, regimen: ej.regimen || ej.plan?.regimen || null, n_series: fila.n_series, lado: fila.lado, medida: fila.medida, capacidad: fila.capacidad, agarre: fila.agarre }
       ;({ error } = await supabase.from('registros_ejercicio').update(cambios).eq('id', existe.id))
       if (error && /agarre/.test(error.message)) { delete cambios.agarre; ({ error } = await supabase.from('registros_ejercicio').update(cambios).eq('id', existe.id)) }
       // Sin las columnas nuevas (falta el SQL) se guarda igual, sin ellas.
@@ -184,6 +194,8 @@ const loJusto = (ej: any) => ({
   ejercicio_id: ej.ejercicio_id || null, nombre: ej.nombre, series: ej.series || [], comentario: ej.comentario || '',
   items_evaluados: ej.items_evaluados || {}, regimen: ej.regimen || null, variante: ej.variante || null, lado: ej.lado || null,
   tipo_medida: ej.tipo_medida || null,
+  // Su sitio en la sesión: el mismo ejercicio en dos partes son dos registros.
+  pos: ej.pos || '',
   // El material y el agarre del día tampoco se pierden si no había conexión.
   carga: ej.carga || null, material: ej.material || null, agarre: ej.agarre || null,
   plan: ej.plan ? { regimen: ej.plan.regimen, lado: ej.plan.lado, capacidad: ej.plan.capacidad, reps: ej.plan.reps, agarre: ej.plan.agarre } : undefined,
