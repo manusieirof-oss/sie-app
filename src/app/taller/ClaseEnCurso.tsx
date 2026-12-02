@@ -2,6 +2,7 @@
 import { COLOR_MOMENTO, textoMomento } from '@/lib/momento'
 import BarraMomento from '@/components/BarraMomento'
 import { useFaseMomento } from '@/lib/faseMomento'
+import ModalMomento from '@/app/pacientes/[id]/ModalMomento'
 import ChipPulso, { NombrePulso } from '@/components/ChipPulso'
 import CaraPaciente from '@/components/CaraPaciente'
 import MetodoParte from './MetodoParte'
@@ -59,8 +60,23 @@ export default function ClaseEnCurso(p: any) {
   // Al acabar una parte (todo hecho o «No lo hizo»), se recoge sola. Ver plegarSolo.
   usePlegarAcabadas(act ? [{ datos: act.datos || [], nh: act.sesionId ? leerNoHechos(act.paciente.id, act.sesionId) : [],
     clave: (ei: number, parte: string) => `${act.paciente.id}|${ei}|${parte}` }] : [], plegadas, alternarPlegada)
+  /* SU MOMENTO DESDE EL TALLER. Lo que se guarda aquí se ve al momento en la tarjeta (sin
+     esperar a recargar la clase). El plan (ciclo) no se elige aquí: es del que programa. */
+  const [momLocal, setMomLocal] = useState<Record<string, any>>({})
+  const [editMom, setEditMom] = useState<any>(null)
+  const pacM = act?.paciente ? { ...act.paciente, ...(momLocal[act.paciente.id] || {}) } : null
+  const abrirMomento = () => pacM && setEditMom({ texto: pacM.momento || '', desde: pacM.momento_desde || hoyISO(), hasta: pacM.momento_hasta || '', cosas: pacM.momento_cosas || [] })
+  async function guardarMom(texto: string | null, desde: string | null, cosas: any[] = [], hasta: string | null = null) {
+    if (!pacM) return
+    const fila = { momento: texto || null, momento_desde: texto ? (desde || hoyISO()) : null, momento_cosas: texto ? cosas : [], momento_hasta: texto ? (hasta || null) : null }
+    const { error } = await supabase.from('pacientes').update(fila).eq('id', pacM.id)
+    if (error) { alert('No se ha podido guardar el momento:\n\n' + error.message); return }
+    await supabase.from('eventos_paciente').insert({ paciente_id: pacM.id, tipo: 'momento', fecha: hoyISO(),
+      titulo: texto ? `Momento: ${texto} (desde el taller)` : `Deja el momento: ${pacM.momento || ''} (desde el taller)` })
+    setMomLocal(m => ({ ...m, [pacM.id]: fila })); setEditMom(null)
+  }
   // En qué fase del plan de su momento va (si lleva un ciclo para él).
-  const faseMom = useFaseMomento(act?.paciente?.id, act?.paciente?.momento)
+  const faseMom = useFaseMomento(act?.paciente?.id, pacM?.momento)
   return (<>{seleccion.length===0 ? (
         <div style={{textAlign:'center',padding:60,color:'var(--grl)',fontSize:11}}>
           {trayendo ? 'Cargando…' : <>Nadie {sala ? `en la sala ${sala} ` : ''}{hora ? `a las ${hora}` : 'este día'}. Cambia la hora o la sala arriba, o añade a quien venga sin cita.</>}
@@ -83,11 +99,17 @@ export default function ClaseEnCurso(p: any) {
       ) : !act ? (
         <div style={{textAlign:'center',padding:40,color:'var(--grl)',fontSize:11}}>Selecciona un paciente arriba para anotar su trabajo.</div>
       ) : (
-        <div className="card" style={act.paciente?.momento ? { background: COLOR_MOMENTO.fondo, borderColor: COLOR_MOMENTO.borde } : undefined}>
-          {/* SU MOMENTO, lo primero de la tarjeta: cambia lo que se le puede hacer hoy. */}
-          {act.paciente?.momento && <div style={{ display:'flex', alignItems:'center', gap:6, fontSize:12.5, fontWeight:600, color:COLOR_MOMENTO.texto, marginBottom:8 }}>
-            <Ic name="reloj" size={13}/> {textoMomento(act.paciente)}{faseMom ? ` · ${faseMom}` : ''}</div>}
-          {act.paciente?.momento_hasta && <div style={{ marginBottom: 10 }}><BarraMomento p={act.paciente} ancho={320}/></div>}
+        <div className="card" style={pacM?.momento ? { background: COLOR_MOMENTO.fondo, borderColor: COLOR_MOMENTO.borde } : undefined}>
+          {/* SU MOMENTO, lo primero de la tarjeta: cambia lo que se le puede hacer hoy. Se
+              puede poner o cambiar aquí mismo: muchas veces lo cuentan en clase. */}
+          {pacM?.momento ? <div onClick={abrirMomento} title="Cambiar su momento" style={{ display:'flex', alignItems:'center', gap:6, fontSize:12.5, fontWeight:600, color:COLOR_MOMENTO.texto, marginBottom:8, cursor:'pointer' }}>
+            <Ic name="reloj" size={13}/> {textoMomento(pacM)}{faseMom ? ` · ${faseMom}` : ''}</div>
+            : <button type="button" onClick={abrirMomento} title="Si en clase cuenta algo que le está pasando (una lesión, un embarazo, una operación…)"
+              style={{ float:'right', display:'inline-flex', alignItems:'center', gap:5, fontFamily:'inherit', fontSize:11.5, padding:'3px 10px', borderRadius:99, border:'1px dashed var(--bd)', background:'transparent', color:'var(--gr)', cursor:'pointer' }}>
+              <Ic name="reloj" size={11}/> Su momento</button>}
+          {pacM?.momento_hasta && <div style={{ marginBottom: 10 }}><BarraMomento p={pacM} ancho={320}/></div>}
+          <ModalMomento editMomento={editMom} setEditMomento={setEditMom} pac={pacM} etiquetasLib={etiquetas || []} sinPlan
+            patologias={[]} molestias={[]} operaciones={[]} guardarMomento={guardarMom}/>
           {/* Con la pantalla estrecha, lo de la derecha baja de línea en vez de salirse. */}
           <div style={{display:'flex',alignItems:'center',gap:10,marginBottom:10,flexWrap:'wrap'}}>
             <div style={{minWidth:0,flexShrink:0}}>

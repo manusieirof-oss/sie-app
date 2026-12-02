@@ -48,23 +48,29 @@ import { cargarSistemas, PROGRESIONES, type Sistema } from '@/lib/sistemas'
 type CosaMomento = any
 
 /* CÓMO AVANZA SU CICLO, SEGÚN EL MOMENTO: con fecha clave (FPP, carrera, operación) las
-   fases se reparten hacia atrás hasta ese día; sin fecha de fin, como venga el ciclo (por
+   fases se reparten hacia atrás hasta ese día (salvo si va por objetivos); sin fecha de fin, como venga el ciclo (por
    tiempo desde el inicio o por objetivos), pero nunca «por fecha fin», que no tendría día. */
 function progresionPara(ciclo: Sistema | undefined, hasta: string) {
   if (!ciclo) return ''
+  // Un ciclo por objetivos sigue por objetivos aunque el momento tenga fecha de fin: sus
+  // fases no tienen duración porque se pasa al lograrlas, no con el calendario. La fecha
+  // de fin solo marca hasta cuándo dura.
+  if (ciclo.progresion === 'objetivos') return 'objetivos'
   if (hasta) return 'fecha_fin'
   return ciclo.progresion === 'fecha_fin' ? 'objetivos' : ciclo.progresion
 }
 
 export default function ModalMomento(p: any) {
   const { editMomento, etiquetasLib, guardarMomento, molestias, operaciones, pac, patologias, setEditMomento } = p
+  /** En el taller no se elige plan (ciclo): es cosa de quien programa. */
+  const sinPlan = !!p.sinPlan
   // Los ciclos de la biblioteca y el que ya lleva para su momento (si lo hay).
   const [ciclos, setCiclos] = useState<Sistema[]>([])
   const [suyo, setSuyo] = useState<string | null>(null)
   const [ciclo, setCiclo] = useState('')
   const abierto = !!editMomento
   useEffect(() => {
-    if (!abierto) return
+    if (!abierto || sinPlan) return
     setCiclo('')
     cargarSistemas(true).then(setCiclos)
     supabase.from('pacientes_sistemas').select('nota, sistemas(nombre)').eq('paciente_id', pac?.id).eq('activo', true).like('nota', 'Su momento%')
@@ -128,7 +134,7 @@ export default function ModalMomento(p: any) {
             {editMomento.hasta && <div style={{ margin:'2px 0 10px' }}>
               <BarraMomento p={{ momento: editMomento.texto, momento_desde: editMomento.desde, momento_hasta: editMomento.hasta }} ancho={400}/></div>}
             {/* SU PLAN (opcional): un ciclo de la biblioteca preparado para este momento. */}
-            <div className="field"><label>Su plan <span style={{ color:'var(--grl)', fontWeight:400 }}>· opcional</span></label>
+            {!sinPlan && <div className="field"><label>Su plan <span style={{ color:'var(--grl)', fontWeight:400 }}>· opcional</span></label>
               {suyo
                 ? <div style={{ fontSize:13, color:'var(--gd)' }}>Ya lleva el ciclo «{suyo}» para su momento. Se cambia en Entreno › Ciclos.</div>
                 : <>
@@ -141,7 +147,7 @@ export default function ModalMomento(p: any) {
                     {prog === 'fecha_fin' ? ` hasta el ${new Date(editMomento.hasta + 'T12:00:00').toLocaleDateString('es-ES', { day:'numeric', month:'short', year:'numeric' })}` : ''}, desde el {new Date((editMomento.desde || new Date().toISOString().slice(0,10)) + 'T12:00:00').toLocaleDateString('es-ES', { day:'numeric', month:'short' })}.
                   </div>}
                 </>}
-            </div>
+            </div>}
             <div style={{ display:'flex', gap:8, marginTop:8 }}>
               {pac?.momento && <button className="btn btn-d btn-sm" onClick={()=>guardarMomento(null, null)}>Quitar momento</button>}
               <div style={{ flex:1 }}/>

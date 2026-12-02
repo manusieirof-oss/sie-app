@@ -232,27 +232,17 @@ export default function TornoPage() {
   async function cargar() {
     setCargando(true)
     const hoy = hoyISO()
-    const pacs = await pacientesAgendables('id,nombre,apellidos,nombre_clinica')
-
-    // Paginado a mano: con mil filas de tope, un select se corta en silencio y
-    // la cuenta sale mal justo en los que mas citas tienen.
-    const { filas: ses } = await traerTodo<any>((d, h) =>
-      supabase.from('sesiones').select('id,paciente_id')
-        .not('paciente_id', 'is', null).order('id').range(d, h))
-    const { filas: citas } = await traerTodo<any>((d, h) =>
-      supabase.from('citas').select('id,paciente_id,sesion_id')
-        .gte('fecha', hoy).neq('estado', 'cancelada').order('id').range(d, h))
-
-    // La primera cita de cada uno. Es lo que dice desde cuando viene, y no hay
-    // ningun campo que lo guarde: se saca de sus citas.
-    const { filas: todas } = await traerTodo<any>((d, h) =>
-      supabase.from('citas').select('paciente_id,fecha')
-        .neq('estado', 'cancelada').order('fecha').range(d, h))
-    const primera: Record<string, string> = {}
-    todas.forEach((c: any) => {
-      if (primera[c.paciente_id] == null || c.fecha < primera[c.paciente_id]) primera[c.paciente_id] = c.fecha
-    })
-
+    /* MÁS RÁPIDO: antes se pedía todo una cosa detrás de otra, y además TODAS las citas de
+       la historia de la clínica (miles, en tandas de mil) solo para saber desde cuándo viene
+       cada uno. Ahora lo necesario va a la vez y la lista sale ya; el «viene desde hace…»
+       se rellena después, sin hacer esperar. */
+    const [pacs, { filas: ses }, { filas: citas }] = await Promise.all([
+      pacientesAgendables('id,nombre,apellidos,nombre_clinica'),
+      // Paginado a mano: con mil filas de tope, un select se corta en silencio y
+      // la cuenta sale mal justo en los que mas citas tienen.
+      traerTodo<any>((d, h) => supabase.from('sesiones').select('id,paciente_id').not('paciente_id', 'is', null).order('id').range(d, h)),
+      traerTodo<any>((d, h) => supabase.from('citas').select('id,paciente_id,sesion_id').gte('fecha', hoy).neq('estado', 'cancelada').order('id').range(d, h)),
+    ])
     const nSes: Record<string, number> = {}
     ses.forEach((s: any) => { nSes[s.paciente_id] = (nSes[s.paciente_id] || 0) + 1 })
     const nCitas: Record<string, number> = {}
@@ -261,23 +251,29 @@ export default function TornoPage() {
       nCitas[c.paciente_id] = (nCitas[c.paciente_id] || 0) + 1
       if (c.sesion_id == null) nSin[c.paciente_id] = (nSin[c.paciente_id] || 0) + 1
     })
-
-    setFilas((pacs || []).map((p: any) => {
-      const f0 = primera[p.id]
-      const dias = f0
-        ? Math.floor((Date.now() - new Date(f0 + 'T12:00:00').getTime()) / 86400000)
-        : null
-      return ({
+    setFilas((pacs || []).map((p: any) => ({
       id: p.id,
       nombre: (p.nombre_clinica || `${p.nombre || ''} ${p.apellidos || ''}`).trim(),
       sesiones: nSes[p.id] || 0,
       citas: nCitas[p.id] || 0,
       sinSesion: nSin[p.id] || 0,
-      desdeQue: dias,
-      reciente: dias != null && dias <= DIAS_NUEVO,
-      })
-    }))
+      desdeQue: null,
+      reciente: false,
+    })))
     setCargando(false)
+
+    // La primera cita de cada uno: dice desde cuándo viene (no hay campo que lo guarde).
+    const { filas: todas } = await traerTodo<any>((d, h) =>
+      supabase.from('citas').select('paciente_id,fecha').neq('estado', 'cancelada').order('fecha').range(d, h))
+    const primera: Record<string, string> = {}
+    todas.forEach((c: any) => {
+      if (primera[c.paciente_id] == null || c.fecha < primera[c.paciente_id]) primera[c.paciente_id] = c.fecha
+    })
+    setFilas(fs => fs.map(f => {
+      const f0 = primera[f.id]
+      const dias = f0 ? Math.floor((Date.now() - new Date(f0 + 'T12:00:00').getTime()) / 86400000) : null
+      return { ...f, desdeQue: dias, reciente: dias != null && dias <= DIAS_NUEVO }
+    }))
   }
 
   const lista = filas

@@ -13,7 +13,7 @@ import { categoriaDe } from '@/lib/etiquetas'
 import { useConfigTrabajo } from '@/components/TrabajoEjercicio'
 import { ZONAS, MUS_RIG, indices, calcularMapa } from '@/lib/mapaTrabajo'
 import type { MapaCalor3D } from '@/lib/anim3d/mapaCalor'
-import CuboAlcance from '@/components/calor/CuboAlcance'
+import NebulosaPrograma, { type CitaNeb } from '@/components/ficha/NebulosaPrograma'
 import {
   type PlanCalor, type Mesa, type Capa, type TipoFases, planVacio, mesaVacia, clonar,
   TRENES, ZPLAN, nombreZona, grupoDe, MIN_SESIONES_GRUPO, type TrabajoMedio, faseDe, citasDeFase, diasDe,
@@ -289,18 +289,19 @@ export default function CalorPage({ params }: { params: { id: string } }) {
 
   // ---------------- cubo ----------------
   const linea = useMemo(() => (plan && dias.length && Object.values(plan.porFase).some(m => lista(m).length) ? lineaPrograma(plan, dias, porSemana) : null), [plan, dias, porSemana])
-  const marcas = useMemo(() => {
-    if (!plan || !hayFases) return []
-    const out: { i: number, n: string, c: string }[] = []
-    for (let i = 1; i < N; i++) { const k = faseDe(plan, dias, i); if (k >= 0 && k !== faseDe(plan, dias, i - 1)) out.push({ i, n: plan.fases.l[k].n, c: COLF[k % COLF.length] }) }
-    return out
-  }, [plan, dias, hayFases, N])
-  const sombras = useMemo(() => {
-    if (!plan || !hayFases) return [] as [number, number][]
-    const out: [number, number][] = []; let ini = -1
-    for (let i = 0; i <= N; i++) { const fuera = i < N && faseDe(plan, dias, i) !== act; if (fuera && ini < 0) ini = i; if (!fuera && ini >= 0) { out.push([ini, i]); ini = -1 } }
-    return out
-  }, [plan, dias, hayFases, N, act])
+  // Para la nebulosa: cada cita con su fase (color) y la altura de la proyección.
+  const colFases = useMemo(() => Object.fromEntries((plan?.fases.l || []).map((f, k) => [f.n, parseInt(COLF[k % COLF.length].slice(1), 16)])) as Record<string, number>, [plan])
+  const citasNeb: CitaNeb[] = useMemo(() => {
+    if (!citas?.length || !plan) return []
+    const vs = linea ? linea.v.filter(x => x != null) : []
+    const lo = vs.length ? Math.min(...vs) : 1, hi = vs.length ? Math.max(...vs) : 1
+    return citas.map((c, i) => {
+      const k = hayFases ? faseDe(plan, dias, i) : -1
+      const v = linea?.v[i]
+      return { t: +new Date(c.fecha + 'T12:00:00'), alto: v == null || hi === lo ? 0.5 : 0.25 + 0.6 * (v - lo) / (hi - lo), grueso: 0.5, escala: 1,
+        estado: 'programada', movida: false, cambioSesion: false, ses: k >= 0 ? plan.fases.l[k].n : '', objs: [], rojo: 0 }
+    })
+  }, [citas, plan, dias, linea, hayFases])
 
   // ---------------- cambio de fase ----------------
   const cambiaFase = (k: number) => { if (!plan || k === act) return; cambiaPlan(p => { p.faseAct = k }); if (!plan.porFase[k]) setVelo('inicio') }
@@ -377,10 +378,11 @@ export default function CalorPage({ params }: { params: { id: string } }) {
         {/* ---------- 1 · ALCANCE ---------- */}
         <div className="mc-carta c1">
           <div className="mc-h"><span className="t">Alcance de la programación</span><span className="s">arrastra para girar · doble clic para ampliar</span></div>
-          <CuboAlcance n={N} hoy={0} marcas={marcas} sombras={sombras} linea={linea}
-            fechaIni={fechaCorta(citas[0].fecha)} fechaFin={fechaCorta(citas[N - 1].fecha)}
-            botones={<>
-              <Pop titulo="i" filas={[
+          {/* LA NEBULOSA, la misma que en su ficha: un tramo por cita, cada fase de su color y
+              el haz sube y baja con la proyección. Antes era un cubo distinto al de la ficha. */}
+          <div className="mc-alc-b">
+            <span style={{ position: 'relative' }}>
+                <Pop titulo="i" filas={[
                 ['Citas', `${N} × ${dur} min`], ['Duración de clase', 'de Ajustes'],
                 ['Fechas', `${fechaCorta(citas[0].fecha)} → ${fechaCorta(citas[N - 1].fecha)}`],
                 ['Trabajo real (clínica)', tm ? `${tm.general}% · ${tm.n} ses.` : 'calculando…'],
@@ -390,9 +392,12 @@ export default function CalorPage({ params }: { params: { id: string } }) {
                 ['Se usa', `${pctTrabajo}% de la clase`],
                 ['Por sesión', segTxt(minSes)], ['Total', minTxt(minSes * N)],
               ]} />
-              <button className="cb-btn cb-mini" title="Citas: añadir, quitar o mover (agenda)" onClick={() => window.open('/agenda', '_blank')}><IcoCal /></button>
-              <button className="cb-btn cb-mini" title="Etapas y fases" onClick={() => setVelo('fases')}><IcoCapas /></button>
-            </>} />
+            </span>
+            <button className="mc-alc-btn" title="Mover, añadir o quitar citas sin salir del torno" onClick={() => router.push(`/torno/${pid}/citas?desde=calor`)}><IcoCal /> Programar citas</button>
+            <button className="mc-alc-btn" title="Las fases y cómo caen en sus citas" onClick={() => setVelo('fases')}><IcoCapas /> Etapas y fases</button>
+          </div>
+          <NebulosaPrograma citas={citasNeb} vista={hayFases ? 'sesiones' : 'normal'} colSes={colFases} colObj={{}} hoy={Date.now()} alerta={false}
+            fechaIni={fechaCorta(citas[0].fecha)} fechaFin={fechaCorta(citas[N - 1].fecha)}/>
         </div>
 
         {/* ---------- 2 · A QUÉ APUNTA ---------- */}
@@ -523,7 +528,7 @@ export default function CalorPage({ params }: { params: { id: string } }) {
       </VeloCaja>}
 
       {velo === 'fases' && <VeloCaja titulo="Etapas y fases" sub="como en los ciclos: cómo se pasa de una fase a la siguiente" onCerrar={() => setVelo(null)}>
-        <VeloFases plan={plan} dias={dias} citas={citas} objetivos={[...objSuyos, ...objTests.map(o => o.nombre), ...objOtros]} cambiaPlan={cambiaPlan} />
+        <VeloFases onProgramar={() => router.push(`/torno/${pid}/citas?desde=calor`)} plan={plan} dias={dias} citas={citas} objetivos={[...objSuyos, ...objTests.map(o => o.nombre), ...objOtros]} cambiaPlan={cambiaPlan} />
       </VeloCaja>}
 
       {velo === 'inicio' && hayFases && <VeloCaja titulo={'Empezar ' + plan.fases.l[act].n} sub={`${GI.length} citas${FF.length ? ` · ${fechaCorta(FF[0])} → ${fechaCorta(FF[FF.length - 1])}` : ''} · ¿cómo la preparamos?`}
@@ -839,7 +844,49 @@ function GraficoProy({ mesa, NF, porSemana, alto }: { mesa: Mesa, NF: number, po
   </svg>
 }
 
-function VeloFases({ plan, dias, citas, objetivos, cambiaPlan }: any) {
+/* SUS CITAS EN MINICALENDARIOS, un mes al lado de otro como en el programador de citas:
+   cada día con cita pintado del color de su fase. Antes era una tira con una casilla por
+   cita y con muchas citas no se leía nada. */
+function MiniCalFases({ citas, fase, nombres, onProgramar }: { citas: { fecha: string }[], fase: (i: number) => number, nombres: string[], onProgramar: () => void }) {
+  const porDia: Record<string, number> = {}
+  citas.forEach((c, i) => { porDia[c.fecha] = fase(i) })
+  const meses: Date[] = []
+  if (citas.length) {
+    const d = new Date(citas[0].fecha + 'T12:00:00'); d.setDate(1)
+    const fin = new Date(citas[citas.length - 1].fecha + 'T12:00:00')
+    while (d <= fin && meses.length < 12) { meses.push(new Date(d)); d.setMonth(d.getMonth() + 1) }
+  }
+  const iso = (y: number, m: number, d: number) => `${y}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`
+  const hayFuera = Object.values(porDia).some(k => k < 0)
+  return <div>
+    <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap', margin: '4px 0 10px', fontSize: 12 }}>
+      {nombres.map((n, k) => <span key={k} style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}><i style={{ width: 10, height: 10, borderRadius: 3, background: COLF[k % COLF.length] }} />{n}</span>)}
+      {hayFuera && <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, color: 'var(--grl)' }}><i style={{ width: 10, height: 10, borderRadius: 3, border: '1px dashed var(--bd)' }} />sin fase</span>}
+      <button className="mc-alc-btn" style={{ marginLeft: 'auto' }} onClick={onProgramar}><IcoCal /> Programar citas</button>
+    </div>
+    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 18 }}>
+      {meses.map((m, mi) => {
+        const y = m.getFullYear(), mm = m.getMonth(), primero = (new Date(y, mm, 1).getDay() + 6) % 7, n = new Date(y, mm + 1, 0).getDate()
+        return <div key={mi} style={{ width: 196 }}>
+          <div style={{ fontSize: 12.5, textAlign: 'center', marginBottom: 4, textTransform: 'capitalize' }}>{m.toLocaleDateString('es-ES', { month: 'long', year: 'numeric' })}</div>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7,1fr)', gap: 3 }}>
+            {['L', 'M', 'X', 'J', 'V', 'S', 'D'].map(d => <div key={d} style={{ fontSize: 9.5, color: 'var(--grl)', textAlign: 'center' }}>{d}</div>)}
+            {Array.from({ length: primero }, (_, i) => <div key={'v' + i} />)}
+            {Array.from({ length: n }, (_, i) => {
+              const f = iso(y, mm, i + 1), k = porDia[f]
+              const tiene = k !== undefined, col = tiene && k >= 0 ? COLF[k % COLF.length] : ''
+              return <div key={f} title={tiene ? (k >= 0 ? nombres[k] : 'sin fase') : undefined}
+                style={{ height: 22, borderRadius: 6, fontSize: 10.5, display: 'grid', placeItems: 'center',
+                  background: col || 'transparent', color: col ? '#fff' : tiene ? 'var(--gr)' : 'var(--grl)', border: tiene && !col ? '1px dashed var(--bd)' : 'none' }}>{i + 1}</div>
+            })}
+          </div>
+        </div>
+      })}
+    </div>
+  </div>
+}
+
+function VeloFases({ plan, dias, citas, objetivos, cambiaPlan, onProgramar }: any) {
   const F = plan.fases, uni = F.tipo === 'tiempo' ? 'semanas' : F.tipo === 'ses' ? 'citas' : 'citas (estimado)'
   const tot = F.l.reduce((n: number, f: any) => n + (+f.v || 0), 0), cab = F.tipo === 'tiempo' ? Math.ceil(((dias[dias.length - 1] || 0) + 1) / 7) : dias.length
   // Al mover o borrar una fase, lo preparado (y su estado) se mueve con ella
@@ -861,8 +908,7 @@ function VeloFases({ plan, dias, citas, objetivos, cambiaPlan }: any) {
       <span style={{ fontSize: 12, color: 'var(--gr)' }}>{f.nunca ? (k < plan.faseAct ? 'superada' : 'cuando supere la anterior') : f.desde || f.hasta ? `${f.desde ? fechaCorta(f.desde) : '…'} → ${f.hasta ? fechaCorta(f.hasta) : '…'}` : 'la actual'}</span>
     </div>)}</div>
     <div className="mc-lbl" style={{ margin: '6px 0 0' }}>Cómo caen en sus citas</div>
-    <div className="mc-tira" style={{ gridTemplateColumns: `repeat(${Math.max(1, citas.length)},1fr)` }}>{citas.map((c: any, i: number) => { const k = faseDe(plan, dias, i); const col = k >= 0 ? COLF[k % COLF.length] : ''
-      return <div key={c.id} className="ci" style={k >= 0 ? { background: col, borderColor: col } : {}}><b style={{ color: k >= 0 ? '#fff' : 'var(--grl)', fontSize: 11 }}>{k >= 0 ? F.l[k].n : 'sin fase'}</b><span style={k >= 0 ? { color: '#fff', opacity: .85 } : {}}>{fechaCorta(c.fecha)}</span></div> })}</div>
+    <MiniCalFases citas={citas} fase={(i: number) => faseDe(plan, dias, i)} nombres={F.l.map((f: any) => f.n)} onProgramar={onProgramar} />
   </div>
   return <div className="mc-ctl">
     <div className="mc-f4"><div className="mc-seg">{TIPOSF.map(([k, t]) => <button key={k} className={F.tipo === k ? 'on' : ''} onClick={() => cambiaPlan((p: PlanCalor) => { if (k === 'tiempo' && p.fases.tipo !== 'tiempo') p.fases.l.forEach(f => { f.v = Math.max(1, Math.round(f.v / 2)) }); p.fases.tipo = k })}>{t}</button>)}</div>
@@ -877,8 +923,7 @@ function VeloFases({ plan, dias, citas, objetivos, cambiaPlan }: any) {
       <button className="mc-ig" style={{ margin: '10px 0 0', fontSize: 12.5, padding: '6px 14px' }} onClick={() => cambiaPlan((p: PlanCalor) => { p.fases.l.push({ n: 'Fase ' + (p.fases.l.length + 1), v: p.fases.tipo === 'tiempo' ? 1 : 2, o: '' }) })}>+ Añadir fase</button></div>
     {F.l.length > 0 && <>
       <div className="mc-lbl" style={{ margin: '6px 0 0' }}>Cómo caen en sus citas</div>
-      <div className="mc-tira" style={{ gridTemplateColumns: `repeat(${Math.max(1, citas.length)},1fr)` }}>{citas.map((c: any, i: number) => { const k = faseDe(plan, dias, i); const col = k >= 0 ? COLF[k % COLF.length] : ''
-        return <div key={c.id} className="ci" style={k >= 0 ? { background: col, borderColor: col } : {}}><b style={{ color: k >= 0 ? '#fff' : 'var(--grl)', fontSize: 11 }}>{k >= 0 ? F.l[k].n : 'sin fase'}</b><span style={k >= 0 ? { color: '#fff', opacity: .85 } : {}}>{fechaCorta(c.fecha)}</span></div> })}</div>
+      <MiniCalFases citas={citas} fase={(i: number) => faseDe(plan, dias, i)} nombres={F.l.map((f: any) => f.n)} onProgramar={onProgramar} />
       <div className="mc-nota">{tot < cab ? `Quedan ${cab - tot} ${uni.split(' ')[0]} sin fase.` : tot > cab ? 'Las fases suman más que el ciclo: las últimas no caben en estas citas.' : 'Las fases cubren el ciclo entero.'}</div>
     </>}
     {!F.l.length && <div className="mc-nota">Sin fases, todo el ciclo se prepara de una vez. Añade fases para prepararlo por partes.</div>}
@@ -928,6 +973,10 @@ const CSS = `
 .cb-fecha{position:absolute;font-size:10px;color:var(--grl);white-space:nowrap}
 .cb-haz{position:absolute;transform-origin:0 50%;pointer-events:none;background:linear-gradient(to bottom,var(--haz,#8FA9AD) 0%,#fff 38%,#fff 62%,var(--haz,#8FA9AD) 100%)}
 .cb-btns{position:absolute;left:8px;top:8px;z-index:3;display:flex;gap:6px}
+.mc-alc-b{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:2px 0 6px}
+.mc-alc-btn{display:inline-flex;align-items:center;gap:6px;font-family:inherit;font-size:12.5px;padding:6px 12px;border-radius:99px;border:1px solid var(--bd);background:#fff;color:var(--gd);cursor:pointer}
+.mc-alc-btn:hover{border-color:var(--g);background:var(--gl)}
+.mc-alc-btn svg{width:15px;height:15px}
 .cb-mini{width:30px;height:30px;border-radius:50%;border:1px solid var(--bd);background:#fff;color:var(--gr);display:inline-grid;place-items:center;font-size:14px;line-height:1;cursor:pointer;font-family:inherit;flex:none}
 .cb-mini:hover{border-color:var(--g);color:var(--gd)}.cb-mini.on{background:var(--g);border-color:var(--g);color:#fff}
 .cb-pop{position:absolute;left:0;top:38px;background:#fff;border:1px solid var(--bd);border-radius:12px;box-shadow:0 8px 24px rgba(38,40,37,.12);padding:10px 12px;width:270px;cursor:default}

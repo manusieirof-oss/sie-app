@@ -56,7 +56,8 @@ export async function fasesDelCiclo(pid: string): Promise<FasesCiclo | null> {
   const l: FaseCalor[] = t.length
     ? fases.map(f => { const x = t.find(y => y.fase.id === f.id); return { n: f.nombre, v: 0, id: f.id, desde: x?.desde ?? null, hasta: x?.hasta ?? null, nunca: !x } })
     // Por objetivos (o sin fechas): no se sabe cuándo se pasará; lo que viene cae en la actual.
-    : fases.map((f, k) => ({ n: f.nombre, v: 0, id: f.id, desde: null, hasta: null, nunca: k !== actual }))
+    // Si el ciclo tiene fecha de fin (la del momento), después de ese día no hay fase.
+    : fases.map((f, k) => ({ n: f.nombre, v: 0, id: f.id, desde: null, hasta: a.fecha_fin || null, nunca: k !== actual }))
   return { sistemaId: s.id, nombre: s.nombre, l, actual }
 }
 
