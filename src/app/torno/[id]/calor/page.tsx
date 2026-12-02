@@ -1,4 +1,5 @@
 'use client'
+import { fasesDelCiclo, aplicarCiclo } from '@/lib/faseMomento'
 import { VeloAgendaHuecos } from '@/components/AgendaHuecos'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
@@ -15,7 +16,7 @@ import type { MapaCalor3D } from '@/lib/anim3d/mapaCalor'
 import CuboAlcance from '@/components/calor/CuboAlcance'
 import {
   type PlanCalor, type Mesa, type Capa, type TipoFases, planVacio, mesaVacia, clonar,
-  TRENES, ZPLAN, nombreZona, grupoDe, MIN_SESIONES_GRUPO, type TrabajoMedio, faseDe, citasDeFase,
+  TRENES, ZPLAN, nombreZona, grupoDe, MIN_SESIONES_GRUPO, type TrabajoMedio, faseDe, citasDeFase, diasDe,
   CAPAS, itemsDe, activas, pctCapa, pctItem, ponPctItem, lista,
   LETRA, colSes, contenido, bloques, frecTxt, PROGS, CONDS, bajaEn, curva, lineaPrograma,
   minTxt, segTxt, fechaCorta,
@@ -123,7 +124,13 @@ export default function CalorPage({ params }: { params: { id: string } }) {
       if (pl.error) setGuardado('error')
       const fila = pl.data?.[0]
       planId.current = fila?.id || null
-      setPlan(fila?.datos?.v === 1 ? fila.datos : planVacio())
+      // Si lleva ciclo, las fases son las suyas (con sus fechas). Si cambió algo, se guarda ya:
+      // la pantalla de crear sesiones lee el plan guardado.
+      const base: PlanCalor = fila?.datos?.v === 1 ? fila.datos : planVacio()
+      const conCiclo = aplicarCiclo(base, await fasesDelCiclo(pid).catch(() => null))
+      if (!vivo) return
+      if (conCiclo !== base && planId.current) await supabase.from('planes_calor').update({ datos: conCiclo, actualizado: new Date().toISOString() }).eq('id', planId.current)
+      setPlan(conCiclo)
     })()
     cargarCitas()
     // Al volver de la agenda (otra pestaña), se releen las citas
@@ -186,11 +193,7 @@ export default function CalorPage({ params }: { params: { id: string } }) {
 
   // ---------------- derivados ----------------
   const N = citas?.length || 0
-  const dias = useMemo(() => {
-    if (!citas?.length) return []
-    const d0 = +new Date(citas[0].fecha + 'T12:00:00')
-    return citas.map(c => Math.round((+new Date(c.fecha + 'T12:00:00') - d0) / 864e5))
-  }, [citas])
+  const dias = useMemo(() => diasDe(citas || []), [citas])
   const span = dias.length ? dias[dias.length - 1] + 1 : 7
   const porSemana = N / Math.max(1, span / 7)
   const porMes = N / Math.max(1, span / 30.4)
@@ -850,6 +853,17 @@ function VeloFases({ plan, dias, citas, objetivos, cambiaPlan }: any) {
     arr.forEach(([pf, e], j) => { if (pf) p.porFase[j] = pf; if (e) p.estadoF[j] = e })
     p.faseAct = Math.min(p.faseAct, Math.max(0, p.fases.l.length - 1))
   }
+  // Con ciclo, las fases son las suyas: aquí solo se ven (se cambian en el ciclo).
+  if (F.tipo === 'ciclo') return <div className="mc-ctl">
+    <div className="mc-nota" style={{ marginTop: 0 }}>Las fases son las de su ciclo «{F.ciclo?.nombre}». Se cambian en su ficha › Entreno › Ciclos.</div>
+    <div>{F.l.map((f: any, k: number) => <div key={k} className="mc-fase" style={{ gridTemplateColumns: 'auto 1fr auto' }}>
+      <span className="dot" style={{ background: COLF[k % COLF.length] }} /><b style={{ fontWeight: 500 }}>{f.n}</b>
+      <span style={{ fontSize: 12, color: 'var(--gr)' }}>{f.nunca ? (k < plan.faseAct ? 'superada' : 'cuando supere la anterior') : f.desde || f.hasta ? `${f.desde ? fechaCorta(f.desde) : '…'} → ${f.hasta ? fechaCorta(f.hasta) : '…'}` : 'la actual'}</span>
+    </div>)}</div>
+    <div className="mc-lbl" style={{ margin: '6px 0 0' }}>Cómo caen en sus citas</div>
+    <div className="mc-tira" style={{ gridTemplateColumns: `repeat(${Math.max(1, citas.length)},1fr)` }}>{citas.map((c: any, i: number) => { const k = faseDe(plan, dias, i); const col = k >= 0 ? COLF[k % COLF.length] : ''
+      return <div key={c.id} className="ci" style={k >= 0 ? { background: col, borderColor: col } : {}}><b style={{ color: k >= 0 ? '#fff' : 'var(--grl)', fontSize: 11 }}>{k >= 0 ? F.l[k].n : 'sin fase'}</b><span style={k >= 0 ? { color: '#fff', opacity: .85 } : {}}>{fechaCorta(c.fecha)}</span></div> })}</div>
+  </div>
   return <div className="mc-ctl">
     <div className="mc-f4"><div className="mc-seg">{TIPOSF.map(([k, t]) => <button key={k} className={F.tipo === k ? 'on' : ''} onClick={() => cambiaPlan((p: PlanCalor) => { if (k === 'tiempo' && p.fases.tipo !== 'tiempo') p.fases.l.forEach(f => { f.v = Math.max(1, Math.round(f.v / 2)) }); p.fases.tipo = k })}>{t}</button>)}</div>
       <span style={{ color: 'var(--grl)' }}>{TIPOSF.find(x => x[0] === F.tipo)![2]}</span></div>

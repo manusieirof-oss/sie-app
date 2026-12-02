@@ -1,5 +1,5 @@
 import { supabase } from './supabase'
-import { lineaPrograma, faseDe, lista, bajaEn, citasDeFase, PROGS, type PlanCalor } from './planCalor'
+import { lineaPrograma, faseDe, diasDe, lista, bajaEn, citasDeFase, PROGS, type PlanCalor } from './planCalor'
 
 // ---------------------------------------------------------------------------
 // PROPONER CARGA EN EL TALLER, desde la PROYECCION del mapa de calor del paciente.
@@ -29,8 +29,7 @@ export async function planDeCarga(pid: string, hoy: string): Promise<((fechaUlt:
     .neq('estado', 'cancelada').order('fecha').order('hora')
   const citas = (cs || []).filter((c: any) => !/valora/i.test(c.tipo || ''))
   if (!citas.length) return null
-  const d0 = +new Date(citas[0].fecha + 'T12:00:00')
-  const dias = citas.map((c: any) => Math.round((+new Date(c.fecha + 'T12:00:00') - d0) / 864e5))
+  const dias = diasDe(citas)
   const porSemana = citas.length / Math.max(1, (dias[dias.length - 1] + 1) / 7)
   const { v } = lineaPrograma(plan, dias, porSemana)
   /** La cita de ese dia (o la ultima antes). */

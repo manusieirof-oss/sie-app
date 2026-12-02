@@ -23,13 +23,19 @@ export interface Mesa {
   prog: 0 | 1 | 2                            // proyección: creciente, lineal, sierra
   proy: Proy
 }
-export interface Fase { n: string, v: number, o?: string }
-export type TipoFases = 'tiempo' | 'ses' | 'eval'
+export interface Fase { n: string, v: number, o?: string
+  /** Fases que vienen de su CICLO: sus fechas (null = abierta por ese lado) y su id en el ciclo.
+      `nunca`: con progresión por objetivos, las fases que no son la actual no tienen fechas. */
+  desde?: string | null, hasta?: string | null, nunca?: boolean, id?: string }
+/** 'ciclo': las fases no se ponen aquí; son las del ciclo que lleva (el de su momento o el principal). */
+export type TipoFases = 'tiempo' | 'ses' | 'eval' | 'ciclo'
 export interface PlanCalor {
   v: 1
   /** Dia en que se hizo el plan: desde ahi cuenta la linea (propuesta de carga del taller). */
   inicio?: string
-  fases: { tipo: TipoFases, l: Fase[] }
+  fases: { tipo: TipoFases, l: Fase[], ciclo?: { sistemaId: string, nombre: string } }
+  /** Las fases propias que tenía antes de seguir las de su ciclo (por si se vuelve). */
+  fasesPropias?: { fases: { tipo: TipoFases, l: Fase[] }, porFase: Record<string, Mesa>, estadoF: Record<string, 'creada'>, faseAct: number }
   faseAct: number
   porFase: Record<string, Mesa>
   estadoF: Record<string, 'creada'>
@@ -96,9 +102,24 @@ export const MIN_SESIONES_GRUPO = 10
 // FASES: a qué fase cae cada cita (por semanas, por número de citas o por evaluación,
 // que en la práctica es un número de citas estimado).
 // ---------------------------------------------------------------------------
+/** Los días de cada cita contados desde la primera, llevando sus fechas (las fases del
+    ciclo van por fecha, no por días desde la primera cita). Lo usan todos los que montan `dias`. */
+export function diasDe(citas: { fecha: string }[]): number[] {
+  if (!citas.length) return []
+  const d0 = +new Date(citas[0].fecha + 'T12:00:00')
+  const d = citas.map(c => Math.round((+new Date(c.fecha + 'T12:00:00') - d0) / 864e5))
+  ;(d as any).fechas = citas.map(c => c.fecha)
+  return d
+}
+
 export function faseDe(plan: PlanCalor, dias: number[], i: number): number {
   const l = plan.fases.l
   if (!l.length) return 0
+  if (plan.fases.tipo === 'ciclo') {
+    const f: string | undefined = (dias as any).fechas?.[i]
+    if (!f) return -1
+    return l.findIndex(x => !x.nunca && (!x.desde || f >= x.desde) && (!x.hasta || f <= x.hasta))
+  }
   let acc = 0
   for (let k = 0; k < l.length; k++) {
     const v = +l[k].v || 0

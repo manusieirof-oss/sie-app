@@ -1,5 +1,6 @@
 'use client'
 import { ampliarPrevios } from '@/lib/ejercicios'
+import { sesionesAFaseCiclo } from '@/lib/faseMomento'
 import { apuntarHistorial, finalizarSesion } from '@/lib/sesionViva'
 import { trabajoPropio, pctConRitmo, type EleccionRitmo } from '@/lib/planCalor'
 import { useEffect, useMemo, useRef, useState } from 'react'
@@ -14,7 +15,7 @@ import { useConfigTrabajo } from '@/components/TrabajoEjercicio'
 import { indices, calcularMapa } from '@/lib/mapaTrabajo'
 import { registrarSesion } from '@/lib/sesiones'
 import {
-  type PlanCalor, type Mesa, citasDeFase, grupoDe, MIN_SESIONES_GRUPO, LETRA, colSes, bloques, segTxt, fechaCorta, clonar,
+  type PlanCalor, type Mesa, citasDeFase, diasDe, grupoDe, MIN_SESIONES_GRUPO, LETRA, colSes, bloques, segTxt, fechaCorta, clonar,
 } from '@/lib/planCalor'
 import {
   type ParteEst, type ConfigSes, type MixSes, type Ov, type Lado, type EjCat, type ParteMontada, type Ultima,
@@ -128,11 +129,7 @@ export default function SesionesCalorPage({ params }: { params: { id: string } }
   // ---------------- la fase activa ----------------
   const act = plan?.faseAct ?? 0
   const mesa: Mesa | null = plan?.porFase[act] || null
-  const dias = useMemo(() => {
-    if (!citas.length) return []
-    const d0 = +new Date(citas[0].fecha + 'T12:00:00')
-    return citas.map(c => Math.round((+new Date(c.fecha + 'T12:00:00') - d0) / 864e5))
-  }, [citas])
+  const dias = useMemo(() => diasDe(citas || []), [citas])
   const hayFases = !!plan?.fases.l.length
   const GI = plan && dias.length ? (hayFases ? citasDeFase(plan, dias, act) : dias.map((_, i) => i)) : []
   const FF = GI.map(i => citas[i].fecha)
@@ -303,6 +300,12 @@ export default function SesionesCalorPage({ params }: { params: { id: string } }
       }
     }
     await registrarSesion(pid, `Sesiones creadas con el mapa de calor (${nombreFase})`, `${ids.length} sesiones en ${GI.length} citas`)
+    // Con ciclo, las sesiones nuevas van también a esa fase del ciclo.
+    const faseCiclo = plan.fases.tipo === 'ciclo' ? plan.fases.l[act]?.id : null
+    if (faseCiclo) {
+      const rc = await sesionesAFaseCiclo(faseCiclo, ids)
+      if (rc.ok === false) { setError('Las sesiones están creadas, pero no se pudieron meter en la fase del ciclo: ' + rc.error); setCreando(false); return }
+    }
     const q = clonar(plan); q.estadoF[act] = 'creada'; (q.porFase[act] as any).creadas = ids
     if (planId.current) await supabase.from('planes_calor').update({ datos: q, actualizado: new Date().toISOString() }).eq('id', planId.current)
     // Creadas y puestas en sus citas: si se vino del planificador de citas, se vuelve allí a verlas.

@@ -1,6 +1,8 @@
 'use client'
 import { useEffect, useState } from 'react'
-import { sistemasDePaciente, logradosDe, escalonesDe, faseEn } from './sistemas'
+import { supabase } from './supabase'
+import { sistemasDePaciente, logradosDe, escalonesDe, faseEn, tramos, principalDe, fijarSesionesDeFase } from './sistemas'
+import type { PlanCalor, Fase as FaseCalor } from './planCalor'
 import { hoyISO } from './fechas'
 
 // ---------------------------------------------------------------------------
@@ -32,4 +34,62 @@ export function useFaseMomento(pid?: string | null, momento?: string | null) {
     return () => { vivo = false }
   }, [pid, momento])
   return fase
+}
+
+// ---------------------------------------------------------------------------
+// LAS FASES DEL MAPA DE CALOR SON LAS DE SU CICLO. Antes el mapa tenía sus propias fases,
+// aparte del ciclo, y se podía preparar una cosa en cada sitio. Ahora, si lleva ciclo (el
+// de su momento y, si no, el principal), el mapa usa sus fases con sus fechas; las sesiones
+// que se crean van a esa fase del ciclo.
+// ---------------------------------------------------------------------------
+export type FasesCiclo = { sistemaId: string, nombre: string, l: FaseCalor[], actual: number }
+
+export async function fasesDelCiclo(pid: string): Promise<FasesCiclo | null> {
+  const as = (await sistemasDePaciente(pid)).filter(a => a.sistema && (a.sistema.fases || []).length)
+  const a = as.find(x => (x.nota || '').startsWith('Su momento')) || principalDe(as)
+  if (!a?.sistema) return null
+  const s = a.sistema, fases = s.fases
+  const [logr, esc] = await Promise.all([logradosDe(pid), escalonesDe(pid)])
+  const hoy = faseEn(s, a, hoyISO(), logr, esc)
+  const actual = Math.max(0, fases.findIndex(f => f.id === hoy?.fase.id))
+  const t = s.progresion === 'objetivos' ? [] : tramos(s, a)
+  const l: FaseCalor[] = t.length
+    ? fases.map(f => { const x = t.find(y => y.fase.id === f.id); return { n: f.nombre, v: 0, id: f.id, desde: x?.desde ?? null, hasta: x?.hasta ?? null, nunca: !x } })
+    // Por objetivos (o sin fechas): no se sabe cuándo se pasará; lo que viene cae en la actual.
+    : fases.map((f, k) => ({ n: f.nombre, v: 0, id: f.id, desde: null, hasta: null, nunca: k !== actual }))
+  return { sistemaId: s.id, nombre: s.nombre, l, actual }
+}
+
+/** El plan con las fases de su ciclo (o de vuelta a las suyas si ya no lleva ciclo). */
+export function aplicarCiclo(plan: PlanCalor, fc: FasesCiclo | null): PlanCalor {
+  const q: PlanCalor = JSON.parse(JSON.stringify(plan))
+  if (!fc) {
+    if (q.fases.tipo !== 'ciclo') return plan
+    const fp = q.fasesPropias
+    if (fp) { q.fases = fp.fases; q.porFase = fp.porFase; q.estadoF = fp.estadoF; q.faseAct = fp.faseAct; delete q.fasesPropias }
+    else { const m = q.porFase[q.faseAct]; q.fases = { tipo: 'ses', l: [] }; q.porFase = m ? { 0: m } : {}; q.estadoF = {}; q.faseAct = 0 }
+    return q
+  }
+  if (q.fases.tipo === 'ciclo' && q.fases.ciclo?.sistemaId === fc.sistemaId) {
+    // El mismo ciclo: se ponen al día las fechas y se sigue con lo preparado.
+    q.fases.l = fc.l; q.fases.ciclo = { sistemaId: fc.sistemaId, nombre: fc.nombre }
+    if (q.faseAct >= fc.l.length) q.faseAct = fc.actual
+    return q
+  }
+  // Empieza a seguir un ciclo: lo suyo se guarda aparte y lo que tenía preparado ahora pasa
+  // a la fase en la que va hoy, para no perderlo.
+  if (q.fases.tipo !== 'ciclo') q.fasesPropias = { fases: q.fases, porFase: q.porFase, estadoF: q.estadoF, faseAct: q.faseAct }
+  const m = plan.porFase[plan.faseAct]
+  q.fases = { tipo: 'ciclo', l: fc.l, ciclo: { sistemaId: fc.sistemaId, nombre: fc.nombre } }
+  q.porFase = m ? { [fc.actual]: m } : {}
+  q.estadoF = {}
+  q.faseAct = fc.actual
+  return q
+}
+
+/** Las sesiones creadas en el mapa de calor, dentro de su fase del ciclo (detrás de las que ya tenía). */
+export async function sesionesAFaseCiclo(faseId: string, ids: string[]) {
+  const { data } = await supabase.from('sistema_fase_sesiones').select('sesion_id,orden').eq('fase_id', faseId).order('orden')
+  const ya = (data || []).map((x: any) => x.sesion_id as string)
+  return fijarSesionesDeFase(faseId, [...ya, ...ids.filter(id => !ya.includes(id))])
 }
