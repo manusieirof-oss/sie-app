@@ -42,6 +42,7 @@ import { recuperacionAlCambiarEstado, recuperacionAlEliminar } from '@/lib/recup
 import { soltarDelBono, atarCitaABono } from '@/lib/bonoSesiones'
 import ModalSalida from './ModalSalida'
 import { asignarSistema } from '@/lib/sistemas'
+import { useFaseMomento } from '@/lib/faseMomento'
 import ModalMomento from './ModalMomento'
 import { avisarGuia } from '@/lib/guiaEventos'
 
@@ -155,8 +156,11 @@ export default function FichaPacientePage() {
       if (r.ok === false) alert('El momento se guardó, pero no se pudo poner el ciclo:\n\n' + r.error)
       else await supabase.from('sistemas').update({ progresion: ciclo.progresion }).eq('id', r.sistemaId)
     }
-    setEditMomento(null); cargar()
+    setEditMomento(null); setVMom(v => v + 1); cargar()
   }
+  const [vMom, setVMom] = useState(0)
+  // La fase del plan (ciclo) de su momento, para la etiqueta dorada. Se recalcula al recargar.
+  const faseMom = useFaseMomento(pac?.id ? String(pac.id) : null, pac?.momento ? pac.momento + '|' + (pac.momento_desde || '') + '|' + (pac.momento_hasta || '') + '|' + vMom : null)
   const [nDocsCab, setNDocsCab] = useState(0)
   const [firmasFaltan, setFirmasFaltan] = useState(0)
   const contarPapeles = () => {
@@ -954,7 +958,7 @@ export default function FichaPacientePage() {
             {(pac.momento || puedeSalud) && <span className="pat-tag" onClick={puedeSalud ? ()=>setEditMomento({ texto: pac.momento || '', desde: pac.momento_desde || hoyISO(), hasta: pac.momento_hasta || '', cosas: pac.momento_cosas || [] }) : undefined}
               title={puedeSalud ? 'Cambiar su momento' : undefined}
               style={pac.momento ? {background:'rgba(201,168,76,.22)',color:'#F3DFA6',cursor:puedeSalud?'pointer':'default'} : {background:'transparent',border:'1px dashed rgba(255,255,255,.28)',color:'rgba(255,255,255,.6)',cursor:'pointer'}}>
-              <Ic name="reloj" size={11}/> {pac.momento ? textoMomento(pac) : 'Momento'}
+              <Ic name="reloj" size={11}/> {pac.momento ? textoMomento(pac) + (faseMom ? ` · ${faseMom}` : '') : 'Momento'}
             </span>}
             <span className="pat-tag" style={{background:'rgba(255,255,255,.12)',color:'#fff',cursor:'pointer'}} onClick={()=>{ setEntrenoEn('datos'); setTab('entreno') }}
               title="Bono y cuota (Entrenamiento › Datos de entrenamiento)">

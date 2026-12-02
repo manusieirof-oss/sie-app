@@ -1,6 +1,7 @@
 'use client'
 import { COLOR_MOMENTO, textoMomento } from '@/lib/momento'
 import BarraMomento from '@/components/BarraMomento'
+import { useFaseMomento } from '@/lib/faseMomento'
 import ChipPulso, { NombrePulso } from '@/components/ChipPulso'
 import CaraPaciente from '@/components/CaraPaciente'
 import MetodoParte from './MetodoParte'
@@ -58,6 +59,8 @@ export default function ClaseEnCurso(p: any) {
   // Al acabar una parte (todo hecho o «No lo hizo»), se recoge sola. Ver plegarSolo.
   usePlegarAcabadas(act ? [{ datos: act.datos || [], nh: act.sesionId ? leerNoHechos(act.paciente.id, act.sesionId) : [],
     clave: (ei: number, parte: string) => `${act.paciente.id}|${ei}|${parte}` }] : [], plegadas, alternarPlegada)
+  // En qué fase del plan de su momento va (si lleva un ciclo para él).
+  const faseMom = useFaseMomento(act?.paciente?.id, act?.paciente?.momento)
   return (<>{seleccion.length===0 ? (
         <div style={{textAlign:'center',padding:60,color:'var(--grl)',fontSize:11}}>
           {trayendo ? 'Cargando…' : <>Nadie {sala ? `en la sala ${sala} ` : ''}{hora ? `a las ${hora}` : 'este día'}. Cambia la hora o la sala arriba, o añade a quien venga sin cita.</>}
@@ -83,7 +86,7 @@ export default function ClaseEnCurso(p: any) {
         <div className="card" style={act.paciente?.momento ? { background: COLOR_MOMENTO.fondo, borderColor: COLOR_MOMENTO.borde } : undefined}>
           {/* SU MOMENTO, lo primero de la tarjeta: cambia lo que se le puede hacer hoy. */}
           {act.paciente?.momento && <div style={{ display:'flex', alignItems:'center', gap:6, fontSize:12.5, fontWeight:600, color:COLOR_MOMENTO.texto, marginBottom:8 }}>
-            <Ic name="reloj" size={13}/> {textoMomento(act.paciente)}</div>}
+            <Ic name="reloj" size={13}/> {textoMomento(act.paciente)}{faseMom ? ` · ${faseMom}` : ''}</div>}
           {act.paciente?.momento_hasta && <div style={{ marginBottom: 10 }}><BarraMomento p={act.paciente} ancho={320}/></div>}
           {/* Con la pantalla estrecha, lo de la derecha baja de línea en vez de salirse. */}
           <div style={{display:'flex',alignItems:'center',gap:10,marginBottom:10,flexWrap:'wrap'}}>
