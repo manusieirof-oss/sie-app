@@ -67,11 +67,13 @@ export function ChapaComentario({ pacienteId, ej, ei, setComent }: any) {
   const ancla = useRef<HTMLButtonElement>(null)
   const nota = String(ej.plan?.nota || '').trim()
   const hoy = String(ej.comentario || '').trim()
-  const hay = hoy !== '' || nota !== ''
+  // También las notas de otros días: si tiene alguna, sale en ámbar siempre, no solo el día que se puso.
+  const antes = (ej.comentarios || []) as { fecha: string, texto: string }[]
+  const hay = hoy !== '' || nota !== '' || antes.length > 0
   return (
     <>
       <button ref={ancla} data-guia="taller-notas" onClick={e => { e.stopPropagation(); setAbierto(v => v === false) }}
-        title={[nota && 'Plan: ' + nota, hoy && 'Hoy: ' + hoy].filter(Boolean).join('\n') || 'Comentar el ejercicio'}
+        title={[nota && 'Plan: ' + nota, hoy && 'Hoy: ' + hoy, ...antes.map(c => `${String(c.fecha).slice(8, 10)}/${String(c.fecha).slice(5, 7)}: ${c.texto}`)].filter(Boolean).join('\n') || 'Comentar el ejercicio'}
         style={base(hay
           ? { background: 'var(--amb)', color: '#fff', left: 5, top: 5 }
           : { background: 'var(--w)', color: 'var(--grl)', left: 5, top: 5 })}>

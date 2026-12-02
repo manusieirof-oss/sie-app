@@ -247,7 +247,9 @@ export default function RejillaParte({ pacienteId, ejercicios, mutarSerie, desma
                 {(() => {
                   const its = ej.items || []
                   const nb = its.filter((it: any, ii: number) => itemMarcado(ej.items_evaluados, typeof it === 'string' ? it : it?.texto, ii)).length
-                  const notas = String(ej.plan?.nota || '').trim() !== '' || String(ej.comentario || '').trim() !== ''
+                  // Con nota de la sesión, de hoy O DE OTROS DÍAS (las últimas que se le anotaron):
+                  // antes solo se veía el día que se ponía y al siguiente ya no avisaba.
+                  const notas = String(ej.plan?.nota || '').trim() !== '' || String(ej.comentario || '').trim() !== '' || (ej.comentarios || []).length > 0
                   return <>
                     {its.length > 0 && <span title="Cosas que hace bien" style={{ ...chapa({ left: 5, top: 5, cursor: 'pointer', pointerEvents: 'none' }),
                       ...(nb === its.length ? { background: 'var(--gd)', color: '#fff' } : nb > 0 ? { background: 'var(--amb)', color: '#fff' } : { background: 'var(--w)', color: 'var(--gr)' }) }}>
