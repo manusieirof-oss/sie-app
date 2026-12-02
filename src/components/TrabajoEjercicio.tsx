@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { supabase } from '@/lib/supabase'
 import { Ic } from '@/lib/icons'
 import { categoriaDe } from '@/lib/etiquetas'
-import { CLAVE_AJUSTE, leerConfigTrabajo, type ConfigTrabajo } from '@/lib/trabajo'
+import { CLAVE_AJUSTE, leerConfigTrabajo, colorEjecucion, type ConfigTrabajo } from '@/lib/trabajo'
 
 /**
  * LO QUE TRABAJA UN EJERCICIO, en su ficha.
@@ -80,7 +80,8 @@ export function EditorTrabajo({ valor, onChange, cfg, disabled }: { valor: Traba
         <div key={g}>
           <div style={{ fontSize: 11, color: 'var(--grl)', marginBottom: 4 }}>Ejecución{g === 'estiramiento' ? ' · estiramiento' : ''} (se pueden combinar)</div>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>
-            {cfg.ejecuciones.filter(e => e.grupo === g).map(e => <button type="button" key={e.id} disabled={disabled} style={chip(valor.eje.includes(e.id))} onClick={() => tog('eje', e.id)}>{e.nombre}</button>)}
+            {/* Cada ejecución con su color, como las intensidades (trabajo › colorEjecucion). */}
+            {cfg.ejecuciones.filter(e => e.grupo === g).map(e => <button type="button" key={e.id} disabled={disabled} style={chip(valor.eje.includes(e.id), colorEjecucion(e.id))} onClick={() => tog('eje', e.id)}>{e.nombre}</button>)}
           </div>
         </div>
       ))}

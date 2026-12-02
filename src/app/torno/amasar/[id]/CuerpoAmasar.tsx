@@ -46,12 +46,13 @@ export default function CuerpoAmasar(p: any) {
               )}
               <h3>{famNombre || 'Su familia'} <small>{familiaAnillo.length} · {familiaAnillo.filter((x: any) => vistos.has(x.id)).length} vistos · {familiaAnillo.filter(completo).length} completos</small></h3>
               {/* QUÉ SE VE DE CADA UNO: tocar cambia la información de todas las casillas. */}
-              <div className="am-vistas">
-                {([['nombre', 'Nombre'], ['ejecucion', 'Ejecución'], ['trabajo', 'Qué trabaja'], ['medida', 'Cómo se mide'], ['falta', 'Lo que falta']] as const).map(([v, t]) => (
-                  <button key={v} type="button" className={vistaArc === v ? 'on' : ''} onClick={() => setVistaArc(v)}>{t}</button>
-                ))}
-              </div>
-              <div className="am-rej">
+              {(() => {
+                const V = [['nombre', 'Nombre'], ['ejecucion', 'Ejecución'], ['trabajo', 'Qué trabaja'], ['medida', 'Cómo se mide'], ['falta', 'Lo que falta']] as const
+                const i = Math.max(0, V.findIndex(v => v[0] === vistaArc)), sig = V[(i + 1) % V.length]
+                return <button type="button" className="am-vista" onClick={() => setVistaArc(sig[0])} title={`Tocar para ver: ${sig[1]}`}>
+                  Ver: <b>{V[i][1]}</b> <small>› {sig[1]}</small></button>
+              })()}
+              <div className="am-rej am-velo" key={vistaArc}>
                 {familiaAnillo.map((x: any) => {
                   const yo = x.id === params.id, visto = vistos.has(x.id), ok = completo(x)
                   return (
@@ -66,7 +67,9 @@ export default function CuerpoAmasar(p: any) {
                         {ok ? <span style={{ color: '#fff', background: 'var(--g)' }}>✓</span> : <i/>}
                       </div>
                       <div className="nom" style={{ fontWeight: yo ? 600 : 400 }}>{yo ? (d.nombre || x.nombre) : x.nombre}</div>
-                      {infoDe(x).map((l: string, k: number) => <div key={k} className="info">{l}</div>)}
+                      {vistaArc !== 'nombre' && <div className="chips">
+                        {infoDe(x).map((l: any, k: number) => <span key={k} className={l.c ? '' : 'sin'} style={l.c ? { background: l.c } : undefined}>{l.t}</span>)}
+                      </div>}
                     </div>
                   )
                 })}

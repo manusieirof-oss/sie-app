@@ -3,6 +3,7 @@ import { apuntarHistorial, finalizarSesion } from '@/lib/sesionViva'
 import { trabajoPropio, pctConRitmo, type EleccionRitmo } from '@/lib/planCalor'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
+import { COLOR_EJECUCION } from '@/lib/trabajo'
 import { condicionesDe, avisosDe, SIN_CONDICIONES, type Condiciones } from '@/lib/condiciones'
 import { cargarReglas } from '@/lib/reglasClinicas'
 import { supabase } from '@/lib/supabase'
@@ -31,7 +32,8 @@ import {
 
 const COLC = { obj: '#5A969E', zon: '#3F7880', mov: '#8FB9BE' } as const
 const LATC: Record<string, string> = { Bilateral: '#6E716C', Unilateral: '#8C6BB1', Alterno: '#2F8F83' }
-const EJEC: Record<string, string> = { conc: '#5A969E', exc: '#B5527A', iso: '#4C7CB5', expl: '#D9663A', plio: '#C9A227', eest: '#6E9F5A', efnp: '#9A7B4F', ebal: '#B5527A', edin: '#2F8F83' }
+// Los colores de las ejecuciones son los de toda la app (lib/trabajo).
+const EJEC = COLOR_EJECUCION
 const hoyISO = () => new Date().toISOString().slice(0, 10)
 
 export default function SesionesCalorPage({ params }: { params: { id: string } }) {

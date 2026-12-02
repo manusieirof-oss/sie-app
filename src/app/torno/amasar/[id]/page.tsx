@@ -18,6 +18,7 @@ import { EditorLista } from '@/app/entrenamiento/components/BibliotecaTab'
 import { EditorTrabajo, EditorAnatomia, useConfigTrabajo, trabajoDe, anatomiaDe, idsAnatomia, trabajoVacio, anatomiaVacia, type TrabajoEj, type AnatomiaEj } from '@/components/TrabajoEjercicio'
 import { C, R0, R1, HUECO, polar, quesito } from './geometria'
 import { ejecucionesPara } from '@/lib/usarTrabajo'
+import { colorEjecucion } from '@/lib/trabajo'
 import CuerpoAmasar from './CuerpoAmasar'
 import { avisarGuia } from '@/lib/guiaEventos'
 
@@ -1056,17 +1057,21 @@ export default function AmasarRosco({ params }: { params: { id: string } }) {
   type VistaArc = 'nombre' | 'ejecucion' | 'trabajo' | 'medida' | 'falta'
   const [vistaArc, setVistaArc] = useState<VistaArc>(() => { try { return (sessionStorage.getItem('amasar_vista') as VistaArc) || 'nombre' } catch { return 'nombre' } })
   useEffect(() => { try { sessionStorage.setItem('amasar_vista', vistaArc) } catch { /* nada */ } }, [vistaArc])
-  const infoDe = (x0: any): string[] => {
+  // Cada dato con su color si lo tiene (las intensidades y las ejecuciones, los mismos que en «Qué trabaja»).
+  const infoDe = (x0: any): { t: string, c?: string }[] => {
     const x = x0.id === params.id ? { ...x0, ...d } : x0
-    const nom = (ids: string[], l: any[]) => ids.map(id => l.find((e: any) => e.id === id)?.nombre).filter(Boolean)
-    if (vistaArc === 'ejecucion') { const l = nom(x.trabajo?.eje || [], cfgTrabajo.ejecuciones); return l.length ? l : ['Sin ejecución'] }
-    if (vistaArc === 'trabajo') {
-      const ints = nom(x.trabajo?.int || [], cfgTrabajo.intensidades)
-      const mus = nom(((x.anatomia?.mus || []) as any[]).filter(m => m.p).map(m => m.u), ets)
-      return [ints.length ? ints.join(', ') : 'Sin intensidad', mus.length ? mus.join(', ') : 'Sin músculos']
+    const vacio = (t: string) => [{ t }]
+    if (vistaArc === 'ejecucion') {
+      const l = ((x.trabajo?.eje || []) as string[]).map(id => cfgTrabajo.ejecuciones.find(e => e.id === id)).filter(Boolean).map((e: any) => ({ t: e.nombre, c: colorEjecucion(e.id) }))
+      return l.length ? l : vacio('Sin ejecución')
     }
-    if (vistaArc === 'medida') return [TIPOS_MEDIDA.find(m => m.id === x.tipo_medida)?.nombre || 'Sin medida', ...[x.por_defecto?.regimen, x.por_defecto?.lado].filter(Boolean)]
-    if (vistaArc === 'falta') { const f = faltasAmasar(x); return f.length ? f.map(k => FALTAS_AMASAR.find(z => z.k === k)?.t || k) : ['Todo hecho'] }
+    if (vistaArc === 'trabajo') {
+      const ints = ((x.trabajo?.int || []) as string[]).map(id => cfgTrabajo.intensidades.find(i => i.id === id)).filter(Boolean).map((i: any) => ({ t: i.nombre, c: i.color }))
+      const mus = ((x.anatomia?.mus || []) as any[]).filter(m => m.p).map(m => ets.find((e: any) => e.id === m.u)?.nombre).filter(Boolean)
+      return [...(ints.length ? ints : vacio('Sin intensidad')), { t: mus.length ? mus.join(', ') : 'Sin músculos' }]
+    }
+    if (vistaArc === 'medida') return [TIPOS_MEDIDA.find(m => m.id === x.tipo_medida)?.nombre || 'Sin medida', ...[x.por_defecto?.regimen, x.por_defecto?.lado].filter(Boolean)].map(t => ({ t }))
+    if (vistaArc === 'falta') { const f = faltasAmasar(x); return f.length ? f.map(k => ({ t: FALTAS_AMASAR.find(z => z.k === k)?.t || k, c: '#C0504D' })) : [{ t: 'Todo hecho', c: 'var(--g)' }] }
     return []
   }
   /* DE FAMILIA EN FAMILIA: la anterior y la siguiente (por nombre) que tienen ejercicios;
@@ -1277,6 +1282,15 @@ export default function AmasarRosco({ params }: { params: { id: string } }) {
         .am-pj.visto { background:var(--bl) }
         .am-pj .nom { font-size:11.5px; line-height:1.2; color:var(--n); margin-top:5px; overflow-wrap:anywhere }
         .am-abierto .am-pj .nom { font-size:10px }
+        /* LA VISTA, UN SOLO BOTÓN: cada toque pasa a la siguiente, como los demás de la app; la
+           rejilla cambia con un velo (se difumina y vuelve). */
+        .am-vista { display:inline-flex; align-items:center; gap:8px; font-family:inherit; font-size:12.5px; padding:6px 14px; border-radius:99px; border:1.5px solid var(--n); background:#fff; color:var(--n); cursor:pointer; margin:-2px 0 10px }
+        .am-vista small { color:var(--grl); font-size:11px }
+        .am-velo { animation: am-velo .35s ease }
+        @keyframes am-velo { 0% { opacity:0; filter:blur(4px); transform:scale(.98) } 100% { opacity:1; filter:none; transform:none } }
+        .am-pj .chips { display:flex; flex-wrap:wrap; gap:3px; justify-content:center; margin-top:4px }
+        .am-pj .chips span { font-size:10px; line-height:1.2; padding:2px 6px; border-radius:99px; color:#fff }
+        .am-pj .chips span.sin { color:var(--gd); background:var(--gl) }
         .am-vistas { display:flex; flex-wrap:wrap; gap:4px; margin:-2px 0 10px }
         .am-vistas button { font-family:inherit; font-size:11.5px; padding:3px 10px; border-radius:99px; border:1px solid var(--bd); background:#fff; color:var(--gr); cursor:pointer }
         .am-vistas button.on { background:var(--n); border-color:var(--n); color:#fff }

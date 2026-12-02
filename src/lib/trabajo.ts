@@ -170,3 +170,10 @@ export function segundosDeEjecucion(cfg: ConfigTrabajo | null | undefined, regim
   const e = (cfg?.ejecuciones || []).find(x => x.nombre.trim().toLowerCase() === r)
   return e?.grupo === 'estiramiento' ? '60' : ''
 }
+
+/**
+ * EL COLOR DE CADA EJECUCIÓN, como cada intensidad tiene el suyo. Uno en toda la app (estaba
+ * solo en el montaje del mapa de calor): «Qué trabaja», la rejilla del amasar y el montaje.
+ */
+export const COLOR_EJECUCION: Record<string, string> = { conc: '#5A969E', exc: '#B5527A', iso: '#4C7CB5', expl: '#D9663A', plio: '#C9A227', eest: '#6E9F5A', efnp: '#9A7B4F', ebal: '#B07A3B', edin: '#2F8F83' }
+export const colorEjecucion = (id?: string | null) => (id && COLOR_EJECUCION[id]) || '#6E716C'
