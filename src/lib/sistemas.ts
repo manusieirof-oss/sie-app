@@ -17,7 +17,8 @@ export type Progresion = 'tiempo' | 'fecha_fin' | 'objetivos'
 export const PROGRESIONES: { valor: Progresion, nombre: string, ayuda: string }[] = [
   { valor:'tiempo',    nombre:'Por tiempo',    ayuda:'Cada fase dura sus días. Avanza con el calendario, se venga o no.' },
   { valor:'fecha_fin', nombre:'Por fecha fin', ayuda:'Las fases se reparten hacia atrás desde el día señalado.' },
-  { valor:'objetivos', nombre:'Por objetivos', ayuda:'Se sale de una fase cuando TODOS sus objetivos están logrados.' },
+  // El valor sigue siendo 'objetivos' (lo guardado no cambia); ahora se avanza evaluando.
+  { valor:'objetivos', nombre:'Por evaluación', ayuda:'Cada fase dura lo estimado; al cumplirse se evalúa y se decide si pasa a la siguiente o se alarga.' },
 ]
 
 export type Fase = {
@@ -64,7 +65,11 @@ export type Asignacion = {
   fase_inicial?: number | null
   nota?: string | null
   sistema?: Sistema | null
+  /** POR EVALUACIÓN: las evaluaciones cerradas de este ciclo, con lo que se decidió
+      («pasa» a la siguiente o «alarga» unas semanas). Si no están cargadas, undefined. */
+  decisiones?: Decision[]
 }
+export type Decision = { fase_id: string, decision: 'pasa' | 'alarga' | null, cerrada_el: string | null, alarga_semanas: number | null }
 
 /** Un tramo es una fase con sus fechas ya resueltas. `null` = abierto por ese lado. */
 export type Tramo = { fase: Fase, desde: string | null, hasta: string | null }
@@ -214,6 +219,31 @@ export function textoDuracion(f: Fase): string {
 }
 
 /**
+ * POR EVALUACIÓN: en qué fase va el día `fecha` y cuándo toca evaluarla.
+ * Empieza en su fase de entrada; cada evaluación cerrada con «pasa» lo lleva a la
+ * siguiente (desde el día en que se cerró). La evaluación toca al cumplirse la duración
+ * estimada de la fase, más las semanas que se haya alargado.
+ */
+export function enEvaluacion(sistema: Sistema, a: Asignacion, fecha: string) {
+  const fases = orden(sistema.fases)
+  if (!fases.length) return null
+  if (a.fecha_inicio && fecha < a.fecha_inicio) return null
+  let i = Math.max(0, Math.min(Number(a.fase_inicial) || 0, fases.length - 1))
+  let desde = a.fecha_inicio || fecha
+  // Una evaluación por fase: «pasa» la cierra; «alarga» va sumando semanas en la misma.
+  const pasos = (a.decisiones || []).filter(d => d.decision === 'pasa' && d.cerrada_el && String(d.cerrada_el).slice(0, 10) <= fecha)
+    .sort((x, y) => String(x.cerrada_el).localeCompare(String(y.cerrada_el)))
+  for (const d of pasos) {
+    if (d.fase_id === fases[i].id && i < fases.length - 1) { i++; desde = String(d.cerrada_el).slice(0, 10) }
+  }
+  const f = fases[i]
+  const alarga = (a.decisiones || []).filter(d => d.fase_id === f.id && d.decision !== 'pasa').reduce((n, d) => n + (Number(d.alarga_semanas) || 0), 0)
+  const dur = duracion(f) > 0 ? remate(desde, f) : null
+  const toca = dur ? sumarDias(dur, 1 + alarga * 7) : null
+  return { fase: f, indice: i, desde, toca, ultima: i === fases.length - 1 }
+}
+
+/**
  * En qué fase estaba este sistema el día `fecha`.
  *
  * Con progresión por objetivos no hay fechas que mirar: se avanza cuando los
@@ -246,6 +276,10 @@ export function faseEn(
   // lo que hace que la lista no cuadre con lo que pusiste.
   if (a.fecha_inicio && fecha < a.fecha_inicio) return null
 
+  if (sistema.progresion === 'objetivos' && Array.isArray(a.decisiones)) {
+    const e = enEvaluacion(sistema, a, fecha)
+    return e ? { fase: e.fase, desde: e.desde, hasta: null } : null
+  }
   if (sistema.progresion === 'objetivos') {
     const cerrada = (f: Fase) => {
       const ids = f.objetivos || []
@@ -357,10 +391,20 @@ export async function sistemasDePaciente(pacienteId: string): Promise<Asignacion
     .select('*, sistemas(*, sistema_fases(*, sistema_fase_objetivos(objetivo_id,movimientos), sistema_fase_sesiones(sesion_id,orden, sesiones(id, sesiones_objetivos(objetivo_id,movimientos)))))')
     .eq('paciente_id', pacienteId).eq('activo', true)
     .order('principal', { ascending: false }).order('created_at')
+  // Las decisiones de sus evaluaciones (por evaluación). Sin las columnas (falta
+  // sql/ciclo-por-evaluacion.sql) se queda sin ellas y sigue como antes.
+  const ids = (data || []).map((a: any) => a.id)
+  const dec: Record<string, Decision[]> = {}
+  let conDec = false
+  if (ids.length) {
+    const r = await supabase.from('evaluaciones').select('asignacion_id,fase_id,decision,cerrada_el,alarga_semanas').in('asignacion_id', ids).eq('momento', 'final')
+    if (!r.error) { conDec = true; (r.data || []).forEach((e: any) => { (dec[e.asignacion_id] ||= []).push(e) }) }
+  }
   return (data || []).map((a: any) => {
     const s = a.sistemas
     return {
       ...a,
+      ...(conDec ? { decisiones: dec[a.id] || [] } : {}),
       sistema: s ? {
         ...s,
         fases: orden((s.sistema_fases || []).map((f: any) => ({

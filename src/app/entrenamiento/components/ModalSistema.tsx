@@ -174,7 +174,10 @@ export default function ModalSistema({ sistema, objetivos = [], sesiones = [],
   const [error, setError] = useState('')
   const [guardando, setGuardando] = useState(false)
 
-  const porTiempo = f.progresion === 'tiempo' || f.progresion === 'fecha_fin'
+  /* EL CICLO ES EL CALENDARIO: fases y cuánto duran (o cuánto se estima, si va por
+     evaluación). Ya no lleva sesiones ni objetivos: las sesiones se hacen aparte y se
+     ponen en sus citas, encima del ciclo. Lo guardado de antes se conserva, no se ve. */
+  const porTiempo = true
   const set = (k: string, v: any) => setF((p: any) => ({ ...p, [k]: v }))
   // Lo que habia al abrir el ciclo, para avisar antes de perder cambios al cerrar.
   const [snap] = useState(() => ({ f: JSON.stringify(f), fases: JSON.stringify(fases) }))
@@ -296,7 +299,7 @@ export default function ModalSistema({ sistema, objetivos = [], sesiones = [],
 
             {fases.length === 0 && (
               <div style={{ fontSize: 11, color: 'var(--gr)' }}>
-                Sin fases todavía. Un sistema sin fases sirve igual: es un cúmulo de sesiones sin tramos.
+                Sin fases todavía. Añade las fases y lo que dura cada una.
               </div>
             )}
 
@@ -342,7 +345,7 @@ export default function ModalSistema({ sistema, objetivos = [], sesiones = [],
                     fase que pide A mientras sus sesiones trabajan B no se cierra
                     nunca y nadie avisa. Si hay que exigir algo, se pone la sesion
                     que lo trabaje. */}
-                {f.progresion === 'objetivos' && (() => {
+                {false && (() => {
                   const ids: string[] = []
                   const sinObj: string[] = []
                   ;(x.sesiones || []).forEach((sid: string) => {
@@ -382,7 +385,8 @@ export default function ModalSistema({ sistema, objetivos = [], sesiones = [],
                   )
                 })()}
 
-                <div>
+                {f.progresion === 'objetivos' && <div style={{ fontSize: 11, color: 'var(--gr)' }}>Duración estimada: al cumplirse toca evaluar, y ahí se decide si pasa a la siguiente o se alarga.</div>}
+                <div style={{ display: 'none' }}>
                   <div style={{ fontSize: 10, fontWeight: 500, color: 'var(--gr)',
                     letterSpacing: '.5px', textTransform: 'uppercase', marginBottom: 5 }}>Sesiones de esta fase</div>
                   {/* En tarjeta, como en la biblioteca: de una pildora con el nombre

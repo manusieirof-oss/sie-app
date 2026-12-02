@@ -474,3 +474,22 @@ export async function reabrirEvaluacion(evaluacionId: string) {
     .eq('id', evaluacionId)
   return error ? { ok: false as const, error: error.message } : { ok: true as const }
 }
+
+/**
+ * LA DECISIÓN DE LA EVALUACIÓN (ciclo por evaluación): «pasa» a la siguiente fase o se
+ * «alarga» unas semanas. Va en la evaluación de salida de esa fase (una por fase): si no
+ * existe se crea. «Pasa» la cierra con fecha de hoy; «alarga» suma semanas y la deja abierta.
+ */
+export async function decidirFase(d: { pacienteId: string, asignacionId: string, faseId: string, decision: 'pasa' | 'alarga', semanas?: number }) {
+  let ev: any = await evaluacionDe(d.asignacionId, d.faseId, 'final')
+  if (!ev) {
+    const r = await abrirEvaluacion({ pacienteId: d.pacienteId, asignacionId: d.asignacionId, faseId: d.faseId, fecha: hoyISO(), momento: 'final' })
+    if (r.ok === false) return r
+    ev = r.evaluacion
+  }
+  const cambios: any = d.decision === 'pasa'
+    ? { decision: 'pasa', cerrada_el: new Date().toISOString() }
+    : { decision: 'alarga', alarga_semanas: (Number(ev.alarga_semanas) || 0) + (d.semanas || 2) }
+  const { error } = await supabase.from('evaluaciones').update(cambios).eq('id', ev.id)
+  return error ? { ok: false as const, error: error.message } : { ok: true as const }
+}
