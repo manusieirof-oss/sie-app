@@ -148,7 +148,7 @@ export function ChipMenu({ valor, opciones, onElegir, clase = '', vacio = '—',
   )
 }
 
-export default function ModalEditarSesion({ sesion, ejercicios, etiquetas = [], onGuardado, onCerrar, pacientes, cita, paraPaciente }: {
+export default function ModalEditarSesion({ sesion, ejercicios, etiquetas = [], onGuardado, onCerrar, pacientes, cita, paraPaciente, borrador }: {
   sesion: any
   ejercicios: any[]
   etiquetas?: any[]
@@ -173,6 +173,11 @@ export default function ModalEditarSesion({ sesion, ejercicios, etiquetas = [], 
    * pantalla que mantener y que acabaria divergiendo de esta.
    */
   cita?: { id: string, fecha?: string, ajustes?: any } | null
+  /**
+   * VISTA «LISTA» DE UNA SESIÓN A MEDIAS (desde el torno): no se guarda en la base; al
+   * volver al torno se le devuelve lo hecho y se sigue allí. Misma sesión, otra vista.
+   */
+  borrador?: { onVolver: (s: { nombre: string, partes: any[] }) => void }
 }) {
   const modoCita = !!cita?.id
   const [pacienteSel, setPacienteSel] = useState(sesion.paciente_id || '')
@@ -792,7 +797,8 @@ export default function ModalEditarSesion({ sesion, ejercicios, etiquetas = [], 
                   <Ic name="corazon" size={16}/>
                 </button>
               )}
-              {!modoCita && hojaLeida && (
+              {/* La hoja a lápiz aún no va con la sesión a medias del torno (paso siguiente). */}
+              {!modoCita && !borrador && hojaLeida && (
                 <div style={{display:'inline-flex',background:'#E8E7E1',borderRadius:99,padding:3,flexShrink:0}}>
                   {([['Formulario',false,'lista'],['Hoja libre',true,'editar']] as const).map(([n,libre,ic])=>{
                     const on = (hoja!==null)===libre
@@ -819,8 +825,15 @@ export default function ModalEditarSesion({ sesion, ejercicios, etiquetas = [], 
               hacía y ajustar la dosis a su medida. Ver MedidaPaciente. */}
           {!modoCita && <MedidaPaciente pacienteId={pacienteSel} partes={formSesion.partes}
             onAjustar={partes => setFormSesion((f: any) => ({ ...f, partes }))}/>}
-          <button className="btn btn-p" onClick={guardarSesion} disabled={guardando}>{guardando?'Guardando…':<><Ic name="guardar" size={13}/> Guardar</>}</button>
-          <button className="modal-close" onClick={cerrarSinGuardar} aria-label="Cerrar"><Ic name="cerrar" size={14}/></button>
+          {borrador
+            // Desde el torno: el mismo botón de vistas (lo que se ve y sus puntitos). Se vuelve
+            // al torno con lo hecho; se guarda allí, con «Guardar como suyo».
+            ? <button type="button" className="btn-vista" title="Volver a la vista Torno con lo hecho"
+                onClick={() => borrador.onVolver({ nombre: formSesion.nombre, partes: formSesion.partes })}>
+                Lista <span style={{ display:'inline-flex', gap:2, marginLeft:2 }}>{[0, 1].map(k => <i key={k} style={{ width:4, height:4, borderRadius:'50%', background:'currentColor', opacity: k === 1 ? 1 : .3 }}/>)}</span>
+              </button>
+            : <button className="btn btn-p" onClick={guardarSesion} disabled={guardando}>{guardando?'Guardando…':<><Ic name="guardar" size={13}/> Guardar</>}</button>}
+          <button className="modal-close" onClick={borrador ? () => borrador.onVolver({ nombre: formSesion.nombre, partes: formSesion.partes }) : cerrarSinGuardar} aria-label="Cerrar"><Ic name="cerrar" size={14}/></button>
         </div>
 
         {/* OBJETIVOS */}

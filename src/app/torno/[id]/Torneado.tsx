@@ -2,6 +2,7 @@
 import { itemDeEjercicio, adaptarALaParte } from '@/lib/sesiones'
 import ImagenEjercicio from '@/components/ImagenEjercicio'
 import { useEffect, useState } from 'react'
+import ModalEditarSesion from '@/app/entrenamiento/components/ModalEditarSesion'
 import { supabase } from '@/lib/supabase'
 import MedidaPaciente from '@/components/MedidaPaciente'
 import { useConfigTrabajo } from '@/components/TrabajoEjercicio'
@@ -122,6 +123,29 @@ export default function Torneado({ modo, elegidos, bib, objs, pid, paciente, pro
     setFases([{ key: nk(), nombre: 'Fase 1', sesiones: [] }]); setNombre(''); setColor('')
   }
   const [guardadas, setGuardadas] = useState<{ tipo: 'sesion' | 'ciclo', id: string, nombre: string }[]>([])
+  /* VISTA LISTA: la misma sesión a medias, en el editor de siempre (partes, series, reps).
+     Se pasa con el botón de vistas y al volver sigue aquí con lo hecho; nada se guarda
+     hasta «Guardar como suyo». `enLista` es la sesión (su key) que se está viendo así. */
+  const [enLista, setEnLista] = useState<string | null>(null)
+  const aLista = (key?: string) => {
+    let k = key || fases[0].sesiones[0]?.key
+    if (!k) { k = nk(); const nueva: DestSesion = { key: k, nombre: 'Sesión nueva', partes: [] }; setFases(l => [{ ...l[0], sesiones: [...l[0].sesiones, nueva] }, ...l.slice(1)]) }
+    setEnLista(k)
+  }
+  const sesLista = enLista ? fases.flatMap(f => f.sesiones).find(sd => sd.key === enLista) || { key: enLista, nombre: 'Sesión nueva', partes: [] } : null
+  const deLista = (key: string, r: { nombre: string, partes: any[] }) => {
+    // Del editor al torno: cada parte vuelve con su orden de antes (si estaba) y su configuración.
+    setFases(l => l.map(f => ({ ...f, sesiones: f.sesiones.map(sd => {
+      if (sd.key !== key) return sd
+      const partes: DestParte[] = (r.partes || []).map((p: any, i: number) => {
+        const { ejercicios, nombre, ...base } = p || {}
+        const antes = sd.partes.find(x => norm(x.nombre) === norm(nombre || ''))
+        return { nombre: nombre || `Parte ${i + 1}`, orden: antes?.orden ?? (i + 1) * 10, base, ejercicios: ejercicios || [] }
+      })
+      return { ...sd, nombre: r.nombre || sd.nombre, partes }
+    }) })))
+    setEnLista(null)
+  }
   const vacio = modo === 'sesion'
     ? fases[0].sesiones.every(sd => sd.partes.every(pt => pt.ejercicios.length === 0))
     : fases.every(f => f.sesiones.length === 0)
@@ -454,7 +478,13 @@ export default function Torneado({ modo, elegidos, bib, objs, pid, paciente, pro
           {modo === 'ciclo'
             ? <input className="input" value={nombre} onChange={e => setNombre(e.target.value)}
                 placeholder={`Ciclo de ${paciente}`} style={{ flex: 1, fontSize: 13 }}/>
-            : <span style={{ flex: 1 }}/>}
+            : <>
+              {/* LA VISTA: Torno (arrastrar) o Lista (el editor). Misma sesión, nada se pierde. */}
+              <button type="button" className="btn-vista" title="Ver la sesión en Lista (partes, series y repeticiones)" onClick={() => aLista()}>
+                Torno <span style={{ display: 'inline-flex', gap: 2, marginLeft: 2 }}>{[0, 1].map(k => <i key={k} style={{ width: 4, height: 4, borderRadius: '50%', background: 'currentColor', opacity: k === 0 ? 1 : .3 }}/>)}</span>
+              </button>
+              <span style={{ flex: 1 }}/>
+            </>}
           <button className="btn btn-p" data-guia="torno-guardar" disabled={vacio || guardando} onClick={guardar}>
             {guardando ? 'Guardando…' : modo === 'sesion' && fases[0].sesiones.length > 1 ? `Guardar las ${fases[0].sesiones.length}` : guardadas.length > 0 ? 'Guardar otra' : 'Guardar como suyo'}
           </button>
@@ -486,6 +516,7 @@ export default function Torneado({ modo, elegidos, bib, objs, pid, paciente, pro
                       <input value={sd.nombre} onClick={e => e.stopPropagation()}
                         onChange={e => setFases(l => l.map(x => x.key === f.key ? { ...x, sesiones: x.sesiones.map(y => y.key === sd.key ? { ...y, nombre: e.target.value } : y) } : x))}
                         style={{ flex: 1, minWidth: 0, border: 'none', background: 'transparent', fontFamily: 'inherit', fontSize: 14, color: 'var(--n)' }}/>
+                      {modo === 'sesion' && <button className="tn-x" title="Ver esta sesión en Lista" onClick={e => { e.stopPropagation(); aLista(sd.key) }}><Ic name="lista" size={12}/></button>}
                       <button className="tn-x" title="Quitar la sesión"
                         onClick={e => { e.stopPropagation(); setFases(l => l.map(x => x.key === f.key ? { ...x, sesiones: x.sesiones.filter(y => y.key !== sd.key) } : x)) }}>✕</button>
                     </div>
@@ -532,6 +563,11 @@ export default function Torneado({ modo, elegidos, bib, objs, pid, paciente, pro
             </button>}
           </div>
         )}
+        {sesLista && <ModalEditarSesion sesion={{ nombre: sesLista.nombre, descripcion: '', paciente_id: pid,
+            partes: sesLista.partes.map(p => ({ ...(p.base || {}), nombre: p.nombre, ejercicios: p.ejercicios })) }}
+          ejercicios={Object.values(bib.ej)} etiquetas={bib.etq} paraPaciente={pid}
+          onGuardado={() => {}} onCerrar={() => setEnLista(null)}
+          borrador={{ onVolver: r => deLista(sesLista.key, r) }}/>}
         <div style={{ fontSize: 11, color: 'var(--grl)', marginTop: 10 }}>
           Se crea {modo === 'sesion' ? 'cada sesión como suya' : 'un ciclo suyo, con sus sesiones, y se le pone desde hoy'}. La biblioteca no cambia.
         </div>
