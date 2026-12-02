@@ -173,7 +173,8 @@ export default function AmasarRosco({ params }: { params: { id: string } }) {
   async function cargar() {
     const [a, b, o] = await Promise.all([
       traerTodo((dd, h) => supabase.from('etiquetas').select('*').order('id').range(dd, h)),
-      traerTodo((dd, h) => supabase.from('ejercicios').select('id,nombre,portada_id,etiquetas,imagen_url').order('nombre').order('id').range(dd, h)),
+      // Con lo que cuenta para «completo» (faltasAmasar): la rejilla de la familia lo marca.
+      traerTodo((dd, h) => supabase.from('ejercicios').select('id,nombre,portada_id,etiquetas,imagen_url,descripcion,tipo_medida,items_ejecucion,feedbacks,por_revisar').order('nombre').order('id').range(dd, h)),
       supabase.from('objetivos').select('id,nombre,imagen_url,articulacion_id,etiquetas,movimientos').eq('activo', true).order('nombre'),
     ])
     setEts(a.filas); setEjs(b.filas); setObjetivos(o.data || [])
@@ -974,6 +975,14 @@ export default function AmasarRosco({ params }: { params: { id: string } }) {
     ? ejs.filter(x => (x.id === params.id ? d.etiquetas : (x.etiquetas || [])).includes(famActual.id))
         .sort((a, b) => (a.nombre || '').localeCompare(b.nombre || '', 'es'))
     : []
+  /* LOS QUE YA HA VISTO en esta tanda (de esta pestaña): al pasar por uno se apunta. En la
+     rejilla de la familia salen con su marca, para saber cuáles quedan por mirar. */
+  const [vistos, setVistos] = useState<Set<string>>(() => { try { return new Set(JSON.parse(sessionStorage.getItem('amasar_vistos') || '[]')) } catch { return new Set() } })
+  useEffect(() => {
+    if (nuevo) return
+    setVistos(v => { if (v.has(params.id)) return v; const n = new Set(v); n.add(params.id); try { sessionStorage.setItem('amasar_vistos', JSON.stringify(Array.from(n))) } catch { /* sin almacenamiento */ } return n })
+  }, [params.id]) // eslint-disable-line react-hooks/exhaustive-deps
+  const completo = (x: any) => faltasAmasar(x.id === params.id ? d : x).length === 0
   /** El nombre corto en el anillo: sin repetir el de la principal ("con polea", no "Curl de bíceps con polea"). */
   const nombreCorto = (x: any) => {
     // Se recorta con el nombre de la FAMILIA (la etiqueta), igual en todos.
@@ -1135,7 +1144,8 @@ export default function AmasarRosco({ params }: { params: { id: string } }) {
         .am-zona { display:flex; align-items:center; justify-content:center; gap:28px; min-height:calc(100vh - 160px) }
         .am-rosco { position:relative; width:min(600px, 90vw); aspect-ratio:1; flex-shrink:0;
                     transition: transform .5s cubic-bezier(.3,.8,.3,1), width .5s ease }
-        .am-abierto .am-rosco { width:min(460px, 50vw) }
+        /* Con la familia a la izquierda y el panel a la derecha, el rosco cede sitio. */
+        .am-abierto .am-rosco { width:min(440px, 36vw) }
         .am-ficha { width:min(460px, 44vw) }
         .am-tanda { position:fixed; left:max(14px, calc((100vw - 1400px) / 2)); top:110px; bottom:100px; width:86px; overflow-y:auto; z-index:15;
                     display:flex; flex-direction:column; gap:10px; padding:4px 6px 20px }
@@ -1159,6 +1169,23 @@ export default function AmasarRosco({ params }: { params: { id: string } }) {
         .am-fam { position:absolute; width:76px; transform:translate(-50%,-50%); cursor:pointer; opacity:.72; z-index:1;
                   transition:opacity .2s, transform .2s }
         .am-fam:hover { opacity:1; transform:translate(-50%,-50%) scale(1.06); z-index:5 }
+        /* LA FAMILIA COMO PANTALLA DE ELEGIR PERSONAJE: rejilla fija a la izquierda, cada uno
+           siempre en su casilla (por nombre), con su foto y su nombre entero. */
+        .am-arcade { flex:0 1 min(560px, 40vw); align-self:stretch; max-height:calc(100vh - 170px); overflow:auto; padding:4px 6px 20px }
+        .am-abierto .am-arcade { flex-basis:min(300px, 24vw) }
+        .am-arcade h3 { font-size:12px; letter-spacing:.06em; text-transform:uppercase; color:var(--grl); font-weight:600; margin:0 0 10px; display:flex; gap:8px; align-items:baseline }
+        .am-arcade h3 small { text-transform:none; letter-spacing:0; font-weight:400 }
+        .am-rej { display:grid; grid-template-columns:repeat(auto-fill, minmax(118px, 1fr)); gap:12px }
+        .am-abierto .am-rej { grid-template-columns:repeat(auto-fill, minmax(86px, 1fr)); gap:8px }
+        .am-pj { position:relative; cursor:pointer; border-radius:14px; padding:6px; background:#fff; border:2px solid var(--bd2, #eee);
+                 transition: transform .15s, border-color .15s, box-shadow .15s; text-align:center }
+        .am-pj:hover { transform:translateY(-2px); border-color:var(--gm); box-shadow:0 6px 16px rgba(38,40,37,.12) }
+        .am-pj.yo { border-color:var(--n); box-shadow:0 0 0 3px rgba(38,40,37,.12); cursor:default; transform:none }
+        .am-pj.visto { background:var(--bl) }
+        .am-pj .nom { font-size:11.5px; line-height:1.2; color:var(--n); margin-top:5px; overflow-wrap:anywhere }
+        .am-abierto .am-pj .nom { font-size:10px }
+        .am-pj .marcas { position:absolute; top:4px; left:4px; right:4px; display:flex; justify-content:space-between; pointer-events:none; z-index:2 }
+        .am-pj .marcas span { font-size:9.5px; font-weight:700; padding:1px 6px; border-radius:99px; background:#fff; box-shadow:0 1px 4px rgba(0,0,0,.12) }
         .am-sec { padding:9px 10px; margin:0 -10px 4px; border-radius:12px; cursor:pointer; transition:background .15s }
         .am-sec:hover { background:var(--gl) }
         .am-q { cursor:pointer; transform-box:view-box; transform-origin:300px 300px;
@@ -1205,7 +1232,7 @@ export default function AmasarRosco({ params }: { params: { id: string } }) {
       {/* CÓMO SE HA HECHO EN LA SALA: otra carga u otro material, y crear la variante. */}
       {!nuevo && !grupo && !cargando && <UsosMaterial ejercicioId={params.id} ir={ir}/>}
 
-      <CuerpoAmasar {...{ QUESITOS, abierto, cargando, d, editor, encima, familiaAnillo, ficha, grupo, grupoEjs, nuevo, params, paso, preview, q, recien, resumen, resumenOn, rev, set, setAbierto, setD, setEncima, setFichaOn, setResumenOn, setRev, verFicha, volarA }} />
+      <CuerpoAmasar {...{ vistos, completo, famNombre: famActual?.nombre || '', QUESITOS, abierto, cargando, d, editor, encima, familiaAnillo, ficha, grupo, grupoEjs, nuevo, params, paso, preview, q, recien, resumen, resumenOn, rev, set, setAbierto, setD, setEncima, setFichaOn, setResumenOn, setRev, verFicha, volarA }} />
 
       {/* GUARDAR, abajo y fijo, como en el resto del torno. */}
       {!cargando && (

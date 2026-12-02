@@ -22,7 +22,7 @@ import { C, R0, R1, HUECO, polar, quesito } from './geometria'
 // por props desde alli.
 
 export default function CuerpoAmasar(p: any) {
-  const { QUESITOS, abierto, cargando, d, editor, encima, familiaAnillo, ficha, grupo, grupoEjs, nuevo, params, paso, preview, q, recien, resumen, resumenOn, rev, set, setAbierto, setD, setEncima, setFichaOn, setResumenOn, setRev, verFicha, volarA } = p
+  const { vistos, completo, famNombre, QUESITOS, abierto, cargando, d, editor, encima, familiaAnillo, ficha, grupo, grupoEjs, nuevo, params, paso, preview, q, recien, resumen, resumenOn, rev, set, setAbierto, setD, setEncima, setFichaOn, setResumenOn, setRev, verFicha, volarA } = p
   return (<>{cargando ? <div className="muted" style={{ textAlign: 'center', padding: 60 }}>Preparando el barro…</div> : (
         <>
         {/* LA COLUMNA DE LA TANDA SE QUITÓ: junto al anillo de la familia no se sabía qué
@@ -30,57 +30,36 @@ export default function CuerpoAmasar(p: any) {
             se dice en cuál vas («2 de 3»). */}
         <div className={`am-zona ${abierto || verFicha || (grupo && resumenOn) ? 'am-abierto' : ''}`}
 >
-          <div className="am-rosco">
-            {/* SU FAMILIA DE FONDO, como la red de objetivos y tests: cada una con su foto,
-                unida al centro con un hilo. Tocar una lleva a su rosco. Van por el lado
-                izquierdo para no chocar con el panel, que se abre a la derecha. */}
-            {!nuevo && !grupo && familiaAnillo.length > 1 && (() => {
-              // El que se está mirando sale con lo que hay en pantalla (nombre y foto recién
-              // cambiados): si no, el anillo enseñaba lo antiguo hasta recargar.
-              // Sin tope: antes solo cabían 12 y, al meter uno, otro desaparecía del anillo.
-              // El que se está mirando YA NO sale en el anillo: verlo dos veces (en el centro y
-              // fuera) parecía un repetido y llevó a borrarlo sin querer. Solo sus hermanos.
-              // TODOS EN SU SITIO, también el del centro: si se quitaba, al cambiar de
-              // ejercicio los demás se recolocaban y uno se perdía. El del centro deja su
-              // hueco transparente y punteado, para saber dónde está y por dónde se va.
-              const fam = familiaAnillo
-              /* EN VARIOS CÍRCULOS, SIN PISARSE. Se llena primero el de dentro y luego los de
-                 fuera (antes se repartían a la vez y caían en los mismos ángulos, unos encima de
-                 otros). Los de fuera son más anchos que altos para no subirse a la cabecera, y
-                 van corridos medio hueco para quedar entre los de dentro. */
-              // Medidas probadas para que no se pisen de 2 a 25 ejercicios.
-              const CAP = [6, 7, 8, 9], ARCO = [170, 150, 140, 130], RX = [68, 104, 140, 176], RY = [60, 78, 94, 106]
-              const cuantos: number[] = []
-              for (let c = 0, falta = fam.length; falta > 0; c++) { const n = Math.min(falta, CAP[Math.min(c, CAP.length - 1)]); cuantos.push(n); falta -= n }
-              const pos: { x: number, y: number }[] = []
-              cuantos.forEach((n, c) => {
-                const k = Math.min(c, CAP.length - 1)
-                const paso = ARCO[k] / (CAP[k] - 1)
-                const corre = c % 2 === 1 && n < CAP[k] ? paso / 2 : 0
-                for (let i = 0; i < n; i++) {
-                  const a = (180 + (i - (n - 1) / 2) * paso + corre) * Math.PI / 180
-                  pos.push({ x: 50 + Math.cos(a) * RX[k], y: 50 + Math.sin(a) * RY[k] })
-                }
-              })
-              return (<>
-                <svg viewBox="0 0 100 100" preserveAspectRatio="none" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', overflow: 'visible', zIndex: 0, pointerEvents: 'none' }}>
-                  {pos.map((p, i) => <line key={i} x1={50} y1={50} x2={p.x} y2={p.y} stroke="var(--gm)" strokeWidth={.25} strokeDasharray="1 1" opacity={.7}/>)}
-                </svg>
-                {fam.map((x: any, i: any) => (
-                  <div key={x.id} className="am-fam" style={{ left: `${pos[i].x}%`, top: `${pos[i].y}%`, cursor: x.id === params.id ? 'default' : undefined,
-                    ...(x.id === params.id ? { opacity: .35 } : {}) }}
-                    onClick={ev => { if (x.id !== params.id) volarA(ev.currentTarget as HTMLElement, x.id) }} title={x.id === params.id ? `${x.nombre} · es este` : x.nombre}>
-                    <div style={{ borderRadius: 12, overflow: 'hidden', boxShadow: '0 3px 10px rgba(38,40,37,.14)',
-                      outline: x.id === params.id ? '2px dashed var(--n)' : !x.portada_id ? '2px solid var(--g)' : 'none', outlineOffset: x.id === params.id ? 2 : 0 }}>
-                      <ImagenEjercicio src={x.imagen_url} etiquetasEj={x.etiquetas} ejercicioId={x.id} radio={0} fondo="var(--bl)" icono={16} insignias={false}/>
+          {/* SU FAMILIA, A LA IZQUIERDA, COMO ELEGIR PERSONAJE EN UNA RECREATIVA. Antes iban en
+              anillo alrededor del rosco y se recolocaban: no se sabía cuál se había mirado.
+              Ahora cada uno tiene SIEMPRE su casilla (por nombre), con su foto y su nombre
+              entero; el que está en el rosco va enmarcado, los ya vistos en esta tanda llevan
+              «visto» y los que tienen todo hecho, ✓. Tocar uno lo trae al rosco. */}
+          {!nuevo && !grupo && familiaAnillo.length > 1 && (
+            <div className="am-arcade">
+              <h3>{famNombre || 'Su familia'} <small>{familiaAnillo.length} · {familiaAnillo.filter((x: any) => vistos.has(x.id)).length} vistos · {familiaAnillo.filter(completo).length} completos</small></h3>
+              <div className="am-rej">
+                {familiaAnillo.map((x: any) => {
+                  const yo = x.id === params.id, visto = vistos.has(x.id), ok = completo(x)
+                  return (
+                    <div key={x.id} className={`am-pj ${yo ? 'yo' : ''} ${visto && !yo ? 'visto' : ''}`}
+                      onClick={ev => { if (!yo) volarA(ev.currentTarget as HTMLElement, x.id) }}
+                      title={yo ? `${x.nombre} · está en el rosco` : x.nombre}>
+                      <div style={{ borderRadius: 10, overflow: 'hidden', position: 'relative' }}>
+                        <ImagenEjercicio src={yo ? (preview || d.imagen_url) : x.imagen_url} etiquetasEj={yo ? d.etiquetas : x.etiquetas} ejercicioId={x.id} radio={0} fondo="var(--bl)" icono={18} insignias={false}/>
+                      </div>
+                      <div className="marcas">
+                        {yo ? <span style={{ color: '#fff', background: 'var(--n)' }}>AQUÍ</span> : visto ? <span style={{ color: 'var(--gr)' }}>visto</span> : <i/>}
+                        {ok ? <span style={{ color: '#fff', background: 'var(--g)' }}>✓</span> : <i/>}
+                      </div>
+                      <div className="nom" style={{ fontWeight: yo ? 600 : 400 }}>{yo ? (d.nombre || x.nombre) : x.nombre}</div>
                     </div>
-                    <div style={{ fontSize: 10.5, lineHeight: 1.2, color: x.id === params.id ? 'var(--n)' : 'var(--gd)', fontWeight: x.id === params.id ? 600 : 400, marginTop: 3, textAlign: 'center',
-                      /* EL NOMBRE ENTERO: más ancho que la foto y sin cortar (antes, 3 líneas y «…»). */
-                      width: 116, marginLeft: -20 }}>{x.id === params.id ? 'En el centro' : x.nombre}</div>
-                  </div>
-                ))}
-              </>)
-            })()}
+                  )
+                })}
+              </div>
+            </div>
+          )}
+          <div className="am-rosco">
             <svg viewBox="0 0 600 600" style={{ width: '100%', height: '100%', overflow: 'visible', position: 'relative', zIndex: 2 }}>
               {QUESITOS.map((x: any, i: any) => {
                 const a0 = -90 + i * paso + HUECO, a1 = -90 + (i + 1) * paso - HUECO
