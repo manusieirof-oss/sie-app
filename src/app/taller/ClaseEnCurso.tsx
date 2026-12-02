@@ -1,8 +1,5 @@
 'use client'
-import { COLOR_MOMENTO, textoMomento } from '@/lib/momento'
-import BarraMomento from '@/components/BarraMomento'
-import { useFaseMomento } from '@/lib/faseMomento'
-import ModalMomento from '@/app/pacientes/[id]/ModalMomento'
+import { COLOR_MOMENTO } from '@/lib/momento'
 import ChipPulso, { NombrePulso } from '@/components/ChipPulso'
 import CaraPaciente from '@/components/CaraPaciente'
 import MetodoParte from './MetodoParte'
@@ -16,7 +13,8 @@ import { cargarReglas } from '@/lib/reglasClinicas'
 import { planDeCarga, admitePropuesta, proponerSeries } from '@/lib/propuestaCarga'
 import { useState, useRef, useEffect } from 'react'
 import TodosTaller from './TodosTaller'
-import { VeloCita, VeloAnadir } from './GestionCita'
+import { VeloCita, VeloAnadir, Velo, BloqueAlertas } from './GestionCita'
+import { textoActualmente, FranjaActualmente } from '@/lib/actualmente'
 import { usePuede } from '@/lib/permisos'
 import { supabase } from '@/lib/supabase'
 import { modoParte, textoModo, descansoDeParte, transicionDeParte, descansoEfectivo, duplicarSesion, itemDeEjercicio } from '@/lib/sesiones'
@@ -60,23 +58,14 @@ export default function ClaseEnCurso(p: any) {
   // Al acabar una parte (todo hecho o «No lo hizo»), se recoge sola. Ver plegarSolo.
   usePlegarAcabadas(act ? [{ datos: act.datos || [], nh: act.sesionId ? leerNoHechos(act.paciente.id, act.sesionId) : [],
     clave: (ei: number, parte: string) => `${act.paciente.id}|${ei}|${parte}` }] : [], plegadas, alternarPlegada)
-  /* SU MOMENTO DESDE EL TALLER. Lo que se guarda aquí se ve al momento en la tarjeta (sin
-     esperar a recargar la clase). El plan (ciclo) no se elige aquí: es del que programa. */
-  const [momLocal, setMomLocal] = useState<Record<string, any>>({})
-  const [editMom, setEditMom] = useState<any>(null)
-  const pacM = act?.paciente ? { ...act.paciente, ...(momLocal[act.paciente.id] || {}) } : null
-  const abrirMomento = () => pacM && setEditMom({ texto: pacM.momento || '', desde: pacM.momento_desde || hoyISO(), hasta: pacM.momento_hasta || '', cosas: pacM.momento_cosas || [] })
-  async function guardarMom(texto: string | null, desde: string | null, cosas: any[] = [], hasta: string | null = null) {
-    if (!pacM) return
-    const fila = { momento: texto || null, momento_desde: texto ? (desde || hoyISO()) : null, momento_cosas: texto ? cosas : [], momento_hasta: texto ? (hasta || null) : null }
-    const { error } = await supabase.from('pacientes').update(fila).eq('id', pacM.id)
-    if (error) { alert('No se ha podido guardar el momento:\n\n' + error.message); return }
-    await supabase.from('eventos_paciente').insert({ paciente_id: pacM.id, tipo: 'momento', fecha: hoyISO(),
-      titulo: texto ? `Momento: ${texto} (desde el taller)` : `Deja el momento: ${pacM.momento || ''} (desde el taller)` })
-    setMomLocal(m => ({ ...m, [pacM.id]: fila })); setEditMom(null)
-  }
-  // En qué fase del plan de su momento va (si lleva un ciclo para él).
-  const faseMom = useFaseMomento(act?.paciente?.id, pacM?.momento)
+  /* ACTUALMENTE DESDE EL TALLER (antes el momento): lo que le pasa y cambia su entreno.
+     Se ve arriba de su tarjeta con su franja y se pone, cambia o cierra aquí mismo, porque
+     muchas veces lo cuentan en clase. Es el mismo bloque que en la ficha y la agenda. */
+  const [actual, setActual] = useState<any[]>([])
+  const [veloActual, setVeloActual] = useState(false)
+  const pidAct = act?.paciente?.id
+  const leerActual = () => { if (pidAct) supabase.from('alertas_paciente').select('*').eq('paciente_id', pidAct).eq('activa', true).order('fecha_inicio', { ascending: false }).then(({ data }) => setActual(data || [])) }
+  useEffect(() => { setActual([]); leerActual() }, [pidAct]) // eslint-disable-line react-hooks/exhaustive-deps
   return (<>{seleccion.length===0 ? (
         <div style={{textAlign:'center',padding:60,color:'var(--grl)',fontSize:11}}>
           {trayendo ? 'Cargando…' : <>Nadie {sala ? `en la sala ${sala} ` : ''}{hora ? `a las ${hora}` : 'este día'}. Cambia la hora o la sala arriba, o añade a quien venga sin cita.</>}
@@ -99,17 +88,19 @@ export default function ClaseEnCurso(p: any) {
       ) : !act ? (
         <div style={{textAlign:'center',padding:40,color:'var(--grl)',fontSize:11}}>Selecciona un paciente arriba para anotar su trabajo.</div>
       ) : (
-        <div className="card" style={pacM?.momento ? { background: COLOR_MOMENTO.fondo, borderColor: COLOR_MOMENTO.borde } : undefined}>
-          {/* SU MOMENTO, lo primero de la tarjeta: cambia lo que se le puede hacer hoy. Se
-              puede poner o cambiar aquí mismo: muchas veces lo cuentan en clase. */}
-          {pacM?.momento ? <div onClick={abrirMomento} title="Cambiar su momento" style={{ display:'flex', alignItems:'center', gap:6, fontSize:12.5, fontWeight:600, color:COLOR_MOMENTO.texto, marginBottom:8, cursor:'pointer' }}>
-            <Ic name="reloj" size={13}/> {textoMomento(pacM)}{faseMom ? ` · ${faseMom}` : ''}</div>
-            : <button type="button" onClick={abrirMomento} title="Si en clase cuenta algo que le está pasando (una lesión, un embarazo, una operación…)"
-              style={{ float:'right', display:'inline-flex', alignItems:'center', gap:5, fontFamily:'inherit', fontSize:11.5, padding:'3px 10px', borderRadius:99, border:'1px dashed var(--bd)', background:'transparent', color:'var(--gr)', cursor:'pointer' }}>
-              <Ic name="reloj" size={11}/> Su momento</button>}
-          {pacM?.momento_hasta && <div style={{ marginBottom: 10 }}><BarraMomento p={pacM} ancho={320}/></div>}
-          <ModalMomento editMomento={editMom} setEditMomento={setEditMom} pac={pacM} etiquetasLib={etiquetas || []} sinPlan
-            patologias={[]} molestias={[]} operaciones={[]} guardarMomento={guardarMom}/>
+        <div className="card" style={actual.length ? { background: COLOR_MOMENTO.fondo, borderColor: COLOR_MOMENTO.borde } : undefined}>
+          {/* ACTUALMENTE, lo primero de la tarjeta: cambia lo que se le puede hacer hoy. */}
+          {actual.map(a => <div key={a.id} onClick={() => setVeloActual(true)} title="Actualmente · tocar para cambiar o cerrar" style={{ cursor:'pointer', marginBottom:8 }}>
+            <div style={{ display:'flex', alignItems:'center', gap:6, fontSize:12.5, fontWeight:600, color:COLOR_MOMENTO.texto }}><Ic name="reloj" size={13}/> {textoActualmente(a)}</div>
+            <div style={{ marginTop:3 }}><FranjaActualmente a={a} ancho={320}/></div>
+          </div>)}
+          <button type="button" onClick={() => setVeloActual(true)} title="Lo que le pasa ahora y cambia su entreno (lo que cuenta en clase)"
+            style={{ float:'right', display:'inline-flex', alignItems:'center', gap:5, fontFamily:'inherit', fontSize:11.5, padding:'3px 10px', borderRadius:99, border:'1px dashed var(--bd)', background:'transparent', color:'var(--gr)', cursor:'pointer' }}>
+            <Ic name="reloj" size={11}/> {actual.length ? '+ Actualmente' : 'Actualmente'}</button>
+          {veloActual && pidAct && <Velo titulo={nombrePac(act.paciente)} sub="Actualmente" onCerrar={() => setVeloActual(false)}>
+            <BloqueAlertas pacienteId={pidAct} onCambio={leerActual}/>
+            <div className="gc-pie"><button className="btn btn-p btn-sm" onClick={() => setVeloActual(false)}>Listo</button></div>
+          </Velo>}
           {/* Con la pantalla estrecha, lo de la derecha baja de línea en vez de salirse. */}
           <div style={{display:'flex',alignItems:'center',gap:10,marginBottom:10,flexWrap:'wrap'}}>
             <div style={{minWidth:0,flexShrink:0}}>

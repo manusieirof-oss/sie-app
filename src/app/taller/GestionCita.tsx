@@ -1,4 +1,5 @@
 'use client'
+import { TIPOS_ACTUALMENTE, FranjaActualmente } from '@/lib/actualmente'
 import { useNivel } from '@/lib/permisos'
 import { abrirAlerta, cerrarAlerta, LBL_ALERTA, type CuerpoAlerta } from '@/lib/alertas'
 import { ZONAS } from '@/lib/mapaTrabajo'
@@ -69,6 +70,9 @@ export function Velo({ titulo, sub, onCerrar, children }: { titulo: string, sub?
 export function BloqueAlertas({ pacienteId, onCambio }: { pacienteId: string, onCambio?: () => void }) {
   const [alertas, setAlertas] = useState<any[]>([])
   const [tipoA, setTipoA] = useState('dolor')
+  // Desde cuándo le pasa y, si se sabe, hasta cuándo (la franja de «Actualmente»).
+  const [desdeA, setDesdeA] = useState(hoyISO())
+  const [hastaA, setHastaA] = useState('')
   const [afecta, setAfecta] = useState(true)
   const [desc, setDesc] = useState('')
   // Marcarlo en el cuerpo (solo dolor y lesión): zona, lado y si es molestia o patología a trabajar.
@@ -87,10 +91,10 @@ export function BloqueAlertas({ pacienteId, onCambio }: { pacienteId: string, on
   async function nuevaAlerta() {
     if (!desc.trim() || ocupado) return
     setOcupado(true); setMsg('')
-    const r = await abrirAlerta(pacienteId, tipoA, afecta, desc.trim(), conCuerpo && enCuerpo && zonaA ? { zona: zonaA, lado: pares ? (ladoA || 'bilateral') : null, como: comoA } : null)
+    const r = await abrirAlerta(pacienteId, tipoA, afecta, desc.trim(), conCuerpo && enCuerpo && zonaA ? { zona: zonaA, lado: pares ? (ladoA || 'bilateral') : null, como: comoA } : null, { desde: desdeA, hasta: hastaA || null })
     setOcupado(false)
-    if (!r.ok) { setMsg('No se ha podido guardar la alerta: ' + r.error); return }
-    setDesc(''); setTipoA('dolor'); setAfecta(true); setZonaA(''); setLadoA(null); setComoA('molestia'); setEnCuerpo(true)
+    if (!r.ok) { setMsg('No se ha podido guardar: ' + r.error); return }
+    setDesc(''); setTipoA('dolor'); setDesdeA(hoyISO()); setHastaA(''); setAfecta(true); setZonaA(''); setLadoA(null); setComoA('molestia'); setEnCuerpo(true)
     avisarGuia('alerta')
     await leerAlertas(); onCambio?.()
   }
@@ -129,7 +133,7 @@ export function BloqueAlertas({ pacienteId, onCambio }: { pacienteId: string, on
   }
   return <>
     <div className="gc-chips" style={{ marginBottom: 8 }}>
-      <button className={modo === 'alerta' ? 'on' : ''} onClick={() => setModo('alerta')}>Alerta</button>
+      <button className={modo === 'alerta' ? 'on' : ''} onClick={() => setModo('alerta')}>Actualmente</button>
       {puedeAnamnesis && <button className={modo === 'anamnesis' ? 'on' : ''} onClick={() => setModo('anamnesis')}>Anamnesis</button>}
     </div>
     {modo === 'anamnesis' ? <>
@@ -147,19 +151,20 @@ export function BloqueAlertas({ pacienteId, onCambio }: { pacienteId: string, on
         </>}
       {msg && <div className="gc-error">{msg}</div>}
     </> : <>
-    <div className="gc-lbl">Alertas</div>
+    {/* ACTUALMENTE (antes «alertas» y «momento»): solo lo que cambia su entreno. */}
+    <div className="gc-lbl">Actualmente</div>
     {alertas.map(a => (
       <div key={a.id} className={'gc-alerta' + (a.afecta_sesion ? ' afecta' : '')}>
         <div style={{ flex: 1, minWidth: 0 }}>
           <b>{LBL_ALERTA[a.tipo] || a.tipo}</b>{a.afecta_sesion && <span className="gc-afecta">afecta a la sesión</span>}
           {a.descripcion && <div>{a.descripcion}</div>}
-          {a.fecha_inicio && <div style={{ fontSize: 11, color: 'var(--grl)' }}>desde {String(a.fecha_inicio).slice(0, 10).split('-').reverse().join('/')}</div>}
+          {a.fecha_inicio && <div style={{ marginTop: 4 }}><FranjaActualmente a={a} ancho={300}/></div>}
         </div>
         <button disabled={ocupado} onClick={() => quitarAlerta(a)}>Cerrar</button>
       </div>
     ))}
-    <div className="gc-chips">{Object.entries(LBL_ALERTA).map(([k, l]) => (
-      <button key={k} className={tipoA === k ? 'on' : ''} onClick={() => { setTipoA(k); setAfecta(k === 'dolor' || k === 'lesion'); setComoA(k === 'lesion' ? 'patologia' : 'molestia') }}>{l}</button>
+    <div className="gc-chips">{TIPOS_ACTUALMENTE.map(([k, l]) => (
+      <button key={k} className={tipoA === k ? 'on' : ''} onClick={() => { setTipoA(k); setAfecta(true); setComoA(k === 'lesion' ? 'patologia' : 'molestia') }}>{l}</button>
     ))}</div>
     <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12.5, color: afecta ? 'var(--red)' : 'var(--gr)', margin: '2px 0 8px', cursor: 'pointer' }}>
       <input type="checkbox" checked={afecta} onChange={e => setAfecta(e.target.checked)}/> Afecta a la sesión (adaptar el entreno)
@@ -180,11 +185,15 @@ export function BloqueAlertas({ pacienteId, onCambio }: { pacienteId: string, on
       </>}
     </>}
     <div style={{ display: 'flex', gap: 6 }}>
-      <input className="input" value={desc} onChange={e => setDesc(e.target.value)} placeholder="Molestia cervical, viene cargada / tiene cita médica el martes…"
+      <input className="input" value={desc} onChange={e => setDesc(e.target.value)} placeholder="Dolor de hombro al subir el brazo, viene de un esguince…"
         onKeyDown={e => { if (e.key === 'Enter') nuevaAlerta() }} style={{ flex: 1, fontSize: 13 }}/>
       <button className="btn btn-p btn-sm" disabled={!desc.trim() || ocupado} onClick={nuevaAlerta}>Activar</button>
     </div>
-    <div className="gc-nota">Queda en su ficha y en su historial.</div>
+    <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap', fontSize: 12, color: 'var(--gr)', marginTop: 6 }}>
+      <label>Desde <input className="input" type="date" value={desdeA} onChange={e => setDesdeA(e.target.value)} style={{ fontSize: 12, padding: '3px 6px' }}/></label>
+      <label>Hasta <span style={{ color: 'var(--grl)' }}>(si se sabe)</span> <input className="input" type="date" value={hastaA} onChange={e => setHastaA(e.target.value)} style={{ fontSize: 12, padding: '3px 6px' }}/></label>
+    </div>
+    <div className="gc-nota">Solo lo que cambia su entreno (no consultas médicas ni recados). Queda en su ficha y en su historial.</div>
     {msg && <div className="gc-error">{msg}</div>}
     </>}
   </>

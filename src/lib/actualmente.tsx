@@ -1,0 +1,52 @@
+'use client'
+import { COLOR_MOMENTO } from './momento'
+import { LBL_ALERTA } from './alertas'
+
+// ---------------------------------------------------------------------------
+// «ACTUALMENTE»: lo que le pasa ahora y CAMBIA SU ENTRENO (dolor de hombro, viene de un
+// esguince, hoy no puede saltar). Antes había dos cosas parecidas, el «momento» y las
+// «alertas»; ahora es una sola (la tabla de alertas) con el nombre que usa el equipo.
+// No es para consultas médicas ni recados: solo lo que adapta la sesión.
+// Se ve con el dorado del antiguo momento y con una franja de cuánto tiempo lleva así.
+// ---------------------------------------------------------------------------
+
+/** Los tipos que se pueden poner ahora. Los antiguos (cita médica, duda…) se siguen viendo hasta cerrarlos. */
+export const TIPOS_ACTUALMENTE: [string, string][] = [['dolor', 'Dolor / molestia'], ['lesion', 'Lesión'], ['otro', 'Otro que afecta al entreno']]
+
+const DIA = 864e5
+const ms = (f: string) => new Date(String(f).slice(0, 10) + 'T12:00:00').getTime()
+const hoyMs = () => { const d = new Date(); d.setHours(12, 0, 0, 0); return d.getTime() }
+
+/** «lleva 5 días», «lleva 3 semanas», «lleva 2 meses». */
+export function llevaTexto(desde?: string | null) {
+  if (!desde) return ''
+  const d = Math.max(0, Math.round((hoyMs() - ms(desde)) / DIA))
+  if (d === 0) return 'desde hoy'
+  if (d < 14) return `lleva ${d} día${d === 1 ? '' : 's'}`
+  if (d < 60) return `lleva ${Math.round(d / 7)} semanas`
+  return `lleva ${Math.round(d / 30.4)} meses`
+}
+
+export const textoActualmente = (a: any) => (a?.descripcion || '').trim() || LBL_ALERTA[a?.tipo] || a?.tipo || ''
+
+/** LA FRANJA: cuánto lleva así. Con fecha prevista de fin, hasta dónde va; sin ella, solo lo que lleva. */
+export function FranjaActualmente({ a, ancho = 260, claro = false }: { a: any, ancho?: number, claro?: boolean }) {
+  if (!a?.fecha_inicio) return null
+  const ini = ms(a.fecha_inicio), hoy = hoyMs()
+  const fin = a.fecha_fin_prevista ? ms(a.fecha_fin_prevista) : null
+  // Sin fin: la franja se llena según lo que lleva (a los 3 meses, llena).
+  const pct = fin && fin > ini ? Math.min(100, (hoy - ini) / (fin - ini) * 100) : Math.min(100, (hoy - ini) / (90 * DIA) * 100)
+  const quedan = fin ? Math.ceil((fin - hoy) / (7 * DIA)) : null
+  const col = claro ? '#F3DFA6' : COLOR_MOMENTO.texto
+  return (
+    <div style={{ maxWidth: ancho }}>
+      <div style={{ height: 5, borderRadius: 3, background: claro ? 'rgba(243,223,166,.25)' : '#F1E8D0' }}>
+        <div style={{ height: '100%', width: `${Math.max(4, pct)}%`, borderRadius: 3, background: claro ? '#F3DFA6' : COLOR_MOMENTO.raya }}/>
+      </div>
+      <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 10.5, color: col, marginTop: 2, gap: 8 }}>
+        <span>{llevaTexto(a.fecha_inicio)}</span>
+        {quedan != null && <span>{quedan > 0 ? `quedan ${quedan} sem.` : 'ya debería haber pasado'}</span>}
+      </div>
+    </div>
+  )
+}

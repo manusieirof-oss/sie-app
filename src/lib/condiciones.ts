@@ -38,11 +38,14 @@ export async function condicionesDe(pacienteId: string): Promise<Condiciones> {
     supabase.from('pacientes').select('momento,momento_cosas').eq('id', pacienteId).maybeSingle(),
     contraindicacionesDe(pacienteId),
   ])
+  // «ACTUALMENTE» (las alertas que afectan a la sesión): su texto puede tener ficha en
+  // Clínico («Embarazo», «Esguince de tobillo») y entonces dice qué evitar, como el momento.
+  const { data: act } = await supabase.from('alertas_paciente').select('descripcion').eq('paciente_id', pacienteId).eq('activa', true).eq('afecta_sesion', true)
+  const textos = (act || []).map((a: any) => (a.descripcion || '').trim()).filter(Boolean)
   const mo = (pac.data as any)?.momento || null
-  // Igual que en el taller: el propio momento («Embarazo») puede tener su ficha en Clínico,
-  // y las operaciones que importan ahora son las de su momento (postoperatorio…).
-  const operaciones = mo ? [{ nombre: mo }, ...(((pac.data as any)?.momento_cosas || []) as any[]).filter((c: any) => c?.tipo === 'operacion')] : []
-  return { fuentes: { molestias: m.data || [], patologias: p.data || [], operaciones }, contra, momento: mo }
+  // El momento antiguo (si queda alguno sin pasar) y sus operaciones, como antes.
+  const operaciones = [...(mo ? [{ nombre: mo }, ...(((pac.data as any)?.momento_cosas || []) as any[]).filter((c: any) => c?.tipo === 'operacion')] : []), ...textos.map(nombre => ({ nombre }))]
+  return { fuentes: { molestias: m.data || [], patologias: p.data || [], operaciones }, contra, momento: mo || textos.join(' · ') || null }
 }
 
 export type AvisoEj = { evitar: boolean, avisos: { texto: string, evitar: boolean, nota?: string | null }[] }

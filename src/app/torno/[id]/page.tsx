@@ -1,5 +1,4 @@
 'use client'
-import AvisoFinMomento from '@/components/AvisoFinMomento'
 import ImagenEjercicio from '@/components/ImagenEjercicio'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
@@ -305,8 +304,6 @@ export default function BancoPage({ params }: { params: { id: string } }) {
         .b-banda { display:flex; flex-wrap:wrap; gap:14px; justify-content:center; margin:0 auto 34px; max-width:1200px }
         .b-rot { text-align:center; font-size:10px; letter-spacing:.8px; text-transform:uppercase; color:var(--grl); margin-bottom:12px }
       `}</style>
-      {/* Si su momento ya terminó, se avisa también aquí (se cambia en su ficha). */}
-      <div style={{ position: 'relative', zIndex: 5 }}><AvisoFinMomento pid={pid} irAFicha={() => router.push(`/pacientes/${pid}`)}/></div>
       <svg className="hilos" ref={svg}/>
       {anadiendoObj && (
         <SelectorObjetivos objetivos={catObj} etiquetas={etqObj} titulo="Ponerle objetivos"

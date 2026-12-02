@@ -23,9 +23,15 @@ const hoy = () => hoyISO()
     que trabajan sus sesiones. */
 export type CuerpoAlerta = { zona: string, lado: 'izquierdo' | 'derecho' | 'bilateral' | null, como: 'molestia' | 'patologia' }
 
-export async function abrirAlerta(pacienteId: string, tipo: string, afectaSesion: boolean, descripcion: string, cuerpo?: CuerpoAlerta | null) {
-  const { data: al, error } = await supabase.from('alertas_paciente')
-    .insert({ paciente_id: pacienteId, tipo, afecta_sesion: afectaSesion, descripcion, activa: true }).select('id').single()
+export async function abrirAlerta(pacienteId: string, tipo: string, afectaSesion: boolean, descripcion: string, cuerpo?: CuerpoAlerta | null,
+  /** «Actualmente»: desde cuándo le pasa (si no, hoy) y hasta cuándo se espera (opcional). */
+  fechas?: { desde?: string | null, hasta?: string | null }) {
+  const fila: any = { paciente_id: pacienteId, tipo, afecta_sesion: afectaSesion, descripcion, activa: true }
+  if (fechas?.desde) fila.fecha_inicio = fechas.desde
+  if (fechas?.hasta) fila.fecha_fin_prevista = fechas.hasta
+  let { data: al, error } = await supabase.from('alertas_paciente').insert(fila).select('id').single()
+  // Sin la columna nueva (falta sql/actualmente.sql) se guarda igual, sin la fecha de fin.
+  if (error && /fecha_fin_prevista/.test(error.message)) { delete fila.fecha_fin_prevista; ({ data: al, error } = await supabase.from('alertas_paciente').insert(fila).select('id').single()) }
   if (error) return { ok: false, error: error.message }
 
   if (cuerpo?.zona) {

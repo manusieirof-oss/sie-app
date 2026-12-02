@@ -6,8 +6,6 @@ import { useEffect, useState, useRef } from 'react'
 import { supabase } from '@/lib/supabase'
 import { cargarBonosTipos, quitarBono, BonoTipo, cuotaVigenteDe } from '@/lib/bonos'
 import FichaTab from './components/FichaTab'
-import { textoMomento, esEmbarazo } from '@/lib/momento'
-import BarraMomento from '@/components/BarraMomento'
 import Documentos from './components/Documentos'
 import Consentimientos from './components/Consentimientos'
 import { listarDocumentos } from '@/lib/documentos'
@@ -42,9 +40,7 @@ import { recuperacionAlCambiarEstado, recuperacionAlEliminar } from '@/lib/recup
 import { soltarDelBono, atarCitaABono } from '@/lib/bonoSesiones'
 import ModalSalida from './ModalSalida'
 import { asignarSistema } from '@/lib/sistemas'
-import { useFaseMomento } from '@/lib/faseMomento'
-import AvisoFinMomento from '@/components/AvisoFinMomento'
-import ModalMomento from './ModalMomento'
+import { textoActualmente, FranjaActualmente } from '@/lib/actualmente'
 import { avisarGuia } from '@/lib/guiaEventos'
 
 
@@ -160,8 +156,6 @@ export default function FichaPacientePage() {
     setEditMomento(null); setVMom(v => v + 1); cargar()
   }
   const [vMom, setVMom] = useState(0)
-  // La fase del plan (ciclo) de su momento, para la etiqueta dorada. Se recalcula al recargar.
-  const faseMom = useFaseMomento(pac?.id ? String(pac.id) : null, pac?.momento ? pac.momento + '|' + (pac.momento_desde || '') + '|' + (pac.momento_hasta || '') + '|' + vMom : null)
   const [nDocsCab, setNDocsCab] = useState(0)
   const [firmasFaltan, setFirmasFaltan] = useState(0)
   const contarPapeles = () => {
@@ -955,12 +949,19 @@ export default function FichaPacientePage() {
             </span>
             {/* SU BONO, al lado del estado: es lo segundo que se pregunta. El detalle
                 (asignar, cobrar, sesiones) está en Entrenamiento › Datos de entrenamiento. */}
-            {/* Su momento, al lado del estado. Sin momento, un hueco discreto para ponerlo. */}
-            {(pac.momento || puedeSalud) && <span className="pat-tag" onClick={puedeSalud ? ()=>setEditMomento({ texto: pac.momento || '', desde: pac.momento_desde || hoyISO(), hasta: pac.momento_hasta || '', cosas: pac.momento_cosas || [] }) : undefined}
-              title={puedeSalud ? 'Cambiar su momento' : undefined}
-              style={pac.momento ? {background:'rgba(201,168,76,.22)',color:'#F3DFA6',cursor:puedeSalud?'pointer':'default'} : {background:'transparent',border:'1px dashed rgba(255,255,255,.28)',color:'rgba(255,255,255,.6)',cursor:'pointer'}}>
-              <Ic name="reloj" size={11}/> {pac.momento ? textoMomento(pac) + (faseMom ? ` · ${faseMom}` : '') : 'Momento'}
-            </span>}
+            {/* ACTUALMENTE (antes el momento y las alertas): lo que le pasa y cambia su entreno,
+                con una franja de cuánto lleva así. Tocar abre para poner, cambiar o cerrar. */}
+            {alertas.filter((a: any) => a.activa !== false).map((a: any) => (
+              <span key={a.id} className="pat-tag" onClick={() => setModalAlertas(true)} title="Actualmente · tocar para cambiar o cerrar"
+                style={{ background: 'rgba(201,168,76,.22)', color: '#F3DFA6', cursor: 'pointer', display: 'inline-flex', flexDirection: 'column', alignItems: 'flex-start', gap: 3 }}>
+                <span><Ic name="reloj" size={11}/> {textoActualmente(a)}</span>
+                <FranjaActualmente a={a} ancho={190} claro/>
+              </span>
+            ))}
+            <span className="pat-tag" onClick={() => setModalAlertas(true)} title="Lo que le pasa ahora y cambia su entreno"
+              style={{ background: 'transparent', border: '1px dashed rgba(255,255,255,.28)', color: 'rgba(255,255,255,.6)', cursor: 'pointer' }}>
+              <Ic name="reloj" size={11}/> {alertas.length ? '+' : 'Actualmente'}
+            </span>
             <span className="pat-tag" style={{background:'rgba(255,255,255,.12)',color:'#fff',cursor:'pointer'}} onClick={()=>{ setEntrenoEn('datos'); setTab('entreno') }}
               title="Bono y cuota (Entrenamiento › Datos de entrenamiento)">
               <Ic name="finanzas" size={11}/> {bono ? `${bonoLabel?.[bono.tipo] || bono.tipo}${cobrado ? ' · pagado' : bono?.estado_pago === 'impago' ? ' · impago' : ' · pendiente'}` : bonosSesiones.length ? `Bono de sesiones` : 'Sin bono'}
@@ -1001,7 +1002,6 @@ export default function FichaPacientePage() {
         </div>
       </div>
 
-      <ModalMomento {...{ editMomento, etiquetasLib, guardarMomento, molestias, operaciones, pac, patologias, setEditMomento }} />
 
       {papeles && pac && (
         <div className="modal-bg" onClick={e=>{ if (e.target===e.currentTarget) { setPapeles(null); contarPapeles() } }}>
@@ -1021,7 +1021,7 @@ export default function FichaPacientePage() {
         <>
           <div style={{position:'fixed',inset:0,zIndex:59}} onClick={()=>setMenuAcc(null)}/>
           <div className="menu-flot" style={{left:menuAcc.x,top:menuAcc.y,minWidth:160}}>
-            <button className="menu-it" onClick={()=>{setMenuAcc(null);setModalAlertas(true)}}><Ic name="alerta" size={14}/> Añadir alerta</button>
+            <button className="menu-it" onClick={()=>{setMenuAcc(null);setModalAlertas(true)}}><Ic name="reloj" size={14}/> Actualmente</button>
             {esDir && <>
             <div style={{height:1,background:'var(--bd)',margin:'4px 0'}}/>
             <button className="menu-it" onClick={()=>{setMenuAcc(null);setModalApp(true)}}><Ic name="mensaje" size={14}/> App del cliente</button>
@@ -1140,11 +1140,6 @@ export default function FichaPacientePage() {
         ))}
       </div>
 
-      {/* Si su momento ya terminó: qué sigue (cerrar su ciclo, otro momento, alargar). */}
-      {puedeSalud && <AvisoFinMomento pid={String(id)} clave={(pac?.momento || '') + '|' + (pac?.momento_hasta || '') + '|' + vMom}
-        enFicha={{ nuevo: (t) => setEditMomento({ texto: t, desde: hoyISO(), hasta: '', cosas: [] }),
-          alargar: () => setEditMomento({ texto: pac.momento || '', desde: pac.momento_desde || hoyISO(), hasta: pac.momento_hasta || '', cosas: pac.momento_cosas || [] }),
-          quitar: () => guardarMomento(null, null) }}/>}
       {/* TAB FICHA */}
       {tab==='ficha' && fichaParte('resumen')}
 
