@@ -62,3 +62,30 @@ export function tituloActualmente(alertas: any[], pid: string) {
   if (!suyas.length) return ''
   return 'Actualmente: ' + suyas.map(a => `${textoActualmente(a)}${a.fecha_inicio ? ` (${llevaTexto(a.fecha_inicio)})` : ''}`).join(' · ')
 }
+
+/* LA LÍNEA DEL CICLO, debajo de «Actualmente»: en qué ciclo va, en qué fase y cuánto lleva
+   de ella. Un tramo por fase (la actual, con su color; las pasadas, más claras) y una marca
+   donde está hoy. Así en el taller se ve el plan de un vistazo, no solo cuando toca evaluar. */
+export function LineaCiclo({ nombre, color, fases, actual, desde, hasta, ancho = 320 }: {
+  nombre: string, color: string, fases: string[], actual: number, desde: string | null, hasta: string | null, ancho?: number
+}) {
+  const hoy = hoyMs()
+  const ini = desde ? ms(desde) : null, fin = hasta ? ms(hasta) : null
+  const pct = ini && fin && fin > ini ? Math.max(0, Math.min(1, (hoy - ini) / (fin - ini))) : null
+  const dia = ini ? Math.max(1, Math.round((hoy - ini) / DIA) + 1) : null
+  const total = ini && fin ? Math.max(1, Math.round((fin - ini) / DIA) + 1) : null
+  return (
+    <div style={{ maxWidth: ancho }}>
+      <div style={{ fontSize: 12, color: 'var(--n)', marginBottom: 3 }}>
+        <b style={{ fontWeight: 600, color }}>{nombre}</b> · Fase {actual + 1} de {fases.length}: {fases[actual]}
+      </div>
+      <div style={{ display: 'flex', gap: 3, height: 6 }}>
+        {fases.map((_, k) => <span key={k} style={{ flex: 1, borderRadius: 3, background: color, opacity: k < actual ? .35 : k === actual ? 1 : .12, position: 'relative' }}>
+          {k === actual && pct != null && <span style={{ position: 'absolute', left: `calc(${pct * 100}% - 1px)`, top: -3, width: 2, height: 12, borderRadius: 1, background: 'var(--n)' }}/>}
+        </span>)}
+      </div>
+      {dia != null && <div style={{ fontSize: 10.5, color: 'var(--grl)', marginTop: 2 }}>
+        Día {dia}{total ? ` de ${total}` : ''} de esta fase{!fin ? ' · sin fecha de fin' : ''}</div>}
+    </div>
+  )
+}

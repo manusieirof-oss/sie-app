@@ -14,8 +14,8 @@ import { planDeCarga, admitePropuesta, proponerSeries } from '@/lib/propuestaCar
 import { useState, useRef, useEffect } from 'react'
 import TodosTaller from './TodosTaller'
 import { VeloCita, VeloAnadir, Velo, BloqueAlertas } from './GestionCita'
-import { textoActualmente, FranjaActualmente } from '@/lib/actualmente'
-import { sistemasDePaciente, enEvaluacion, quitarSistema } from '@/lib/sistemas'
+import { textoActualmente, FranjaActualmente, LineaCiclo } from '@/lib/actualmente'
+import { sistemasDePaciente, enEvaluacion, quitarSistema, faseEn } from '@/lib/sistemas'
 import { decidirFase } from '@/lib/evaluaciones'
 import { usePuede } from '@/lib/permisos'
 import { supabase } from '@/lib/supabase'
@@ -71,12 +71,25 @@ export default function ClaseEnCurso(p: any) {
   /* TOCA EVALUAR (ciclos por evaluación): cuando a su fase se le acaba la duración
      estimada, aquí sale «¿pasa a la siguiente o alargamos?». Lo que se decide se guarda
      en la evaluación de esa fase y la fase cambia en todas partes (ficha, mapa, citas). */
+  // Sus ciclos activos, para la línea del ciclo (fase y cuánto lleva).
+  const [ciclosAct, setCiclosAct] = useState<{ id: string, nombre: string, color: string, fases: string[], actual: number, desde: string | null, hasta: string | null }[]>([])
   const [evalToca, setEvalToca] = useState<{ a: any, e: NonNullable<ReturnType<typeof enEvaluacion>>, sig: string | null, ciclo: string }[]>([])
   const [decidiendo, setDecidiendo] = useState(false)
   const leerEval = async () => {
     if (!pidAct) return
     const as = await sistemasDePaciente(pidAct)
     const hoy = hoyISO()
+    // LA LÍNEA DE CADA CICLO: la fase de hoy y sus fechas (por evaluación, hasta cuando toca evaluar).
+    setCiclosAct(as.flatMap(a => {
+      const s = a.sistema; if (!s || !(s.fases || []).length) return []
+      const fases = s.fases
+      if (s.progresion === 'objetivos' && Array.isArray(a.decisiones)) {
+        const e = enEvaluacion(s, a, hoy); if (!e) return []
+        return [{ id: a.id, nombre: s.nombre, color: s.color || 'var(--g)', fases: fases.map(f => f.nombre), actual: e.indice, desde: e.desde, hasta: e.toca }]
+      }
+      const t = faseEn(s, a, hoy); if (!t) return []
+      return [{ id: a.id, nombre: s.nombre, color: s.color || 'var(--g)', fases: fases.map(f => f.nombre), actual: Math.max(0, fases.findIndex(f => f.id === t.fase.id)), desde: t.desde, hasta: t.hasta }]
+    }))
     setEvalToca(as.flatMap(a => {
       if (!a.sistema || a.sistema.progresion !== 'objetivos' || !Array.isArray(a.decisiones)) return []
       const e = enEvaluacion(a.sistema, a, hoy)
@@ -85,7 +98,7 @@ export default function ClaseEnCurso(p: any) {
       return [{ a, e, sig: e.ultima ? null : fs[e.indice + 1]?.nombre || null, ciclo: a.sistema.nombre }]
     }))
   }
-  useEffect(() => { setEvalToca([]); leerEval() }, [pidAct]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { setEvalToca([]); setCiclosAct([]); leerEval() }, [pidAct]) // eslint-disable-line react-hooks/exhaustive-deps
   async function decidir(x: { a: any, e: any }, decision: 'pasa' | 'alarga', semanas?: number) {
     if (decidiendo) return
     setDecidiendo(true)
@@ -127,6 +140,7 @@ export default function ClaseEnCurso(p: any) {
           <button type="button" onClick={() => setVeloActual(true)} title="Lo que le pasa ahora y cambia su entreno (lo que cuenta en clase)"
             style={{ float:'right', display:'inline-flex', alignItems:'center', gap:5, fontFamily:'inherit', fontSize:11.5, padding:'3px 10px', borderRadius:99, border:'1px dashed var(--bd)', background:'transparent', color:'var(--gr)', cursor:'pointer' }}>
             <Ic name="reloj" size={11}/> {actual.length ? '+ Actualmente' : 'Actualmente'}</button>
+          {ciclosAct.map(c => <div key={c.id} style={{ clear:'both', marginBottom:8 }}><LineaCiclo {...c}/></div>)}
           {evalToca.map(x => <div key={x.a.id} style={{ clear:'both', background:'#EEF4FB', border:'1px solid #B9CFE8', borderRadius:12, padding:'9px 12px', margin:'0 0 10px', fontSize:12.5 }}>
             <div style={{ fontWeight:600, color:'#2F5D8A', marginBottom:6 }}>
               Toca evaluar · {x.ciclo}: {x.e.fase.nombre}. {x.sig ? `¿Pasa a «${x.sig}» o alargamos?` : 'Es la última fase: ¿la damos por acabada o alargamos?'}
