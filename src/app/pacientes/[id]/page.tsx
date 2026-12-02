@@ -41,6 +41,7 @@ import { traerTodo } from '@/lib/paginar'
 import { recuperacionAlCambiarEstado, recuperacionAlEliminar } from '@/lib/recuperaciones'
 import { soltarDelBono, atarCitaABono } from '@/lib/bonoSesiones'
 import ModalSalida from './ModalSalida'
+import { asignarSistema } from '@/lib/sistemas'
 import ModalMomento from './ModalMomento'
 import { avisarGuia } from '@/lib/guiaEventos'
 
@@ -141,12 +142,19 @@ export default function FichaPacientePage() {
      queda en su historial. */
   type CosaMomento = { tipo: 'patologia' | 'molestia' | 'operacion', id: string, nombre: string }
   const [editMomento, setEditMomento] = useState<{ texto: string, desde: string, hasta: string, cosas: CosaMomento[] } | null>(null)
-  async function guardarMomento(texto: string | null, desde: string | null, cosas: CosaMomento[] = [], hasta: string | null = null) {
+  async function guardarMomento(texto: string | null, desde: string | null, cosas: CosaMomento[] = [], hasta: string | null = null, ciclo: { id: string, progresion: string } | null = null) {
     const antes = pac?.momento || ''
     const { error } = await supabase.from('pacientes').update({ momento: texto || null, momento_desde: texto ? (desde || hoyISO()) : null, momento_cosas: texto ? cosas : [], momento_hasta: texto ? (hasta || null) : null }).eq('id', id)
     if (error) { alert('No se ha podido guardar el momento:\n\n' + error.message); return }
     await supabase.from('eventos_paciente').insert({ paciente_id: id, tipo: 'momento', fecha: hoyISO(),
       titulo: texto ? `Momento: ${texto}` : `Deja el momento: ${antes}` })
+    /* SU PLAN: el ciclo elegido para este momento se le pone (su copia) con las fechas del
+       momento y su forma de avanzar. El momento dice qué le pasa; el ciclo, qué se hace. */
+    if (texto && ciclo) {
+      const r = await asignarSistema(String(id), ciclo.id, { fecha_inicio: desde || hoyISO(), fecha_fin: hasta || null, principal: true, nota: `Su momento: ${texto}` })
+      if (r.ok === false) alert('El momento se guardó, pero no se pudo poner el ciclo:\n\n' + r.error)
+      else await supabase.from('sistemas').update({ progresion: ciclo.progresion }).eq('id', r.sistemaId)
+    }
     setEditMomento(null); cargar()
   }
   const [nDocsCab, setNDocsCab] = useState(0)
