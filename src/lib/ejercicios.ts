@@ -268,11 +268,14 @@ function parecidoPorEtiquetas(a: any, b: any, etiquetas: any[]): number {
   return Math.round(comunes / propias.length * 100)
 }
 
-export function parecidoEntre(a: any, b: any, etiquetas: any[] = []): number {
+export function parecidoEntre(a: any, b: any, etiquetas: any[] = [], cruzado = false): number {
   const pa = principalDe(a), pb = principalDe(b)
-  if (!pa.gestos.length || !pb.gestos.length) return parecidoPorEtiquetas(a, b, etiquetas)
+  if (!pa.gestos.length || !pb.gestos.length) return cruzado ? 0 : parecidoPorEtiquetas(a, b, etiquetas)
   const ta = tipoEje(pa.eje), tb = tipoEje(pb.eje)
-  if (ta.size && tb.size && !Array.from(ta).some(t => tb.has(t))) return 0
+  const mismoTipo = !ta.size || !tb.size || Array.from(ta).some(t => tb.has(t))
+  // Normal: solo del mismo tipo (fuerza con fuerza, estirar con estirar). `cruzado`: al
+  // revés, el mismo gesto del otro tipo (para el día que no puede hacer fuerza, o al revés).
+  if (cruzado ? (mismoTipo || !ta.size || !tb.size) : !mismoTipo) return 0
   const ga = new Set(pa.gestos), gb = new Set(pb.gestos)
   const ma = conPadres(pa.mus, etiquetas), mb = conPadres(pb.mus, etiquetas)
   const gComun = Array.from(ga).some(g => gb.has(g))
@@ -280,7 +283,8 @@ export function parecidoEntre(a: any, b: any, etiquetas: any[] = []): number {
   if (!gComun || !mComun) return 0
   // Gesto 45 %, músculos 35 % y techo 20 %: con el mismo movimiento, sale antes el que se
   // puede cargar parecido; el que se queda lejos baja, pero no desaparece.
-  const techo = CERCA_TECHO[Math.min(3, Math.abs(pa.techo - pb.techo))]
+  // Cruzado, el techo no cuenta: un estiramiento no tiene techo de fuerza.
+  const techo = cruzado ? 1 : CERCA_TECHO[Math.min(3, Math.abs(pa.techo - pb.techo))]
   const nota = Math.round((jaccard(ga, gb) * .45 + (ma.size && mb.size ? jaccard(ma, mb) : jaccard(ga, gb)) * .35 + techo * .2) * 100)
   return nota >= NOTA_MINIMA ? nota : 0
 }
@@ -290,7 +294,7 @@ export function parecidoEntre(a: any, b: any, etiquetas: any[] = []): number {
  * La misma consulta estaba escrita tres veces: en la ficha del ejercicio, en el panel
  * del editor de sesión y en el explorador.
  */
-export function similaresA(ejercicios: any[], ejercicio: any, max = 6, etiquetas: any[] = []) {
+export function similaresA(ejercicios: any[], ejercicio: any, max = 6, etiquetas: any[] = [], cruzado = false) {
   /* FAMILIAS: los de su propia familia ya se ven en "Familia", así que aquí no se
      repiten; y de cada familia parecida sale solo la portada, una vez. Si no, el curl
      con barra enseñaba sus propias dos variantes como "similares". */
@@ -298,7 +302,7 @@ export function similaresA(ejercicios: any[], ejercicio: any, max = 6, etiquetas
   const suya = raiz(ejercicio)
   return ejercicios
     .filter(e => e.id !== ejercicio.id && raiz(e) !== suya && raiz(e) === e.id)
-    .map(e => ({ ejercicio: e, nota: parecidoEntre(ejercicio, e, etiquetas) }))
+    .map(e => ({ ejercicio: e, nota: parecidoEntre(ejercicio, e, etiquetas, cruzado) }))
     .filter(x => x.nota > 0)
     .sort((a, b) => b.nota - a.nota)
     .slice(0, max)

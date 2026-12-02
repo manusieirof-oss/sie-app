@@ -946,6 +946,8 @@ export default function AmasarRosco({ params }: { params: { id: string } }) {
   const nPendientes = Object.keys(pendientes).filter(id => id !== params.id && cola.includes(id)).length + (cambiado ? 1 : 0)
   // Los parecidos por su anatomía principal (fuera de su familia, que ya sale aparte).
   const parecidos = useMemo(() => nuevo || grupo ? [] : similaresA(ejs, { ...d, id: params.id }, 8, ets), [ejs, d.etiquetas, d.anatomia, d.trabajo, ets]) // eslint-disable-line react-hooks/exhaustive-deps
+  // El mismo gesto y músculo, pero del otro tipo: estirar o mover si este es de fuerza, y al revés.
+  const otroTipo = useMemo(() => nuevo || grupo ? [] : similaresA(ejs, { ...d, id: params.id }, 8, ets, true), [ejs, d.etiquetas, d.anatomia, d.trabajo, ets]) // eslint-disable-line react-hooks/exhaustive-deps
   async function nuevaVariante() {
     if (!nombreVar?.trim()) return
     if (ejs.some(x => normalizar(x.nombre).trim() === normalizar(nombreVar).trim())) { setAviso('Ese nombre ya existe'); return }
@@ -1235,6 +1237,21 @@ export default function AmasarRosco({ params }: { params: { id: string } }) {
           </div>
         )}
 
+        {otroTipo.length > 0 && (
+          <div className="am-sec" style={{ cursor: 'default' }}>
+            <div className="et-mini" style={{ marginBottom: 7 }}>{d.trabajo.eje.some(e => ['eest', 'efnp', 'ebal', 'edin'].includes(e)) ? 'Mismo gesto, de fuerza' : 'Mismo gesto, para estirar o mover'}</div>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(88px,1fr))', gap: 8 }}>
+              {otroTipo.map((x: any) => (
+                <div key={x.id} onClick={() => ir(aEj(x.id))} title="Abrir su rosco"
+                  style={{ cursor: 'pointer', borderRadius: 12, overflow: 'hidden', background: '#fff', boxShadow: '0 2px 9px rgba(38,40,37,.10)' }}>
+                  <ImagenEjercicio src={x.imagen_url} etiquetasEj={x.etiquetas} ejercicioId={x.id} radio={0} fondo="var(--bl)" icono={20}/>
+                  <div style={{ fontSize: 11, padding: '5px 7px', lineHeight: 1.2 }}>{x.nombre}</div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
         {/* SEGUIR AMASANDO */}
         <div style={{ borderTop: '1px solid var(--bd)', marginTop: 14, paddingTop: 14 }}>
           {variar ? panelVariar() : anadir !== null ? panelAnadir() : nombreVar === null ? (
@@ -1275,35 +1292,37 @@ export default function AmasarRosco({ params }: { params: { id: string } }) {
   const lado = cargando ? null : (() => {
     const estado = aviso || (grupo ? (hayAlgoGrupo ? 'Sin aplicar' : 'Toca un quesito: lo que pongas se añade a todos') : !d.nombre.trim() ? 'Falta el nombre' : !d.tipo_medida ? 'Falta cómo se mide' : repetido ? 'Ese nombre ya existe' : cambiado ? 'Sin guardar' : 'Todo guardado')
     const malo = !aviso.startsWith('✓') && (!!aviso || (!grupo && (!d.nombre.trim() || !d.tipo_medida || repetido)))
-    const ico = (ic: string, titulo: string, fn: () => void, o: { on?: boolean, off?: boolean } = {}) => (
-      <button type="button" className={'am-ico' + (o.on ? ' on' : '')} title={titulo} disabled={o.off} onClick={fn}><Ic name={ic} size={16}/></button>)
+    // Cada botón: el icono grande en su círculo y debajo solo su nombre. `titulo` es lo largo (al pasar el ratón).
+    const ico = (ic: string, titulo: string, fn: () => void, o: { on?: boolean, off?: boolean, t?: string } = {}) => (
+      <button type="button" className={'am-lado-b' + (o.on ? ' on' : '')} title={titulo} disabled={o.off} onClick={fn}>
+        <span className="c"><Ic name={ic} size={20}/></span>{o.t && <span className="t">{o.t}</span>}</button>)
     return (
       <div className="am-lado">
         {/* Guardar: relleno cuando hay algo sin guardar. El estado solo se escribe si no está todo bien. */}
         {grupo
-          ? ico('guardar', `Añadir a los ${grupoEjs.length}`, aplicarGrupo, { on: hayAlgoGrupo, off: !hayAlgoGrupo || guardando || !grupoEjs.length })
-          : ico('guardar', (nuevo ? 'Crear' : 'Guardar') + ' · ' + estado, guardar, { on: cambiado && puedeGuardar, off: !puedeGuardar })}
+          ? ico('guardar', `Añadir a los ${grupoEjs.length}`, aplicarGrupo, { on: hayAlgoGrupo, off: !hayAlgoGrupo || guardando || !grupoEjs.length, t: 'Añadir' })
+          : ico('guardar', (nuevo ? 'Crear' : 'Guardar') + ' · ' + estado, guardar, { on: cambiado && puedeGuardar, off: !puedeGuardar, t: nuevo ? 'Crear' : 'Guardar' })}
         {(estado !== 'Todo guardado') && <span className={'am-lado-est' + (malo ? ' malo' : '')}>{guardando ? 'Guardando…' : estado}</span>}
-        {enCola && nPendientes > 1 && ico('check', `Guardar todo (${nPendientes})`, guardarTodo, { off: guardando })}
-        {!nuevo && !grupo && !verFicha && ico('ficha', 'Ver ficha', () => setFichaOn(true))}
-        {!enCola && cola.length > 1 && desdeTanda && ico('recuperar', 'Volver al ejercicio de la tanda del que saliste', () => ir(`/torno/amasar/${desdeTanda}?cola=1`))}
+        {enCola && nPendientes > 1 && ico('check', `Guardar todo (${nPendientes})`, guardarTodo, { off: guardando, t: 'Guardar todo' })}
+        {!nuevo && !grupo && !verFicha && ico('ficha', 'Ver ficha', () => setFichaOn(true), { t: 'Ficha' })}
+        {!enCola && cola.length > 1 && desdeTanda && ico('recuperar', 'Volver al ejercicio de la tanda del que saliste', () => ir(`/torno/amasar/${desdeTanda}?cola=1`), { t: 'Volver a la tanda' })}
         {enCola && (<>
           <i className="am-lado-sep"/>
-          {ico('izq', 'Ejercicio anterior de los elegidos', () => irCola(-1), { off: iCola === 0 || guardando })}
+          {ico('izq', 'Ejercicio anterior de los elegidos', () => irCola(-1), { off: iCola === 0 || guardando, t: 'Anterior' })}
           <span className="am-lado-est" title={deCola === 'familia' ? 'de la familia' : deCola === 'incompletos' ? 'por completar' : 'elegidos'}>{iCola + 1}/{cola.length}</span>
-          {ico('der', 'Siguiente ejercicio de los elegidos', () => irCola(1), { off: iCola === cola.length - 1 || guardando })}
+          {ico('der', 'Siguiente ejercicio de los elegidos', () => irCola(1), { off: iCola === cola.length - 1 || guardando, t: 'Siguiente' })}
         </>)}
         {!nuevo && !grupo && famActual && (famVecina(-1) || famVecina(1)) && (<>
           <i className="am-lado-sep"/>
-          {ico('arriba', 'Familia anterior: ' + (famVecina(-1)?.nombre || ''), () => irFamilia(-1))}
-          {ico('abajo', 'Familia siguiente: ' + (famVecina(1)?.nombre || ''), () => irFamilia(1))}
+          {ico('arriba', 'Familia anterior: ' + (famVecina(-1)?.nombre || ''), () => irFamilia(-1), { t: 'Familia anterior' })}
+          {ico('abajo', 'Familia siguiente: ' + (famVecina(1)?.nombre || ''), () => irFamilia(1), { t: 'Familia siguiente' })}
         </>)}
         {!nuevo && !grupo && (<>
           <i className="am-lado-sep"/>
-          {ico('copiar', cambiado ? 'Crear una variante (guarda antes los cambios)' : 'Crear una variante: sale copiando todo lo de este', () => { setFichaOn(true); setAnadir(null); setVariar(null); setNombreVar(`${d.nombre} · `) }, { off: cambiado })}
-          {ico('carpeta', 'Añadir a la familia: uno que ya existe o uno nuevo', () => { setFichaOn(true); setNombreVar(null); setVariar(null); setAnadir('') })}
-          {ico('cambio', 'Variar: cambiar solo el agarre, el material, la posición, el apoyo o el músculo', () => { setFichaOn(true); setNombreVar(null); setAnadir(null); setVariar({ cat: 'agarre', sel: [] }) })}
-          {ico('mas', 'Ejercicio nuevo', () => ir(aEj('nuevo')))}
+          {ico('copiar', cambiado ? 'Crear una variante (guarda antes los cambios)' : 'Crear una variante: sale copiando todo lo de este', () => { setFichaOn(true); setAnadir(null); setVariar(null); setNombreVar(`${d.nombre} · `) }, { off: cambiado, t: 'Variante' })}
+          {ico('carpeta', 'Añadir a la familia: uno que ya existe o uno nuevo', () => { setFichaOn(true); setNombreVar(null); setVariar(null); setAnadir('') }, { t: 'Añadir a la familia' })}
+          {ico('cambio', 'Variar: cambiar solo el agarre, el material, la posición, el apoyo o el músculo', () => { setFichaOn(true); setNombreVar(null); setAnadir(null); setVariar({ cat: 'agarre', sel: [] }) }, { t: 'Variar' })}
+          {ico('mas', 'Ejercicio nuevo', () => ir(aEj('nuevo')), { t: 'Nuevo' })}
         </>)}
       </div>
     )
@@ -1320,17 +1339,23 @@ export default function AmasarRosco({ params }: { params: { id: string } }) {
         .am-abierto .am-rosco { width:min(440px, 36vw) }
         .am-ficha { width:min(460px, 44vw) }
         /* La columna de la izquierda: en el hueco libre; en pantalla estrecha, la barra de abajo. */
-        .am-lado { flex:0 0 44px; align-self:flex-start; position:sticky; top:20px; display:flex; flex-direction:column; align-items:center; gap:8px; margin-top:6px }
-        .am-lado .am-ico { width:40px; height:40px }
-        .am-lado .am-ico:disabled { opacity:.4; cursor:default }
-        .am-lado-est { font-size:10.5px; line-height:1.2; color:var(--gr); text-align:center; max-width:64px }
+        /* Fija en el borde izquierdo (fuera del reparto del centro), con aire entre botones. */
+        .am-lado { position:fixed; left:26px; top:96px; bottom:20px; z-index:15; width:96px; overflow-y:auto; display:flex; flex-direction:column; align-items:center; gap:14px; padding-bottom:10px }
+        .am-lado-b { display:flex; flex-direction:column; align-items:center; gap:5px; border:none; background:none; cursor:pointer; font-family:inherit; padding:0; width:100% }
+        .am-lado-b .c { width:50px; height:50px; border-radius:99px; border:1.5px solid var(--bd); background:#fff; color:var(--gd); display:flex; align-items:center; justify-content:center; transition:border-color .15s, background .15s }
+        .am-lado-b:hover .c { border-color:var(--g); background:var(--gl) }
+        .am-lado-b.on .c { background:var(--g); border-color:var(--g); color:#fff }
+        .am-lado-b .t { font-size:11.5px; line-height:1.2; color:var(--gd); text-align:center }
+        .am-lado-b:disabled { opacity:.4; cursor:default }
+        .am-lado-est { font-size:11px; line-height:1.2; color:var(--gr); text-align:center; margin-top:-6px }
         .am-lado-est.malo { color:#8A6410 }
-        .am-lado-sep { width:18px; border-top:1px solid var(--bd); margin:4px 0 }
-        @media (max-width: 1050px) {
-          .am-lado { position:fixed; z-index:20; left:50%; transform:translateX(-50%); top:auto; bottom:calc(22px + var(--franja-practica, 0px)); flex-direction:row;
-                     width:max-content; max-width:94vw; flex-wrap:wrap; justify-content:center; background:#fff; border-radius:99px; padding:6px 10px; box-shadow:0 12px 30px rgba(38,40,37,.18) }
-          .am-lado-sep { width:0; height:18px; border-top:none; border-left:1px solid var(--bd); margin:0 2px }
-          .am-lado-est { max-width:none }
+        .am-lado-sep { width:28px; border-top:1px solid var(--bd); margin:2px 0 }
+        @media (max-width: 1150px) {
+          .am-lado { left:50%; transform:translateX(-50%); top:auto; bottom:calc(22px + var(--franja-practica, 0px)); flex-direction:row; width:max-content; max-width:96vw; overflow:visible;
+                     flex-wrap:wrap; justify-content:center; gap:10px; background:#fff; border-radius:22px; padding:8px 14px; box-shadow:0 12px 30px rgba(38,40,37,.18) }
+          .am-lado-b { width:auto } .am-lado-b .c { width:40px; height:40px } .am-lado-b .t { font-size:10px }
+          .am-lado-sep { width:0; height:30px; border-top:none; border-left:1px solid var(--bd); margin:0 2px }
+          .am-lado-est { margin-top:0 }
         }
         /* LA FICHA, A PANTALLA COMPLETA: todo el ejercicio de un vistazo, en columnas. */
         .am-ficha-full { position:fixed; inset:0; z-index:40; width:auto !important; max-height:none; border-radius:0; box-shadow:none; padding:22px 32px 40px; overflow:auto }
