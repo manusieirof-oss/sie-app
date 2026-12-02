@@ -33,6 +33,16 @@ import { avisarGuia } from '@/lib/guiaEventos'
 // ---------------------------------------------------------------------------
 
 type Clave = 'nombre' | 'descripcion' | 'etiquetas' | 'medida' | 'trabajo' | 'ejecucion' | 'feedbacks' | 'foto' | 'familia' | 'manera'
+  /* Los quesitos que juntan varias cosas (cinco en vez de diez, por la pregunta que responden). */
+  | 'que' | 'como' | 'prescribe'
+/** Qué lleva dentro cada quesito agrupado, en el orden en que se ve. */
+const DENTRO: Partial<Record<Clave, Clave[]>> = {
+  que: ['nombre', 'descripcion', 'foto', 'familia'],
+  como: ['ejecucion', 'feedbacks'],
+  prescribe: ['medida', 'manera'],
+}
+/** A qué quesito pertenece cada cosa (para abrirla desde la ficha). */
+const QUESITO_DE: Partial<Record<Clave, Clave>> = { nombre: 'que', descripcion: 'que', foto: 'que', familia: 'que', ejecucion: 'como', feedbacks: 'como', medida: 'prescribe', manera: 'prescribe' }
 type Datos = { nombre: string, descripcion: string, video_url: string, imagen_url: string, etiquetas: string[],
   tipo_medida: string, items_ejecucion: any[], feedbacks: any[], portada_id: string | null,
   /** Qué trabaja (ver components/TrabajoEjercicio): intensidades que admite, ejecución y anatomía. */
@@ -268,42 +278,62 @@ export default function AmasarRosco({ params }: { params: { id: string } }) {
   const famActual = familiasEt.find((f: any) => d.etiquetas.includes(f.id)) || null
   /** Una sola familia: poner una quita la que hubiera. */
   const ponerFamilia = (id: string | null) => setD(p => ({ ...p, etiquetas: [...p.etiquetas.filter(x => !familiasEt.some((f: any) => f.id === x)), ...(id ? [id] : [])] }))
-  const UNO: { k: Clave, t: string, ic: string, lleno: boolean, sub: string, opcional?: boolean, rev?: boolean }[] = [
-    { k: 'nombre', t: 'Nombre', ic: 'editar', lleno: !!d.nombre.trim(), sub: d.nombre || 'Sin nombre' },
-    { k: 'descripcion', t: 'Descripción', ic: 'nota', lleno: !!d.descripcion.trim(), sub: d.descripcion ? 'Escrita' : 'Vacía' },
-    { k: 'etiquetas', t: 'Etiquetas', ic: 'etiqueta', lleno: nEt > 0, sub: nEt ? `${nEt} puesta${nEt === 1 ? '' : 's'}` : 'Ninguna' },
-    { k: 'medida', t: 'Cómo se mide', ic: 'regla', lleno: !!d.tipo_medida, sub: TIPOS_MEDIDA.find(m => m.id === d.tipo_medida)?.nombre || 'Sin decidir' },
-    // Lo que usa el mapa de calor y el generador de sesiones: sin anatomía ni intensidades
-    // el ejercicio no cuenta en ninguna zona.
-    // Tambien puede venir en amarillo: copiado del principal o propuesto, sin confirmar.
-    { k: 'trabajo', t: 'Qué trabaja', ic: 'fuerza', rev: rev('trabajo'), lleno: !rev('trabajo') && d.anatomia.acc.length > 0 && d.trabajo.int.length > 0,
-      sub: rev('trabajo') ? 'Por revisar' : d.anatomia.acc.length ? `${new Set(d.anatomia.acc.map(a => a.a)).size} articulaciones · ${d.trabajo.int.length} intens.` : 'Sin poner' },
-    // En amarillo y sin contar como lleno mientras sea lo copiado sin confirmar.
-    { k: 'ejecucion', t: 'Ejecución', ic: 'ok', rev: rev('ejecucion'), lleno: !rev('ejecucion') && d.items_ejecucion.some(i => i.texto?.trim()),
-      sub: rev('ejecucion') ? 'Por revisar' : `${d.items_ejecucion.filter(i => i.texto?.trim()).length} criterios` },
-    { k: 'feedbacks', t: 'Feedbacks', ic: 'mensaje', rev: rev('feedbacks'), lleno: !rev('feedbacks') && d.feedbacks.some(i => i.texto?.trim()),
-      sub: rev('feedbacks') ? 'Por revisar' : `${d.feedbacks.filter(i => i.texto?.trim()).length} frases` },
+  /* CADA COSA, CON SU ESTADO. Lo mismo que antes era un quesito: si está hecha, si es
+     opcional y si viene copiada sin revisar. Los quesitos agrupados se calculan con esto. */
+  const nTxt = (l: any[]) => l.filter(i => i.texto?.trim()).length
+  type Cosa = { t: string, lleno: boolean, opcional?: boolean, rev?: boolean, sub: string }
+  const COSAS: Partial<Record<Clave, Cosa>> = grupo ? {
+    etiquetas: { t: 'Etiquetas', lleno: nEt > 0, sub: nEt ? `+${nEt} a todos` : 'Nada' },
+    medida: { t: 'Cómo se mide', lleno: !!d.tipo_medida, sub: TIPOS_MEDIDA.find(m => m.id === d.tipo_medida)?.nombre || 'No cambiar' },
+    ejecucion: { t: 'Qué se mira', lleno: nTxt(d.items_ejecucion) > 0, sub: nTxt(d.items_ejecucion) ? `+${nTxt(d.items_ejecucion)} a todos` : 'Nada' },
+    feedbacks: { t: 'Qué se le dice', lleno: nTxt(d.feedbacks) > 0, sub: nTxt(d.feedbacks) ? `+${nTxt(d.feedbacks)} a todos` : 'Nada' },
+    familia: { t: 'Familia', lleno: !!famGrupo, sub: famGrupo ? (ets.find((e: any) => e.id === famGrupo)?.nombre || 'Familia') : 'No cambiar' },
+  } : {
+    nombre: { t: 'Nombre', lleno: !!d.nombre.trim(), sub: d.nombre || 'Sin nombre' },
+    descripcion: { t: 'Descripción', lleno: !!d.descripcion.trim(), sub: d.descripcion ? 'Escrita' : 'Vacía' },
     // OPCIONALES: no cuentan para "listo". Sin foto ya sale la figura, y suelto es un
     // estado válido; si contaran, el rosco nunca se completaría.
+    foto: { t: 'Foto y vídeo', opcional: true, lleno: !!(preview || d.imagen_url), sub: preview || d.imagen_url ? 'Con foto' : 'Figura automática' },
+    // LA FAMILIA ES UNA ETIQUETA (categoría Familia): una por ejercicio.
+    familia: { t: 'Familia', opcional: true, lleno: !!famActual, sub: famActual ? famActual.nombre : 'Sin familia' },
+    etiquetas: { t: 'Etiquetas', lleno: nEt > 0, sub: nEt ? `${nEt} puesta${nEt === 1 ? '' : 's'}` : 'Ninguna' },
+    // Lo que usa el mapa de calor y el generador de sesiones: sin anatomía ni intensidades
+    // el ejercicio no cuenta en ninguna zona. Puede venir en amarillo (copiado o propuesto).
+    trabajo: { t: 'Qué trabaja', rev: rev('trabajo'), lleno: !rev('trabajo') && d.anatomia.acc.length > 0 && d.trabajo.int.length > 0,
+      sub: rev('trabajo') ? 'Por revisar' : d.anatomia.acc.length ? `${new Set(d.anatomia.acc.map(a => a.a)).size} articulaciones · ${d.trabajo.int.length} intens.` : 'Sin poner' },
+    ejecucion: { t: 'Qué se mira', rev: rev('ejecucion'), lleno: !rev('ejecucion') && d.items_ejecucion.some(i => i.texto?.trim()),
+      sub: rev('ejecucion') ? 'Por revisar' : `${nTxt(d.items_ejecucion)} criterios` },
+    feedbacks: { t: 'Qué se le dice', rev: rev('feedbacks'), lleno: !rev('feedbacks') && d.feedbacks.some(i => i.texto?.trim()),
+      sub: rev('feedbacks') ? 'Por revisar' : `${nTxt(d.feedbacks)} frases` },
+    medida: { t: 'Cómo se mide', lleno: !!d.tipo_medida, sub: TIPOS_MEDIDA.find(m => m.id === d.tipo_medida)?.nombre || 'Sin decidir' },
     // CÓMO SE SUELE HACER: opcional. Al meterlo en una sesión sale ya así (se cambia allí).
-    { k: 'manera', t: 'Cómo se suele hacer', ic: 'reloj', opcional: true, lleno: !!(d.por_defecto?.regimen || d.por_defecto?.lado),
+    manera: { t: 'Cómo se suele hacer', opcional: true, lleno: !!(d.por_defecto?.regimen || d.por_defecto?.lado),
       sub: [d.por_defecto?.regimen, d.por_defecto?.lado].filter(Boolean).join(' · ') || 'Sin poner' },
-    { k: 'foto', t: 'Foto y vídeo', ic: 'camara', opcional: true, lleno: !!(preview || d.imagen_url), sub: preview || d.imagen_url ? 'Con foto' : 'Figura automática' },
-    // Elegir "Suelto" o "Principal" también es decidir: el quesito se marca aunque
-    // en la base no cambie nada (suelto es no tener familia; principal sin variantes, igual).
-    // LA FAMILIA ES UNA ETIQUETA (categoría Familia): una por ejercicio. La base de datos
-    // recoloca sola la familia por debajo (sql/familia-etiqueta-2.sql).
-    { k: 'familia', t: 'Familia', ic: 'plantillas', opcional: true, lleno: !!famActual,
-      sub: famActual ? famActual.nombre : 'Sin familia' },
+  }
+  /* CINCO QUESITOS en vez de diez, cada uno una pregunta (Qué es, Etiquetas, Qué trabaja,
+     Cómo se hace, Cómo se prescribe). Se llena cuando lo necesario de dentro está hecho y
+     sin nada por revisar; abajo dice lo que falta. */
+  const agrupado = (k: Clave, t: string, ic: string) => {
+    const hijos = (DENTRO[k] || [k]).filter(h => COSAS[h])
+    const nec = hijos.filter(h => !COSAS[h]!.opcional)
+    const faltan = nec.filter(h => !COSAS[h]!.lleno && !COSAS[h]!.rev).map(h => COSAS[h]!.t.toLowerCase())
+    const porRev = hijos.filter(h => COSAS[h]!.rev)
+    return { k, t, ic, rev: porRev.length > 0, opcional: nec.length === 0, lleno: nec.length > 0 ? nec.every(h => COSAS[h]!.lleno) : hijos.some(h => COSAS[h]!.lleno),
+      sub: porRev.length ? 'Por revisar' : faltan.length ? `Falta ${faltan.join(', ')}` : hijos.length === 1 ? COSAS[hijos[0]]!.sub : 'Todo hecho' }
+  }
+  const UNO = [
+    agrupado('que', 'Qué es', 'editar'),
+    agrupado('etiquetas', 'Etiquetas', 'etiqueta'),
+    agrupado('trabajo', 'Qué trabaja', 'fuerza'),
+    agrupado('como', 'Cómo se hace', 'ok'),
+    agrupado('prescribe', 'Cómo se prescribe', 'regla'),
   ]
   // En VARIOS solo lo que se puede compartir; nombre, descripción y foto son de cada uno.
-  const nTxt = (l: any[]) => l.filter(i => i.texto?.trim()).length
-  const VARIOS: typeof UNO = [
-    { k: 'etiquetas', t: 'Etiquetas', ic: 'etiqueta', lleno: nEt > 0, sub: nEt ? `+${nEt} a todos` : 'Nada' },
-    { k: 'medida', t: 'Cómo se mide', ic: 'regla', lleno: !!d.tipo_medida, sub: TIPOS_MEDIDA.find(m => m.id === d.tipo_medida)?.nombre || 'No cambiar' },
-    { k: 'ejecucion', t: 'Ejecución', ic: 'ok', lleno: nTxt(d.items_ejecucion) > 0, sub: nTxt(d.items_ejecucion) ? `+${nTxt(d.items_ejecucion)} a todos` : 'Nada' },
-    { k: 'feedbacks', t: 'Feedbacks', ic: 'mensaje', lleno: nTxt(d.feedbacks) > 0, sub: nTxt(d.feedbacks) ? `+${nTxt(d.feedbacks)} a todos` : 'Nada' },
-    { k: 'familia', t: 'Familia', ic: 'plantillas', lleno: !!famGrupo, sub: famGrupo ? (ets.find((e: any) => e.id === famGrupo)?.nombre || 'Familia') : 'No cambiar' },
+  const VARIOS = [
+    agrupado('etiquetas', 'Etiquetas', 'etiqueta'),
+    agrupado('como', 'Cómo se hace', 'ok'),
+    agrupado('prescribe', 'Cómo se prescribe', 'regla'),
+    agrupado('familia', 'Familia', 'plantillas'),
   ]
   const QUESITOS = grupo ? VARIOS : UNO
   const paso = 360 / QUESITOS.length
@@ -463,7 +493,39 @@ export default function AmasarRosco({ params }: { params: { id: string } }) {
     )
   }
 
+  /* UN QUESITO AGRUPADO POR DENTRO: sus cosas una debajo de otra, siempre en el mismo
+     orden, cada una con su título y su estado (✓ hecho, vacío, opcional o por revisar). */
   function editor(k: Clave) {
+    const hijos = (DENTRO[k] || []).filter(h => COSAS[h])
+    if (hijos.length) return (
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
+        {hijos.map(h => { const c = COSAS[h]!
+          return (
+            <section key={h}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8, paddingBottom: 6, borderBottom: '1px solid var(--bl)' }}>
+                <b style={{ flex: 1, fontSize: 13.5, fontWeight: 600, color: 'var(--n)' }}>{c.t}</b>
+                <span style={{ fontSize: 11, padding: '2px 9px', borderRadius: 99,
+                  background: c.rev ? '#FBF1D3' : c.lleno ? 'var(--gl)' : 'var(--bl)', color: c.rev ? '#8A6410' : c.lleno ? 'var(--gd)' : 'var(--grl)' }}>
+                  {c.rev ? 'Por revisar' : c.lleno ? '✓ Hecho' : c.opcional ? 'Opcional' : 'Vacío'}</span>
+              </div>
+              {c.rev && (h === 'ejecucion' || h === 'feedbacks') && (
+                <div style={{ background: '#FBF1D3', borderRadius: 12, padding: '8px 10px', marginBottom: 10, fontSize: 12.5, color: '#6E5010' }}>
+                  Viene copiado del ejercicio del que salió. Cambia lo que no valga, o:
+                  <div style={{ display: 'flex', gap: 8, marginTop: 6 }}>
+                    <button className="btn btn-p btn-sm" onClick={() => set('por_revisar', d.por_revisar.filter((x: any) => x !== h))}>Sí, vale</button>
+                    <button className="btn btn-t btn-sm" onClick={() => setRev(h === 'ejecucion' ? 'items_ejecucion' : 'feedbacks', h, [])}>Empezar de cero</button>
+                  </div>
+                </div>
+              )}
+              {editorDe(h)}
+            </section>
+          ) })}
+      </div>
+    )
+    return editorDe(k)
+  }
+
+  function editorDe(k: Clave) {
     if (grupo && k === 'familia') {
       const qf = normalizar(buscaFam).trim()
       const lista = familiasEt.filter((f: any) => !qf || contiene(f.nombre, buscaFam)).slice(0, 40)
@@ -483,7 +545,7 @@ export default function AmasarRosco({ params }: { params: { id: string } }) {
         {repetido && <div style={{ fontSize: 12, color: 'var(--red)', marginTop: 6 }}>Ya hay un ejercicio con ese nombre.</div>}
       </>)
       case 'descripcion': return (
-        <textarea className="input" autoFocus value={d.descripcion} onChange={e => set('descripcion', e.target.value)}
+        <textarea className="input" value={d.descripcion} onChange={e => set('descripcion', e.target.value)}
           placeholder="Cómo se hace, paso a paso" style={{ minHeight: 180, fontSize: 13.5, lineHeight: 1.5 }}/>
       )
       case 'etiquetas': {
@@ -1036,7 +1098,7 @@ export default function AmasarRosco({ params }: { params: { id: string } }) {
 
   function ficha() {
     const sec = (k: Clave, titulo: string, hijos: any, vacio: boolean) => (
-      <div className="am-sec" onClick={() => { setFichaOn(false); setAbierto(k) }} title="Tocar para cambiar" style={rev(k) ? { background: '#FBF1D3' } : undefined}>
+      <div className="am-sec" onClick={() => { setFichaOn(false); setAbierto(QUESITO_DE[k] || k) }} title="Tocar para cambiar" style={rev(k) ? { background: '#FBF1D3' } : undefined}>
         <div className="et-mini" style={{ marginBottom: 5 }}>{titulo}{rev(k) && <span style={{ color: '#8A6410', textTransform: 'none', letterSpacing: 0 }}>· copiado, por revisar</span>}</div>
         {vacio ? <div style={{ fontSize: 12.5, color: 'var(--grl)' }}>Nada todavía</div> : hijos}
       </div>
@@ -1051,7 +1113,7 @@ export default function AmasarRosco({ params }: { params: { id: string } }) {
           <div style={{ flex: 1, fontSize: 20, lineHeight: 1.2 }}>{d.nombre}</div>
           <button className="btn btn-t btn-sm" onClick={() => { setFichaOn(false); setNombreVar(null) }}>Cerrar</button>
         </div>
-        <div style={{ fontSize: 12, color: 'var(--gd)', margin: '4px 0 14px', cursor: 'pointer' }} onClick={() => { setFichaOn(false); setAbierto('familia') }}>
+        <div style={{ fontSize: 12, color: 'var(--gd)', margin: '4px 0 14px', cursor: 'pointer' }} onClick={() => { setFichaOn(false); setAbierto(grupo ? 'familia' : 'que') }}>
           {/* Su familia es la etiqueta; ya no hay «principal» ni «variante». */}
           {medida || 'Sin medida'} · {famActual ? `Familia ${famActual.nombre}` : 'Sin familia'}
         </div>
