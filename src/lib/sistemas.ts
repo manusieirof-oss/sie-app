@@ -110,10 +110,20 @@ export function tramos(sistema: Sistema, a: Asignacion): Tramo[] {
 
   if (sistema.progresion === 'fecha_fin') {
     if (a.fecha_fin == null) return []
+    /* FASES SIN DURACIÓN, POR FECHA FIN: antes una fase sin días quedaba con cero días
+       («26 feb → 25 feb») y la anterior se lo comía todo. Ahora el tiempo que dejan libre las
+       que sí tienen duración se reparte a partes iguales entre las que no la tienen. */
+    const sinDur = fases.filter(f => duracion(f) <= 0)
+    let reparto = 0
+    if (sinDur.length && a.fecha_inicio) {
+      const total = Math.round((+new Date(a.fecha_fin + 'T12:00:00') - +new Date(a.fecha_inicio + 'T12:00:00')) / 864e5) + 1
+      const conDur = fases.filter(f => duracion(f) > 0).reduce((n, f) => n + diasDe(f), 0)
+      reparto = Math.max(1, Math.floor((total - conDur) / sinDur.length))
+    }
     const out: Tramo[] = []
     let hasta = a.fecha_fin
     for (let i = fases.length - 1; i >= 0; i--) {
-      const desde = i === 0 ? (a.fecha_inicio || null) : arranque(hasta, fases[i])
+      const desde = i === 0 ? (a.fecha_inicio || null) : duracion(fases[i]) <= 0 && reparto ? sumarDias(hasta, -(reparto - 1)) : arranque(hasta, fases[i])
       out.unshift({ fase: fases[i], desde, hasta })
       hasta = sumarDias(desde || hasta, -1)
     }
@@ -133,6 +143,8 @@ export function tramos(sistema: Sistema, a: Asignacion): Tramo[] {
 }
 
 const duracion = (f: Fase) => Number(f.dias) || 0
+/** Lo que dura una fase en días (los meses, como 30). */
+const diasDe = (f: Fase) => duracion(f) * (f.unidad === 'meses' ? 30 : f.unidad === 'semanas' ? 7 : 1)
 
 /** Meses de verdad: tres meses desde el 31 de enero acaban en abril, no a los 90 días. */
 function sumarMeses(iso: string, n: number): string {
