@@ -43,6 +43,7 @@ import { soltarDelBono, atarCitaABono } from '@/lib/bonoSesiones'
 import ModalSalida from './ModalSalida'
 import { asignarSistema } from '@/lib/sistemas'
 import { useFaseMomento } from '@/lib/faseMomento'
+import AvisoFinMomento from '@/components/AvisoFinMomento'
 import ModalMomento from './ModalMomento'
 import { avisarGuia } from '@/lib/guiaEventos'
 
@@ -1139,6 +1140,11 @@ export default function FichaPacientePage() {
         ))}
       </div>
 
+      {/* Si su momento ya terminó: qué sigue (cerrar su ciclo, otro momento, alargar). */}
+      {puedeSalud && <AvisoFinMomento pid={String(id)} clave={(pac?.momento || '') + '|' + (pac?.momento_hasta || '') + '|' + vMom}
+        enFicha={{ nuevo: (t) => setEditMomento({ texto: t, desde: hoyISO(), hasta: '', cosas: [] }),
+          alargar: () => setEditMomento({ texto: pac.momento || '', desde: pac.momento_desde || hoyISO(), hasta: pac.momento_hasta || '', cosas: pac.momento_cosas || [] }),
+          quitar: () => guardarMomento(null, null) }}/>}
       {/* TAB FICHA */}
       {tab==='ficha' && fichaParte('resumen')}
 
