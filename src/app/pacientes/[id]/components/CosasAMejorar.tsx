@@ -2,8 +2,7 @@
 import { useEffect, useState } from 'react'
 import { consejoVerbo } from '@/lib/objetivos'
 import { createPortal } from 'react-dom'
-import { propuestasDe, sugerenciasPara, crearObjetivoCon, anadirAObjetivo, cambiarEstado, apuntarCosa, cosasDeObjetivos, traerObjetivo, type Propuesta } from '@/lib/propuestas'
-import { supabase } from '@/lib/supabase'
+import { propuestasDe, sugerenciasPara, crearObjetivoCon, anadirAObjetivo, cambiarEstado, apuntarCosa, cosasDeObjetivos, objetivosGrandes, itemsDeGrupo, traerGrupo, buscarItems, apuntarItem, type Propuesta, type ItemGrupo } from '@/lib/propuestas'
 import { VIAS, type ViaOrigen } from '@/lib/viasObjetivo'
 
 // ---------------------------------------------------------------------------
@@ -31,15 +30,36 @@ export default function CosasAMejorar({ pacienteId, objetivos = [], puede, onCam
   const [deObj, setDeObj] = useState<Record<string, Propuesta[]>>({})
   const [verObj, setVerObj] = useState<string | null>(null)
   // Apuntar algo que nos han dicho (no sale de nuestros tests).
-  const [apuntando, setApuntando] = useState<null | { texto: string, quien: 'cliente' | 'profesional', detalle: string }>(null)
-  // Traer un objetivo entero de la biblioteca.
-  const [trayendo, setTrayendo] = useState<null | { q: string, lista: { id: string, nombre: string }[], via: ViaOrigen }>(null)
+  // Mientras se escribe, los ítems de la biblioteca que se parecen (para no repetir).
+  const [apuntando, setApuntando] = useState<null | { texto: string, quien: 'cliente' | 'profesional', detalle: string, parecidos: { id: string, nombre: string }[] }>(null)
+  // Traer un objetivo grande de la biblioteca: primero se elige cuál, luego sus ítems.
+  const [grandes, setGrandes] = useState<{ id: string, nombre: string }[]>([])
+  const [trayendo, setTrayendo] = useState<null | { q: string }>(null)
+  const [eligiendo, setEligiendo] = useState<null | { grupo: { id: string, nombre: string }, items: ItemGrupo[], sel: Set<string>, via: ViaOrigen, cambiar: boolean }>(null)
 
   async function cargar() {
     const ps = await propuestasDe(pacienteId)
     setProps(ps)
     setSugs(await sugerenciasPara(ps, objetivos.map(o => o.id)))
     setDeObj(await cosasDeObjetivos(pacienteId))
+    setGrandes(await objetivosGrandes())
+  }
+  /* ELEGIR SUS ÍTEMS. De entrada van marcados los que ya han salido en sus tests o se
+     apuntaron (o, si ya lo tiene, los que tiene dentro). Luego se añaden o se quitan. */
+  async function abrirGrupo(grupo: { id: string, nombre: string }, cambiar: boolean) {
+    const items = await itemsDeGrupo(pacienteId, grupo.id)
+    const sel = new Set(items.filter(i => cambiar ? i.dentro : i.props.length > 0).map(i => i.id))
+    const deTest = items.some(i => sel.has(i.id) && i.props.some(p => !!p.test_id))
+    setTrayendo(null)
+    setEligiendo({ grupo, items, sel, via: deTest ? 'test' : 'pide', cambiar })
+  }
+  async function guardarGrupo() {
+    if (!eligiendo) return
+    setGuardando(true)
+    const r = await traerGrupo(pacienteId, eligiendo.grupo, eligiendo.items, Array.from(eligiendo.sel), eligiendo.via)
+    setGuardando(false)
+    if (r.ok === false) { alert('No se ha podido guardar: ' + r.error); return }
+    setEligiendo(null); await cargar(); onCambio()
   }
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => { cargar() }, [pacienteId, objetivos.map(o => o.id).join(',')])
@@ -53,8 +73,9 @@ export default function CosasAMejorar({ pacienteId, objetivos = [], puede, onCam
   const viaSola = (ps: Propuesta[]): ViaOrigen | null => {
     const deTaller = (p: Propuesta) => /^taller/i.test(p.origen || '') || p.tipo === 'ejecucion'
     // Lo apuntado a mano: si lo pide el cliente, «lo pide»; si lo dice otro profesional, «lo ponemos».
-    if (ps.length && ps.every(p => p.tipo === 'nota')) return ps.every(p => /cliente/i.test(p.origen || '')) ? 'pide' : ps.every(p => !/cliente/i.test(p.origen || '')) ? 'plan' : null
-    if (ps.some(p => p.tipo === 'nota')) return null
+    const aMano = (p: Propuesta) => p.tipo === 'nota' || p.tipo === 'item'
+    if (ps.length && ps.every(aMano)) return ps.every(p => /cliente/i.test(p.origen || '')) ? 'pide' : ps.every(p => !/cliente/i.test(p.origen || '')) ? 'plan' : null
+    if (ps.some(aMano)) return null
     if (ps.length && ps.every(p => !deTaller(p))) return 'test'
     if (ps.length && ps.every(deTaller)) return 'plan'
     return null
@@ -65,8 +86,9 @@ export default function CosasAMejorar({ pacienteId, objetivos = [], puede, onCam
   // Por de dónde salió y cuándo: «Sentadilla · 12 nov».
   const grupos: { k: string, t: string, f: string, ps: Propuesta[] }[] = []
   // Lo apuntado a mano va junto, en «Nos lo han dicho» (y dentro dice quién).
-  pend.filter(p => p.tipo === 'nota').length && grupos.push({ k: 'nota', t: 'Nos lo han dicho', f: '', ps: pend.filter(p => p.tipo === 'nota') })
-  pend.filter(p => p.tipo !== 'nota').forEach(p => { const k = (p.origen || 'Test') + '|' + p.fecha; const g = grupos.find(x => x.k === k); if (g) g.ps.push(p); else grupos.push({ k, t: p.origen || 'Test', f: p.fecha, ps: [p] }) })
+  const dicho = pend.filter(p => p.tipo === 'nota' || p.tipo === 'item')
+  dicho.length && grupos.push({ k: 'nota', t: 'Nos lo han dicho', f: '', ps: dicho })
+  pend.filter(p => !dicho.includes(p)).forEach(p => { const k = (p.origen || 'Test') + '|' + p.fecha; const g = grupos.find(x => x.k === k); if (g) g.ps.push(p); else grupos.push({ k, t: p.origen || 'Test', f: p.fecha, ps: [p] }) })
 
   async function guardar() {
     if (!form) return
@@ -96,28 +118,30 @@ export default function CosasAMejorar({ pacienteId, objetivos = [], puede, onCam
           <div key={g.k}>
             <div className="cam-gr">{g.t}{g.f && <small>{fmt(g.f)}</small>}</div>
             {g.ps.map(p => {
-              const enc = sugs.find(sg => sg.ids.includes(p.id))?.objetivo.nombre
               return <button key={p.id} type="button" className={`cam-p ${sel.has(p.id) ? 'on' : ''}`} disabled={!puede} onClick={() => toggle(p.id)} aria-pressed={sel.has(p.id)}>
                 {puede && <i>{sel.has(p.id) ? '✓' : ''}</i>}
                 <b>{p.texto}</b>{p.lado && p.lado !== 'bilateral' && <span className="cam-lado">{p.lado}</span>}
-                {p.tipo === 'nota' && <span className="cam-lado">{p.origen}</span>}
-                {enc && <span className="cam-enc" title="En la biblioteca ya hay un objetivo con este nombre">≈ {enc}</span>}
+                {(p.tipo === 'nota' || p.tipo === 'item') && <span className="cam-lado">{p.origen}</span>}
               </button>
             })}
           </div>
         ))}
         {!pend.length && <div className="cam-vacio">No hay nada pendiente.</div>}
         {puede && (apuntando ? <div className="cam-apunta">
-            <input className="input" autoFocus value={apuntando.texto} placeholder="Qué hay que mejorar: ganar extensión de rodilla…" onChange={e => setApuntando({ ...apuntando, texto: e.target.value })}/>
+            <input className="input" autoFocus value={apuntando.texto} placeholder="Qué hay que mejorar: ganar extensión de rodilla…" onChange={async e => { const texto = e.target.value
+              setApuntando(a => a && { ...a, texto }); const parecidos = await buscarItems(texto); setApuntando(a => a && a.texto === texto ? { ...a, parecidos } : a) }}/>
+            {/* Si ya existe como ítem, mejor usar ese: luego encaja solo en su objetivo grande. */}
+            {apuntando.parecidos.length > 0 && <div className="cam-nota">Ya existe en la biblioteca, toca uno para usarlo:
+              <div className="cam-org2" style={{ marginTop: 4 }}>{apuntando.parecidos.map(it => <button key={it.id} type="button" onClick={async () => {
+                const r = await apuntarItem(pacienteId, it, apuntando.quien, apuntando.detalle); if (r.ok === false) { alert(r.error); return } setApuntando(null); cargar() }}>{it.nombre}</button>)}</div></div>}
             <div className="cam-org2">{([['cliente', 'Lo pide el cliente'], ['profesional', 'Otro profesional']] as const).map(([k, t]) =>
               <button key={k} type="button" className={apuntando.quien === k ? 'on' : ''} onClick={() => setApuntando({ ...apuntando, quien: k })}>{t}</button>)}</div>
             {apuntando.quien === 'profesional' && <input className="input" value={apuntando.detalle} placeholder="Quién: traumatólogo, fisio…" onChange={e => setApuntando({ ...apuntando, detalle: e.target.value })}/>}
             <div style={{ display: 'flex', gap: 6 }}>
-              <button type="button" className="btn btn-p btn-sm" disabled={!apuntando.texto.trim()} onClick={async () => { const r = await apuntarCosa(pacienteId, apuntando.texto, apuntando.quien, apuntando.detalle); if (r.ok === false) { alert(r.error); return } setApuntando(null); cargar() }}>Apuntar</button>
+              <button type="button" className="btn btn-p btn-sm" disabled={!apuntando.texto.trim()} onClick={async () => { const r = await apuntarCosa(pacienteId, apuntando.texto, apuntando.quien, apuntando.detalle); if (r.ok === false) { alert(r.error); return } setApuntando(null); cargar() }}>{apuntando.parecidos.length ? 'Apuntar como lo he escrito' : 'Apuntar'}</button>
               <button type="button" className="btn btn-t btn-sm" onClick={() => setApuntando(null)}>Cancelar</button></div>
           </div>
-          : <button type="button" className="cam-link" style={{ padding: '6px 0 0' }} onClick={() => setApuntando({ texto: '', quien: 'cliente', detalle: '' })}>+ Apuntar algo que nos han dicho</button>)}
-        {sugs.length > 0 && <div className="cam-nota">«≈» quiere decir que en la biblioteca ya hay un objetivo que se llama así: puedes usar ese nombre o poner otro.</div>}
+          : <button type="button" className="cam-link" style={{ padding: '6px 0 0' }} onClick={() => setApuntando({ texto: '', quien: 'cliente', detalle: '', parecidos: [] })}>+ Apuntar algo que nos han dicho</button>)}
         {desc.length > 0 && <div className="cam-desc">
           <button type="button" onClick={() => setVerDesc(v => !v)}>Descartadas ({desc.length}) {verDesc ? '▾' : '▸'}</button>
           {verDesc && desc.map(p => (
@@ -136,20 +160,22 @@ export default function CosasAMejorar({ pacienteId, objetivos = [], puede, onCam
             {ab && <div style={{ marginTop: 6, fontSize: 12.5, color: 'var(--gr)', lineHeight: 1.5 }}>
               {cs.length ? cs.map(c => <div key={c.id}>· {c.texto}{c.lado && c.lado !== 'bilateral' ? ` (${c.lado})` : ''} <small style={{ color: 'var(--grl)' }}>— {c.origen}</small></div>)
                 : 'Traído de la biblioteca o puesto a mano: no tiene cosas a mejorar detrás.'}
+              {puede && grandes.some(g => g.id === o.id) && <button type="button" className="cam-link" style={{ padding: '4px 0 0' }}
+                onClick={e => { e.stopPropagation(); abrirGrupo({ id: o.id, nombre: o.nombre }, true) }}>Añadir o quitar ítems</button>}
             </div>}
           </div> })}
         {!objetivos.some(o => !o.logrado) && <div className="cam-vacio">Aún no tiene objetivos.</div>}
         {puede && (trayendo ? <div className="cam-apunta">
-            <input className="input" autoFocus value={trayendo.q} placeholder="Buscar en la biblioteca de objetivos…" onChange={async e => { const q = e.target.value
-              const { data } = q.trim().length > 1 ? await supabase.from('objetivos').select('id,nombre').ilike('nombre', `%${q.trim()}%`).eq('activo', true).order('nombre').limit(12) : { data: [] as any[] }
-              setTrayendo(t => t && { ...t, q, lista: (data || []).filter((x: any) => !objetivos.some(o => o.id === x.id)) }) }}/>
-            <div className="cam-org2">{([['pide', 'Lo pide el cliente'], ['plan', 'Lo ponemos / otro profesional']] as const).map(([k, t]) =>
-              <button key={k} type="button" className={trayendo.via === k ? 'on' : ''} onClick={() => setTrayendo({ ...trayendo, via: k })}>{t}</button>)}</div>
-            {trayendo.lista.map(x => <button key={x.id} type="button" className="cam-btn" onClick={async () => { const r = await traerObjetivo(pacienteId, x, trayendo.via); if (r.ok === false) { alert(r.error); return } setTrayendo(null); onCambio() }}>{x.nombre}</button>)}
-            {trayendo.q.trim().length > 1 && !trayendo.lista.length && <div className="cam-vacio">No hay ninguno con ese nombre.</div>}
+            <input className="input" autoFocus value={trayendo.q} placeholder="Filtrar…" onChange={e => setTrayendo({ q: e.target.value })}/>
+            {(() => {
+              const n = (x: string) => x.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+              const lista = grandes.filter(g => !objetivos.some(o => o.id === g.id) && n(g.nombre).includes(n(trayendo.q.trim())))
+              return <>{lista.map(g => <button key={g.id} type="button" className="cam-btn" onClick={() => abrirGrupo(g, false)}>{g.nombre}</button>)}
+                {!lista.length && <div className="cam-vacio">No hay ninguno con ese nombre.</div>}</>
+            })()}
             <button type="button" className="btn btn-t btn-sm" onClick={() => setTrayendo(null)}>Cancelar</button>
           </div>
-          : <button type="button" className="cam-link" style={{ padding: '2px 0 6px' }} onClick={() => setTrayendo({ q: '', lista: [], via: 'pide' })}>+ Traer un objetivo de la biblioteca</button>)}
+          : <button type="button" className="cam-link" style={{ padding: '2px 0 6px' }} onClick={() => setTrayendo({ q: '' })}>+ Traer un objetivo de la biblioteca</button>)}
         {puede && <div className="cam-acc">
           {(() => {
             // Si todo lo marcado coincide con el mismo objetivo de la biblioteca, se propone ese nombre.
@@ -198,6 +224,30 @@ export default function CosasAMejorar({ pacienteId, objetivos = [], puede, onCam
               <button type="button" className="btn btn-s" onClick={() => setForm(null)}>Cancelar</button>
               <button type="button" className="btn btn-p" disabled={guardando || (form.modo === 'nuevo' ? !form.nombre.trim() : !form.destino)} onClick={guardar}>
                 {guardando ? 'Guardando…' : form.modo === 'nuevo' ? 'Crear objetivo' : 'Añadir'}</button>
+            </div>
+          </div>
+        </div>, document.body)}
+
+      {eligiendo && createPortal(
+        <div className="modal-bg" style={{ zIndex: 150 }} onClick={e => { if (e.target === e.currentTarget) setEligiendo(null) }}>
+          <div className="cam-modal">
+            <h2>{eligiendo.grupo.nombre}</h2>
+            <p className="cam-nota">Marca lo que tiene que mejorar. {eligiendo.items.some(i => i.props.length) ? 'Van marcados los que ya han salido en sus tests o se apuntaron.' : 'Aún no ha salido nada de esto en sus tests.'}</p>
+            <label>Sus ítems · {eligiendo.sel.size} de {eligiendo.items.length}</label>
+            {eligiendo.items.map(it => { const on = eligiendo.sel.has(it.id)
+              return <button key={it.id} type="button" className={`cam-p ${on ? 'on' : ''}`} aria-pressed={on}
+                onClick={() => setEligiendo(el => { if (!el) return el; const sel = new Set(el.sel); sel.has(it.id) ? sel.delete(it.id) : sel.add(it.id); return { ...el, sel } })}>
+                <i>{on ? '✓' : ''}</i>
+                <span style={{ display: 'grid', gap: 2 }}><b>{it.nombre}</b>
+                  {it.props.length > 0 && <small style={{ fontSize: 11.5, color: 'var(--gd)' }}>Ha salido: {it.props.map(p => `${p.origen || 'Test'}${p.lado && p.lado !== 'bilateral' ? ' (' + p.lado + ')' : ''}`).filter((x, i, a) => a.indexOf(x) === i).join(' · ')}</small>}</span>
+              </button> })}
+            {!eligiendo.items.length && <div className="cam-vacio">Este objetivo aún no tiene ítems.</div>}
+            {!eligiendo.cambiar && <><label>De dónde sale</label>
+              <div className="cam-org2">{VIAS.map(v => <button key={v.valor} type="button" className={eligiendo.via === v.valor ? 'on' : ''} onClick={() => setEligiendo({ ...eligiendo, via: v.valor })}>{v.nombre}</button>)}</div></>}
+            <div className="cam-pie">
+              <button type="button" className="btn btn-s" onClick={() => setEligiendo(null)}>Cancelar</button>
+              <button type="button" className="btn btn-p" disabled={guardando || (!eligiendo.cambiar && !eligiendo.sel.size)} onClick={guardarGrupo}>
+                {guardando ? 'Guardando…' : eligiendo.cambiar ? 'Guardar' : 'Traer objetivo'}</button>
             </div>
           </div>
         </div>, document.body)}
