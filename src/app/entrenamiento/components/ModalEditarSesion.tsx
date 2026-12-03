@@ -23,7 +23,7 @@ import { leerHoja, hojaVacia, objetivosDeHoja, type Hoja } from '@/lib/hoja'
 import { objetivosDeEjercicio, cruceObjetivo } from '@/lib/ejercicioObjetivos'
 import { camposSerie, ajustesMedida, COLOR_BANDA, partesMedida, idMedida } from '@/lib/medida'
 import { RoscoTiempo } from '@/app/taller/RoscoProgreso'
-import { previstoPorEjercicioPartes, descansos, sumar, historialSesion, type DiaSesion } from '@/lib/tiempoSesion'
+import { previstoPorEjercicioPartes, descansos, sumar, historialSesion, mediaDelPaciente, minutos, type DiaSesion } from '@/lib/tiempoSesion'
 import CapaBiblioteca from './CapaBiblioteca'
 import MedidaPaciente from '@/components/MedidaPaciente'
 import ParteEjercicios from './ParteEjercicios'
@@ -837,7 +837,7 @@ export default function ModalEditarSesion({ sesion, ejercicios, etiquetas = [], 
           })()}
           {/* CUÁNTO DURA Y CUÁNTO DE ESO SE HACE: previsto según sus series y la media de lo
               que se hizo las veces anteriores (lib/tiempoSesion). Cambia al tocar series y reps. */}
-          <TiempoDeSesion sesionId={sesion.id} partes={formSesion.partes}/>
+          <TiempoDeSesion sesionId={sesion.id} partes={formSesion.partes} pacienteId={!modoCita ? (pacienteSel || paraPaciente || '') : ''}/>
           {/* FRENTE A ÉL: si se pasa de lo que suele trabajar, cuánto se parece a lo que ya
               hacía y ajustar la dosis a su medida. Ver MedidaPaciente. */}
           {!modoCita && <MedidaPaciente pacienteId={pacienteSel} partes={formSesion.partes}
@@ -956,9 +956,12 @@ export default function ModalEditarSesion({ sesion, ejercicios, etiquetas = [], 
 
 
 /** El rosco del tiempo en el editor: lo previsto se recalcula al cambiar la sesión. */
-function TiempoDeSesion({ sesionId, partes }: { sesionId?: string, partes: any[] }) {
+function TiempoDeSesion({ sesionId, partes, pacienteId }: { sesionId?: string, partes: any[], pacienteId?: string }) {
   const cfg = useConfigTrabajo()
   const [dias, setDias] = useState<DiaSesion[] | null>(sesionId ? null : [])
+  // SESIÓN NUEVA: no hay veces anteriores; se pone al lado cuánto suele entrenar la persona
+  // (media de sus últimas semanas, con todas sus sesiones), para que la nueva dure parecido.
+  const [media, setMedia] = useState<{ seg: number, dias: number } | null>(null)
   const previstoEj = previstoPorEjercicioPartes(cfg, partes)
   useEffect(() => {
     if (!sesionId) return
@@ -967,5 +970,21 @@ function TiempoDeSesion({ sesionId, partes }: { sesionId?: string, partes: any[]
     return () => { vivo = false }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sesionId, cfg])
-  return <RoscoTiempo previsto={sumar(previstoEj)} dias={dias}/>
+  const sinHistoria = dias !== null && dias.length === 0
+  useEffect(() => {
+    if (!pacienteId || !sinHistoria) { setMedia(null); return }
+    let vivo = true
+    mediaDelPaciente(cfg, pacienteId).then(m => { if (vivo) setMedia(m) })
+    return () => { vivo = false }
+  }, [pacienteId, sinHistoria, cfg])
+  const previsto = sumar(previstoEj)
+  return <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexShrink: 0 }}>
+    <RoscoTiempo previsto={previsto} dias={dias}/>
+    {media && media.dias > 0 && <span style={{ fontSize: 12, lineHeight: 1.35, color: 'var(--gr)' }} title="Media de los días que entrenó en las últimas 6 semanas, con todas sus sesiones">
+      <span style={{ display: 'block', fontWeight: 600, color: 'var(--n)', fontSize: 12.5 }}>Suele entrenar {minutos(media.seg)} min</span>
+      {previsto > 0 ? (() => { const d = minutos(previsto) - minutos(media.seg)
+        return <span style={{ color: Math.abs(d) <= 5 ? 'var(--gd)' : 'var(--amb)' }}>{Math.abs(d) <= 5 ? 'Esta dura parecido' : d > 0 ? `Esta dura ${d} min más` : `Esta dura ${-d} min menos`}</span> })()
+        : <span>media de {media.dias} {media.dias === 1 ? 'día' : 'días'} · 6 semanas</span>}
+    </span>}
+  </div>
 }

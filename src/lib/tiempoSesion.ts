@@ -107,3 +107,33 @@ export async function historialSesion(cfg: ConfigTrabajo, sesionId: string, prev
 }
 
 export const minutos = (s: number) => Math.round(s / 60)
+
+
+/**
+ * CUÁNTO SUELE ENTRENAR UNA PERSONA: la media de minutos de trabajo por día que entrenó
+ * en las últimas `semanas`, sumando todas sus sesiones. Se mide igual que lo previsto
+ * (series y descanso de su sesión), para comparar con la sesión nueva que se prepara.
+ */
+export async function mediaDelPaciente(cfg: ConfigTrabajo, pacienteId: string, semanas = 6): Promise<{ seg: number, dias: number } | null> {
+  if (!pacienteId) return null
+  const desde = new Date(Date.now() - semanas * 7 * 864e5).toISOString().slice(0, 10)
+  const { data } = await supabase.from('registros_ejercicio').select('fecha,sesion_id,ejercicio_id,ejercicio_nombre,variante,series,regimen,created_at')
+    .eq('paciente_id', pacienteId).eq('finalizado', true).gte('fecha', desde).limit(3000)
+  if (!data?.length) return { seg: 0, dias: 0 }
+  // El descanso de cada ejercicio, de la sesión en que lo hizo.
+  const ids = Array.from(new Set(data.map((r: any) => r.sesion_id).filter(Boolean)))
+  const { data: ses } = ids.length ? await supabase.from('sesiones').select('id,partes').in('id', ids) : { data: [] as any[] }
+  const desc: Record<string, Record<string, number>> = {}
+  ;(ses || []).forEach((s: any) => { desc[s.id] = descansos(s.partes || [], false) })
+  const porDia: Record<string, number> = {}
+  const visto = new Set<string>()
+  data.forEach((r: any) => {
+    const k = r.fecha + '|' + (r.ejercicio_id || r.ejercicio_nombre) + '|' + (r.variante || '')
+    if (visto.has(k)) return
+    visto.add(k)
+    const d = desc[r.sesion_id] || {}
+    porDia[r.fecha] = (porDia[r.fecha] || 0) + segundosDeSeries(cfg, r.series || [], r.regimen, d[r.ejercicio_id] ?? d[r.ejercicio_nombre] ?? 0)
+  })
+  const vals = Object.values(porDia).filter(v => v > 0)
+  return { seg: vals.length ? vals.reduce((a, b) => a + b, 0) / vals.length : 0, dias: vals.length }
+}
