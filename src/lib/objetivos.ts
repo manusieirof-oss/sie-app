@@ -455,3 +455,20 @@ export async function borrarObjetivo(objetivoId: string) {
   const { error } = await supabase.from('objetivos').delete().eq('id', objetivoId)
   return error ? { ok: false as const, error: error.message } : { ok: true as const }
 }
+
+
+// Un objetivo se plantea como algo que conseguir, así que debe empezar por un verbo
+// ("Mejorar la movilidad de rodilla", no "Movilidad de rodilla"). No se bloquea: solo
+// se aconseja, porque puede haber un verbo que no esté en la lista.
+export const VERBOS_OBJETIVO = ['mejorar', 'ganar', 'conseguir', 'lograr', 'recuperar', 'reducir', 'aprender',
+  'corregir', 'fortalecer', 'activar', 'estabilizar', 'disociar', 'reeducar', 'cuidar', 'usar', 'prevenir',
+  'controlar', 'aumentar', 'evitar', 'mantener', 'volver', 'calmar', 'desbloquear', 'descontracturar', 'vigilar']
+
+/** Consejo si el nombre no empieza por verbo; null si está bien o vacío. */
+export function consejoVerbo(nombre: string): string | null {
+  const primera = (nombre || '').trim().split(/\s+/)[0]?.toLowerCase() || ''
+  if (!primera || VERBOS_OBJETIVO.includes(primera)) return null
+  // Infinitivo acabado en -ar/-er/-ir: se da por bueno aunque no esté en la lista.
+  if (/(ar|er|ir)$/.test(primera)) return null
+  return 'Estaría mejor empezando por un verbo: Mejorar, Ganar, Conseguir, Lograr…'
+}

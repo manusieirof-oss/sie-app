@@ -1,6 +1,7 @@
 'use client'
 import { useEffect, useState } from 'react'
 import { FAMILIAS_BUSCA, buscaDe } from '@/lib/ejercicioObjetivos'
+import { consejoVerbo } from '@/lib/objetivos'
 import { createPortal } from 'react-dom'
 import { supabase } from '@/lib/supabase'
 import { Ic } from '@/lib/icons'
@@ -156,7 +157,8 @@ export default function RoscoObjetivo({ objetivo, etiquetas, tests, onGuardado, 
     if (k === 'nombre') return (
       <>
         <input className="input" autoFocus value={d.nombre} onChange={e => set('nombre', e.target.value)}
-          placeholder="ej. Movilidad de tobillo, Aprender el puente de glúteo" style={{ fontSize: 15 }}/>
+          placeholder="ej. Mejorar la movilidad de tobillo, Aprender el puente de glúteo" style={{ fontSize: 15 }}/>
+        {consejoVerbo(d.nombre) && <div style={{ fontSize: 12, color: '#b7791f', marginTop: 6 }}>{consejoVerbo(d.nombre)}</div>}
         <div style={{ fontSize: 12, color: 'var(--gr)', marginTop: 6 }}>Empieza por un verbo, y sin lado: el lado se elige al asignárselo a un paciente.</div>
       </>
     )

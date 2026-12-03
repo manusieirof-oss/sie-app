@@ -1,5 +1,6 @@
 'use client'
 import { useEffect, useState } from 'react'
+import { consejoVerbo } from '@/lib/objetivos'
 import { createPortal } from 'react-dom'
 import { propuestasDe, sugerenciasPara, crearObjetivoCon, anadirAObjetivo, cambiarEstado, apuntarCosa, cosasDeObjetivos, traerObjetivo, type Propuesta } from '@/lib/propuestas'
 import { supabase } from '@/lib/supabase'
@@ -172,7 +173,8 @@ export default function CosasAMejorar({ pacienteId, objetivos = [], puede, onCam
               <h2>Nuevo objetivo</h2>
               <p className="cam-nota">Con {marcadas.length} cosa{marcadas.length === 1 ? '' : 's'} a mejorar. Cuando sus tests salgan bien, se dan por resueltas solas.</p>
               <label>Nombre</label>
-              <input className="input" autoFocus value={form.nombre} placeholder="Ej.: Sentadilla estable" onChange={e => setForm({ ...form, nombre: e.target.value })}/>
+              <input className="input" autoFocus value={form.nombre} placeholder="Ej.: Mejorar la sentadilla" onChange={e => setForm({ ...form, nombre: e.target.value })}/>
+              {consejoVerbo(form.nombre) && <p className="cam-nota" style={{ color: '#b7791f' }}>{consejoVerbo(form.nombre)}</p>}
               {form.base && <p className="cam-nota">Es «{sugs.find(s => s.objetivo.id === form.base)?.objetivo.nombre}» de la biblioteca. Puedes cambiarle el nombre solo para este cliente.
                 <button type="button" className="cam-link" onClick={() => setForm({ ...form, base: null })}>Hacer uno nuevo</button></p>}
               {!form.base && <p className="cam-nota">Se guarda también en la biblioteca, para proponerlo la próxima vez.</p>}
