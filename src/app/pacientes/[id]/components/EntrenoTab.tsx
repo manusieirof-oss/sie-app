@@ -708,14 +708,7 @@ export default function EntrenoTab({ pacienteId, nombrePaciente, sesiones, onRef
       </div>
     )}
 
-    {sesionEditando&&<ModalEditarSesion sesion={sesionEditando} ejercicios={ejerciciosBib} etiquetas={etiquetasBib} onGuardado={()=>{cargarDatos();onRefresh()}} onCerrar={()=>setSesionEditando(null)}
-      aTorno={editaPlan ? s => {
-        // LA MISMA SESIÓN EN EL TORNO: se lleva lo hecho (y de qué sesión es, para guardarla
-        // encima al volver). Se guarda siempre aquí, en la hoja.
-        dejarBorrador(pacienteId, [{ key: 'h' + Date.now(), nombre: s.nombre, sesionId: sesionEditando.id || null, partes: aBorrador(s.partes) }])
-        setSesionEditando(null)
-        routerAsig.push(`/torno/${pacienteId}?modo=sesion&borrador=1&desde=ficha`)
-      } : undefined}/>}
+    {sesionEditando&&<ModalEditarSesion sesion={sesionEditando} ejercicios={ejerciciosBib} etiquetas={etiquetasBib} onGuardado={()=>{cargarDatos();onRefresh()}} onCerrar={()=>setSesionEditando(null)}/>}
     {/* Mismo editor, atado a la cita: lo que se guarde va a ese día, no al plan. */}
     {/* Lo que se cree desde aqui es del paciente, igual que con "Nueva sesion". */}
     {historialDe&&<HistorialAjustes sesion={historialDe} onCerrar={()=>setHistorialDe(null)}/>}

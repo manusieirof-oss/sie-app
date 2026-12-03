@@ -29,6 +29,7 @@ import MedidaPaciente from '@/components/MedidaPaciente'
 import ParteEjercicios from './ParteEjercicios'
 import ParteVacia from './ParteVacia'
 import ObjetivosSesion from './ObjetivosSesion'
+import VistaTorno from './VistaTorno'
 
 /**
  * Opción para dejar el ejercicio sin variante, es decir, en su forma estándar. Es un
@@ -148,7 +149,7 @@ export function ChipMenu({ valor, opciones, onElegir, clase = '', vacio = '—',
   )
 }
 
-export default function ModalEditarSesion({ sesion, ejercicios, etiquetas = [], onGuardado, onCerrar, pacientes, cita, paraPaciente, borrador, aTorno }: {
+export default function ModalEditarSesion({ sesion, ejercicios, etiquetas = [], onGuardado, onCerrar, pacientes, cita, paraPaciente, borrador }: {
   sesion: any
   ejercicios: any[]
   etiquetas?: any[]
@@ -178,8 +179,6 @@ export default function ModalEditarSesion({ sesion, ejercicios, etiquetas = [], 
    * volver al torno se le devuelve lo hecho y se sigue allí. Misma sesión, otra vista.
    */
   borrador?: { onVolver: (s: { nombre: string, partes: any[] }) => void }
-  /** Desde la ficha: el botón de vistas lleva esta misma sesión al torno, sin perder nada. */
-  aTorno?: (s: { nombre: string, partes: any[] }) => void
 }) {
   const modoCita = !!cita?.id
   const [pacienteSel, setPacienteSel] = useState(sesion.paciente_id || '')
@@ -290,6 +289,10 @@ export default function ModalEditarSesion({ sesion, ejercicios, etiquetas = [], 
    */
   const [hoja, setHoja] = useState<Hoja | null>(null)
   const [hojaLeida, setHojaLeida] = useState(!sesion.id)
+  /* TERCERA VISTA: el torno, aquí dentro (izquierda lo traído de la biblioteca, derecha
+     las partes). Misma sesión que el formulario. `banco` vive aquí para no perderse. */
+  const [vistaTorno, setVistaTorno] = useState(false)
+  const [banco, setBanco] = useState<string[]>([])
   const [objsPaciente, setObjsPaciente] = useState<{ id: string, nombre: string }[]>([])
   useEffect(() => {
     if (!sesion.id) return
@@ -588,6 +591,16 @@ export default function ModalEditarSesion({ sesion, ejercicios, etiquetas = [], 
     })
   }
 
+  /** Como addEjercicio, pero en la parte que se diga (la vista torno suelta en cualquiera). */
+  function addEjercicioEn(ej: any, idx: number) {
+    setFormSesion(prev => {
+      const partes = [...prev.partes]
+      const pa = partes[idx]; if (!pa) return prev
+      partes[idx] = { ...pa, ejercicios: conLetras(pa, [...(pa.ejercicios||[]), adaptarALaParte(itemDeEjercicio(ej), pa.ejercicios || [])]) }
+      return { ...prev, partes }
+    })
+  }
+
   function quitarEjercicio(parteIdx: number, ejIdx: number) {
     setFormSesion(prev => {
       const partes = [...prev.partes]
@@ -802,14 +815,17 @@ export default function ModalEditarSesion({ sesion, ejercicios, etiquetas = [], 
               {/* La hoja a lápiz aún no va con la sesión a medias del torno (paso siguiente). */}
               {!modoCita && !borrador && hojaLeida && (
                 <div style={{display:'inline-flex',background:'#E8E7E1',borderRadius:99,padding:3,flexShrink:0}}>
-                  {([['Formulario',false,'lista'],['Hoja libre',true,'editar']] as const).map(([n,libre,ic])=>{
-                    const on = (hoja!==null)===libre
+                  {([['Formulario','form','lista'],['Hoja libre','hoja','editar'],['Torno: arrastrar ejercicios a las partes','torno','cambio']] as const).map(([n,v,ic])=>{
+                    const actual = vistaTorno ? 'torno' : hoja!==null ? 'hoja' : 'form'
+                    const on = actual===v
                     return <button key={n} type="button" aria-pressed={on} title={n}
                       onClick={()=>{
                         if (on) return
-                        if (!libre && hoja && (hoja.trazos.length||hoja.pegs.length)
+                        // Formulario y torno son la misma sesión; la hoja libre es otra cosa (un dibujo).
+                        if (v!=='hoja' && hoja && (hoja.trazos.length||hoja.pegs.length)
                           && !confirm('Al guardar como formulario se pierde el dibujo de la hoja. ¿Seguir?')) return
-                        setHoja(libre ? hojaVacia() : null)
+                        setVistaTorno(v==='torno')
+                        setHoja(v==='hoja' ? (hoja || hojaVacia()) : null)
                       }}
                       style={{width:34,height:30,border:0,borderRadius:99,cursor:'pointer',display:'grid',placeItems:'center',
                         background:on?'#fff':'transparent',color:on?'var(--n)':'var(--gr)',boxShadow:on?'0 1px 4px rgba(0,0,0,.08)':'none'}}>
@@ -835,10 +851,6 @@ export default function ModalEditarSesion({ sesion, ejercicios, etiquetas = [], 
                 Lista <span style={{ display:'inline-flex', gap:2, marginLeft:2 }}>{[0, 1, 2].map(k => <i key={k} style={{ width:4, height:4, borderRadius:'50%', background:'currentColor', opacity: k === 2 ? 1 : .3 }}/>)}</span>
               </button>
             : <>
-              {aTorno && !modoCita && <button type="button" className="btn-vista" title="Pasar a la vista Torno (arrastrar) con lo hecho"
-                onClick={() => aTorno({ nombre: formSesion.nombre, partes: formSesion.partes })}>
-                Lista <span style={{ display:'inline-flex', gap:2, marginLeft:2 }}>{[0, 1, 2].map(k => <i key={k} style={{ width:4, height:4, borderRadius:'50%', background:'currentColor', opacity: k === 2 ? 1 : .3 }}/>)}</span>
-              </button>}
               <button className="btn btn-p" onClick={guardarSesion} disabled={guardando}>{guardando?'Guardando…':<><Ic name="guardar" size={13}/> Guardar</>}</button></>}
           <button className="modal-close" onClick={borrador ? () => borrador.onVolver({ nombre: formSesion.nombre, partes: formSesion.partes }) : cerrarSinGuardar} aria-label="Cerrar"><Ic name="cerrar" size={14}/></button>
         </div>
@@ -855,9 +867,12 @@ export default function ModalEditarSesion({ sesion, ejercicios, etiquetas = [], 
                 biblioteca={catalogo.map((e:any)=>({ id:e.id, nombre:e.nombre }))}/>
             </div>
           )}
+          {vistaTorno && !hoja && <VistaTorno partes={formSesion.partes} catalogo={catalogo} etiquetas={etiquetas} banco={banco} setBanco={setBanco}
+            fotoDe={fotoDe} meter={addEjercicioEn} quitar={quitarEjercicio}
+            nuevaParte={() => setFormSesion((f: any) => ({ ...f, partes: [...f.partes, { nombre: `Parte ${f.partes.length + 1}`, ejercicios: [] }] }))}/>}
           {/* IZQUIERDA — PARTES. Con hoja libre se esconde pero no se desmonta: si se
               vuelve al formulario, lo que hubiera sigue ahi. */}
-          <div style={{overflowY:'auto',padding:14,flex:1,display:hoja?'none':undefined}}>
+          <div style={{overflowY:'auto',padding:14,flex:1,display:hoja||vistaTorno?'none':undefined}}>
             <div style={{display:'flex',gap:4,marginBottom:10,flexWrap:'wrap',alignItems:'center'}}>
               {formSesion.partes.map((p:any,i:number)=>{
                 const activa = parteActiva===i
