@@ -74,7 +74,8 @@ export function MisAvisosArreglados() {
       <div style={{ fontSize: 13.5, fontWeight: 600, color: 'var(--gd)', marginBottom: 6 }}>✓ Arreglado lo que avisaste</div>
       {lista.map(a => (
         <div key={a.id} style={{ display: 'flex', gap: 10, alignItems: 'center', padding: '5px 0', fontSize: 13.5 }}>
-          <span style={{ flex: 1 }}>«{a.texto}»</span>
+          <span style={{ flex: 1 }}>«{a.texto}»
+            {a.respuesta && <span style={{ display: 'block', marginTop: 3, fontSize: 13, color: 'var(--n)', whiteSpace: 'pre-wrap' }}>💬 {a.respuesta}</span>}</span>
           <button className="btn btn-s btn-sm" onClick={() => entendido(a)}>Entendido</button>
         </div>
       ))}
