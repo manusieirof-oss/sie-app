@@ -1,6 +1,7 @@
 'use client'
 import { fasesDelCiclo, aplicarCiclo } from '@/lib/faseMomento'
 import { Ic } from '@/lib/icons'
+import CicloMesa from './CicloMesa'
 import { VeloAgendaHuecos } from '@/components/AgendaHuecos'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
@@ -409,10 +410,8 @@ export default function CalorPage({ params }: { params: { id: string } }) {
 
         <Bloque n={1} ok={hayCiclo} titulo="Ciclo" pregunta="¿En qué etapa está y cuánto dura?" abierto={abierto === 1} onToggle={() => setAbierto(a => a === 1 ? 0 : 1)}
           resumen={hayCiclo ? <>{plan.fases.ciclo?.nombre}<small>Fase {act + 1} de {plan.fases.l.length} · {plan.fases.l[act]?.n}</small></> : <small>Sin ciclo</small>}>
-          <div className="mc-nota" style={{ marginTop: 0 }}>{hayCiclo
-            ? 'Sus fases tiñen la nebulosa y la agenda, y el mapa de calor prepara las sesiones de cada fase.'
-            : 'Sin ciclo, la programación va de una vez, sin fases. Si está en una etapa (embarazo, postoperatorio, oposición…), ponle su ciclo.'}</div>
-          <button className="btn btn-s btn-sm" style={{ marginTop: 8 }} onClick={() => router.push(`/pacientes/${pid}?tab=entreno&desde=mesa`)}>{hayCiclo ? 'Cambiar su ciclo' : 'Ponerle un ciclo'}</button>
+          {/* El ciclo se elige y se pone aquí mismo; la nebulosa se tiñe al momento. */}
+          <CicloMesa pid={pid} onCambio={async () => { const fc = await fasesDelCiclo(pid).catch(() => null); setPlan(p => p ? aplicarCiclo(p, fc) : p) }}/>
         </Bloque>
 
         <Bloque n={2} ok={objSuyos.length > 0} titulo="Objetivos" pregunta="¿Qué queremos mejorar?" abierto={abierto === 2} onToggle={() => setAbierto(a => a === 2 ? 0 : 2)}
