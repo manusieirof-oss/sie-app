@@ -235,7 +235,7 @@ export default function ModalSistema({ sistema, objetivos = [], sesiones = [],
             {f.icono ? <Ic name={f.icono} size={13}/> : null}
           </span>
           <div style={{ flex: 1, fontSize: 16, fontWeight: 500, color: 'var(--n)' }}>
-            {f.id ? 'Editar sistema' : 'Nuevo sistema'}
+            {f.id ? 'Editar ciclo' : 'Nuevo ciclo'}
           </div>
           <button className="modal-close" onClick={cerrarSinGuardar}>✕</button>
         </div>

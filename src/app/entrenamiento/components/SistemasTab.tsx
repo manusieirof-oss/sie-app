@@ -60,19 +60,18 @@ export default function SistemasTab({ objetivos = [], sesiones = [], ejercicios 
     <>
       <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 12 }}>
         <div style={{ flex: 1, fontSize: 12, color: 'var(--gr)' }}>
-          {cargando ? 'Cargando…' : `${lista.length} sistema${lista.length === 1 ? '' : 's'}`}
+          {cargando ? 'Cargando…' : `${lista.length} ciclo${lista.length === 1 ? '' : 's'}`}
         </div>
         {/* El mismo filtro de objetivo que en Sesiones: velo con bolas. */}
         <FiltroObjetivos objetivos={objetivos} valor={filtroObj ? [filtroObj] : []}
           onChange={v => setFiltroObj(v[v.length - 1] || '')}/>
-        <button className="btn btn-p btn-sm" onClick={() => setEditando(null)}>+ Nuevo sistema</button>
+        <button className="btn btn-p btn-sm" onClick={() => setEditando(null)}>+ Nuevo ciclo</button>
       </div>
 
       {!cargando && lista.length === 0 && (
         <div className="muted">
-          Todavía no hay ninguno. Un sistema agrupa sesiones en fases para llegar a algo:
-          un embarazo por trimestres, una vuelta de lesión por objetivos, unas oposiciones
-          con fecha de examen.
+          Todavía no hay ninguno. Un ciclo es el calendario de una etapa: sus fases y lo que
+          dura cada una (un embarazo por trimestres, un postoperatorio, unas oposiciones).
         </div>
       )}
 
@@ -92,35 +91,38 @@ export default function SistemasTab({ objetivos = [], sesiones = [], ejercicios 
               textTransform: 'uppercase' }}>{pr.nombre}</span>
             <span style={{ fontSize: 11, color: 'var(--grl)' }}>{pr.ayuda}</span>
           </div>
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(215px,1fr))', gap: 11 }}>
+      {/* COMO BANNERS: anchos, con el fondo de su color y sus etapas a la vista, cada una
+          con su ancho según lo que dura. Se distinguen de un vistazo de las sesiones. */}
+      <div style={{ display: 'grid', gap: 12 }}>
         {suyos.map(s => {
-          const nSes = (s.fases || []).reduce((a, f) => a + (f.sesiones?.length || 0), 0)
+          const fases = s.fases || []
+          const dur = (f: any) => (Number(f.dias) || 0) * (f.unidad === 'meses' ? 30 : f.unidad === 'semanas' ? 7 : 1)
+          const total = fases.reduce((a, f) => a + dur(f), 0)
+          const txtDur = (f: any) => f.dias ? `${f.dias} ${f.unidad === 'meses' ? 'mes' + (f.dias == 1 ? '' : 'es') : f.unidad === 'semanas' ? 'sem.' : 'días'}` : ''
           return (
             <div key={s.id} className="test-clic" onClick={() => setEditando(s)}
-              style={{ border: '1px solid var(--bd)', borderRadius: 7, overflow: 'hidden',
-                background: 'var(--w)', opacity: s.activo ? 1 : .55 }}>
-              <div style={{ height: 4, background: s.color }}/>
-              <div style={{ padding: '10px 12px 12px' }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                  <span style={{ width: 22, height: 22, borderRadius: 6, background: s.color, color: '#fff',
-                    display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-                    {s.icono ? <Ic name={s.icono} size={11}/> : null}
-                  </span>
-                  <div style={{ flex: 1, minWidth: 0, fontSize: 13, color: 'var(--n)' }}>{s.nombre}</div>
-                  <button className="btn btn-s btn-sm" title="Borrar"
-                    onClick={e => { e.stopPropagation(); eliminar(s) }}>✕</button>
+              style={{ borderRadius: 16, overflow: 'hidden', background: s.color, color: '#fff', opacity: s.activo ? 1 : .55,
+                boxShadow: '0 6px 18px rgba(38,40,37,.12)', position: 'relative' }}>
+              <div style={{ padding: '14px 18px 10px', display: 'flex', alignItems: 'flex-start', gap: 12 }}>
+                {s.icono && <span style={{ width: 34, height: 34, borderRadius: 10, background: 'rgba(255,255,255,.22)', display: 'grid', placeItems: 'center', flexShrink: 0 }}><Ic name={s.icono} size={17}/></span>}
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <div style={{ fontSize: 17, fontWeight: 600 }}>{s.nombre}</div>
+                  {s.descripcion && <div style={{ fontSize: 12, opacity: .9, marginTop: 3, lineHeight: 1.4 }}>{s.descripcion.slice(0, 160)}{s.descripcion.length > 160 ? '…' : ''}</div>}
                 </div>
-                {s.descripcion && (
-                  <div style={{ fontSize: 11, color: 'var(--gr)', marginTop: 4, lineHeight: 1.4 }}>
-                    {s.descripcion.slice(0, 70)}{s.descripcion.length > 70 ? '…' : ''}
+                {!s.activo && <span className="pill pill-soft">Inactivo</span>}
+                <button className="btn btn-s btn-sm" title="Borrar" style={{ background: 'rgba(255,255,255,.9)' }}
+                  onClick={e => { e.stopPropagation(); eliminar(s) }}>✕</button>
+              </div>
+              {/* SUS ETAPAS: un tramo por fase, con su nombre y lo que dura. */}
+              <div style={{ display: 'flex', gap: 3, padding: '0 18px 14px' }}>
+                {fases.length === 0 && <span style={{ fontSize: 12, opacity: .85 }}>Sin fases todavía</span>}
+                {fases.map((f, k) => (
+                  <div key={f.id || k} title={f.descripcion || f.nombre}
+                    style={{ flex: total ? Math.max(1, dur(f)) : 1, minWidth: 0, background: `rgba(255,255,255,${.16 + (k % 2) * .08})`, borderRadius: 8, padding: '6px 8px' }}>
+                    <div style={{ fontSize: 11.5, fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{k + 1}. {f.nombre}</div>
+                    <div style={{ fontSize: 10.5, opacity: .85 }}>{txtDur(f) || '—'}</div>
                   </div>
-                )}
-                <div style={{ fontSize: 11, color: 'var(--gr)', marginTop: 6 }}>
-                  {(s.fases || []).length} fase{(s.fases || []).length === 1 ? '' : 's'} · {nSes} sesion{nSes === 1 ? '' : 'es'}
-                </div>
-                {!s.activo && (
-                  <div style={{ marginTop: 7 }}><span className="pill pill-soft">Inactivo</span></div>
-                )}
+                ))}
               </div>
             </div>
           )

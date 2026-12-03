@@ -238,7 +238,7 @@ function EntrenamientoContent() {
   return (
     <>
       <div className="tabs">
-        {[['biblioteca','biblioteca','Ejercicios'],['sesiones','valoracion','Sesiones y sistemas'],['tests','test','Tests'],['cuestionarios','nota','Cuestionarios'],['etiquetas','etiqueta','Etiquetas'],['objetivos','objetivo','Objetivos'],['clinico','hospital','Clínico']]
+        {[['biblioteca','biblioteca','Ejercicios'],['sesiones','valoracion','Sesiones y ciclos'],['tests','test','Tests'],['cuestionarios','nota','Cuestionarios'],['etiquetas','etiqueta','Etiquetas'],['objetivos','objetivo','Objetivos'],['clinico','hospital','Clínico']]
           // Tests, cuestionarios, etiquetas y clínico son de quien valora (nivel 4); el 3 programa con el resto.
           .filter(([k])=>puedeValorar||!['tests','cuestionarios','etiquetas','clinico'].includes(k)).map(([k,ic,l])=>(
           <button key={k} className={`tab ${tab===k||(k==='sesiones'&&tab==='sistemas')?'active':''}`} onClick={()=>setTab(k)}><span className="ct-l"><Ic name={ic} size={14}/> {l}</span></button>
@@ -256,13 +256,13 @@ function EntrenamientoContent() {
           {/* En Sesiones el botón va en su fila de filtros (lo pinta SesionesTab). */}
           {tab==='sistemas'&&(
             <div style={{display:'flex',justifyContent:'flex-end',marginBottom:10}}>
-              <BotonVista icono="objetivo" valor={tab} onChange={setTab} titulo="Pasar de Sesiones a Sistemas"
-                opciones={[{k:'sesiones',t:'Sesiones'},{k:'sistemas',t:'Sistemas'}]}/>
+              <BotonVista icono="objetivo" valor={tab} onChange={setTab} titulo="Pasar de Sesiones a Ciclos"
+                opciones={[{k:'sesiones',t:'Sesiones'},{k:'sistemas',t:'Ciclos'}]}/>
             </div>
           )}
           {(tab==='sesiones'||tab==='sistemas')&&!sesionesCargadas.current&&<div className="loading">Cargando sesiones...</div>}
           {tab==='sesiones'&&sesionesCargadas.current&&<SesionesTab sesiones={sesiones} pacientes={pacientes} ejercicios={ejercicios} etiquetas={etiquetas} objetivos={objetivos} cargar={cargar} getNombre={getNombre} pacienteIdInicial={pacienteIdParam} objetivoInicial={objetivoParam}
-            cambioVista={<BotonVista icono="valoracion" valor={tab} onChange={setTab} titulo="Pasar de Sesiones a Sistemas" opciones={[{k:'sesiones',t:'Sesiones'},{k:'sistemas',t:'Sistemas'}]}/>}/>}
+            cambioVista={<BotonVista icono="valoracion" valor={tab} onChange={setTab} titulo="Pasar de Sesiones a Ciclos" opciones={[{k:'sesiones',t:'Sesiones'},{k:'sistemas',t:'Ciclos'}]}/>}/>}
           {tab==='sistemas'&&sesionesCargadas.current&&<SistemasTab objetivos={objetivos} sesiones={sesiones} ejercicios={ejercicios} etiquetas={etiquetas} testsLib={testsLib} cargar={cargar} objetivoInicial={objetivoParam}/>}
           {tab==='cuestionarios'&&<CuestionariosTab/>}
           {tab==='tests'&&<TestsTab testsLib={testsLib} etiquetas={etiquetas} objetivos={objetivos} setTestsLib={setTestsLib} SelectorColumnas={SelectorColumnas} abrirTestId={searchParams.get('test')}/>}
