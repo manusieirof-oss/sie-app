@@ -1,6 +1,7 @@
 'use client'
 import { ampliarPrevios } from '@/lib/ejercicios'
 import { sesionesAFaseCiclo } from '@/lib/faseMomento'
+import { type ReglasFase } from '@/lib/reglasFase'
 import { dejarBorrador, aBorrador } from '@/lib/borradorSesion'
 import { apuntarHistorial, finalizarSesion } from '@/lib/sesionViva'
 import { trabajoPropio, pctConRitmo, type EleccionRitmo } from '@/lib/planCalor'
@@ -129,6 +130,17 @@ export default function SesionesCalorPage({ params }: { params: { id: string } }
 
   // ---------------- la fase activa ----------------
   const act = plan?.faseAct ?? 0
+  /* LO QUE PIDE ESTA FASE DEL CICLO (Qué se trabaja: ▲ Más / ✕ No hacer). Se lee de la
+     fase y se pasa al montaje. Sin ciclo o sin nada marcado, no cambia nada. */
+  const faseId = plan?.fases.tipo === 'ciclo' ? (plan.fases.l[act] as any)?.id || null : null
+  const [reglas, setReglas] = useState<ReglasFase | null>(null)
+  useEffect(() => {
+    if (!faseId) { setReglas(null); return }
+    let vivo = true
+    supabase.from('sistema_fases').select('reglas').eq('id', faseId).maybeSingle()
+      .then(({ data }) => { if (vivo) setReglas((data as any)?.reglas || null) })
+    return () => { vivo = false }
+  }, [faseId])
   const mesa: Mesa | null = plan?.porFase[act] || null
   const dias = useMemo(() => diasDe(citas || []), [citas])
   const hayFases = !!plan?.fases.l.length
@@ -230,6 +242,14 @@ export default function SesionesCalorPage({ params }: { params: { id: string } }
   const [fijos, setFijos] = useState<Set<string>>(new Set())
   const [ver, setVer] = useState(0)
   const [semilla] = useState(() => Math.floor(Math.random() * 1000) + 1)
+  // Al llegar lo que pide la fase (o cambiar de fase), se monta de nuevo con ello: lo
+  // elegido antes no lo tenía en cuenta.
+  const reglasAntes = useRef<string>('null')
+  useEffect(() => {
+    const k = JSON.stringify(reglas)
+    if (k === reglasAntes.current) return
+    reglasAntes.current = k; elegido.current = {}; setVer(v => v + 1)
+  }, [reglas])
   const mont: ParteMontada[][] = useMemo(() => {
     if (!mesa || !cat.length) return []
     // Una detrás de otra, con lo ya puesto en las anteriores: así no se repiten entre sesiones.
@@ -237,12 +257,12 @@ export default function SesionesCalorPage({ params }: { params: { id: string } }
     return Array.from({ length: mesa.nses }, (_, si) => {
       const r = montarSesion({
         m: mesa, si, partes: estDe(LETRA[si]), cat, cfg, minSes, mix: ses.MIX[LETRA[si]] || {}, elegido: elegido.current, ov, semilla,
-        yaUsados: puestos, veces, novedad: !!ses.nov, ultima: ultimaVez, previos, pctIgual: ses.igual ?? null, etiquetasLib: ets,
+        yaUsados: puestos, veces, novedad: !!ses.nov, ultima: ultimaVez, previos, pctIgual: ses.igual ?? null, etiquetasLib: ets, reglas,
       })
       r.forEach(x => x.ejs.forEach(e => puestos.add(e.k)))
       return r
     })
-  }, [mesa, cat, cfg, minSes, ov, ver, semilla, ses, veces, ultimaVez, previos]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [mesa, cat, cfg, minSes, ov, ver, semilla, ses, veces, ultimaVez, previos, reglas]) // eslint-disable-line react-hooks/exhaustive-deps
   const sesDe = (i: number) => (mesa ? i % mesa.nses : 0)
   const catDe = (k: string) => cat.find(c => c.id === k)
 
@@ -331,6 +351,9 @@ export default function SesionesCalorPage({ params }: { params: { id: string } }
       <div className="ms-top">
         <button className="btn btn-t btn-sm" onClick={async () => { await guardarYa(); router.push(`/torno/${pid}/calor${desde ? '?desde=' + desde : ''}`) }}>← Volver a la mesa</button>
         <span className="ms-chip">{nombreFase} · {GI.length} citas{FF.length ? ` · ${fechaCorta(FF[0])} → ${fechaCorta(FF[FF.length - 1])}` : ''}</span>
+        {/* Que se vea que la fase manda: lo que pide (▲ Más / ✕ No hacer). */}
+        {reglas && ((reglas.mas || []).length > 0 || (reglas.no || []).length > 0) &&
+          <span className="ms-chip" title="Lo que pide esta fase del ciclo (se edita en el ciclo)">Sigue lo que pide la fase{(reglas.mas || []).length ? ` · ▲ ${(reglas.mas || []).length}` : ''}{(reglas.no || []).length ? ` · ✕ ${(reglas.no || []).length}` : ''}</span>}
         <span style={{ flex: 1 }} />
         <b style={{ fontSize: 15 }}>{nombre}</b>
         {/* LO NUEVO PRIMERO: prefiere lo que nunca ha hecho o lo que menos hace. Se guarda con

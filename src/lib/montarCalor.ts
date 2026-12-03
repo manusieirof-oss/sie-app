@@ -18,6 +18,7 @@ import { trabajoDe, anatomiaDe } from '@/components/TrabajoEjercicio'
 import { sugerirObjetivos } from '@/lib/ejercicioObjetivos'
 import { parecidoEntre, familiasDe, techoDe, MUY_PARECIDO } from '@/lib/ejercicios'
 import { type Mesa, ZPLAN, contenido, pctCapa, pctItem, type Elemento } from '@/lib/planCalor'
+import { encajaEn, type ReglasFase } from '@/lib/reglasFase'
 
 export type Org = 'ejercicio' | 'superserie' | 'circuito'
 export interface ParteEst { n: string, p: number, i: string[], org: Org, g: number }
@@ -208,9 +209,16 @@ export function montarSesion(o: {
   previos?: Set<string>, pctIgual?: number | null
   /** Las etiquetas de la biblioteca, para medir el parecido (músculos con su padre). */
   etiquetasLib?: any[]
+  /** Lo que pide la fase del ciclo (lib/reglasFase): lo de «No hacer» no entra; lo de «Más», primero. */
+  reglas?: ReglasFase | null
 }): ParteMontada[] {
   const { m, si, partes, cat, cfg, minSes, mix, elegido, ov, semilla, yaUsados, veces, novedad, ultima, previos, pctIgual } = o
   const etiquetasLib = o.etiquetasLib || []
+  /* LA FASE DEL CICLO MANDA. Lo de «No hacer» no se propone (como lo que hay que evitar) y
+     lo de «Más» pasa por delante: cuantas más cosas de «Más» cubre, más arriba. */
+  const reglasNo = o.reglas?.no || [], reglasMas = o.reglas?.mas || []
+  const prohibido = (c: EjCat) => reglasNo.some(k => encajaEn(c, k, c.int, etiquetasLib))
+  const cuantosMas = (c: EjCat) => reglasMas.filter(k => encajaEn(c, k, c.int, etiquetasLib)).length
   /* NO DOS CASI IGUALES EN LA MISMA SESIÓN: ni de la misma familia ni muy parecidos (una
      goblet y una frontal, tres curls). Solo si no queda otra cosa que admita la parte. */
   const yaEnSesion: EjCat[] = []
@@ -242,12 +250,12 @@ export function montarSesion(o: {
     const extra = (c: EjCat) => !novedad ? 0 : !(veces?.[c.id]) ? 500 : 300 / (1 + veces![c.id])
     // En el centro, un empujón a lo que más se puede cargar (no pasa por delante de cubrir lo que falta).
     const nota = (c: EjCat) => pide.reduce((s, x) => s + (cubre(c, x.el) ? (falta.get(x.el.capa + '|' + x.el.k) || 0) : 0), 0) + azar(c.id) * 30 + extra(c)
-      + (rol === 'centro' ? techoDe(c.int) * 60 : 0)
+      + (rol === 'centro' ? techoDe(c.int) * 60 : 0) + cuantosMas(c) * 400
     // SIN REPETIR ENTRE SESIONES: con dos días salía la misma sesión. Lo puesto en las otras
     // queda fuera; solo si así no queda nada que admita la intensidad, se repite.
     const candidatos = () => {
       // Lo que tiene que evitar (Clínico, su momento, un test positivo) no se propone solo.
-      const l0 = cat.filter(c => !c.evitar && !usados.has(c.id) && p.i.some(i => admite(c, i, cfg)))
+      const l0 = cat.filter(c => !c.evitar && !prohibido(c) && !usados.has(c.id) && p.i.some(i => admite(c, i, cfg)))
       // Solo los que encajan en el sitio de la parte; si ninguno encaja, como antes.
       const enSitio = l0.filter(c => encaja(c, rol))
       const l = enSitio.length ? enSitio : l0
@@ -306,7 +314,7 @@ export function montarSesion(o: {
       if (rol === 'final' && ord.estirarFinal) {
         const trabajadas = new Set(yaEnSesion.flatMap(x => x.zonas))
         const comun = (c: EjCat) => c.zonas.filter(z => trabajadas.has(z)).length
-        const est = cat.filter(c => !c.evitar && !usados.has(c.id) && (c.int.includes('est') || (!c.int.length && admite(c, 'est', cfg))) && !casiIgual(c))
+        const est = cat.filter(c => !c.evitar && !prohibido(c) && !usados.has(c.id) && (c.int.includes('est') || (!c.int.length && admite(c, 'est', cfg))) && !casiIgual(c))
           .sort((a, b) => comun(b) - comun(a) || azar(a.id) - azar(b.id))[0]
         if (est) { lista.push(est.id); yaEnSesion.push(est); nTot++; if (esPrevio(est.id)) nRep++ }
       }
