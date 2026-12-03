@@ -118,7 +118,8 @@ export async function sugerenciasPara(props: Propuesta[], yaTiene: string[]) {
 /** La vía de un objetivo que sale de una cosa a mejorar. Las que venían de un objetivo
     puesto a mano ('objetivo') no tienen test detrás: no son vía (se cierra a mano). */
 function viaDe(p: Propuesta, mov: string | null = null): Via | null {
-  if (p.tipo === 'objetivo') return null
+  // Lo apuntado a mano (lo pide el cliente, lo dice otro profesional) no se cierra con un test.
+  if (p.tipo === 'objetivo' || p.tipo === 'nota') return null
   if (p.tipo === 'ejecucion') return { tipo: 'ejecucion', ref: p.ref.split('|')[0], etiqueta: p.origen || 'Ejecución', resuelto: false, fecha_resuelto: null } as Via
   return { tipo: p.tipo, ref: p.ref, etiqueta: `Test: ${p.origen || 'test'}${p.item ? ' · ' + p.item : p.banda ? ' · ' + p.banda : ''}`,
     resuelto: false, fecha_resuelto: null, lado: p.lado || null, mov } as Via
@@ -227,4 +228,37 @@ export async function objetivosDePendientes(pacienteId: string): Promise<{ id: s
   if (!ids.length) return []
   const { data: objs } = await supabase.from('objetivos').select('id,nombre').in('id', ids).eq('activo', true)
   return (objs || []).map((o: any) => ({ id: o.id, nombre: o.nombre, porque: Array.from(por[o.id] || []) }))
+}
+
+/**
+ * «NOS LO HAN DICHO»: una cosa a mejorar apuntada a mano, que no sale de nuestros tests ni
+ * del taller (la pide el cliente, o la dice el médico o el fisio). Queda con las demás y se
+ * junta en un objetivo igual; no se cierra sola con ningún test.
+ */
+export async function apuntarCosa(pacienteId: string, texto: string, quien: 'cliente' | 'profesional', detalle?: string) {
+  const t = texto.trim(); if (!t) return { ok: false as const, error: 'Falta qué hay que mejorar' }
+  const origen = quien === 'cliente' ? 'Lo pide el cliente' : 'Otro profesional' + (detalle?.trim() ? ' · ' + detalle.trim() : '')
+  const { error } = await supabase.from('propuestas_mejora').insert({ paciente_id: pacienteId, test_id: null, tipo: 'nota',
+    ref: 'nota-' + Date.now() + '-' + Math.random().toString(36).slice(2, 7), lado: null, texto: t, origen, fecha: hoyISO() })
+  return error ? { ok: false as const, error: error.message } : { ok: true as const }
+}
+
+/** Las cosas a mejorar que ya están dentro de cada objetivo (para verlas al tocarlo). */
+export async function cosasDeObjetivos(pacienteId: string): Promise<Record<string, Propuesta[]>> {
+  const { data } = await supabase.from('propuestas_mejora').select('*').eq('paciente_id', pacienteId).eq('estado', 'en_objetivo')
+  const m: Record<string, Propuesta[]> = {}
+  ;(data || []).forEach((p: any) => { if (p.objetivo_id) (m[p.objetivo_id] ||= []).push(p) })
+  return m
+}
+
+/** TRAER UN OBJETIVO DE LA BIBLIOTECA, entero (sin cosas a mejorar detrás): cuando ya se sabe. */
+export async function traerObjetivo(pacienteId: string, objetivo: { id: string, nombre: string }, via: ViaOrigen) {
+  const { data: ya } = await supabase.from('pacientes_objetivos').select('objetivo_id').eq('paciente_id', pacienteId).eq('objetivo_id', objetivo.id).maybeSingle()
+  if (ya) return { ok: false as const, error: 'Ya tiene ese objetivo' }
+  const retrato = await retratoObjetivo(objetivo.id)
+  const { error } = await supabase.from('pacientes_objetivos').insert({ paciente_id: pacienteId, objetivo_id: objetivo.id, origen: 'biblioteca',
+    vias: [], vias_origen: [via], ...retrato, nombre: objetivo.nombre })
+  if (error) return { ok: false as const, error: error.message }
+  await supabase.from('eventos_paciente').insert({ paciente_id: pacienteId, tipo: 'objetivo', titulo: `Objetivo abierto: ${objetivo.nombre}`, descripcion: 'De la biblioteca', fecha: hoyISO() })
+  return { ok: true as const }
 }

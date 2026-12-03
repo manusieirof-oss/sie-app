@@ -1,7 +1,8 @@
 'use client'
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { propuestasDe, sugerenciasPara, crearObjetivoCon, anadirAObjetivo, cambiarEstado, type Propuesta } from '@/lib/propuestas'
+import { propuestasDe, sugerenciasPara, crearObjetivoCon, anadirAObjetivo, cambiarEstado, apuntarCosa, cosasDeObjetivos, traerObjetivo, type Propuesta } from '@/lib/propuestas'
+import { supabase } from '@/lib/supabase'
 import { VIAS, type ViaOrigen } from '@/lib/viasObjetivo'
 
 // ---------------------------------------------------------------------------
@@ -25,24 +26,34 @@ export default function CosasAMejorar({ pacienteId, objetivos = [], puede, onCam
   const [verDesc, setVerDesc] = useState(false)
   // PLEGADO DE ENTRADA: con muchas cosas a mejorar se comía la ficha. Se abre tocando el título.
   const [abierto, setAbierto] = useState(abiertoDeEntrada)
+  // Las cosas a mejorar que tiene dentro cada objetivo, y cuál está desplegado.
+  const [deObj, setDeObj] = useState<Record<string, Propuesta[]>>({})
+  const [verObj, setVerObj] = useState<string | null>(null)
+  // Apuntar algo que nos han dicho (no sale de nuestros tests).
+  const [apuntando, setApuntando] = useState<null | { texto: string, quien: 'cliente' | 'profesional', detalle: string }>(null)
+  // Traer un objetivo entero de la biblioteca.
+  const [trayendo, setTrayendo] = useState<null | { q: string, lista: { id: string, nombre: string }[], via: ViaOrigen }>(null)
 
   async function cargar() {
     const ps = await propuestasDe(pacienteId)
     setProps(ps)
     setSugs(await sugerenciasPara(ps, objetivos.map(o => o.id)))
+    setDeObj(await cosasDeObjetivos(pacienteId))
   }
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => { cargar() }, [pacienteId, objetivos.map(o => o.id).join(',')])
 
   if (props === null) return null
   const pend = props.filter(p => p.estado === 'pendiente'), desc = props.filter(p => p.estado === 'descartada')
-  if (!pend.length && !desc.length) return null
   const marcadas = pend.filter(p => sel.has(p.id))
   const toggle = (id: string) => setSel(s => { const n = new Set(s); n.has(id) ? n.delete(id) : n.add(id); return n })
   /* DE DÓNDE SALE, SOLO: si todo lo marcado viene de tests, «lo dice un test»; si todo viene
      del taller (lo visto en clase), «lo ponemos». Solo se pregunta si está mezclado. */
   const viaSola = (ps: Propuesta[]): ViaOrigen | null => {
     const deTaller = (p: Propuesta) => /^taller/i.test(p.origen || '') || p.tipo === 'ejecucion'
+    // Lo apuntado a mano: si lo pide el cliente, «lo pide»; si lo dice otro profesional, «lo ponemos».
+    if (ps.length && ps.every(p => p.tipo === 'nota')) return ps.every(p => /cliente/i.test(p.origen || '')) ? 'pide' : ps.every(p => !/cliente/i.test(p.origen || '')) ? 'plan' : null
+    if (ps.some(p => p.tipo === 'nota')) return null
     if (ps.length && ps.every(p => !deTaller(p))) return 'test'
     if (ps.length && ps.every(deTaller)) return 'plan'
     return null
@@ -52,7 +63,9 @@ export default function CosasAMejorar({ pacienteId, objetivos = [], puede, onCam
 
   // Por de dónde salió y cuándo: «Sentadilla · 12 nov».
   const grupos: { k: string, t: string, f: string, ps: Propuesta[] }[] = []
-  pend.forEach(p => { const k = (p.origen || 'Test') + '|' + p.fecha; const g = grupos.find(x => x.k === k); if (g) g.ps.push(p); else grupos.push({ k, t: p.origen || 'Test', f: p.fecha, ps: [p] }) })
+  // Lo apuntado a mano va junto, en «Nos lo han dicho» (y dentro dice quién).
+  pend.filter(p => p.tipo === 'nota').length && grupos.push({ k: 'nota', t: 'Nos lo han dicho', f: '', ps: pend.filter(p => p.tipo === 'nota') })
+  pend.filter(p => p.tipo !== 'nota').forEach(p => { const k = (p.origen || 'Test') + '|' + p.fecha; const g = grupos.find(x => x.k === k); if (g) g.ps.push(p); else grupos.push({ k, t: p.origen || 'Test', f: p.fecha, ps: [p] }) })
 
   async function guardar() {
     if (!form) return
@@ -80,18 +93,29 @@ export default function CosasAMejorar({ pacienteId, objetivos = [], puede, onCam
         <div className="cam-h"><span>Cosas a mejorar · {pend.length}</span><span>{marcadas.length ? `${marcadas.length} marcada${marcadas.length === 1 ? '' : 's'}` : ''}</span></div>
         {grupos.map(g => (
           <div key={g.k}>
-            <div className="cam-gr">{g.t}<small>{fmt(g.f)}</small></div>
+            <div className="cam-gr">{g.t}{g.f && <small>{fmt(g.f)}</small>}</div>
             {g.ps.map(p => {
               const enc = sugs.find(sg => sg.ids.includes(p.id))?.objetivo.nombre
               return <button key={p.id} type="button" className={`cam-p ${sel.has(p.id) ? 'on' : ''}`} disabled={!puede} onClick={() => toggle(p.id)} aria-pressed={sel.has(p.id)}>
                 {puede && <i>{sel.has(p.id) ? '✓' : ''}</i>}
                 <b>{p.texto}</b>{p.lado && p.lado !== 'bilateral' && <span className="cam-lado">{p.lado}</span>}
+                {p.tipo === 'nota' && <span className="cam-lado">{p.origen}</span>}
                 {enc && <span className="cam-enc" title="En la biblioteca ya hay un objetivo con este nombre">≈ {enc}</span>}
               </button>
             })}
           </div>
         ))}
         {!pend.length && <div className="cam-vacio">No hay nada pendiente.</div>}
+        {puede && (apuntando ? <div className="cam-apunta">
+            <input className="input" autoFocus value={apuntando.texto} placeholder="Qué hay que mejorar: ganar extensión de rodilla…" onChange={e => setApuntando({ ...apuntando, texto: e.target.value })}/>
+            <div className="cam-org2">{([['cliente', 'Lo pide el cliente'], ['profesional', 'Otro profesional']] as const).map(([k, t]) =>
+              <button key={k} type="button" className={apuntando.quien === k ? 'on' : ''} onClick={() => setApuntando({ ...apuntando, quien: k })}>{t}</button>)}</div>
+            {apuntando.quien === 'profesional' && <input className="input" value={apuntando.detalle} placeholder="Quién: traumatólogo, fisio…" onChange={e => setApuntando({ ...apuntando, detalle: e.target.value })}/>}
+            <div style={{ display: 'flex', gap: 6 }}>
+              <button type="button" className="btn btn-p btn-sm" disabled={!apuntando.texto.trim()} onClick={async () => { const r = await apuntarCosa(pacienteId, apuntando.texto, apuntando.quien, apuntando.detalle); if (r.ok === false) { alert(r.error); return } setApuntando(null); cargar() }}>Apuntar</button>
+              <button type="button" className="btn btn-t btn-sm" onClick={() => setApuntando(null)}>Cancelar</button></div>
+          </div>
+          : <button type="button" className="cam-link" style={{ padding: '6px 0 0' }} onClick={() => setApuntando({ texto: '', quien: 'cliente', detalle: '' })}>+ Apuntar algo que nos han dicho</button>)}
         {sugs.length > 0 && <div className="cam-nota">«≈» quiere decir que en la biblioteca ya hay un objetivo que se llama así: puedes usar ese nombre o poner otro.</div>}
         {desc.length > 0 && <div className="cam-desc">
           <button type="button" onClick={() => setVerDesc(v => !v)}>Descartadas ({desc.length}) {verDesc ? '▾' : '▸'}</button>
@@ -104,8 +128,27 @@ export default function CosasAMejorar({ pacienteId, objetivos = [], puede, onCam
       {/* DERECHA: sus objetivos y qué hacer con lo marcado. */}
       <div className="cam-col">
         <div className="cam-h"><span>Sus objetivos · {objetivos.filter(o => !o.logrado).length}</span></div>
-        {objetivos.filter(o => !o.logrado).map(o => <div key={o.id} className="cam-obj"><b>{o.nombre}</b></div>)}
+        {/* Al tocar un objetivo se ven las cosas a mejorar que tiene dentro. */}
+        {objetivos.filter(o => !o.logrado).map(o => { const cs = deObj[o.id] || []; const ab = verObj === o.id
+          return <div key={o.id} className="cam-obj" onClick={() => setVerObj(ab ? null : o.id)} style={{ cursor: 'pointer' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}><b style={{ flex: 1 }}>{o.nombre}</b><small style={{ color: 'var(--grl)' }}>{cs.length ? `${cs.length} cosa${cs.length === 1 ? '' : 's'}` : 'sin cosas'} {ab ? '▴' : '▾'}</small></div>
+            {ab && <div style={{ marginTop: 6, fontSize: 12.5, color: 'var(--gr)', lineHeight: 1.5 }}>
+              {cs.length ? cs.map(c => <div key={c.id}>· {c.texto}{c.lado && c.lado !== 'bilateral' ? ` (${c.lado})` : ''} <small style={{ color: 'var(--grl)' }}>— {c.origen}</small></div>)
+                : 'Traído de la biblioteca o puesto a mano: no tiene cosas a mejorar detrás.'}
+            </div>}
+          </div> })}
         {!objetivos.some(o => !o.logrado) && <div className="cam-vacio">Aún no tiene objetivos.</div>}
+        {puede && (trayendo ? <div className="cam-apunta">
+            <input className="input" autoFocus value={trayendo.q} placeholder="Buscar en la biblioteca de objetivos…" onChange={async e => { const q = e.target.value
+              const { data } = q.trim().length > 1 ? await supabase.from('objetivos').select('id,nombre').ilike('nombre', `%${q.trim()}%`).eq('activo', true).order('nombre').limit(12) : { data: [] as any[] }
+              setTrayendo(t => t && { ...t, q, lista: (data || []).filter((x: any) => !objetivos.some(o => o.id === x.id)) }) }}/>
+            <div className="cam-org2">{([['pide', 'Lo pide el cliente'], ['plan', 'Lo ponemos / otro profesional']] as const).map(([k, t]) =>
+              <button key={k} type="button" className={trayendo.via === k ? 'on' : ''} onClick={() => setTrayendo({ ...trayendo, via: k })}>{t}</button>)}</div>
+            {trayendo.lista.map(x => <button key={x.id} type="button" className="cam-btn" onClick={async () => { const r = await traerObjetivo(pacienteId, x, trayendo.via); if (r.ok === false) { alert(r.error); return } setTrayendo(null); onCambio() }}>{x.nombre}</button>)}
+            {trayendo.q.trim().length > 1 && !trayendo.lista.length && <div className="cam-vacio">No hay ninguno con ese nombre.</div>}
+            <button type="button" className="btn btn-t btn-sm" onClick={() => setTrayendo(null)}>Cancelar</button>
+          </div>
+          : <button type="button" className="cam-link" style={{ padding: '2px 0 6px' }} onClick={() => setTrayendo({ q: '', lista: [], via: 'pide' })}>+ Traer un objetivo de la biblioteca</button>)}
         {puede && <div className="cam-acc">
           {(() => {
             // Si todo lo marcado coincide con el mismo objetivo de la biblioteca, se propone ese nombre.
@@ -186,6 +229,10 @@ const CSS = `
   .cam-obj { border:1.5px solid var(--g); border-radius:12px; padding:8px 11px; margin-bottom:7px; font-size:13.5px }
   .cam-obj b { font-weight:600 }
   .cam-acc { display:grid; gap:8px; margin-top:10px }
+  .cam-apunta { display:grid; gap:6px; margin-top:8px; padding:10px; border-radius:12px; background:var(--bl) }
+  .cam-org2 { display:flex; gap:6px; flex-wrap:wrap }
+  .cam-org2 button { font-family:inherit; font-size:12px; padding:5px 10px; border-radius:99px; border:1.5px solid var(--bd); background:#fff; cursor:pointer }
+  .cam-org2 button.on { border-color:var(--g); background:var(--gl); color:var(--gd) }
   .cam-btn { font-family:inherit; font-size:13px; text-align:left; padding:9px 12px; border-radius:11px; border:1.5px solid var(--bd); background:#fff; color:var(--n); cursor:pointer }
   .cam-btn.p { background:var(--g); border-color:var(--g); color:#fff }
   .cam-btn small { display:block; font-size:11.5px; opacity:.85; margin-top:2px }
