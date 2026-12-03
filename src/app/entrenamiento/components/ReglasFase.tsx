@@ -29,7 +29,9 @@ export default function ReglasFase({ reglas, etiquetas, onCambio }: { reglas?: R
       .filter(x => x.c !== 'familia')
       .map(x => ({ k: x.e.id, n: x.e.nombre, t: NOMBRE_CAT[x.c] || x.c || 'etiqueta' }))
     const ya = new Set([...r.mas, ...r.no])
-    return [...caps, ...ets].filter(o => !ya.has(o.k) && (!q.trim() || contiene(o.n, q))).slice(0, 14)
+    // TODAS, en una lista que se desplaza (antes se cortaba en 14 y no se llegaba al resto).
+    // Primero las capacidades; luego las etiquetas por orden alfabético.
+    return [...caps, ...ets.sort((a, b) => a.n.localeCompare(b.n, 'es'))].filter(o => !ya.has(o.k) && (!q.trim() || contiene(o.n, q)))
   }
   const poner = (lado: 'mas' | 'no', k: string) => onCambio({ ...r, [lado]: [...r[lado], k] })
   const quitar = (lado: 'mas' | 'no', k: string) => onCambio({ ...r, [lado]: r[lado].filter(x => x !== k) })
@@ -52,7 +54,7 @@ export default function ReglasFase({ reglas, etiquetas, onCambio }: { reglas?: R
                 onChange={e => setBuscando({ lado, q: e.target.value })} onBlur={() => setTimeout(() => setBuscando(null), 150)}
                 style={{ width: 240, fontSize: 12, padding: '5px 9px' }}/>
               <span style={{ position: 'absolute', top: '100%', left: 0, zIndex: 20, marginTop: 3, background: '#fff', border: '1px solid var(--bd)',
-                borderRadius: 9, boxShadow: '0 8px 20px rgba(0,0,0,.12)', minWidth: 260, maxHeight: 240, overflowY: 'auto', display: 'block' }}>
+                borderRadius: 9, boxShadow: '0 8px 20px rgba(0,0,0,.12)', minWidth: 260, maxHeight: 320, overflowY: 'auto', display: 'block' }}>
                 {opciones(buscando.q).map(o => (
                   <button key={o.k} type="button" onMouseDown={e => { e.preventDefault(); poner(lado, o.k); setBuscando({ lado, q: '' }) }}
                     style={{ display: 'flex', width: '100%', justifyContent: 'space-between', gap: 10, padding: '6px 10px', border: 0, background: 'none',
