@@ -1,4 +1,5 @@
 'use client'
+import { recogerBorrador } from '@/lib/borradorSesion'
 import ImagenEjercicio from '@/components/ImagenEjercicio'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
@@ -60,6 +61,9 @@ export default function BancoPage({ params }: { params: { id: string } }) {
   // primer render la barra de direcciones todavía tiene la URL de la página anterior.
   const sp = useSearchParams()
   const cfg = { modo: sp.get('modo') || 'sesion', prog: sp.get('prog') || 'objetivos', fin: sp.get('fin') || '' }
+  /* VIENE CON UNA SESIÓN A MEDIAS (del mapa de calor): se abre ya en la vista de arrastrar,
+     con esas sesiones a la derecha. */
+  const [borrador] = useState(() => (sp.get('borrador') === '1' && typeof window !== 'undefined' ? recogerBorrador(pid) : null))
   const [nombre, setNombre] = useState('')
   const [objs, setObjs] = useState<any[]>([])
   const [items, setItems] = useState<Item[]>([])
@@ -67,7 +71,11 @@ export default function BancoPage({ params }: { params: { id: string } }) {
   const [selObj, setSelObj] = useState<string[]>([])
   const [elegidos, setElegidos] = useState<string[]>([])
   const [encima, setEncima] = useState<string | null>(null)
-  const [aceptado, setAceptado] = useState(false)
+  const [aceptado, setAceptado] = useState(!!borrador)
+  /* Lo de la derecha (lo que se le programa) NO se pierde al «Volver a elegir»: el torneado
+     se queda montado, solo se esconde. Antes al volver y aceptar se empezaba de cero. */
+  const [haEntrado, setHaEntrado] = useState(!!borrador)
+  useEffect(() => { if (aceptado) setHaEntrado(true) }, [aceptado])
   // De dónde se viene (origen lo pasa): «Atrás» vuelve allí y no a la lista del torno.
   const desde = sp.get('desde') || ''
   const volverA = desde === 'ficha' ? `/pacientes/${pid}?tab=entreno` : desde === 'citas' ? `/torno/${pid}/citas` : `/torno/${pid}/origen`
@@ -388,8 +396,8 @@ export default function BancoPage({ params }: { params: { id: string } }) {
 
       {/* DESPUÉS DE ACEPTAR: solo lo elegido. A la izquierda lo que hay, a la derecha
           lo que se le va a programar. (Arrastrar y tornear, en el siguiente paso.) */}
-      {aceptado && (
-        <Torneado modo={cfg.modo === 'ciclo' ? 'ciclo' : 'sesion'} bib={bib} objs={objs}
+      {haEntrado && (<div style={{ display: aceptado ? 'block' : 'none' }}>
+        <Torneado inicial={borrador || undefined} modo={cfg.modo === 'ciclo' ? 'ciclo' : 'sesion'} bib={bib} objs={objs}
           pid={pid} paciente={nombre} prog={cfg.prog} fin={cfg.fin}
           onACitas={(g: { tipo: 'sesion' | 'ciclo', id: string }[]) => {
             const ses = g.filter(x => x.tipo === 'sesion').map(x => x.id).join(',')
@@ -397,7 +405,7 @@ export default function BancoPage({ params }: { params: { id: string } }) {
             router.push(`/torno/${pid}/citas?${new URLSearchParams({ ...(ses ? { ses } : {}), ...(sis ? { sis } : {}) }).toString()}`)
           }}
           elegidos={elegidosItems.map(it => ({ tipo: it.tipo, id: it.id, nombre: it.nombre, color: it.color }))}/>
-      )}
+      </div>)}
 
       {/* ACEPTAR, abajo y fijo: se ve siempre lo elegido. */}
       {!aceptado && elegidos.length > 0 && (

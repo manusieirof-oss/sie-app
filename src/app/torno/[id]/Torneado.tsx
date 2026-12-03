@@ -69,7 +69,9 @@ const ejDeCatalogo = (e: any) => itemDeEjercicio(e, { reps: '10' })
 const meterEjercicio = (partes: DestParte[], ej: any) =>
   meterParte(partes, { nombre: 'Nueva', orden: 999, ejercicios: [copia(ej)] })
 
-export default function Torneado({ modo, elegidos, bib, objs, pid, paciente, prog, fin, onACitas }: {
+export default function Torneado({ modo, elegidos, bib, objs, pid, paciente, prog, fin, onACitas, inicial }: {
+  /** Sesiones a medias que llegan de otra vista (mapa de calor): salen ya a la derecha. */
+  inicial?: DestSesion[]
   modo: 'ciclo' | 'sesion'
   pid: string, paciente: string, prog: string, fin?: string
   /** Lo guardado hasta ahora, para ponerlo en sus citas cuando se acabe. */
@@ -84,7 +86,7 @@ export default function Torneado({ modo, elegidos, bib, objs, pid, paciente, pro
   const [carga, setCarga] = useState<Carga | null>(null)
   const [enMano, setEnMano] = useState<Carga | null>(null)
   const [sobre, setSobre] = useState<string | null>(null)
-  const [fases, setFases] = useState<DestFase[]>([{ key: nk(), nombre: 'Fase 1', sesiones: [] }])
+  const [fases, setFases] = useState<DestFase[]>([{ key: nk(), nombre: 'Fase 1', sesiones: inicial || [] }])
   // El nombre de lo que se crea: el del primer ciclo o sesión que se suelte, si no se ha escrito otro.
   const [nombre, setNombre] = useState('')
   const [color, setColor] = useState('')

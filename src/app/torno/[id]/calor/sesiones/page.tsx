@@ -1,6 +1,7 @@
 'use client'
 import { ampliarPrevios } from '@/lib/ejercicios'
 import { sesionesAFaseCiclo } from '@/lib/faseMomento'
+import { dejarBorrador, aBorrador } from '@/lib/borradorSesion'
 import { apuntarHistorial, finalizarSesion } from '@/lib/sesionViva'
 import { trabajoPropio, pctConRitmo, type EleccionRitmo } from '@/lib/planCalor'
 import { useEffect, useMemo, useRef, useState } from 'react'
@@ -350,6 +351,16 @@ export default function SesionesCalorPage({ params }: { params: { id: string } }
           <input type="checkbox" checked={!!ses.nov} onChange={e => { const v = e.target.checked; guardaSes(s => { s.nov = v }, []) }}/>
           Lo que menos ha hecho
         </label>
+        {/* LA MISMA SESIÓN EN OTRA VISTA: lo montado pasa al torno para retocarlo arrastrando
+            (y desde allí, a Lista). Se guarda allí con «Guardar como suyo». */}
+        <button type="button" className="btn-vista" title="Llevar estas sesiones al torno para retocarlas arrastrando"
+          onClick={async () => {
+            await guardarYa()
+            dejarBorrador(pid, mont.map((M, si) => ({ key: 'mc' + si + '-' + Date.now(), nombre: `${nombreFase} · Sesión ${LETRA[si]}`, partes: aBorrador(aPartes(M, cat, cfg, objs)) })))
+            router.push(`/torno/${pid}?modo=sesion&borrador=1${desde ? '&desde=' + desde : ''}`)
+          }}>
+          Mapa de calor <span style={{ display: 'inline-flex', gap: 2, marginLeft: 2 }}>{[0, 1, 2].map(k => <i key={k} style={{ width: 4, height: 4, borderRadius: '50%', background: 'currentColor', opacity: k === 0 ? 1 : .3 }}/>)}</span>
+        </button>
         <button className="btn btn-s btn-sm" onClick={rehacer}>↻ Rehacer lo no fijado</button>
         <button className="btn btn-p btn-sm" onClick={() => setVelo('crear')}>Dar por buenas y asignar a sus citas</button>
       </div>
