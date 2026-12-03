@@ -81,6 +81,7 @@ export default function BancoPage({ params }: { params: { id: string } }) {
   useEffect(() => { if (aceptado) setHaEntrado(true) }, [aceptado])
   // De dónde se viene (origen lo pasa): «Atrás» vuelve allí y no a la lista del torno.
   const desde = sp.get('desde') || ''
+  // Por defecto se vuelve a la mesa del paciente (el mapa de calor con sus tres bloques).
   const volverA = desde === 'ficha' ? `/pacientes/${pid}?tab=entreno` : desde === 'citas' ? `/torno/${pid}/citas` : `/torno/${pid}/calor`
   /* PONERLE OBJETIVOS SIN SALIR. Antes, sin objetivos había que ir a su ficha y volver.
      Ahora se eligen de la biblioteca (o se crea uno nuevo) aquí mismo y se le ponen, igual
@@ -326,7 +327,7 @@ export default function BancoPage({ params }: { params: { id: string } }) {
       <div style={{ position: 'relative', zIndex: 2, display: 'flex', alignItems: 'center', gap: 10, marginBottom: 18 }}>
         {aceptado
           ? <>
-            <button className="btn btn-t btn-sm" onClick={() => router.push(volverA)}>← Atrás</button>
+            <button className="btn btn-t btn-sm" onClick={() => router.push(volverA)}>{volverA.endsWith('/calor') ? '← Mesa' : '← Atrás'}</button>
             <button className="btn btn-s btn-sm" onClick={() => setAceptado(false)}><Ic name="objetivo" size={13}/> Buscar por objetivos</button>
           </>
           : <button className="btn btn-t btn-sm" onClick={() => setAceptado(true)}>← Al torno</button>}
@@ -408,7 +409,7 @@ export default function BancoPage({ params }: { params: { id: string } }) {
           onACitas={(g: { tipo: 'sesion' | 'ciclo', id: string }[]) => {
             const ses = g.filter(x => x.tipo === 'sesion').map(x => x.id).join(',')
             const sis = g.filter(x => x.tipo === 'ciclo').map(x => x.id).join(',')
-            router.push(`/torno/${pid}/citas?${new URLSearchParams({ ...(ses ? { ses } : {}), ...(sis ? { sis } : {}) }).toString()}`)
+            router.push(`/torno/${pid}/citas?${new URLSearchParams({ ...(ses ? { ses } : {}), ...(sis ? { sis } : {}), ...(volverA.endsWith('/calor') ? { desde: 'mesa' } : {}) }).toString()}`)
           }}
           elegidos={elegidosItems.map(it => ({ tipo: it.tipo, id: it.id, nombre: it.nombre, color: it.color }))}/>
       </div>)}

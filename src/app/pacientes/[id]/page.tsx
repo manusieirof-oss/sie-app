@@ -63,7 +63,9 @@ export default function FichaPacientePage() {
   const puedeTests = puede('valoracion')
   // Llegar con la pestaña puesta: `/pacientes/<id>?tab=entreno`, que es a donde manda
   // la valoración al terminar para repartir las sesiones.
+  const [desdeMesa, setDesdeMesa] = useState(false)
   useEffect(() => {
+    setDesdeMesa(new URLSearchParams(window.location.search).get('desde') === 'mesa')
     const t = new URLSearchParams(window.location.search).get('tab')
     // «Salud» ya no es pestaña (lo que había está en la ficha, la valoración y la cabecera): va a la ficha.
     // «Por ubicar» ya no existe: sus datos están en Entrenamiento › Datos de entrenamiento.
@@ -891,9 +893,12 @@ export default function FichaPacientePage() {
 
   return (
     <>
-      <button className="pat-volver" onClick={()=>router.push('/pacientes')}>
+      {/* Si se vino de la mesa del torno (poner o cambiar su ciclo), se vuelve a ella. */}
+      {desdeMesa
+        ? <button className="pat-volver" onClick={()=>router.push(`/torno/${id}/calor`)}><Ic name="atras" size={13}/> Mesa</button>
+        : <button className="pat-volver" onClick={()=>router.push('/pacientes')}>
         <Ic name="atras" size={13}/> Pacientes
-      </button>
+      </button>}
 
       {/* CABECERA */}
       <div className="pat-header">

@@ -389,7 +389,7 @@ export default function CalorPage({ params }: { params: { id: string } }) {
                 ['Por sesión', segTxt(minSes)], ['Total', minTxt(minSes * N)],
               ]} />
             </span>
-            <button className="mc-alc-btn" title="Mover, añadir o quitar citas sin salir del torno" onClick={() => router.push(`/torno/${pid}/citas?desde=calor`)}><IcoCal /> Programar citas</button>
+            <button className="mc-alc-btn" title="Mover, añadir o quitar citas sin salir del torno" onClick={() => router.push(`/torno/${pid}/citas?desde=mesa`)}><IcoCal /> Programar citas</button>
             <button className="mc-alc-btn" title="Las fases y cómo caen en sus citas" onClick={() => setVelo('fases')}><IcoCapas /> Etapas y fases</button>
           </div>
           <NebulosaPrograma citas={citasNeb} vista={hayFases ? 'sesiones' : 'normal'} colSes={colFases} colObj={{}} hoy={Date.now()} alerta={false}
@@ -408,7 +408,7 @@ export default function CalorPage({ params }: { params: { id: string } }) {
           <div className="mc-nota" style={{ marginTop: 0 }}>{hayCiclo
             ? 'Sus fases tiñen la nebulosa y la agenda, y el mapa de calor prepara las sesiones de cada fase.'
             : 'Sin ciclo, la programación va de una vez, sin fases. Si está en una etapa (embarazo, postoperatorio, oposición…), ponle su ciclo.'}</div>
-          <button className="btn btn-s btn-sm" style={{ marginTop: 8 }} onClick={() => router.push(`/pacientes/${pid}?tab=entreno`)}>{hayCiclo ? 'Cambiar su ciclo' : 'Ponerle un ciclo'}</button>
+          <button className="btn btn-s btn-sm" style={{ marginTop: 8 }} onClick={() => router.push(`/pacientes/${pid}?tab=entreno&desde=mesa`)}>{hayCiclo ? 'Cambiar su ciclo' : 'Ponerle un ciclo'}</button>
         </Bloque>
 
         <Bloque n={2} ok={objSuyos.length > 0} titulo="Objetivos" pregunta="¿Qué queremos mejorar?" abierto={abierto === 2} onToggle={() => setAbierto(a => a === 2 ? 0 : 2)}
@@ -424,7 +424,7 @@ export default function CalorPage({ params }: { params: { id: string } }) {
             <button className={modoSes === 'mano' ? 'on' : ''} onClick={() => setModoSes('mano')}><b>A mano</b><span>Torno (arrastrar), Lista o Lápiz</span></button>
           </div>
           {modoSes === 'mano' ? <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 12 }}>
-              <button className="btn btn-p btn-sm" onClick={() => router.push(`/torno/${pid}?modo=sesion${sp.get('desde') ? '&desde=' + sp.get('desde') : ''}`)}>Hacerla a mano</button>
+              <button className="btn btn-p btn-sm" onClick={() => router.push(`/torno/${pid}?modo=sesion&desde=mesa`)}>Hacerla a mano</button>
               <span className="mc-nota" style={{ margin: 0, alignSelf: 'center' }}>Se abre en el torno; desde allí pasas a Lista con el botón de vistas.</span>
             </div>
           : !N ? <div style={{ marginTop: 12 }}><div style={{ padding: 30, textAlign: 'center', color: 'var(--gr)', fontSize: 13 }}>No tiene citas por delante{sp.get('fin') ? ' hasta esa fecha' : ''}. La nebulosa y el mapa se llenan al darle citas.
@@ -584,7 +584,7 @@ export default function CalorPage({ params }: { params: { id: string } }) {
       </VeloCaja>}
 
       {velo === 'fases' && <VeloCaja titulo="Etapas y fases" sub="como en los ciclos: cómo se pasa de una fase a la siguiente" onCerrar={() => setVelo(null)}>
-        <VeloFases onProgramar={() => router.push(`/torno/${pid}/citas?desde=calor`)} plan={plan} dias={dias} citas={citas} objetivos={[...objSuyos, ...objTests.map(o => o.nombre), ...objOtros]} cambiaPlan={cambiaPlan} />
+        <VeloFases onProgramar={() => router.push(`/torno/${pid}/citas?desde=mesa`)} plan={plan} dias={dias} citas={citas} objetivos={[...objSuyos, ...objTests.map(o => o.nombre), ...objOtros]} cambiaPlan={cambiaPlan} />
       </VeloCaja>}
 
       {velo === 'inicio' && hayFases && <VeloCaja titulo={'Empezar ' + plan.fases.l[act].n} sub={`${GI.length} citas${FF.length ? ` · ${fechaCorta(FF[0])} → ${fechaCorta(FF[FF.length - 1])}` : ''} · ¿cómo la preparamos?`}

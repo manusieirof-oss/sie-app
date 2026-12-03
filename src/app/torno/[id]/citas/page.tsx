@@ -638,7 +638,10 @@ export default function CitasTorno({ params }: { params: { id: string } }) {
       `}</style>
 
       <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 14 }}>
-        <button className="btn btn-t btn-sm" onClick={() => router.push(encargo?.volver || `/pacientes/${pid}?tab=entreno`)}>Ahora no</button>
+        {/* VOLVER A LA MESA: si se vino de la mesa del paciente (torno), se vuelve a ella. */}
+        {(sp.get('desde') === 'mesa' || sp.get('desde') === 'calor')
+          ? <button className="btn btn-t btn-sm" onClick={() => router.push(`/torno/${pid}/calor`)}>← Mesa</button>
+          : <button className="btn btn-t btn-sm" onClick={() => router.push(encargo?.volver || `/pacientes/${pid}?tab=entreno`)}>Ahora no</button>}
         <div style={{ flex: 1, textAlign: 'center', position: 'relative' }}>
           <div style={{ display: 'inline-flex', alignItems: 'center', gap: 10 }}>
             {/* Las flechas enseñan a quién se va: su cara y su nombre entero. */}
@@ -914,7 +917,7 @@ export default function CitasTorno({ params }: { params: { id: string } }) {
       {pieza && (
         <PiezaTorno estado={pieza.estado} error={pieza.error} filas={pieza.filas} nombre={nombre}
           onFicha={() => router.push(`/pacientes/${pid}?tab=entreno`)}
-          onVolver={() => router.push(`/torno/${pid}`)}
+          onVolver={() => router.push((sp.get('desde') === 'mesa' || sp.get('desde') === 'calor') ? `/torno/${pid}/calor` : `/torno/${pid}`)}
           // Al volver se recargan sus citas: lo que sí se guardó no se repite al reintentar.
           onCerrar={() => { setPieza(null); cargar() }}/>
       )}
