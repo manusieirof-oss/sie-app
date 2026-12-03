@@ -37,6 +37,8 @@ const ICONO_FALTA: Record<string, string> = { foto: 'camara', etiquetas: 'etique
 // ---------------------------------------------------------------------------
 
 type Fila = { id: string, nombre: string, sesiones: number, citas: number, sinSesion: number,
+  /** Todos sus nombres juntos (el de la clínica, el real y apellidos), para buscar. */
+  busq?: string,
   /** Dias desde su primera cita. null si nunca ha tenido ninguna. */
   desdeQue: number | null, reciente: boolean }
 
@@ -256,6 +258,9 @@ export default function TornoPage() {
     setFilas((pacs || []).map((p: any) => ({
       id: p.id,
       nombre: (p.nombre_clinica || `${p.nombre || ''} ${p.apellidos || ''}`).trim(),
+      // Se busca por cualquiera de sus nombres: con nombre de clínica puesto, buscar por el
+      // nombre real ("Miguel") no lo encontraba.
+      busq: [p.nombre_clinica, p.nombre, p.apellidos].filter(Boolean).join(' '),
       sesiones: nSes[p.id] || 0,
       citas: nCitas[p.id] || 0,
       sinSesion: nSin[p.id] || 0,
@@ -280,7 +285,7 @@ export default function TornoPage() {
 
   const lista = filas
     .filter(f => camino === 'recientes' ? f.reciente : true)
-    .filter(f => contiene(f.nombre, busca))
+    .filter(f => contiene(f.busq || f.nombre, busca))
     .sort((a, b) => {
       if (camino === 'recientes') return (a.desdeQue ?? 9e9) - (b.desdeQue ?? 9e9)
       if (camino === 'nombre') return a.nombre.localeCompare(b.nombre)
