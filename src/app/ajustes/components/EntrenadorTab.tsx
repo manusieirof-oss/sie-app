@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { Ic } from '@/lib/icons'
 import {
   CLAVE_AJUSTE, CONFIG_DEFECTO, FAMILIAS, leerConfigTrabajo, segundosSerie, segundosPorRep, textoSegundos,
-  type ConfigTrabajo, type Intensidad, type Ejecucion,
+  type ConfigTrabajo, type Intensidad, type Ejecucion, ORDEN_DEFECTO, PESADAS,
 } from '@/lib/trabajo'
 import { CLAVE_METODOS, CAMPOS_METODO, METODOS_DEFECTO, leerMetodos, type ValoresMetodo } from '@/lib/metodos'
 import { MODOS_PARTE } from '@/lib/sesiones'
@@ -131,6 +131,36 @@ export default function EntrenadorTab({ ajustes, set }: { ajustes: Record<string
             <input type="checkbox" checked={cfg.contarDescanso} onChange={e => poner({ ...cfg, contarDescanso: e.target.checked })}/> Contar también el descanso</label>
         </div>
         <Ejemplo cfg={cfg}/>
+      </div>
+
+      {/* EL ORDEN DE UNA SESIÓN MONTADA SOLA (mapa de calor): qué va al principio, en el
+          centro y al final. Ver lib/trabajo (OrdenSesion) y lib/montarCalor. */}
+      <div className="card">
+        <div className="card-title"><span className="ct-l"><Ic name="lista"/> Orden de los ejercicios en la sesión</span></div>
+        <div style={{ fontSize: 12, color: 'var(--gr)', marginBottom: 10 }}>
+          Al montar sesiones solas. La primera parte es el inicio, la última la vuelta a la calma y las de en medio el centro.
+          Al inicio y al final nunca entra un ejercicio de {cfg.intensidades.filter(x => PESADAS.includes(x.id)).map(x => x.nombre.toLowerCase()).join(', ')}.
+        </div>
+        {(() => {
+          const ord = cfg.orden || ORDEN_DEFECTO
+          const fila = (k: 'inicio' | 'centro' | 'final', t: string) => (
+            <div key={k} style={{ display: 'grid', gridTemplateColumns: '120px 1fr', gap: 10, alignItems: 'start', marginBottom: 10 }}>
+              <b style={{ fontSize: 13, paddingTop: 4 }}>{t}</b>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 5 }}>
+                {cfg.intensidades.filter(x => k === 'centro' || !PESADAS.includes(x.id)).map(x => { const on = ord[k].includes(x.id)
+                  return <button key={x.id} type="button" className={`chip-sel ${on ? 'on' : ''}`}
+                    onClick={() => poner({ ...cfg, orden: { ...ord, [k]: on ? ord[k].filter(y => y !== x.id) : [...ord[k], x.id] } })}>{x.nombre}</button> })}
+              </div>
+            </div>)
+          return <>
+            {fila('inicio', 'Al principio')}
+            {fila('centro', 'En el centro')}
+            {fila('final', 'Al final')}
+            <label style={{ fontSize: 13, display: 'flex', alignItems: 'center', gap: 6 }}>
+              <input type="checkbox" checked={ord.estirarFinal} onChange={e => poner({ ...cfg, orden: { ...ord, estirarFinal: e.target.checked } })}/>
+              La última parte lleva siempre un estiramiento de lo trabajado en la sesión</label>
+          </>
+        })()}
       </div>
     </div>
   )

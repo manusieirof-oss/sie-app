@@ -13,7 +13,7 @@
  *   · Ejecución y lateralidad salen de la mezcla de cada capacidad (Ajustes) o de la que
  *     se ponga a mano para la sesión; un ejercicio concreto se puede cambiar a mano.
  */
-import { segundosPorRep, type ConfigTrabajo } from '@/lib/trabajo'
+import { segundosPorRep, ORDEN_DEFECTO, PESADAS, type ConfigTrabajo } from '@/lib/trabajo'
 import { trabajoDe, anatomiaDe } from '@/components/TrabajoEjercicio'
 import { sugerirObjetivos } from '@/lib/ejercicioObjetivos'
 import { parecidoEntre, familiasDe, techoDe, MUY_PARECIDO } from '@/lib/ejercicios'
@@ -222,19 +222,35 @@ export function montarSesion(o: {
   const falta = new Map(pide.map(x => [x.el.capa + '|' + x.el.k, x.min * 60]))
   const usados = new Set<string>()
   const azar = (id: string) => { let h = semilla * 9301; for (let i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) % 233280; return h / 233280 }
+  /* EL SITIO DE CADA PARTE (Ajustes › Entrenador › Orden): inicio, centro o final. */
+  const ord = cfg.orden || ORDEN_DEFECTO
+  const rolDe = (pi: number): 'inicio' | 'centro' | 'final' => partes.length >= 3
+    ? (pi === 0 ? 'inicio' : pi === partes.length - 1 ? 'final' : 'centro')
+    : partes.length === 2 ? (pi === 0 ? 'centro' : 'final') : 'centro'
+  const encaja = (c: EjCat, r: 'inicio' | 'centro' | 'final') => {
+    const adm = (ids: string[]) => ids.some(i => admite(c, i, cfg))
+    if (r === 'centro') return adm(ord.centro)
+    return adm(ord[r]) && !PESADAS.some(i => c.int.includes(i))
+  }
   return partes.map((p, pi) => {
     const key = `${si}-${pi}`, meta = minSes * 60 * p.p / 100
+    const rol = rolDe(pi)
     const intDe = (c: EjCat) => p.i.find(i => admite(c, i, cfg)) || p.i[0]
     // Puntuación: cuánto de lo que aún falta cubre; un poco de azar para que "rehacer" cambie
     // LO NUEVO PRIMERO (si se pide): un empujón al que nunca ha hecho y menos cuanto más
     // lo ha hecho. No pasa por delante de lo que hace falta cubrir: solo desempata.
     const extra = (c: EjCat) => !novedad ? 0 : !(veces?.[c.id]) ? 500 : 300 / (1 + veces![c.id])
+    // En el centro, un empujón a lo que más se puede cargar (no pasa por delante de cubrir lo que falta).
     const nota = (c: EjCat) => pide.reduce((s, x) => s + (cubre(c, x.el) ? (falta.get(x.el.capa + '|' + x.el.k) || 0) : 0), 0) + azar(c.id) * 30 + extra(c)
+      + (rol === 'centro' ? techoDe(c.int) * 60 : 0)
     // SIN REPETIR ENTRE SESIONES: con dos días salía la misma sesión. Lo puesto en las otras
     // queda fuera; solo si así no queda nada que admita la intensidad, se repite.
     const candidatos = () => {
       // Lo que tiene que evitar (Clínico, su momento, un test positivo) no se propone solo.
-      const l = cat.filter(c => !c.evitar && !usados.has(c.id) && p.i.some(i => admite(c, i, cfg)))
+      const l0 = cat.filter(c => !c.evitar && !usados.has(c.id) && p.i.some(i => admite(c, i, cfg)))
+      // Solo los que encajan en el sitio de la parte; si ninguno encaja, como antes.
+      const enSitio = l0.filter(c => encaja(c, rol))
+      const l = enSitio.length ? enSitio : l0
       const sinRepetir = yaUsados ? l.filter(c => !yaUsados.has(c.id)) : l
       const base0 = sinRepetir.length ? sinRepetir : l
       const distintos = base0.filter(c => !casiIgual(c))
@@ -273,6 +289,15 @@ export function montarSesion(o: {
     }
     if (!lista) {
       lista = []
+      /* LA VUELTA A LA CALMA LLEVA UN ESTIRAMIENTO DE LO TRABAJADO: de los que estiran, el
+         que más zonas comparte con lo que ya lleva la sesión. */
+      if (rol === 'final' && ord.estirarFinal) {
+        const trabajadas = new Set(yaEnSesion.flatMap(x => x.zonas))
+        const comun = (c: EjCat) => c.zonas.filter(z => trabajadas.has(z)).length
+        const est = cat.filter(c => !c.evitar && !usados.has(c.id) && (c.int.includes('est') || (!c.int.length && admite(c, 'est', cfg))) && !casiIgual(c))
+          .sort((a, b) => comun(b) - comun(a) || azar(a.id) - azar(b.id))[0]
+        if (est) { lista.push(est.id); yaEnSesion.push(est); nTot++; if (esPrevio(est.id)) nRep++ }
+      }
       // se llena hasta su tiempo con lo que más cubre de lo que falta
       while (lista.length < 8) {
         const tot = calc(lista).reduce((n, e) => n + e.trabajo, 0)

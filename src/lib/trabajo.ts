@@ -49,7 +49,29 @@ export interface ConfigTrabajo {
   aguantaSeg: number               // "aguanta lo que puedas" sin tiempo apuntado
   segRepDefecto: number            // reps sin ejecución elegida
   contarDescanso: boolean
+  /** Qué va al principio, en el centro y al final de una sesión montada sola. */
+  orden?: OrdenSesion
 }
+
+/**
+ * EL ORDEN DE UNA SESIÓN MONTADA SOLA (mapa de calor). Por el sitio de cada parte:
+ *   · la primera es el inicio (calentamiento), la última la vuelta a la calma y las de en
+ *     medio el centro (con dos partes: centro y final; con una, todo centro);
+ *   · al inicio y al final solo entran ejercicios de esas capacidades y nunca uno que
+ *     admita trabajo pesado (PESADAS): salían sentadillas con peso al calentar;
+ *   · en el centro, lo de fuerza o con carga; lo puramente suave (movilidad, equilibrio,
+ *     respiración) no entra, y se prefiere lo que más se puede cargar;
+ *   · con `estirarFinal`, la última parte lleva un estiramiento de lo trabajado.
+ */
+export interface OrdenSesion { inicio: string[], centro: string[], final: string[], estirarFinal: boolean }
+export const ORDEN_DEFECTO: OrdenSesion = {
+  inicio: ['mov', 'equi', 'resp', 'ctrl'],
+  centro: ['fmax', 'fuerza', 'hiper', 'fres', 'res', 'expl'],
+  final: ['mov', 'est', 'resp', 'lib'],
+  estirarFinal: true,
+}
+/** Lo que nunca va al inicio ni al final. */
+export const PESADAS = ['fmax', 'fuerza', 'hiper', 'expl']
 
 export const CONFIG_DEFECTO: ConfigTrabajo = {
   v: 1,
@@ -101,6 +123,7 @@ export function leerConfigTrabajo(ajustes: Record<string, string> | null | undef
     ...g,
     intensidades: Array.isArray(g.intensidades) ? g.intensidades : clonar(CONFIG_DEFECTO.intensidades),
     ejecuciones: Array.isArray(g.ejecuciones) ? g.ejecuciones : clonar(CONFIG_DEFECTO.ejecuciones),
+    orden: { ...clonar(ORDEN_DEFECTO), ...(g.orden || {}) },
   }
 }
 
