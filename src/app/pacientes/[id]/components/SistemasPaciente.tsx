@@ -396,7 +396,16 @@ export default function SistemasPaciente({ pacienteId, asignaciones, logrados, e
           ejercicios={biblio.ejercicios} etiquetas={biblio.etiquetas} tests={biblio.tests}
           paraPaciente={pacienteId}
           onCerrar={() => { setCreando(false); onRecargar?.() }}
-          onGuardado={() => { setCatalogo([]); cargarSistemas(true).then(setCatalogo) }}/>
+          onGuardado={async (id?: string) => {
+            setCatalogo([]); cargarSistemas(true).then(setCatalogo)
+            /* CREADO DESDE SU FICHA = ES PARA ÉL. Antes se quedaba solo en la biblioteca y
+               no se le veía en ningún sitio (planificación, taller, mesa). Ahora se le pone
+               desde hoy; si no tenía otro, es su ciclo principal. */
+            if (!id) return
+            const r = await asignarSistema(pacienteId, id, { fecha_inicio: hoyISO(), nota: 'Creado en su ficha' })
+            if (!r.ok) { alert('El ciclo se ha creado, pero no se le ha podido poner: ' + r.error); return }
+            onCambio()
+          }}/>
       )}
 
       {asignaciones.length === 0 && !anadiendo && (

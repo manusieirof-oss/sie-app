@@ -214,7 +214,8 @@ export default function ModalSistema({ sistema, objetivos = [], sesiones = [],
       if (!rf.ok || !rf.id) { setError(rf.error || 'No se pudo guardar una fase.'); setGuardando(false); return }
       await fijarSesionesDeFase(rf.id, x.sesiones || [])
     }
-    setGuardando(false); onGuardado(); onCerrar()
+    // Se pasa el id: desde la ficha de un paciente, el ciclo recién hecho se le pone.
+    setGuardando(false); onGuardado(r.id); onCerrar()
   }
 
   const nombreObj = (id: string) => objetivos.find((o: any) => o.id === id)?.nombre || '—'
