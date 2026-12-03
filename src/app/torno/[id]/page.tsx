@@ -78,7 +78,7 @@ export default function BancoPage({ params }: { params: { id: string } }) {
   useEffect(() => { if (aceptado) setHaEntrado(true) }, [aceptado])
   // De dónde se viene (origen lo pasa): «Atrás» vuelve allí y no a la lista del torno.
   const desde = sp.get('desde') || ''
-  const volverA = desde === 'ficha' ? `/pacientes/${pid}?tab=entreno` : desde === 'citas' ? `/torno/${pid}/citas` : `/torno/${pid}/origen`
+  const volverA = desde === 'ficha' ? `/pacientes/${pid}?tab=entreno` : desde === 'citas' ? `/torno/${pid}/citas` : `/torno/${pid}/calor`
   /* PONERLE OBJETIVOS SIN SALIR. Antes, sin objetivos había que ir a su ficha y volver.
      Ahora se eligen de la biblioteca (o se crea uno nuevo) aquí mismo y se le ponen, igual
      que «Añadir objetivos» de la ficha. Es de quien valora, como allí. */

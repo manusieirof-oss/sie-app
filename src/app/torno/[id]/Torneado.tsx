@@ -483,7 +483,7 @@ export default function Torneado({ modo, elegidos, bib, objs, pid, paciente, pro
             : <>
               {/* LA VISTA: Torno (arrastrar) o Lista (el editor). Misma sesión, nada se pierde. */}
               <button type="button" className="btn-vista" title="Ver la sesión en Lista (partes, series y repeticiones)" onClick={() => aLista()}>
-                Torno <span style={{ display: 'inline-flex', gap: 2, marginLeft: 2 }}>{[0, 1].map(k => <i key={k} style={{ width: 4, height: 4, borderRadius: '50%', background: 'currentColor', opacity: k === 0 ? 1 : .3 }}/>)}</span>
+                Torno <span style={{ display: 'inline-flex', gap: 2, marginLeft: 2 }}>{[0, 1, 2].map(k => <i key={k} style={{ width: 4, height: 4, borderRadius: '50%', background: 'currentColor', opacity: k === 1 ? 1 : .3 }}/>)}</span>
               </button>
               <span style={{ flex: 1 }}/>
             </>}

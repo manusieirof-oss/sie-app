@@ -830,7 +830,7 @@ export default function ModalEditarSesion({ sesion, ejercicios, etiquetas = [], 
             // al torno con lo hecho; se guarda allí, con «Guardar como suyo».
             ? <button type="button" className="btn-vista" title="Volver a la vista Torno con lo hecho"
                 onClick={() => borrador.onVolver({ nombre: formSesion.nombre, partes: formSesion.partes })}>
-                Lista <span style={{ display:'inline-flex', gap:2, marginLeft:2 }}>{[0, 1].map(k => <i key={k} style={{ width:4, height:4, borderRadius:'50%', background:'currentColor', opacity: k === 1 ? 1 : .3 }}/>)}</span>
+                Lista <span style={{ display:'inline-flex', gap:2, marginLeft:2 }}>{[0, 1, 2].map(k => <i key={k} style={{ width:4, height:4, borderRadius:'50%', background:'currentColor', opacity: k === 2 ? 1 : .3 }}/>)}</span>
               </button>
             : <button className="btn btn-p" onClick={guardarSesion} disabled={guardando}>{guardando?'Guardando…':<><Ic name="guardar" size={13}/> Guardar</>}</button>}
           <button className="modal-close" onClick={borrador ? () => borrador.onVolver({ nombre: formSesion.nombre, partes: formSesion.partes }) : cerrarSinGuardar} aria-label="Cerrar"><Ic name="cerrar" size={14}/></button>

@@ -38,6 +38,10 @@ export default function OrigenPage({ params }: { params: { id: string } }) {
   const desde = sp.get('desde') || ''
   const desdeFicha = desde === 'ficha'
   const volverA = desde === 'ficha' ? `/pacientes/${pid}?tab=entreno` : desde === 'citas' ? `/torno/${pid}/citas` : '/torno'
+  /* «¿CÓMO LO MONTAMOS?» YA NO HACE FALTA: se entra directo al mapa de calor y desde allí,
+     con el botón de vistas, se pasa al torno (arrastrar) y a la lista. Esta página solo
+     redirige, para que los enlaces antiguos sigan funcionando. */
+  useEffect(() => { router.replace(`/torno/${pid}/calor${desde ? '?desde=' + desde : ''}`) }, []) // eslint-disable-line react-hooks/exhaustive-deps
   /* POR OBJETIVOS, SIN DAR LA VUELTA. Antes llevaba a la lista de pacientes del torno para
      preguntar allí si era un ciclo o una sesión, y parecía que se había perdido el paso.
      Ahora se pregunta aquí mismo y se va directo al banco. */

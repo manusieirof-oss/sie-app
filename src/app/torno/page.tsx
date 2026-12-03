@@ -171,7 +171,8 @@ export default function TornoPage() {
   function irOrigen(f: Fila) {
     avisarGuia('torno-paciente')
     setYendo(f.id)
-    setTimeout(() => router.push(`/torno/${f.id}/origen`), 360)
+    // Directo al mapa de calor: desde allí se pasa al torno y a la lista con el botón de vistas.
+    setTimeout(() => router.push(`/torno/${f.id}/calor`), 360)
   }
   // Vuelta desde origen eligiendo la biblioteca: se abre aquí el panel de ciclo o sesión.
   useEffect(() => {

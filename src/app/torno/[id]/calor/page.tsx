@@ -344,7 +344,12 @@ export default function CalorPage({ params }: { params: { id: string } }) {
       <style>{CSS}</style>
       {/* ---------- barra ---------- */}
       <div className="mc-top">
-        <button className="btn btn-t btn-sm" onClick={() => router.push(`/torno/${pid}/origen${sp.get('desde') ? '?desde=' + sp.get('desde') : ''}`)}>← Atrás</button>
+        <button className="btn btn-t btn-sm" onClick={() => { const d = sp.get('desde'); router.push(d === 'ficha' ? `/pacientes/${pid}?tab=entreno` : d === 'citas' ? `/torno/${pid}/citas` : '/torno') }}>← Atrás</button>
+        {/* LA VISTA: Mapa de calor → Torno (elegir y arrastrar) → Lista. Misma sesión. */}
+        <button type="button" className="btn-vista" title="Pasar a la vista Torno: elegir y arrastrar"
+          onClick={() => router.push(`/torno/${pid}?modo=sesion${sp.get('desde') ? '&desde=' + sp.get('desde') : ''}`)}>
+          Mapa de calor <span style={{ display: 'inline-flex', gap: 2, marginLeft: 2 }}>{[0, 1, 2].map(k => <i key={k} style={{ width: 4, height: 4, borderRadius: '50%', background: 'currentColor', opacity: k === 0 ? 1 : .3 }}/>)}</span>
+        </button>
         {hayFases && <div className="mc-fbar">{plan.fases.l.map((f, k) => {
           const c = COLF[k % COLF.length], n = citasDeFase(plan, dias, k).length
           const e = plan.estadoF[k] === 'creada' ? ['sesiones creadas', 'var(--gd)'] : plan.porFase[k] && lista(plan.porFase[k]).length ? ['preparada', '#C9A227'] : ['sin preparar', 'var(--grl)']
@@ -373,7 +378,9 @@ export default function CalorPage({ params }: { params: { id: string } }) {
 
       {citasAbiertas && <VeloAgendaHuecos pacienteId={pid} nombre={nombre} onCerrar={() => { setCitasAbiertas(false); cargarCitas() }} onCambio={() => cargarCitas()}/>}
       {!N ? <div style={{ padding: 40, textAlign: 'center', color: 'var(--gr)' }}>No tiene citas por delante{sp.get('fin') ? ' hasta esa fecha' : ''}. Dale citas en la agenda y vuelve.
-        <div style={{ marginTop: 12 }}><button className="btn btn-p btn-sm" onClick={() => setCitasAbiertas(true)}>＋ Ponerle citas</button></div></div> : (
+        <div style={{ marginTop: 12, display: 'flex', gap: 8, justifyContent: 'center' }}><button className="btn btn-p btn-sm" onClick={() => setCitasAbiertas(true)}>＋ Ponerle citas</button>
+          {/* Sin citas el mapa no tiene con qué contar, pero la sesión se puede hacer igual. */}
+          <button className="btn btn-s btn-sm" onClick={() => router.push(`/torno/${pid}?modo=sesion${sp.get('desde') ? '&desde=' + sp.get('desde') : ''}`)}>Montarla en el torno</button></div></div> : (
       <div className="mc-mesa">
         {/* ---------- 1 · ALCANCE ---------- */}
         <div className="mc-carta c1">
