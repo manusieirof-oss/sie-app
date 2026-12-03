@@ -336,6 +336,19 @@ export default function CalorPage({ params }: { params: { id: string } }) {
   const PRESETS: [string, string][] = [['empujes', 'Empujes'], ['tirones', 'Tirones'], ['compensatorio', 'Compensatorio · lo que menos trabaja'], ['fullbody', 'Full body'],
     ['piernas', 'Fuerza de piernas · 2 días'], ['hombro', 'Hombro · movilidad y control']]
 
+  // LA MESA EN TRES BLOQUES: cuál está abierto y, en Sesiones, automático o a mano.
+  const hayCiclo = plan?.fases.tipo === 'ciclo'
+  const hayCreadas = !!plan && Object.values(plan.estadoF || {}).includes('creada')
+  const [abierto, setAbierto] = useState<number>(0)
+  const [modoSes, setModoSes] = useState<'auto' | 'mano'>('auto')
+  const yaAbierto = useRef(false)
+  useEffect(() => {
+    // Persona nueva (sin objetivos ni sesiones): se abre el primer paso. Si ya entrena y le
+    // faltan sesiones, Sesiones. Si tiene todo, todo cerrado: se mira arriba y se abre lo que toque.
+    if (yaAbierto.current || !plan || !citas) return
+    yaAbierto.current = true
+    setAbierto(hayCreadas ? 0 : objSuyos.length ? 3 : 1)
+  }, [plan, citas]) // eslint-disable-line react-hooks/exhaustive-deps
   if (!plan || !citas) return <div style={{ padding: 40, color: 'var(--grl)' }}>Cargando…</div>
   const nombre = (pac?.nombre_clinica || `${pac?.nombre || ''} ${pac?.apellidos || ''}`).trim()
 
@@ -343,45 +356,21 @@ export default function CalorPage({ params }: { params: { id: string } }) {
     <div className="mc">
       <style>{CSS}</style>
       {/* ---------- barra ---------- */}
-      <div className="mc-top">
-        <button className="btn btn-t btn-sm" onClick={() => { const d = sp.get('desde'); router.push(d === 'ficha' ? `/pacientes/${pid}?tab=entreno` : d === 'citas' ? `/torno/${pid}/citas` : '/torno') }}>← Atrás</button>
-        {/* LA VISTA: Mapa de calor → Torno (elegir y arrastrar) → Lista. Misma sesión. */}
-        <button type="button" className="btn-vista" title="Pasar a la vista Torno: elegir y arrastrar"
-          onClick={() => router.push(`/torno/${pid}?modo=sesion${sp.get('desde') ? '&desde=' + sp.get('desde') : ''}`)}>
-          Mapa de calor <span style={{ display: 'inline-flex', gap: 2, marginLeft: 2 }}>{[0, 1, 2].map(k => <i key={k} style={{ width: 4, height: 4, borderRadius: '50%', background: 'currentColor', opacity: k === 0 ? 1 : .3 }}/>)}</span>
-        </button>
-        {hayFases && <div className="mc-fbar">{plan.fases.l.map((f, k) => {
-          const c = COLF[k % COLF.length], n = citasDeFase(plan, dias, k).length
-          const e = plan.estadoF[k] === 'creada' ? ['sesiones creadas', 'var(--gd)'] : plan.porFase[k] && lista(plan.porFase[k]).length ? ['preparada', '#C9A227'] : ['sin preparar', 'var(--grl)']
-          return <button key={k} className={'mc-fch' + (k === act ? ' on' : '')} style={{ color: c }} onClick={() => cambiaFase(k)}>
-            <i style={{ background: c }} /><span><b>{f.n}</b><small>{n} citas · <span style={{ color: e[1] }}>{e[0]}</span></small></span></button>
-        })}</div>}
-        <span style={{ flex: 1 }} />
-        <span className="mc-guard">{guardado === 'guardando' ? 'Guardando…' : guardado === 'ok' ? 'Guardado' : guardado === 'error' ? 'No se guarda: falta la tabla planes_calor (SQL)' : ''}</span>
-        <select className="input" style={{ width: 'auto' }} value="" onChange={e => { if (e.target.value) preset(e.target.value) }}>
-          <option value="">Ajustes rápidos…</option>
-          {PRESETS.map(([v, t]) => <option key={v} value={v}>{t}</option>)}
-        </select>
-        <b style={{ fontSize: 15 }}>{nombre}</b><span className="mc-chip">{N} citas</span>
-        {/* Si hace falta alguna cita mas, aqui mismo, con la agenda de huecos. */}
-        <button className="btn btn-s btn-sm" onClick={() => setCitasAbiertas(true)}>＋ Citas</button>
-        <button className="btn btn-p btn-sm" disabled={!mesa || !lista(mesa).length} title="Montar las sesiones de esta fase con la biblioteca"
-          onClick={async () => {
-            // Se guarda ya (sin esperar al guardado automático) y se pasa a ver las sesiones montadas
-            const ahora = new Date().toISOString()
-            if (planId.current) await supabase.from('planes_calor').update({ datos: plan, actualizado: ahora }).eq('id', planId.current)
-            else { const r = await supabase.from('planes_calor').insert({ paciente_id: pid, datos: { ...plan, inicio: plan.inicio || ahora.slice(0, 10) }, actualizado: ahora }).select('id').single(); planId.current = (r.data as any)?.id || null }
-            // Se pasa de dónde se vino: desde el planificador de citas, al crear vuelve allí.
-            router.push(`/torno/${pid}/calor/sesiones${sp.get('desde') ? '?desde=' + sp.get('desde') : ''}`)
-          }}>Crear sesiones{hayFases ? ' · ' + plan.fases.l[act].n : ''}</button>
-      </div>
-
       {citasAbiertas && <VeloAgendaHuecos pacienteId={pid} nombre={nombre} onCerrar={() => { setCitasAbiertas(false); cargarCitas() }} onCambio={() => cargarCitas()}/>}
-      {!N ? <div style={{ padding: 40, textAlign: 'center', color: 'var(--gr)' }}>No tiene citas por delante{sp.get('fin') ? ' hasta esa fecha' : ''}. Dale citas en la agenda y vuelve.
-        <div style={{ marginTop: 12, display: 'flex', gap: 8, justifyContent: 'center' }}><button className="btn btn-p btn-sm" onClick={() => setCitasAbiertas(true)}>＋ Ponerle citas</button>
-          {/* Sin citas el mapa no tiene con qué contar, pero la sesión se puede hacer igual. */}
-          <button className="btn btn-s btn-sm" onClick={() => router.push(`/torno/${pid}?modo=sesion${sp.get('desde') ? '&desde=' + sp.get('desde') : ''}`)}>Montarla en el torno</button></div></div> : (
-      <div className="mc-mesa">
+      {/* ===== LA MESA DEL PACIENTE: arriba cómo está (nebulosa y cuerpo) y debajo tres
+          preguntas en orden: 1 Ciclo (¿en qué etapa y cuánto dura?), 2 Objetivos (¿qué
+          mejorar?), 3 Sesiones (¿qué hace en cada clase?). Cerrados dicen cómo están en una
+          línea; a una persona nueva se le abre el primero que falta. ===== */}
+      <div className="mc-cab">
+        <button className="btn btn-t btn-sm" onClick={() => { const d = sp.get('desde'); router.push(d === 'ficha' ? `/pacientes/${pid}?tab=entreno` : d === 'citas' ? `/torno/${pid}/citas` : '/torno') }}>← Torno</button>
+        <b style={{ fontSize: 17 }}>{nombre}</b>
+        <span style={{ flex: 1 }} />
+        <span className="mc-guard">{guardado === 'guardando' ? 'Guardando…' : guardado === 'ok' ? 'Guardado' : ''}</span>
+      </div>
+      <div className="mc-panel">
+        <div className="mc-estado">
+        {!N ? <div className="mc-carta c1"><div style={{ padding: 30, textAlign: 'center', color: 'var(--gr)', fontSize: 13 }}>No tiene citas por delante{sp.get('fin') ? ' hasta esa fecha' : ''}. La nebulosa y el mapa se llenan al darle citas.
+          <div style={{ marginTop: 12 }}><button className="btn btn-p btn-sm" onClick={() => setCitasAbiertas(true)}>＋ Ponerle citas</button></div></div></div> : <>
         {/* ---------- 1 · ALCANCE ---------- */}
         <div className="mc-carta c1">
           <div className="mc-h"><span className="t">Alcance de la programación</span><span className="s">arrastra para girar · doble clic para ampliar</span></div>
@@ -407,6 +396,67 @@ export default function CalorPage({ params }: { params: { id: string } }) {
             fechaIni={fechaCorta(citas[0].fecha)} fechaFin={fechaCorta(citas[N - 1].fecha)}/>
         </div>
 
+        </>}
+        {/* ---------- 3 · LO QUE TIENE Y LO QUE PEDIMOS ---------- */}
+        <Comparativa mesa={mesa} hechoZpct={hechoZpct} planZona={planZona} mapaHecho={mapaHecho}
+          onRank={() => setVelo('rank')} onComp={() => setVelo('comp')} />
+
+        </div>
+
+        <Bloque n={1} ok={hayCiclo} titulo="Ciclo" pregunta="¿En qué etapa está y cuánto dura?" abierto={abierto === 1} onToggle={() => setAbierto(a => a === 1 ? 0 : 1)}
+          resumen={hayCiclo ? <>{plan.fases.ciclo?.nombre}<small>Fase {act + 1} de {plan.fases.l.length} · {plan.fases.l[act]?.n}</small></> : <small>Sin ciclo</small>}>
+          <div className="mc-nota" style={{ marginTop: 0 }}>{hayCiclo
+            ? 'Sus fases tiñen la nebulosa y la agenda, y el mapa de calor prepara las sesiones de cada fase.'
+            : 'Sin ciclo, la programación va de una vez, sin fases. Si está en una etapa (embarazo, postoperatorio, oposición…), ponle su ciclo.'}</div>
+          <button className="btn btn-s btn-sm" style={{ marginTop: 8 }} onClick={() => router.push(`/pacientes/${pid}?tab=entreno`)}>{hayCiclo ? 'Cambiar su ciclo' : 'Ponerle un ciclo'}</button>
+        </Bloque>
+
+        <Bloque n={2} ok={objSuyos.length > 0} titulo="Objetivos" pregunta="¿Qué queremos mejorar?" abierto={abierto === 2} onToggle={() => setAbierto(a => a === 2 ? 0 : 2)}
+          resumen={objSuyos.length ? <>{objSuyos.length} objetivo{objSuyos.length === 1 ? '' : 's'}<small>{objSuyos.slice(0, 3).join(' · ')}{objSuyos.length > 3 ? '…' : ''}</small></> : <small>Sin objetivos todavía</small>}>
+          {puedeObj ? <CosasAMejorar pacienteId={pid} objetivos={objIds} puede={puedeObj} abiertoDeEntrada onCambio={recargarObjs}/>
+            : <div className="mc-nota" style={{ marginTop: 0 }}>Los objetivos los pone quien valora.</div>}
+        </Bloque>
+
+        <Bloque n={3} ok={hayCreadas} titulo="Sesiones" pregunta="¿Qué hace en cada clase?" abierto={abierto === 3} onToggle={() => setAbierto(a => a === 3 ? 0 : 3)}
+          resumen={hayCreadas ? <>Sesiones creadas<small>{N} citas por delante</small></> : <small>{N ? `${N} citas por delante, sin preparar` : 'Sin citas por delante'}</small>}>
+          <div className="mc-modo">
+            <button className={modoSes === 'auto' ? 'on' : ''} onClick={() => setModoSes('auto')}><b>Automático</b><span>Mapa de calor: ajustes rápidos, movimientos, articulaciones</span></button>
+            <button className={modoSes === 'mano' ? 'on' : ''} onClick={() => setModoSes('mano')}><b>A mano</b><span>Torno (arrastrar), Lista o Lápiz</span></button>
+          </div>
+          {modoSes === 'mano' ? <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 12 }}>
+              <button className="btn btn-p btn-sm" onClick={() => router.push(`/torno/${pid}?modo=sesion${sp.get('desde') ? '&desde=' + sp.get('desde') : ''}`)}>Hacerla a mano</button>
+              <span className="mc-nota" style={{ margin: 0, alignSelf: 'center' }}>Se abre en el torno; desde allí pasas a Lista con el botón de vistas.</span>
+            </div>
+          : !N ? <div style={{ marginTop: 12 }}><div style={{ padding: 30, textAlign: 'center', color: 'var(--gr)', fontSize: 13 }}>No tiene citas por delante{sp.get('fin') ? ' hasta esa fecha' : ''}. La nebulosa y el mapa se llenan al darle citas.
+          <div style={{ marginTop: 12 }}><button className="btn btn-p btn-sm" onClick={() => setCitasAbiertas(true)}>＋ Ponerle citas</button></div></div></div> : <>
+      <div className="mc-top" style={{ borderBottom: 0, padding: '10px 0' }}>
+        {hayFases && <div className="mc-fbar">{plan.fases.l.map((f, k) => {
+          const c = COLF[k % COLF.length], n = citasDeFase(plan, dias, k).length
+          const e = plan.estadoF[k] === 'creada' ? ['sesiones creadas', 'var(--gd)'] : plan.porFase[k] && lista(plan.porFase[k]).length ? ['preparada', '#C9A227'] : ['sin preparar', 'var(--grl)']
+          return <button key={k} className={'mc-fch' + (k === act ? ' on' : '')} style={{ color: c }} onClick={() => cambiaFase(k)}>
+            <i style={{ background: c }} /><span><b>{f.n}</b><small>{n} citas · <span style={{ color: e[1] }}>{e[0]}</span></small></span></button>
+        })}</div>}
+        <span style={{ flex: 1 }} />
+        <span className="mc-guard">{guardado === 'guardando' ? 'Guardando…' : guardado === 'ok' ? 'Guardado' : guardado === 'error' ? 'No se guarda: falta la tabla planes_calor (SQL)' : ''}</span>
+        <select className="input" style={{ width: 'auto' }} value="" onChange={e => { if (e.target.value) preset(e.target.value) }}>
+          <option value="">Ajustes rápidos…</option>
+          {PRESETS.map(([v, t]) => <option key={v} value={v}>{t}</option>)}
+        </select>
+        <span className="mc-chip">{N} citas</span>
+        {/* Si hace falta alguna cita mas, aqui mismo, con la agenda de huecos. */}
+        <button className="btn btn-s btn-sm" onClick={() => setCitasAbiertas(true)}>＋ Citas</button>
+        <button className="btn btn-p btn-sm" disabled={!mesa || !lista(mesa).length} title="Montar las sesiones de esta fase con la biblioteca"
+          onClick={async () => {
+            // Se guarda ya (sin esperar al guardado automático) y se pasa a ver las sesiones montadas
+            const ahora = new Date().toISOString()
+            if (planId.current) await supabase.from('planes_calor').update({ datos: plan, actualizado: ahora }).eq('id', planId.current)
+            else { const r = await supabase.from('planes_calor').insert({ paciente_id: pid, datos: { ...plan, inicio: plan.inicio || ahora.slice(0, 10) }, actualizado: ahora }).select('id').single(); planId.current = (r.data as any)?.id || null }
+            // Se pasa de dónde se vino: desde el planificador de citas, al crear vuelve allí.
+            router.push(`/torno/${pid}/calor/sesiones${sp.get('desde') ? '?desde=' + sp.get('desde') : ''}`)
+          }}>Crear sesiones{hayFases ? ' · ' + plan.fases.l[act].n : ''}</button>
+      </div>
+
+          <div className="mc-mesa2">
         {/* ---------- 2 · A QUÉ APUNTA ---------- */}
         <div className="mc-carta c2">
           <div className="mc-h"><span className="t">A qué apunta</span><span className="s">se suman, ninguna borra a otra</span>
@@ -443,10 +493,6 @@ export default function CalorPage({ params }: { params: { id: string } }) {
           </>}
         </div>
 
-        {/* ---------- 3 · LO QUE TIENE Y LO QUE PEDIMOS ---------- */}
-        <Comparativa mesa={mesa} hechoZpct={hechoZpct} planZona={planZona} mapaHecho={mapaHecho}
-          onRank={() => setVelo('rank')} onComp={() => setVelo('comp')} />
-
         {/* ---------- 4 · REPARTO EN SUS CITAS ---------- */}
         <div className="mc-carta c4">
           <div className="mc-h"><span className="t">Reparto en sus citas</span>
@@ -465,7 +511,10 @@ export default function CalorPage({ params }: { params: { id: string } }) {
             <div className="mc-ley"><span style={{ color: '#E4572E' }}>— proyección</span><span style={{ color: 'var(--g)' }}>- - tendencia</span><span style={{ marginLeft: 'auto', color: 'var(--grl)' }}>debajo, la sesión de cada cita</span></div>
           </>}
         </div>
-      </div>)}
+          </div>
+          </>}
+        </Bloque>
+      </div>
 
       {/* =================== VELOS =================== */}
       {velo && mesa && velo === 'obj' && <VeloCaja titulo="Objetivos" sub="los de borde verde son suyos · toca para elegir" onCerrar={() => setVelo(null)}>
@@ -854,6 +903,19 @@ function GraficoProy({ mesa, NF, porSemana, alto }: { mesa: Mesa, NF: number, po
 /* SUS CITAS EN MINICALENDARIOS, un mes al lado de otro como en el programador de citas:
    cada día con cita pintado del color de su fase. Antes era una tira con una casilla por
    cita y con muchas citas no se leía nada. */
+/** Un bloque de la mesa: su número (✓ si está hecho), la pregunta y, cerrado, una línea de cómo está. */
+function Bloque({ n, ok, titulo, pregunta, resumen, abierto, onToggle, children }: { n: number, ok: boolean, titulo: string, pregunta: string, resumen: React.ReactNode, abierto: boolean, onToggle: () => void, children: React.ReactNode }) {
+  return <div className={'mc-blq' + (abierto ? ' abierto' : '')}>
+    <div className="mc-bh" onClick={onToggle}>
+      <span className={'mc-num' + (ok ? ' ok' : '')}>{ok ? '✓' : n}</span>
+      <div><div className="bt">{titulo}</div><div className="bq">{pregunta}</div></div>
+      <div className="res">{resumen}</div>
+      <span className="fl">{abierto ? '▴' : '▾'}</span>
+    </div>
+    {abierto && <div className="mc-bb">{children}</div>}
+  </div>
+}
+
 function MiniCalFases({ citas, fase, nombres, onProgramar }: { citas: { fecha: string }[], fase: (i: number) => number, nombres: string[], onProgramar: () => void }) {
   const porDia: Record<string, number> = {}
   citas.forEach((c, i) => { porDia[c.fecha] = fase(i) })
@@ -948,6 +1010,23 @@ const IcoComp = () => svg(<path d="M7 4 3 8l4 4M3 8h13a5 5 0 0 1 0 10h-3M17 20l4
 // ---------------- estilos (prefijo mc- / cb- para no chocar con el resto de la app) ----------------
 const CSS = `
 .mc{background:#fff;border-radius:14px;overflow:hidden}
+.mc-cab{display:flex;align-items:center;gap:12px;padding:12px 18px;border-bottom:1px solid var(--bd)}
+.mc-panel{padding:14px 18px 40px;max-width:1400px;margin:0 auto}
+.mc-estado{display:grid;grid-template-columns:3fr 2fr;gap:14px;height:420px}
+.mc-estado>.mc-carta{border:1px solid var(--bd)!important;border-radius:16px}
+.mc-blq{margin-top:12px;border:1px solid var(--bd);border-radius:16px;background:#fff}
+.mc-bh{display:flex;align-items:center;gap:12px;padding:12px 16px;cursor:pointer}
+.mc-bh .bt{font-size:15px;font-weight:600}.mc-bh .bq{font-size:12px;color:var(--grl)}
+.mc-bh .res{margin-left:auto;text-align:right;font-size:13px;color:var(--gd)}.mc-bh .res small{display:block;font-size:11.5px;color:var(--grl)}
+.mc-bh .fl{color:var(--grl);font-size:12px}
+.mc-num{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-size:13px;font-weight:600;background:var(--gl);color:var(--gd);flex-shrink:0}
+.mc-num.ok{background:var(--g);color:#fff}
+.mc-bb{border-top:1px solid var(--bd);padding:12px 16px}
+.mc-modo{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.mc-modo button{font-family:inherit;text-align:left;cursor:pointer;padding:10px 14px;border-radius:12px;border:1.5px solid var(--bd);background:#fff}
+.mc-modo button.on{border-color:var(--g);background:var(--gl)}.mc-modo b{display:block;font-size:13.5px}.mc-modo span{font-size:11.5px;color:var(--gr)}
+.mc-mesa2{display:grid;grid-template-columns:1fr 1fr;min-height:560px;border-top:1px solid var(--bd)}
+@media(max-width:900px){.mc-estado,.mc-mesa2,.mc-modo{grid-template-columns:1fr;height:auto}}
 .mc-top{min-height:56px;display:flex;align-items:center;gap:10px;padding:8px 18px;border-bottom:1px solid var(--bd);flex-wrap:wrap}
 .mc-chip{font-size:11.5px;padding:3px 10px;border-radius:99px;background:var(--gl);color:var(--gd)}
 .mc-guard{font-size:11px;color:var(--grl)}
