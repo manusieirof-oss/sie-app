@@ -20,19 +20,9 @@ export function AvisarDeAlgo({ nombre, onCerrar }: { nombre?: string, onCerrar: 
     const { error } = await supabase.from('avisos').insert({ texto: texto.trim(), autor_nombre: nombre || null,
       pantalla: typeof window !== 'undefined' ? window.location.pathname : null })
     if (error) { setError('No se ha podido enviar: ' + error.message); setEstado(''); return }
-    /* TAMBIÉN COMO TAREA DE DIRECCIÓN. El aviso solo se veía entrando en /avisos y nadie
-       se enteraba de que había uno. Ahora sale en sus tareas (Hoy y la agenda), una
-       para cada persona de dirección; si no se pueden leer, para todo el equipo. */
-    try {
-      const { data: u } = await supabase.auth.getUser()
-      // Solo dirección (no la encargada): son avisos para quien lleva la app.
-      const { data: dir } = await supabase.from('perfiles').select('user_id,permisos').eq('rol', 'admin')
-      const para = (dir || []).filter((x: any) => x.permisos?.sin_finanzas !== true).map((x: any) => x.user_id).filter(Boolean)
-      const titulo = `Aviso del equipo${nombre ? ' (' + nombre + ')' : ''}: ${texto.trim()}`.slice(0, 300)
-      if (!para.length) return setEstado('hecho'), setTimeout(onCerrar, 1400)
-      const filas = para.map((a: string | null) => ({ titulo, asignado_a: a, creada_por: u.user?.id || null, completada: false }))
-      await supabase.from('tareas').insert(filas)
-    } catch { /* El aviso ya está guardado: la tarea es un extra. */ }
+    /* Antes se copiaba además como tarea de dirección, y eran dos listas que no
+       cuadraban (marcar la tarea no tocaba el aviso). Ahora dirección los ve en su «Hoy»
+       directamente de aquí (TarjetaAviso), con su estado y su mensaje. */
     setEstado('hecho'); setTimeout(onCerrar, 1400)
   }
   return (
@@ -79,6 +69,45 @@ export function MisAvisosArreglados() {
           <button className="btn btn-s btn-sm" onClick={() => entendido(a)}>Entendido</button>
         </div>
       ))}
+    </div>
+  )
+}
+
+
+/**
+ * UN AVISO, PARA QUIEN LO GESTIONA (en /avisos y en «Mis avisos» de Hoy): el texto, un
+ * mensaje para quien avisó y Visto / Arreglado. Lo mismo en los dos sitios, así cuadran.
+ */
+export function TarjetaAviso({ a, onCambio }: { a: any, onCambio: () => void }) {
+  const [resp, setResp] = useState<string>(a.respuesta || '')
+  const [guardando, setGuardando] = useState(false)
+  const fecha = (f: string) => new Date(f).toLocaleString('es-ES', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
+  async function poner(estado: string) {
+    setGuardando(true)
+    const campos: any = { estado, cambiado_at: new Date().toISOString(), leido_autor: false }
+    if (resp.trim() !== (a.respuesta || '')) campos.respuesta = resp.trim() || null
+    const { error } = await supabase.from('avisos').update(campos).eq('id', a.id)
+    if (error && /respuesta/.test(error.message)) {
+      alert('El mensaje no se ha guardado: falta ejecutar sql/avisos-respuesta.sql. El estado sí.')
+      delete campos.respuesta; await supabase.from('avisos').update(campos).eq('id', a.id)
+    }
+    setGuardando(false); onCambio()
+  }
+  return (
+    <div style={{ background: 'var(--w)', border: '1px solid var(--bd)', borderRadius: 12, padding: '12px 14px', marginBottom: 10 }}>
+      <div style={{ fontSize: 14.5, color: 'var(--n)', whiteSpace: 'pre-wrap', marginBottom: 6 }}>{a.texto}</div>
+      {a.estado === 'arreglado'
+        ? (a.respuesta && <div style={{ fontSize: 13, color: 'var(--gd)', background: 'var(--gl)', borderRadius: 9, padding: '6px 10px', marginBottom: 8, whiteSpace: 'pre-wrap' }}>Tu mensaje: {a.respuesta}</div>)
+        : <textarea className="input" rows={2} value={resp} placeholder="Mensaje para quien avisó (opcional): qué has cambiado, cómo usarlo…"
+            onChange={e => setResp(e.target.value)} style={{ width: '100%', fontSize: 13, marginBottom: 8, resize: 'vertical' }}/>}
+      <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', fontSize: 12, color: 'var(--grl)' }}>
+        <span>{a.autor_nombre || 'Alguien'} · {fecha(a.created_at)}{a.estado === 'visto' ? ' · visto' : ''}</span>
+        {a.pantalla && <a href={a.pantalla} style={{ color: 'var(--gd)' }}>en {a.pantalla}</a>}
+        <span style={{ flex: 1 }}/>
+        {a.estado === 'nuevo' && <button className="btn btn-s btn-sm" disabled={guardando} onClick={() => poner('visto')}>Visto</button>}
+        {a.estado !== 'arreglado' && <button className="btn btn-p btn-sm" disabled={guardando} onClick={() => poner('arreglado')}>✓ Arreglado</button>}
+        {a.estado === 'arreglado' && <button className="btn btn-t btn-sm" disabled={guardando} onClick={() => poner('visto')}>Reabrir</button>}
+      </div>
     </div>
   )
 }
