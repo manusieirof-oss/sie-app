@@ -379,8 +379,9 @@ export default function CalorPage({ params }: { params: { id: string } }) {
           {/* LA NEBULOSA, la misma que en su ficha: un tramo por cita, cada fase de su color y
               el haz sube y baja con la proyección. Antes era un cubo distinto al de la ficha. */}
           {/* Los botones en FILAS, cada uno con su nombre, a la izquierda de la nebulosa. */}
-          <div style={{ display: 'flex', gap: 12, flex: 1, minHeight: 0 }}>
-          <div className="mc-alc-b">
+          {/* Los botones flotan encima de la nebulosa (arriba a la izquierda): así se ve entera. */}
+          <div style={{ position: 'relative', display: 'flex', flex: 1, minHeight: 0 }}>
+          <div className="mc-alc-b" style={{ position: 'absolute', left: 0, top: 0, zIndex: 3 }}>
             <span style={{ position: 'relative' }}>
                 <Pop titulo="Datos de la programación" filas={[
                 ['Citas', `${N} × ${dur} min`], ['Duración de clase', 'de Ajustes'],

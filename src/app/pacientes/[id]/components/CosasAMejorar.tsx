@@ -25,6 +25,8 @@ export default function CosasAMejorar({ pacienteId, objetivos = [], puede, onCam
   const [verDesc, setVerDesc] = useState(false)
   // PLEGADO DE ENTRADA: con muchas cosas a mejorar se comía la ficha. Se abre tocando el título.
   const [abierto, setAbierto] = useState(abiertoDeEntrada)
+  // La sugerencia de la biblioteca que se está viendo (sus cosas, marcadas): para crearla con ellas.
+  const [sugVer, setSugVer] = useState<{ id: string, nombre: string } | null>(null)
 
   async function cargar() {
     const ps = await propuestasDe(pacienteId)
@@ -39,6 +41,15 @@ export default function CosasAMejorar({ pacienteId, objetivos = [], puede, onCam
   if (!pend.length && !desc.length) return null
   const marcadas = pend.filter(p => sel.has(p.id))
   const toggle = (id: string) => setSel(s => { const n = new Set(s); n.has(id) ? n.delete(id) : n.add(id); return n })
+  /* DE DÓNDE SALE, SOLO: si todo lo marcado viene de tests, «lo dice un test»; si todo viene
+     del taller (lo visto en clase), «lo ponemos». Solo se pregunta si está mezclado. */
+  const viaSola = (ps: Propuesta[]): ViaOrigen | null => {
+    const deTaller = (p: Propuesta) => /^taller/i.test(p.origen || '') || p.tipo === 'ejecucion'
+    if (ps.length && ps.every(p => !deTaller(p))) return 'test'
+    if (ps.length && ps.every(deTaller)) return 'plan'
+    return null
+  }
+  const nuevoForm = (nombre: string, base: string | null) => setForm({ modo: 'nuevo', nombre, via: viaSola(marcadas) || 'test', base, destino: null })
   const fmt = (f: string) => new Date(f + 'T12:00:00').toLocaleDateString('es-ES', { day: 'numeric', month: 'short' })
 
   // Por de dónde salió y cuándo: «Sentadilla · 12 nov».
@@ -53,7 +64,7 @@ export default function CosasAMejorar({ pacienteId, objetivos = [], puede, onCam
       : await anadirAObjetivo(pacienteId, form.destino!, marcadas)
     setGuardando(false)
     if (!r.ok) { alert('No se ha podido guardar: ' + r.error); return }
-    setForm(null); setSel(new Set()); await cargar(); onCambio()
+    setForm(null); setSel(new Set()); setSugVer(null); await cargar(); onCambio()
   }
 
   return (
@@ -69,7 +80,8 @@ export default function CosasAMejorar({ pacienteId, objetivos = [], puede, onCam
       {puede && sugs.slice(0, 2).map(sg => (
         <div key={sg.objetivo.id} className="cam-sug">
           {sg.ids.length === 1 ? 'Una de estas encaja' : `${sg.ids.length} de estas encajan`} con <b>{sg.objetivo.nombre}</b> de la biblioteca.
-          <button type="button" className="btn btn-p btn-sm" onClick={() => { setSel(new Set(sg.ids)); setForm({ modo: 'nuevo', nombre: sg.objetivo.nombre, via: 'test', base: sg.objetivo.id, destino: null }) }}>Crearlo con estas</button>
+          {/* Primero se ven: se marcan abajo las que encajan, y se crea desde la barra. */}
+          <button type="button" className="btn btn-p btn-sm" onClick={() => { setSel(new Set(sg.ids)); setSugVer(sg.objetivo) }}>Ver cuáles</button>
         </div>
       ))}
 
@@ -89,9 +101,11 @@ export default function CosasAMejorar({ pacienteId, objetivos = [], puede, onCam
       {puede && marcadas.length > 0 && (
         <div className="cam-barra">
           <span>{marcadas.length} marcada{marcadas.length === 1 ? '' : 's'}</span>
-          <button type="button" className="btn btn-p btn-sm" onClick={() => setForm({ modo: 'nuevo', nombre: '', via: 'test', base: null, destino: null })}>Juntar en un objetivo</button>
+          {sugVer && <button type="button" className="btn btn-p btn-sm" onClick={() => nuevoForm(sugVer.nombre, sugVer.id)}>Crear «{sugVer.nombre}»</button>}
+          <button type="button" className={'btn btn-sm ' + (sugVer ? 'btn-s' : 'btn-p')} onClick={() => nuevoForm('', null)}>Juntar en un objetivo</button>
           {objetivos.some(o => !o.logrado) && <button type="button" className="btn btn-s btn-sm" onClick={() => setForm({ modo: 'anadir', nombre: '', via: 'test', base: null, destino: objetivos.find(o => !o.logrado)!.id })}>Añadir a uno que tiene</button>}
           <button type="button" className="btn btn-t btn-sm" onClick={async () => { await cambiarEstado(marcadas.map(p => p.id), 'descartada'); setSel(new Set()); cargar() }}>Descartar</button>
+          <button type="button" className="btn btn-t btn-sm" onClick={() => { setSel(new Set()); setSugVer(null) }}>Quitar marcas</button>
         </div>
       )}
 
@@ -116,12 +130,13 @@ export default function CosasAMejorar({ pacienteId, objetivos = [], puede, onCam
               {form.base && <p className="cam-nota">Es «{sugs.find(s => s.objetivo.id === form.base)?.objetivo.nombre}» de la biblioteca. Puedes cambiarle el nombre solo para este cliente.
                 <button type="button" className="cam-link" onClick={() => setForm({ ...form, base: null })}>Hacer uno nuevo</button></p>}
               {!form.base && <p className="cam-nota">Se guarda también en la biblioteca, para proponerlo la próxima vez.</p>}
-              <label>De dónde sale</label>
+              {viaSola(marcadas) ? <p className="cam-nota">Sale de: <b>{VIAS.find(v => v.valor === viaSola(marcadas))?.nombre}</b></p> : <>
+              <label>De dónde sale <span style={{ fontWeight: 400 }}>(lo marcado viene de tests y del taller)</span></label>
               <div className="cam-org">{VIAS.map(v => (
                 <button key={v.valor} type="button" className={form.via === v.valor ? 'on' : ''} onClick={() => setForm({ ...form, via: v.valor })}
                   style={form.via === v.valor ? { borderColor: v.color, background: v.fondo } : undefined}>
                   <span className="cam-moneda" style={{ background: `radial-gradient(circle at 35% 30%, ${v.claro}, ${v.oscuro})` }}/>{v.nombre}</button>
-              ))}</div>
+              ))}</div></>}
             </> : <>
               <h2>Añadir a un objetivo que tiene</h2>
               <p className="cam-nota">Las {marcadas.length} marcadas pasan a ser parte de ese objetivo.</p>
