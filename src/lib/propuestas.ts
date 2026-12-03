@@ -83,6 +83,8 @@ export async function guardarHallazgos(pacienteId: string, test: { id: string, n
     if (r?.logrado && !po.logrado) logrados++
     po.vias = vias; po.logrado = !!r?.logrado
   }
+  // Lo nuevo que coincide con un objetivo grande que ya tiene entra solo en él.
+  if (nuevas) await encajarEnSusObjetivos(pacienteId)
   return { nuevas, logrados }
 }
 
@@ -318,60 +320,54 @@ export async function itemsDeGrupo(pacienteId: string, grupoId: string): Promise
   })
 }
 
-/**
- * TRAER UN OBJETIVO GRANDE con los ítems elegidos, o CAMBIAR los ítems de uno que ya tiene.
- * Lo que se quita: si salió de un test o se apuntó, vuelve a pendiente; si solo se eligió
- * aquí (tipo 'item' de la biblioteca), se quita sin más.
- */
-export async function traerGrupo(pacienteId: string, grupo: { id: string, nombre: string }, items: ItemGrupo[], elegidos: string[], via: ViaOrigen) {
-  const hoy = hoyISO()
-  const { data: po } = await supabase.from('pacientes_objetivos').select('objetivo_id,vias,logrado').eq('paciente_id', pacienteId).eq('objetivo_id', grupo.id).maybeSingle()
-  const sel = items.filter(i => elegidos.includes(i.id))
-  const fuera = items.filter(i => !elegidos.includes(i.id))
-
-  // Lo que estaba dentro y ya no.
-  const quitar = fuera.flatMap(i => i.props.filter(p => p.estado === 'en_objetivo'))
-  const soloAqui = quitar.filter(p => p.tipo === 'item' && p.origen === 'Biblioteca').map(p => p.id)
-  const aPend = quitar.filter(p => !soloAqui.includes(p.id)).map(p => p.id)
-  if (soloAqui.length) await supabase.from('propuestas_mejora').delete().in('id', soloAqui)
-  if (aPend.length) await supabase.from('propuestas_mejora').update({ estado: 'pendiente', objetivo_id: null }).in('id', aPend)
-
-  // Lo elegido: sus cosas pasan al objetivo; si un ítem no tiene ninguna, se apunta.
-  const meter = sel.flatMap(i => i.props.filter(p => p.estado === 'pendiente')).map(p => p.id)
-  if (meter.length) await supabase.from('propuestas_mejora').update({ estado: 'en_objetivo', objetivo_id: grupo.id }).in('id', meter)
-  const sinNada = sel.filter(i => !i.props.length)
-  if (sinNada.length) {
-    // Puede quedar una antigua del mismo ítem (descartada o resuelta): se reutiliza.
-    const { data: viejas } = await supabase.from('propuestas_mejora').select('id,ref').eq('paciente_id', pacienteId).eq('tipo', 'item').in('ref', sinNada.map(i => i.id))
-    const ya = (viejas || []) as any[]
-    if (ya.length) await supabase.from('propuestas_mejora').update({ estado: 'en_objetivo', objetivo_id: grupo.id, fecha: hoy, resuelta_el: null }).in('id', ya.map(v => v.id))
-    const nuevas = sinNada.filter(i => !ya.some(v => v.ref === i.id)).map(i => ({ paciente_id: pacienteId, test_id: null, tipo: 'item', ref: i.id, lado: null,
-      texto: i.nombre, origen: 'Biblioteca', sugerido: i.id, fecha: hoy, estado: 'en_objetivo', objetivo_id: grupo.id }))
-    if (nuevas.length) {
-      const { error } = await supabase.from('propuestas_mejora').insert(nuevas)
-      if (error) return { ok: false as const, error: error.message }
-    }
-  }
-
-  // Las vías del objetivo: las de lo que salió en tests y sigue dentro (se conserva si ya
-  // estaban resueltas).
-  const { data: dentro } = await supabase.from('propuestas_mejora').select('*').eq('paciente_id', pacienteId).eq('estado', 'en_objetivo').eq('objetivo_id', grupo.id)
-  const antes: any[] = Array.isArray(po?.vias) ? po!.vias : []
-  const vias = ((dentro || []) as Propuesta[]).map(p => viaDe(p)).filter(Boolean).map((v: any) =>
+/** Las vías de un objetivo: las de sus cosas que salieron en tests (conserva las ya resueltas). */
+async function viasDe(pacienteId: string, objetivoId: string, antes: any[]): Promise<Via[]> {
+  const { data } = await supabase.from('propuestas_mejora').select('*').eq('paciente_id', pacienteId).eq('estado', 'en_objetivo').eq('objetivo_id', objetivoId)
+  return ((data || []) as Propuesta[]).map(p => viaDe(p)).filter(Boolean).map((v: any) =>
     antes.find(x => x.tipo === v.tipo && x.ref === v.ref && (x.lado || null) === (v.lado || null)) || v) as Via[]
+}
 
+/**
+ * TRAER UN OBJETIVO GRANDE: sin preguntar nada. Las cosas a mejorar del cliente que
+ * coinciden con él (por sus tests) entran solas: «se van a trabajar». Si ya lo tenía,
+ * solo mete las nuevas que coincidan.
+ */
+export async function encajarEnGrupo(pacienteId: string, grupo: { id: string, nombre: string }) {
+  const hoy = hoyISO()
+  const items = await itemsDeGrupo(pacienteId, grupo.id)
+  const meter = Array.from(new Set(items.flatMap(i => i.props.filter(p => p.estado === 'pendiente')).map(p => p.id)))
+  const { data: po } = await supabase.from('pacientes_objetivos').select('objetivo_id,vias,logrado').eq('paciente_id', pacienteId).eq('objetivo_id', grupo.id).maybeSingle()
+  if (po && !meter.length) return { ok: true as const, n: 0 }
+  if (meter.length) await supabase.from('propuestas_mejora').update({ estado: 'en_objetivo', objetivo_id: grupo.id }).in('id', meter)
+  const vias = await viasDe(pacienteId, grupo.id, Array.isArray(po?.vias) ? po!.vias : [])
   if (!po) {
     const retrato = await retratoObjetivo(grupo.id)
     const { error } = await supabase.from('pacientes_objetivos').insert({ paciente_id: pacienteId, objetivo_id: grupo.id, origen: 'biblioteca',
-      vias, vias_origen: [via], ...retrato, nombre: grupo.nombre })
+      vias, vias_origen: [meter.length ? 'test' : 'plan'], ...retrato, nombre: grupo.nombre })
     if (error) return { ok: false as const, error: error.message }
-    await supabase.from('eventos_paciente').insert({ paciente_id: pacienteId, tipo: 'objetivo', titulo: `Objetivo abierto: ${grupo.nombre}`,
-      descripcion: 'Con: ' + sel.map(i => i.nombre).join(', '), fecha: hoy })
+    await supabase.from('eventos_paciente').insert({ paciente_id: pacienteId, tipo: 'objetivo', titulo: `Objetivo abierto: ${grupo.nombre}`, descripcion: 'De la biblioteca', fecha: hoy })
   } else {
-    const r: any = await guardarVias(pacienteId, grupo.id, vias, { logradoAntes: !!po.logrado, contexto: 'la ficha' })
+    const r: any = await guardarVias(pacienteId, grupo.id, vias, { logradoAntes: !!po.logrado, contexto: 'un test' })
     if (r && r.ok === false) return { ok: false as const, error: r.error || 'No se pudo guardar' }
   }
-  return { ok: true as const }
+  return { ok: true as const, n: meter.length }
+}
+
+/** Tras un test: lo nuevo que coincide con un objetivo grande que ya tiene, entra solo. */
+export async function encajarEnSusObjetivos(pacienteId: string) {
+  const { data } = await supabase.from('pacientes_objetivos').select('objetivo_id,logrado,objetivos(id,nombre,es_grupo)').eq('paciente_id', pacienteId)
+  for (const po of (data || []) as any[]) {
+    const o = Array.isArray(po.objetivos) ? po.objetivos[0] : po.objetivos
+    if (o?.es_grupo && !po.logrado) await encajarEnGrupo(pacienteId, { id: o.id, nombre: o.nombre })
+  }
+}
+
+/** QUITAR UN OBJETIVO al cliente: lo que tenía dentro vuelve a «cosas a mejorar». */
+export async function quitarObjetivo(pacienteId: string, objetivoId: string) {
+  await supabase.from('propuestas_mejora').update({ estado: 'pendiente', objetivo_id: null })
+    .eq('paciente_id', pacienteId).eq('estado', 'en_objetivo').eq('objetivo_id', objetivoId)
+  const { error } = await supabase.from('pacientes_objetivos').delete().eq('paciente_id', pacienteId).eq('objetivo_id', objetivoId)
+  return error ? { ok: false as const, error: error.message } : { ok: true as const }
 }
 
 /** Ítems de la biblioteca que se parecen a lo que se escribe (para apuntar sin repetir). */

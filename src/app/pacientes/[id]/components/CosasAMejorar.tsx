@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'react'
 import { consejoVerbo } from '@/lib/objetivos'
 import { createPortal } from 'react-dom'
-import { propuestasDe, sugerenciasPara, crearObjetivoCon, anadirAObjetivo, cambiarEstado, apuntarCosa, cosasDeObjetivos, objetivosGrandes, itemsDeGrupo, traerGrupo, buscarItems, apuntarItem, type Propuesta, type ItemGrupo } from '@/lib/propuestas'
+import { propuestasDe, sugerenciasPara, crearObjetivoCon, anadirAObjetivo, cambiarEstado, apuntarCosa, cosasDeObjetivos, objetivosGrandes, encajarEnGrupo, quitarObjetivo, buscarItems, apuntarItem, type Propuesta } from '@/lib/propuestas'
 import { VIAS, type ViaOrigen } from '@/lib/viasObjetivo'
 
 // ---------------------------------------------------------------------------
@@ -35,7 +35,6 @@ export default function CosasAMejorar({ pacienteId, objetivos = [], puede, onCam
   // Traer un objetivo grande de la biblioteca: primero se elige cuál, luego sus ítems.
   const [grandes, setGrandes] = useState<{ id: string, nombre: string }[]>([])
   const [trayendo, setTrayendo] = useState<null | { q: string }>(null)
-  const [eligiendo, setEligiendo] = useState<null | { grupo: { id: string, nombre: string }, items: ItemGrupo[], sel: Set<string>, via: ViaOrigen, cambiar: boolean }>(null)
 
   async function cargar() {
     const ps = await propuestasDe(pacienteId)
@@ -44,22 +43,20 @@ export default function CosasAMejorar({ pacienteId, objetivos = [], puede, onCam
     setDeObj(await cosasDeObjetivos(pacienteId))
     setGrandes(await objetivosGrandes())
   }
-  /* ELEGIR SUS ÍTEMS. De entrada van marcados los que ya han salido en sus tests o se
-     apuntaron (o, si ya lo tiene, los que tiene dentro). Luego se añaden o se quitan. */
-  async function abrirGrupo(grupo: { id: string, nombre: string }, cambiar: boolean) {
-    const items = await itemsDeGrupo(pacienteId, grupo.id)
-    const sel = new Set(items.filter(i => cambiar ? i.dentro : i.props.length > 0).map(i => i.id))
-    const deTest = items.some(i => sel.has(i.id) && i.props.some(p => !!p.test_id))
-    setTrayendo(null)
-    setEligiendo({ grupo, items, sel, via: deTest ? 'test' : 'pide', cambiar })
-  }
-  async function guardarGrupo() {
-    if (!eligiendo) return
+  /* TRAER UN OBJETIVO: sin preguntar. Lo que tiene a la izquierda que coincide con él
+     pasa dentro solo (se va a trabajar). */
+  async function traer(grupo: { id: string, nombre: string }) {
     setGuardando(true)
-    const r = await traerGrupo(pacienteId, eligiendo.grupo, eligiendo.items, Array.from(eligiendo.sel), eligiendo.via)
+    const r = await encajarEnGrupo(pacienteId, grupo)
     setGuardando(false)
-    if (r.ok === false) { alert('No se ha podido guardar: ' + r.error); return }
-    setEligiendo(null); await cargar(); onCambio()
+    if (r.ok === false) { alert('No se ha podido traer: ' + r.error); return }
+    setTrayendo(null); setVerObj(grupo.id); await cargar(); onCambio()
+  }
+  async function quitar(o: { id: string, nombre: string }) {
+    if (!confirm(`¿Quitar «${o.nombre}»? Lo que tenía dentro vuelve a cosas a mejorar.`)) return
+    const r = await quitarObjetivo(pacienteId, o.id)
+    if (r.ok === false) { alert('No se ha podido quitar: ' + r.error); return }
+    setVerObj(null); await cargar(); onCambio()
   }
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => { cargar() }, [pacienteId, objetivos.map(o => o.id).join(',')])
@@ -160,8 +157,8 @@ export default function CosasAMejorar({ pacienteId, objetivos = [], puede, onCam
             {ab && <div style={{ marginTop: 6, fontSize: 12.5, color: 'var(--gr)', lineHeight: 1.5 }}>
               {cs.length ? cs.map(c => <div key={c.id}>· {c.texto}{c.lado && c.lado !== 'bilateral' ? ` (${c.lado})` : ''} <small style={{ color: 'var(--grl)' }}>— {c.origen}</small></div>)
                 : 'Traído de la biblioteca o puesto a mano: no tiene cosas a mejorar detrás.'}
-              {puede && grandes.some(g => g.id === o.id) && <button type="button" className="cam-link" style={{ padding: '4px 0 0' }}
-                onClick={e => { e.stopPropagation(); abrirGrupo({ id: o.id, nombre: o.nombre }, true) }}>Añadir o quitar ítems</button>}
+              {puede && <button type="button" className="cam-link" style={{ padding: '6px 0 0', color: '#b5492f' }}
+                onClick={e => { e.stopPropagation(); quitar(o) }}>Quitar este objetivo</button>}
             </div>}
           </div> })}
         {!objetivos.some(o => !o.logrado) && <div className="cam-vacio">Aún no tiene objetivos.</div>}
@@ -170,7 +167,7 @@ export default function CosasAMejorar({ pacienteId, objetivos = [], puede, onCam
             {(() => {
               const n = (x: string) => x.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
               const lista = grandes.filter(g => !objetivos.some(o => o.id === g.id) && n(g.nombre).includes(n(trayendo.q.trim())))
-              return <>{lista.map(g => <button key={g.id} type="button" className="cam-btn" onClick={() => abrirGrupo(g, false)}>{g.nombre}</button>)}
+              return <>{lista.map(g => <button key={g.id} type="button" className="cam-btn" disabled={guardando} onClick={() => traer(g)}>{g.nombre}</button>)}
                 {!lista.length && <div className="cam-vacio">No hay ninguno con ese nombre.</div>}</>
             })()}
             <button type="button" className="btn btn-t btn-sm" onClick={() => setTrayendo(null)}>Cancelar</button>
@@ -228,29 +225,6 @@ export default function CosasAMejorar({ pacienteId, objetivos = [], puede, onCam
           </div>
         </div>, document.body)}
 
-      {eligiendo && createPortal(
-        <div className="modal-bg" style={{ zIndex: 150 }} onClick={e => { if (e.target === e.currentTarget) setEligiendo(null) }}>
-          <div className="cam-modal">
-            <h2>{eligiendo.grupo.nombre}</h2>
-            <p className="cam-nota">Marca lo que tiene que mejorar. {eligiendo.items.some(i => i.props.length) ? 'Van marcados los que ya han salido en sus tests o se apuntaron.' : 'Aún no ha salido nada de esto en sus tests.'}</p>
-            <label>Sus ítems · {eligiendo.sel.size} de {eligiendo.items.length}</label>
-            {eligiendo.items.map(it => { const on = eligiendo.sel.has(it.id)
-              return <button key={it.id} type="button" className={`cam-p ${on ? 'on' : ''}`} aria-pressed={on}
-                onClick={() => setEligiendo(el => { if (!el) return el; const sel = new Set(el.sel); sel.has(it.id) ? sel.delete(it.id) : sel.add(it.id); return { ...el, sel } })}>
-                <i>{on ? '✓' : ''}</i>
-                <span style={{ display: 'grid', gap: 2 }}><b>{it.nombre}</b>
-                  {it.props.length > 0 && <small style={{ fontSize: 11.5, color: 'var(--gd)' }}>Ha salido: {it.props.map(p => `${p.origen || 'Test'}${p.lado && p.lado !== 'bilateral' ? ' (' + p.lado + ')' : ''}`).filter((x, i, a) => a.indexOf(x) === i).join(' · ')}</small>}</span>
-              </button> })}
-            {!eligiendo.items.length && <div className="cam-vacio">Este objetivo aún no tiene ítems.</div>}
-            {!eligiendo.cambiar && <><label>De dónde sale</label>
-              <div className="cam-org2">{VIAS.map(v => <button key={v.valor} type="button" className={eligiendo.via === v.valor ? 'on' : ''} onClick={() => setEligiendo({ ...eligiendo, via: v.valor })}>{v.nombre}</button>)}</div></>}
-            <div className="cam-pie">
-              <button type="button" className="btn btn-s" onClick={() => setEligiendo(null)}>Cancelar</button>
-              <button type="button" className="btn btn-p" disabled={guardando || (!eligiendo.cambiar && !eligiendo.sel.size)} onClick={guardarGrupo}>
-                {guardando ? 'Guardando…' : eligiendo.cambiar ? 'Guardar' : 'Traer objetivo'}</button>
-            </div>
-          </div>
-        </div>, document.body)}
     </section>
   )
 }
