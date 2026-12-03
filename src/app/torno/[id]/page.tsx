@@ -71,10 +71,13 @@ export default function BancoPage({ params }: { params: { id: string } }) {
   const [selObj, setSelObj] = useState<string[]>([])
   const [elegidos, setElegidos] = useState<string[]>([])
   const [encima, setEncima] = useState<string | null>(null)
-  const [aceptado, setAceptado] = useState(!!borrador)
+  /* EL TORNO SE ABRE YA EN «ARRASTRAR» (con el botón de vistas a la Lista). El banco de
+     objetivos que baila es la BIBLIOTECA para buscar: se abre con «Buscar por objetivos» y
+     lo que eliges vuelve a la izquierda para arrastrarlo. */
+  const [aceptado, setAceptado] = useState(true)
   /* Lo de la derecha (lo que se le programa) NO se pierde al «Volver a elegir»: el torneado
      se queda montado, solo se esconde. Antes al volver y aceptar se empezaba de cero. */
-  const [haEntrado, setHaEntrado] = useState(!!borrador)
+  const [haEntrado, setHaEntrado] = useState(true)
   useEffect(() => { if (aceptado) setHaEntrado(true) }, [aceptado])
   // De dónde se viene (origen lo pasa): «Atrás» vuelve allí y no a la lista del torno.
   const desde = sp.get('desde') || ''
@@ -321,9 +324,12 @@ export default function BancoPage({ params }: { params: { id: string } }) {
 
       {/* CABECERA: quién y qué se le está haciendo. */}
       <div style={{ position: 'relative', zIndex: 2, display: 'flex', alignItems: 'center', gap: 10, marginBottom: 18 }}>
-        <button className="btn btn-t btn-sm" onClick={() => aceptado ? setAceptado(false) : router.push(volverA)}>
-          ← {aceptado ? 'Volver a elegir' : 'Atrás'}
-        </button>
+        {aceptado
+          ? <>
+            <button className="btn btn-t btn-sm" onClick={() => router.push(volverA)}>← Atrás</button>
+            <button className="btn btn-s btn-sm" onClick={() => setAceptado(false)}><Ic name="objetivo" size={13}/> Buscar por objetivos</button>
+          </>
+          : <button className="btn btn-t btn-sm" onClick={() => setAceptado(true)}>← Al torno</button>}
         <div style={{ flex: 1, textAlign: 'center' }}>
           <div style={{ fontSize: 17 }}>{nombre || '…'}</div>
           <div style={{ fontSize: 11.5, color: 'var(--gd)' }}>{modoTxt}</div>
@@ -414,7 +420,7 @@ export default function BancoPage({ params }: { params: { id: string } }) {
             borderRadius: 99, padding: '8px 10px 8px 18px', boxShadow: '0 12px 30px rgba(38,40,37,.18)', animation: 'b-entra .3s ease backwards' }}>
             <span style={{ fontSize: 13 }}>{elegidos.length} elegido{elegidos.length === 1 ? '' : 's'}</span>
             <button className="btn btn-t btn-sm" onClick={() => setElegidos([])}>Quitar</button>
-            <button className="btn btn-p" data-guia="torno-aceptar" onClick={() => { avisarGuia('torno-aceptar'); setAceptado(true) }}><Ic name="ok" size={13}/> Aceptar</button>
+            <button className="btn btn-p" data-guia="torno-aceptar" onClick={() => { avisarGuia('torno-aceptar'); setAceptado(true) }}><Ic name="ok" size={13}/> Llevar al torno</button>
           </div>
         </div>
       )}

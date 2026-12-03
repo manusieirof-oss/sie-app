@@ -381,6 +381,9 @@ export default function Torneado({ modo, elegidos, bib, objs, pid, paciente, pro
           abre debajo, a todo el ancho. */}
       <div>
         <div className="b-rot" style={{ textAlign: 'left' }}>Lo elegido · tornéalo y arrastra</div>
+        {elegidos.length === 0 && <div style={{ fontSize: 12.5, color: 'var(--grl)', padding: '18px 4px', lineHeight: 1.6 }}>
+          Aún no has elegido nada. Con <b style={{ color: 'var(--gd)' }}>Buscar por objetivos</b> (arriba) salen las sesiones y ejercicios que trabajan sus objetivos: tócalos y vuelve al torno para arrastrarlos.
+        </div>}
         {enMano && <div style={{ fontSize: 11.5, color: 'var(--gd)', marginBottom: 8 }}>En la mano · toca a la derecha dónde ponerlo</div>}
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 14, alignItems: 'flex-start' }}>
           {elegidos.filter(it => it.tipo !== 'e').flatMap((it, i) => {
