@@ -29,7 +29,8 @@ import MedidaPaciente from '@/components/MedidaPaciente'
 import ParteEjercicios from './ParteEjercicios'
 import ParteVacia from './ParteVacia'
 import ObjetivosSesion from './ObjetivosSesion'
-import VistaTorno from './VistaTorno'
+import VistaTorno, { type SesionMas } from './VistaTorno'
+import { guardarSesionTorno } from '@/lib/tornoGuardar'
 
 /**
  * Opción para dejar el ejercicio sin variante, es decir, en su forma estándar. Es un
@@ -293,6 +294,8 @@ export default function ModalEditarSesion({ sesion, ejercicios, etiquetas = [], 
      las partes). Misma sesión que el formulario. `banco` vive aquí para no perderse. */
   const [vistaTorno, setVistaTorno] = useState(false)
   const [banco, setBanco] = useState<string[]>([])
+  // Sesiones nuevas hechas en la vista torno, al lado de esta: se guardan a la vez.
+  const [otras, setOtras] = useState<SesionMas[]>([])
   const [objsPaciente, setObjsPaciente] = useState<{ id: string, nombre: string }[]>([])
   useEffect(() => {
     if (!sesion.id) return
@@ -591,16 +594,6 @@ export default function ModalEditarSesion({ sesion, ejercicios, etiquetas = [], 
     })
   }
 
-  /** Como addEjercicio, pero en la parte que se diga (la vista torno suelta en cualquiera). */
-  function addEjercicioEn(ej: any, idx: number) {
-    setFormSesion(prev => {
-      const partes = [...prev.partes]
-      const pa = partes[idx]; if (!pa) return prev
-      partes[idx] = { ...pa, ejercicios: conLetras(pa, [...(pa.ejercicios||[]), adaptarALaParte(itemDeEjercicio(ej), pa.ejercicios || [])]) }
-      return { ...prev, partes }
-    })
-  }
-
   function quitarEjercicio(parteIdx: number, ejIdx: number) {
     setFormSesion(prev => {
       const partes = [...prev.partes]
@@ -701,6 +694,12 @@ export default function ModalEditarSesion({ sesion, ejercicios, etiquetas = [], 
 
     if (aQuitar.length>0) {
       await supabase.from('sesiones_objetivos').delete().eq('sesion_id', sesionId).in('objetivo_id', aQuitar)
+    }
+
+    // Las sesiones nuevas de la vista torno, como sesiones suyas aparte.
+    for (const o of otras.filter(x => x.partes.some(p => (p.ejercicios || []).length))) {
+      const r = await guardarSesionTorno(pid, o.nombre, o.partes.map(({ nombre, ejercicios, ...base }: any) => ({ nombre, base, ejercicios: ejercicios || [] })) as any, () => [])
+      if (r.ok === false) alert(`«${o.nombre}» no se ha guardado: ${r.error}`)
     }
 
     setGuardando(false)
@@ -867,9 +866,10 @@ export default function ModalEditarSesion({ sesion, ejercicios, etiquetas = [], 
                 biblioteca={catalogo.map((e:any)=>({ id:e.id, nombre:e.nombre }))}/>
             </div>
           )}
-          {vistaTorno && !hoja && <VistaTorno partes={formSesion.partes} catalogo={catalogo} etiquetas={etiquetas} banco={banco} setBanco={setBanco}
-            fotoDe={fotoDe} meter={addEjercicioEn} quitar={quitarEjercicio}
-            nuevaParte={() => setFormSesion((f: any) => ({ ...f, partes: [...f.partes, { nombre: `Parte ${f.partes.length + 1}`, ejercicios: [] }] }))}/>}
+          {vistaTorno && !hoja && <VistaTorno partes={formSesion.partes} setPartes={p => setFormSesion((f: any) => ({ ...f, partes: p }))}
+            otras={otras} setOtras={setOtras} nombre={formSesion.nombre} conOtras={!!pacienteSel && !modoCita}
+            catalogo={catalogo} etiquetas={etiquetas} banco={banco} setBanco={setBanco} fotoDe={fotoDe}
+            nuevoItem={(ej, enLaParte) => adaptarALaParte(itemDeEjercicio(ej), enLaParte || [])}/>}
           {/* IZQUIERDA — PARTES. Con hoja libre se esconde pero no se desmonta: si se
               vuelve al formulario, lo que hubiera sigue ahi. */}
           <div style={{overflowY:'auto',padding:14,flex:1,display:hoja||vistaTorno?'none':undefined}}>
