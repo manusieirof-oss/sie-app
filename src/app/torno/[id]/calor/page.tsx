@@ -1,5 +1,6 @@
 'use client'
 import { fasesDelCiclo, aplicarCiclo } from '@/lib/faseMomento'
+import { Ic } from '@/lib/icons'
 import { VeloAgendaHuecos } from '@/components/AgendaHuecos'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
@@ -373,12 +374,14 @@ export default function CalorPage({ params }: { params: { id: string } }) {
           <div style={{ marginTop: 12 }}><button className="btn btn-p btn-sm" onClick={() => setCitasAbiertas(true)}>＋ Ponerle citas</button></div></div></div> : <>
         {/* ---------- 1 · ALCANCE ---------- */}
         <div className="mc-carta c1">
-          <div className="mc-h"><span className="t">Alcance de la programación</span><span className="s">arrastra para girar · doble clic para ampliar</span></div>
+          <div className="mc-h"><span className="t">Alcance de la programación</span><span className="s">arrastra para girar</span></div>
           {/* LA NEBULOSA, la misma que en su ficha: un tramo por cita, cada fase de su color y
               el haz sube y baja con la proyección. Antes era un cubo distinto al de la ficha. */}
+          {/* Los botones en FILAS, cada uno con su nombre, a la izquierda de la nebulosa. */}
+          <div style={{ display: 'flex', gap: 12, flex: 1, minHeight: 0 }}>
           <div className="mc-alc-b">
             <span style={{ position: 'relative' }}>
-                <Pop titulo="i" filas={[
+                <Pop titulo="Datos de la programación" filas={[
                 ['Citas', `${N} × ${dur} min`], ['Duración de clase', 'de Ajustes'],
                 ['Fechas', `${fechaCorta(citas[0].fecha)} → ${fechaCorta(citas[N - 1].fecha)}`],
                 ['Trabajo real (clínica)', tm ? `${tm.general}% · ${tm.n} ses.` : 'calculando…'],
@@ -394,6 +397,7 @@ export default function CalorPage({ params }: { params: { id: string } }) {
           </div>
           <NebulosaPrograma citas={citasNeb} vista={hayFases ? 'sesiones' : 'normal'} colSes={colFases} colObj={{}} hoy={Date.now()} alerta={false}
             fechaIni={fechaCorta(citas[0].fecha)} fechaFin={fechaCorta(citas[N - 1].fecha)}/>
+          </div>
         </div>
 
         </>}
@@ -625,7 +629,7 @@ function Num({ v, on }: { v: number, on: (n: number) => void }) {
 function Pop({ titulo, filas }: { titulo: string, filas: [string, string][] }) {
   const [on, setOn] = useState(false)
   return <>
-    <button className={'cb-btn cb-mini' + (on ? ' on' : '')} title="Datos del alcance" onClick={() => setOn(!on)}>{titulo}</button>
+    <button className={'mc-alc-btn' + (on ? ' on' : '')} title="Citas, duración y cuánto trabajo cabe en cada clase" onClick={() => setOn(!on)}><Ic name="info" size={15}/> {titulo}</button>
     {on && <div className="cb-btn cb-pop">{filas.map(([a, b]) => <div key={a} className="mc-dato"><span>{a}</span><b>{b}</b></div>)}</div>}
   </>
 }
@@ -762,16 +766,18 @@ function Comparativa({ mesa, hechoZpct, planZona, mapaHecho, onRank, onComp }: a
     <div className="cb"><i style={{ width: Math.min(100, z.p * 3.2) + '%', background: 'var(--g)' }} /></div>
     <div className="cv">{z.h} → <b>{z.p}%</b></div></div> })
   return <div className="mc-carta c3">
-    <div className="mc-h"><span className="t">Lo que tiene y lo que pedimos</span>
-      <div className="mc-seg" style={{ marginLeft: 'auto' }}><button className={vista === 'hecho' ? 'on' : ''} onClick={() => setVista('hecho')}>Lo que hizo</button><button className={vista === 'plan' ? 'on' : ''} onClick={() => setVista('plan')}>Lo que pedimos</button></div>
-      <button className="cb-mini" style={{ marginLeft: 8 }} title="Ranking: métodos, ejercicios, ejecución…" onClick={onRank}><IcoRank /></button>
-      <button className="cb-mini" style={{ marginLeft: 6 }} title="Compensar: trabajar lo que no se trabajó" onClick={onComp}><IcoComp /></button></div>
+    <div className="mc-h"><span className="t">Lo que lleva entrenado y lo que se le pide</span>
+      <div className="mc-seg" style={{ marginLeft: 'auto' }}><button className={vista === 'hecho' ? 'on' : ''} onClick={() => setVista('hecho')}>Lo que lleva entrenado</button><button className={vista === 'plan' ? 'on' : ''} onClick={() => setVista('plan')}>Lo que se le pide ahora</button></div></div>
+    {/* Con su nombre: solo con el dibujo no se sabía qué eran. */}
+    <div style={{ display: 'flex', gap: 8, margin: '-2px 0 6px' }}>
+      <button className="mc-alc-btn" title="Lo que más ha trabajado: zonas, ejercicios, métodos y ejecución (3 meses)" onClick={onRank}><IcoRank /> Lo más entrenado</button>
+      <button className="mc-alc-btn" title="Pedir más de lo que ha trabajado poco, para equilibrar" onClick={onComp}><IcoComp /> Compensar</button></div>
     <div className="mc-comp">
       <div className="lado">{col('sup')}</div>
       <div ref={caja} className="cuerpo" />
       <div className="lado">{col('inf')}</div>
     </div>
-    <div className="mc-ley"><span><i style={{ background: '#B8BAB5' }} />lo que hizo (3 meses)</span><span><i style={{ background: 'var(--g)' }} />lo que pedimos</span></div>
+    <div className="mc-ley"><span><i style={{ background: '#B8BAB5' }} />lo que lleva entrenado (3 meses)</span><span><i style={{ background: 'var(--g)' }} />lo que se le pide ahora</span></div>
   </div>
 }
 
@@ -1059,7 +1065,9 @@ const CSS = `
 .cb-fecha{position:absolute;font-size:10px;color:var(--grl);white-space:nowrap}
 .cb-haz{position:absolute;transform-origin:0 50%;pointer-events:none;background:linear-gradient(to bottom,var(--haz,#8FA9AD) 0%,#fff 38%,#fff 62%,var(--haz,#8FA9AD) 100%)}
 .cb-btns{position:absolute;left:8px;top:8px;z-index:3;display:flex;gap:6px}
-.mc-alc-b{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:2px 0 6px}
+.mc-alc-b{display:flex;flex-direction:column;gap:8px;align-items:stretch;width:200px;flex-shrink:0}
+.mc-alc-b .mc-alc-btn{width:100%;justify-content:flex-start}
+.mc-alc-btn.on{background:var(--g);border-color:var(--g);color:#fff}
 .mc-alc-btn{display:inline-flex;align-items:center;gap:6px;font-family:inherit;font-size:12.5px;padding:6px 12px;border-radius:99px;border:1px solid var(--bd);background:#fff;color:var(--gd);cursor:pointer}
 .mc-alc-btn:hover{border-color:var(--g);background:var(--gl)}
 .mc-alc-btn svg{width:15px;height:15px}
