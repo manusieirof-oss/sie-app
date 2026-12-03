@@ -296,11 +296,14 @@ export default function ClientLayout({ children }: { children: React.ReactNode }
       if (caducada()) cerrar()
     }
     const ev = ['pointerdown', 'keydown', 'touchstart', 'wheel']
-    ev.forEach(e => window.addEventListener(e, toque, { passive: true }))
+    /* EN FASE DE CAPTURA. El taller (y otras pantallas) paran los toques para que no
+       lleguen más arriba, y entonces no contaban: tras 20 min anotando en el taller, al
+       ir a la agenda se cerraba la sesión. Así cuentan todos. */
+    ev.forEach(e => window.addEventListener(e, toque, { passive: true, capture: true }))
     document.addEventListener('visibilitychange', mirar)
     const iv = setInterval(mirar, 30_000)
     return () => {
-      ev.forEach(e => window.removeEventListener(e, toque))
+      ev.forEach(e => window.removeEventListener(e, toque, { capture: true } as any))
       document.removeEventListener('visibilitychange', mirar)
       clearInterval(iv)
     }

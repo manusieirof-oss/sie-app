@@ -184,10 +184,19 @@ export default function ModoClase({ solo }: { solo?: SoloTaller } = {}) {
     if (k in noHechos) return noHechos[k]
     try { return JSON.parse(sessionStorage.getItem(k) || '[]') } catch { return [] }
   }
-  function ponerNoHechos(pid: string, sid: string, lista: number[]) {
+  function ponerNoHechos(pid: string, sid: string, lista: number[], soloAqui = false) {
     const k = claveNoHecho(pid, sid)
     try { sessionStorage.setItem(k, JSON.stringify(lista)) } catch {}
     setNoHechos(prev => ({ ...prev, [k]: lista }))
+    /* TAMBIÉN EN SU CITA (citas.no_hechos, por el sitio del ejercicio en la sesión). Solo
+       en esta pestaña se perdía al salir del taller o en otra tablet, y volvía a salir
+       como pendiente. Sin la columna (falta el SQL) sigue como antes. */
+    if (soloAqui) return
+    const item = seleccionRef.current.find((x:any) => x.paciente.id === pid)
+    if (!item?.citaId) return
+    const pos = lista.map(ei => item.datos?.[ei]?.pos).filter(Boolean)
+    supabase.from('citas').update({ no_hechos: pos }).eq('id', item.citaId)
+      .then(({ error }) => { if (error) console.warn('no_hechos', error.message) })
   }
   /**
    * Marcar "no lo hizo" borra lo que hubiera apuntado de ese ejercicio hoy: si no se
@@ -554,6 +563,20 @@ export default function ModoClase({ solo }: { solo?: SoloTaller } = {}) {
       }
 
       const final = lista
+      // Lo marcado «no lo hizo» en su cita (en esta u otra tablet) vuelve a salir marcado.
+      const citasIds = lista.map((x:any) => x.citaId).filter(Boolean)
+      if (citasIds.length) {
+        const { data: nh, error: eNh } = await supabase.from('citas').select('id,no_hechos').in('id', citasIds)
+        if (!eNh) (nh || []).forEach((c:any) => {
+          const it = lista.find((x:any) => x.citaId === c.id)
+          if (!it?.sesionId) return
+          // Sin nada guardado se deja lo de esta tablet (lo recién marcado puede estar aún de camino).
+          if (!Array.isArray(c.no_hechos)) return
+          const pos: string[] = c.no_hechos
+          const eis = (it.datos || []).map((e:any, i:number) => pos.includes(e.pos) ? i : -1).filter((i:number) => i >= 0)
+          ponerNoHechos(it.paciente.id, it.sesionId, eis, true)
+        })
+      }
       /* LA CLASE QUE SE DEJA SIN GUARDAR SE AVISA. Al cambiar de franja, quien sale de
          pantalla sin finalizar pasa a un aviso con "Guardar ahora": si no se guarda,
          lo apuntado no cuenta como hecho. */
@@ -1565,8 +1588,12 @@ export default function ModoClase({ solo }: { solo?: SoloTaller } = {}) {
     const iv = ej.items_evaluados || {}
     const hayItems = Object.values(iv).some((v:any)=>v===true)
     const kPend = clavePendiente(pid, sesionId, ei)
-    if (ej.precargado && !hayComent && !hayItems) { setPendientes(p=>Math.max(0,p-1)); entro(kFallo, kPend); return true }
-    if (seriesLlenas.length===0 && !hayComent && !hayItems) { setPendientes(p=>Math.max(0,p-1)); entro(kFallo, kPend); return true }
+    /* LO CAMBIADO HOY SE GUARDA AUNQUE NO HAYA NÚMEROS. Poner una kettlebell, cambiar el
+       lado, el agarre o el régimen sin apuntar series no se guardaba, y al pasar a otra
+       persona o salir del taller volvía lo de antes. */
+    const hayCambioHoy = !!(ej.materialHoy || ej.ladoHoy || ej.agarreHoy || ej.regimenHoy || ej.volumenHoy)
+    if (ej.precargado && !hayComent && !hayItems && !hayCambioHoy) { setPendientes(p=>Math.max(0,p-1)); entro(kFallo, kPend); return true }
+    if (seriesLlenas.length===0 && !hayComent && !hayItems && !hayCambioHoy) { setPendientes(p=>Math.max(0,p-1)); entro(kFallo, kPend); return true }
     let error: any
     // Por si la red corta de forma que lance en vez de devolver { error }: cuenta igual
     // como fallo, y el contador de "guardando" no se queda colgado.
@@ -1642,7 +1669,7 @@ export default function ModoClase({ solo }: { solo?: SoloTaller } = {}) {
   function setMaterial(pid:string, ei:number, carga:string|null, material:string|null){
     setSeleccion(prev => prev.map(s=>{
       if (s.paciente.id!==pid) return s
-      const datos=[...s.datos]; const e={...datos[ei],guardado:false,precargado:false}
+      const datos=[...s.datos]; const e={...datos[ei],guardado:false,precargado:false,materialHoy:true}
       aplicarMaterial(e, carga, material)
       datos[ei]=e
       programarAutosave(pid,ei,e,s.sesionId)
