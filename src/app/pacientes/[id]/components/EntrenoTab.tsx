@@ -33,6 +33,7 @@ import EntrenoHistorial from './EntrenoHistorial'
 import EntrenoSistemas from './EntrenoSistemas'
 import EntrenoSesiones from './EntrenoSesiones'
 import EntrenoActivo from './EntrenoActivo'
+import { dejarBorrador, recogerBorrador, aBorrador, deBorrador } from '@/lib/borradorSesion'
 
 export default function EntrenoTab({ pacienteId, nombrePaciente, sesiones, onRefresh, datos, seccionInicial }: { pacienteId: string, nombrePaciente?: string, sesiones: any[], onRefresh: () => void, datos?: React.ReactNode, seccionInicial?: string }) {
   // Nivel 2: ve sus sesiones y ajusta el día de una cita; crear, editar, versionar o
@@ -336,6 +337,28 @@ export default function EntrenoTab({ pacienteId, nombrePaciente, sesiones, onRef
     })
     return grupos
   }
+
+  /* DE VUELTA DEL TORNO (?borrador=1): se abre la hoja con lo hecho allí. Si era una
+     sesión que ya existía, con sus datos, para guardarla encima. */
+  const abrioBorrador = useRef(false)
+  useEffect(() => {
+    if (abrioBorrador.current || !editaPlan || typeof window === 'undefined') return
+    const q = new URLSearchParams(window.location.search)
+    if (q.get('borrador') !== '1') return
+    abrioBorrador.current = true
+    q.delete('borrador')
+    routerAsig.replace(`${window.location.pathname}?${q.toString()}`)
+    const b = recogerBorrador(pacienteId)?.[0]
+    if (!b) return
+    const partes = deBorrador(b.partes)
+    ;(async () => {
+      if (b.sesionId) {
+        const { data } = await supabase.from('sesiones').select('*').eq('id', b.sesionId).maybeSingle()
+        if (data) { abrirEditor({ ...data, nombre: b.nombre || data.nombre, partes }); return }
+      }
+      abrirEditor({ paciente_id: pacienteId, nombre: b.nombre || 'Sesión nueva', descripcion: '', partes })
+    })()
+  }, [editaPlan]) // eslint-disable-line react-hooks/exhaustive-deps
 
   /* LIBRE, A MANO: llegando del sitio de montar con ?nueva=1 se abre el editor de una
      sesión nueva, y se quita el parámetro para que recargar no abra otra. */
@@ -685,7 +708,14 @@ export default function EntrenoTab({ pacienteId, nombrePaciente, sesiones, onRef
       </div>
     )}
 
-    {sesionEditando&&<ModalEditarSesion sesion={sesionEditando} ejercicios={ejerciciosBib} etiquetas={etiquetasBib} onGuardado={()=>{cargarDatos();onRefresh()}} onCerrar={()=>setSesionEditando(null)}/>}
+    {sesionEditando&&<ModalEditarSesion sesion={sesionEditando} ejercicios={ejerciciosBib} etiquetas={etiquetasBib} onGuardado={()=>{cargarDatos();onRefresh()}} onCerrar={()=>setSesionEditando(null)}
+      aTorno={editaPlan ? s => {
+        // LA MISMA SESIÓN EN EL TORNO: se lleva lo hecho (y de qué sesión es, para guardarla
+        // encima al volver). Se guarda siempre aquí, en la hoja.
+        dejarBorrador(pacienteId, [{ key: 'h' + Date.now(), nombre: s.nombre, sesionId: sesionEditando.id || null, partes: aBorrador(s.partes) }])
+        setSesionEditando(null)
+        routerAsig.push(`/torno/${pacienteId}?modo=sesion&borrador=1&desde=ficha`)
+      } : undefined}/>}
     {/* Mismo editor, atado a la cita: lo que se guarde va a ese día, no al plan. */}
     {/* Lo que se cree desde aqui es del paciente, igual que con "Nueva sesion". */}
     {historialDe&&<HistorialAjustes sesion={historialDe} onCerrar={()=>setHistorialDe(null)}/>}

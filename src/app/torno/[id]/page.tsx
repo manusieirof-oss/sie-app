@@ -1,5 +1,5 @@
 'use client'
-import { recogerBorrador } from '@/lib/borradorSesion'
+import { recogerBorrador, dejarBorrador } from '@/lib/borradorSesion'
 import ImagenEjercicio from '@/components/ImagenEjercicio'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
@@ -404,7 +404,12 @@ export default function BancoPage({ params }: { params: { id: string } }) {
       {/* DESPUÉS DE ACEPTAR: solo lo elegido. A la izquierda lo que hay, a la derecha
           lo que se le va a programar. (Arrastrar y tornear, en el siguiente paso.) */}
       {haEntrado && (<div style={{ display: aceptado ? 'block' : 'none' }}>
-        <Torneado inicial={borrador || undefined} modo={cfg.modo === 'ciclo' ? 'ciclo' : 'sesion'} bib={bib} objs={objs}
+        <Torneado inicial={borrador || undefined}
+          volverAHoja={desde === 'ficha' && borrador ? sd => {
+            // Vista Lista = la hoja de la ficha, con lo hecho aquí; se guarda allí.
+            dejarBorrador(pid, [{ key: sd.key, nombre: sd.nombre, sesionId: sd.sesionId || borrador[0]?.sesionId || null, partes: sd.partes }])
+            router.push(`/pacientes/${pid}?tab=entreno&borrador=1`)
+          } : undefined} modo={cfg.modo === 'ciclo' ? 'ciclo' : 'sesion'} bib={bib} objs={objs}
           pid={pid} paciente={nombre} prog={cfg.prog} fin={cfg.fin}
           onACitas={(g: { tipo: 'sesion' | 'ciclo', id: string }[]) => {
             const ses = g.filter(x => x.tipo === 'sesion').map(x => x.id).join(',')

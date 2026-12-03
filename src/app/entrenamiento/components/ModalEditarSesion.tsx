@@ -148,7 +148,7 @@ export function ChipMenu({ valor, opciones, onElegir, clase = '', vacio = '—',
   )
 }
 
-export default function ModalEditarSesion({ sesion, ejercicios, etiquetas = [], onGuardado, onCerrar, pacientes, cita, paraPaciente, borrador }: {
+export default function ModalEditarSesion({ sesion, ejercicios, etiquetas = [], onGuardado, onCerrar, pacientes, cita, paraPaciente, borrador, aTorno }: {
   sesion: any
   ejercicios: any[]
   etiquetas?: any[]
@@ -178,6 +178,8 @@ export default function ModalEditarSesion({ sesion, ejercicios, etiquetas = [], 
    * volver al torno se le devuelve lo hecho y se sigue allí. Misma sesión, otra vista.
    */
   borrador?: { onVolver: (s: { nombre: string, partes: any[] }) => void }
+  /** Desde la ficha: el botón de vistas lleva esta misma sesión al torno, sin perder nada. */
+  aTorno?: (s: { nombre: string, partes: any[] }) => void
 }) {
   const modoCita = !!cita?.id
   const [pacienteSel, setPacienteSel] = useState(sesion.paciente_id || '')
@@ -832,7 +834,12 @@ export default function ModalEditarSesion({ sesion, ejercicios, etiquetas = [], 
                 onClick={() => borrador.onVolver({ nombre: formSesion.nombre, partes: formSesion.partes })}>
                 Lista <span style={{ display:'inline-flex', gap:2, marginLeft:2 }}>{[0, 1, 2].map(k => <i key={k} style={{ width:4, height:4, borderRadius:'50%', background:'currentColor', opacity: k === 2 ? 1 : .3 }}/>)}</span>
               </button>
-            : <button className="btn btn-p" onClick={guardarSesion} disabled={guardando}>{guardando?'Guardando…':<><Ic name="guardar" size={13}/> Guardar</>}</button>}
+            : <>
+              {aTorno && !modoCita && <button type="button" className="btn-vista" title="Pasar a la vista Torno (arrastrar) con lo hecho"
+                onClick={() => aTorno({ nombre: formSesion.nombre, partes: formSesion.partes })}>
+                Lista <span style={{ display:'inline-flex', gap:2, marginLeft:2 }}>{[0, 1, 2].map(k => <i key={k} style={{ width:4, height:4, borderRadius:'50%', background:'currentColor', opacity: k === 2 ? 1 : .3 }}/>)}</span>
+              </button>}
+              <button className="btn btn-p" onClick={guardarSesion} disabled={guardando}>{guardando?'Guardando…':<><Ic name="guardar" size={13}/> Guardar</>}</button></>}
           <button className="modal-close" onClick={borrador ? () => borrador.onVolver({ nombre: formSesion.nombre, partes: formSesion.partes }) : cerrarSinGuardar} aria-label="Cerrar"><Ic name="cerrar" size={14}/></button>
         </div>
 

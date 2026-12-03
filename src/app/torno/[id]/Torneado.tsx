@@ -12,6 +12,8 @@ import { Ic } from '@/lib/icons'
 import { sugerirObjetivos } from '@/lib/ejercicioObjetivos'
 import { guardarSesionTorno, guardarCicloTorno } from '@/lib/tornoGuardar'
 import { avisarGuia } from '@/lib/guiaEventos'
+import ExploradorEjercicios from '@/components/ExploradorEjercicios'
+import { createPortal } from 'react-dom'
 
 // ---------------------------------------------------------------------------
 // TORNEAR Y ARRASTRAR
@@ -32,7 +34,7 @@ import { avisarGuia } from '@/lib/guiaEventos'
 // ---------------------------------------------------------------------------
 
 export type DestParte = { nombre: string, orden: number, base?: any, ejercicios: any[] }
-export type DestSesion = { key: string, nombre: string, origenId?: string | null, partes: DestParte[] }
+export type DestSesion = { key: string, nombre: string, origenId?: string | null, partes: DestParte[], sesionId?: string | null }
 export type DestFase = { key: string, nombre: string, sesiones: DestSesion[], dias?: number | null, unidad?: string | null }
 type Carga =
   | { tipo: 'c', id: string }
@@ -69,7 +71,9 @@ const ejDeCatalogo = (e: any) => itemDeEjercicio(e, { reps: '10' })
 const meterEjercicio = (partes: DestParte[], ej: any) =>
   meterParte(partes, { nombre: 'Nueva', orden: 999, ejercicios: [copia(ej)] })
 
-export default function Torneado({ modo, elegidos, bib, objs, pid, paciente, prog, fin, onACitas, inicial }: {
+export default function Torneado({ modo, elegidos, bib, objs, pid, paciente, prog, fin, onACitas, inicial, volverAHoja }: {
+  /** Se vino de la hoja de la ficha: la vista Lista es volver allí (y se guarda allí). */
+  volverAHoja?: (sd: DestSesion) => void
   /** Sesiones a medias que llegan de otra vista (mapa de calor): salen ya a la derecha. */
   inicial?: DestSesion[]
   modo: 'ciclo' | 'sesion'
@@ -81,6 +85,12 @@ export default function Torneado({ modo, elegidos, bib, objs, pid, paciente, pro
   objs: any[]
 }) {
   const cfgT = useConfigTrabajo()
+  /* AÑADIR DESDE LA BIBLIOTECA, aquí mismo: se marcan los que se quieran y entran a la
+     izquierda, con lo elegido. Solo de la biblioteca, de ningún otro sitio. */
+  const [deBib, setDeBib] = useState<{ tipo: 'e', id: string, nombre: string }[]>([])
+  const [bibAbierta, setBibAbierta] = useState(false)
+  const [selBib, setSelBib] = useState<string[]>([])
+  const todos = [...elegidos, ...deBib.filter(d => !elegidos.some(e => e.tipo === 'e' && e.id === d.id))]
   const [ses, setSes] = useState<Record<string, any>>(bib.ses)
   const [abiertos, setAbiertos] = useState<string[]>([])
   const [carga, setCarga] = useState<Carga | null>(null)
@@ -130,6 +140,10 @@ export default function Torneado({ modo, elegidos, bib, objs, pid, paciente, pro
      hasta «Guardar como suyo». `enLista` es la sesión (su key) que se está viendo así. */
   const [enLista, setEnLista] = useState<string | null>(null)
   const aLista = (key?: string) => {
+    if (volverAHoja) {
+      const sd = fases[0].sesiones.find(x => x.key === key) || fases[0].sesiones[0]
+      volverAHoja(sd || { key: nk(), nombre: 'Sesión nueva', partes: [] }); return
+    }
     let k = key || fases[0].sesiones[0]?.key
     if (!k) { k = nk(); const nueva: DestSesion = { key: k, nombre: 'Sesión nueva', partes: [] }; setFases(l => [{ ...l[0], sesiones: [...l[0].sesiones, nueva] }, ...l.slice(1)]) }
     setEnLista(k)
@@ -381,12 +395,15 @@ export default function Torneado({ modo, elegidos, bib, objs, pid, paciente, pro
           abre debajo, a todo el ancho. */}
       <div>
         <div className="b-rot" style={{ textAlign: 'left' }}>Lo elegido · tornéalo y arrastra</div>
-        {elegidos.length === 0 && <div style={{ fontSize: 12.5, color: 'var(--grl)', padding: '18px 4px', lineHeight: 1.6 }}>
-          Aún no has elegido nada. Con <b style={{ color: 'var(--gd)' }}>Buscar por objetivos</b> (arriba) salen las sesiones y ejercicios que trabajan sus objetivos: tócalos y vuelve al torno para arrastrarlos.
+        <button type="button" className="btn btn-s btn-sm" style={{ marginBottom: 12 }} onClick={() => { setSelBib([]); setBibAbierta(true) }}>
+          <Ic name="mas" size={12}/> Añadir desde la biblioteca
+        </button>
+        {todos.length === 0 && <div style={{ fontSize: 12.5, color: 'var(--grl)', padding: '6px 4px 18px', lineHeight: 1.6 }}>
+          Aún no hay nada. Añade ejercicios desde la biblioteca y arrástralos a la derecha.
         </div>}
         {enMano && <div style={{ fontSize: 11.5, color: 'var(--gd)', marginBottom: 8 }}>En la mano · toca a la derecha dónde ponerlo</div>}
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 14, alignItems: 'flex-start' }}>
-          {elegidos.filter(it => it.tipo !== 'e').flatMap((it, i) => {
+          {todos.filter(it => it.tipo !== 'e').flatMap((it, i) => {
             const c = { tipo: it.tipo, id: it.id } as Carga
             const abierto = abiertos.includes(it.tipo + it.id)
             const esCiclo = it.tipo === 'c'
@@ -450,9 +467,9 @@ export default function Torneado({ modo, elegidos, bib, objs, pid, paciente, pro
           })}
         </div>
         {/* Los ejercicios sueltos, en fila. */}
-        {elegidos.some(it => it.tipo === 'e') && (
+        {todos.some(it => it.tipo === 'e') && (
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, marginTop: 18 }}>
-            {elegidos.filter(it => it.tipo === 'e').map((it, i) => {
+            {todos.filter(it => it.tipo === 'e').map((it, i) => {
               const c: Carga = { tipo: 'e', ej: ejDeCatalogo(bib.ej[it.id] || { id: it.id, nombre: it.nombre }) }
               return (
                 <div key={it.id} className="b-it" style={{ animationDelay: `${i * 30}ms, ${(i * 0.37) % 3}s`, background: '#fff', borderRadius: 10, padding: 4 }}>
@@ -490,9 +507,10 @@ export default function Torneado({ modo, elegidos, bib, objs, pid, paciente, pro
               </button>
               <span style={{ flex: 1 }}/>
             </>}
-          <button className="btn btn-p" data-guia="torno-guardar" disabled={vacio || guardando} onClick={guardar}>
+          {volverAHoja ? <button className="btn btn-p" onClick={() => aLista()} title="Se guarda en la hoja">Guardar en la hoja</button>
+          : <button className="btn btn-p" data-guia="torno-guardar" disabled={vacio || guardando} onClick={guardar}>
             {guardando ? 'Guardando…' : modo === 'sesion' && fases[0].sesiones.length > 1 ? `Guardar las ${fases[0].sesiones.length}` : guardadas.length > 0 ? 'Guardar otra' : 'Guardar como suyo'}
-          </button>
+          </button>}
         </div>
         {(
           <div style={{ display: 'flex', gap: 10, alignItems: 'stretch', overflowX: 'auto', paddingBottom: 6 }}>
@@ -568,6 +586,26 @@ export default function Torneado({ modo, elegidos, bib, objs, pid, paciente, pro
             </button>}
           </div>
         )}
+        {bibAbierta && createPortal(
+          <div className="modal-bg" style={{ zIndex: 160 }}>
+            <div style={{ position: 'relative', width: 'min(1100px, 96vw)', height: '90vh', background: 'var(--w)', borderRadius: 18, overflow: 'hidden' }}>
+              <div className="capa-bib">
+                <div className="capa-bib-h">
+                  <span style={{ fontSize: 14, color: 'var(--n)', flex: 1 }}>Biblioteca <span style={{ fontSize: 13, color: 'var(--gr)' }}>· marca los que quieras</span></span>
+                  <button className="btn btn-p" disabled={!selBib.length} onClick={() => {
+                    const nuevos = selBib.map(id => ({ tipo: 'e' as const, id, nombre: bib.ej[id]?.nombre || 'Ejercicio' }))
+                    setDeBib(l => [...l, ...nuevos.filter(n => !l.some(x => x.id === n.id))])
+                    setSelBib([]); setBibAbierta(false)
+                  }}><Ic name="check" size={13}/> Añadir{selBib.length ? ` ${selBib.length}` : ''}</button>
+                  <button className="modal-close" aria-label="Cerrar biblioteca" onClick={() => setBibAbierta(false)}><Ic name="cerrar" size={16}/></button>
+                </div>
+                <div className="capa-bib-c">
+                  <ExploradorEjercicios ejercicios={Object.values(bib.ej)} etiquetas={bib.etq} seleccion={selBib} botonCrear={false}
+                    onAlternar={(e: any) => setSelBib(l => l.includes(e.id) ? l.filter(x => x !== e.id) : [...l, e.id])}/>
+                </div>
+              </div>
+            </div>
+          </div>, document.body)}
         {sesLista && <ModalEditarSesion sesion={{ nombre: sesLista.nombre, descripcion: '', paciente_id: pid,
             partes: sesLista.partes.map(p => ({ ...(p.base || {}), nombre: p.nombre, ejercicios: p.ejercicios })) }}
           ejercicios={Object.values(bib.ej)} etiquetas={bib.etq} paraPaciente={pid}

@@ -5,7 +5,11 @@
 // vista la recoge; nada va a la base hasta que se guarda como suya.
 // ---------------------------------------------------------------------------
 export type ParteBorrador = { nombre: string, orden: number, base?: any, ejercicios: any[] }
-export type SesionBorrador = { key: string, nombre: string, partes: ParteBorrador[] }
+// `sesionId`: si se empezó editando una sesión que ya existe, para guardarla encima y no duplicarla.
+export type SesionBorrador = { key: string, nombre: string, partes: ParteBorrador[], sesionId?: string | null }
+
+/** Del borrador a partes como se guardan (para la hoja). */
+export const deBorrador = (partes: ParteBorrador[]) => (partes || []).map(p => ({ ...(p.base || {}), nombre: p.nombre, ejercicios: p.ejercicios || [] }))
 
 const clave = (pid: string) => `sie-borrador-sesion-${pid}`
 
