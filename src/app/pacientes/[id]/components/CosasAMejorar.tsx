@@ -25,8 +25,6 @@ export default function CosasAMejorar({ pacienteId, objetivos = [], puede, onCam
   const [verDesc, setVerDesc] = useState(false)
   // PLEGADO DE ENTRADA: con muchas cosas a mejorar se comía la ficha. Se abre tocando el título.
   const [abierto, setAbierto] = useState(abiertoDeEntrada)
-  // La sugerencia de la biblioteca que se está viendo (sus cosas, marcadas): para crearla con ellas.
-  const [sugVer, setSugVer] = useState<{ id: string, nombre: string } | null>(null)
 
   async function cargar() {
     const ps = await propuestasDe(pacienteId)
@@ -64,7 +62,7 @@ export default function CosasAMejorar({ pacienteId, objetivos = [], puede, onCam
       : await anadirAObjetivo(pacienteId, form.destino!, marcadas)
     setGuardando(false)
     if (!r.ok) { alert('No se ha podido guardar: ' + r.error); return }
-    setForm(null); setSel(new Set()); setSugVer(null); await cargar(); onCambio()
+    setForm(null); setSel(new Set()); await cargar(); onCambio()
   }
 
   return (
@@ -72,52 +70,57 @@ export default function CosasAMejorar({ pacienteId, objetivos = [], puede, onCam
       <style>{CSS}</style>
       <button type="button" className="cam-cab" onClick={() => setAbierto(a => !a)} aria-expanded={abierto}>
         <h3>Cosas a mejorar <small>{pend.length}</small></h3>
-        <span>{abierto ? 'Lo que han dicho sus tests y el taller. Marca las que quieras y júntalas en un objetivo.' : 'Toca para verlas'}</span>
+        <span>{abierto ? 'Marca a la izquierda lo que quieras trabajar y decide a la derecha.' : 'Toca para verlas'}</span>
         <i style={{ transform: abierto ? 'rotate(180deg)' : 'none' }}>▾</i>
       </button>
-      {abierto && <>
-
-      {puede && sugs.slice(0, 2).map(sg => (
-        <div key={sg.objetivo.id} className="cam-sug">
-          {sg.ids.length === 1 ? 'Una de estas encaja' : `${sg.ids.length} de estas encajan`} con <b>{sg.objetivo.nombre}</b> de la biblioteca.
-          {/* Primero se ven: se marcan abajo las que encajan, y se crea desde la barra. */}
-          <button type="button" className="btn btn-p btn-sm" onClick={() => { setSel(new Set(sg.ids)); setSugVer(sg.objetivo) }}>Ver cuáles</button>
-        </div>
-      ))}
-
-      {grupos.map(g => (
-        <div key={g.k}>
-          <div className="cam-gr">{g.t}<small>{fmt(g.f)}</small></div>
-          {g.ps.map(p => (
-            <button key={p.id} type="button" className={`cam-p ${sel.has(p.id) ? 'on' : ''}`} disabled={!puede} onClick={() => toggle(p.id)} aria-pressed={sel.has(p.id)}>
-              {puede && <i>{sel.has(p.id) ? '✓' : ''}</i>}
-              <b>{p.texto}</b>{p.lado && p.lado !== 'bilateral' && <span className="cam-lado">{p.lado}</span>}
-            </button>
-          ))}
-        </div>
-      ))}
-      {!pend.length && <div className="cam-vacio">No hay nada pendiente.</div>}
-
-      {puede && marcadas.length > 0 && (
-        <div className="cam-barra">
-          <span>{marcadas.length} marcada{marcadas.length === 1 ? '' : 's'}</span>
-          {sugVer && <button type="button" className="btn btn-p btn-sm" onClick={() => nuevoForm(sugVer.nombre, sugVer.id)}>Crear «{sugVer.nombre}»</button>}
-          <button type="button" className={'btn btn-sm ' + (sugVer ? 'btn-s' : 'btn-p')} onClick={() => nuevoForm('', null)}>Juntar en un objetivo</button>
-          {objetivos.some(o => !o.logrado) && <button type="button" className="btn btn-s btn-sm" onClick={() => setForm({ modo: 'anadir', nombre: '', via: 'test', base: null, destino: objetivos.find(o => !o.logrado)!.id })}>Añadir a uno que tiene</button>}
-          <button type="button" className="btn btn-t btn-sm" onClick={async () => { await cambiarEstado(marcadas.map(p => p.id), 'descartada'); setSel(new Set()); cargar() }}>Descartar</button>
-          <button type="button" className="btn btn-t btn-sm" onClick={() => { setSel(new Set()); setSugVer(null) }}>Quitar marcas</button>
-        </div>
-      )}
-
-      {desc.length > 0 && <div className="cam-desc">
-        <button type="button" onClick={() => setVerDesc(v => !v)}>Descartadas ({desc.length}) {verDesc ? '▾' : '▸'}</button>
-        {verDesc && desc.map(p => (
-          <div key={p.id}><span>{p.texto} <small>· {p.origen}</small></span>
-            {puede && <button type="button" className="btn btn-t btn-sm" onClick={async () => { await cambiarEstado([p.id], 'pendiente'); cargar() }}>Recuperar</button>}</div>
+      {abierto && <div className="cam-cols">
+      {/* IZQUIERDA: sus cosas a mejorar (de sus tests y del taller). Se toca para marcar y otra
+          vez para desmarcar. Si una coincide con un objetivo de la biblioteca, lo dice al lado. */}
+      <div className="cam-col">
+        <div className="cam-h"><span>Cosas a mejorar · {pend.length}</span><span>{marcadas.length ? `${marcadas.length} marcada${marcadas.length === 1 ? '' : 's'}` : ''}</span></div>
+        {grupos.map(g => (
+          <div key={g.k}>
+            <div className="cam-gr">{g.t}<small>{fmt(g.f)}</small></div>
+            {g.ps.map(p => {
+              const enc = sugs.find(sg => sg.ids.includes(p.id))?.objetivo.nombre
+              return <button key={p.id} type="button" className={`cam-p ${sel.has(p.id) ? 'on' : ''}`} disabled={!puede} onClick={() => toggle(p.id)} aria-pressed={sel.has(p.id)}>
+                {puede && <i>{sel.has(p.id) ? '✓' : ''}</i>}
+                <b>{p.texto}</b>{p.lado && p.lado !== 'bilateral' && <span className="cam-lado">{p.lado}</span>}
+                {enc && <span className="cam-enc" title="En la biblioteca ya hay un objetivo con este nombre">≈ {enc}</span>}
+              </button>
+            })}
+          </div>
         ))}
+        {!pend.length && <div className="cam-vacio">No hay nada pendiente.</div>}
+        {sugs.length > 0 && <div className="cam-nota">«≈» quiere decir que en la biblioteca ya hay un objetivo que se llama así: puedes usar ese nombre o poner otro.</div>}
+        {desc.length > 0 && <div className="cam-desc">
+          <button type="button" onClick={() => setVerDesc(v => !v)}>Descartadas ({desc.length}) {verDesc ? '▾' : '▸'}</button>
+          {verDesc && desc.map(p => (
+            <div key={p.id}><span>{p.texto} <small>· {p.origen}</small></span>
+              {puede && <button type="button" className="btn btn-t btn-sm" onClick={async () => { await cambiarEstado([p.id], 'pendiente'); cargar() }}>Recuperar</button>}</div>
+          ))}
+        </div>}
+      </div>
+      {/* DERECHA: sus objetivos y qué hacer con lo marcado. */}
+      <div className="cam-col">
+        <div className="cam-h"><span>Sus objetivos · {objetivos.filter(o => !o.logrado).length}</span></div>
+        {objetivos.filter(o => !o.logrado).map(o => <div key={o.id} className="cam-obj"><b>{o.nombre}</b></div>)}
+        {!objetivos.some(o => !o.logrado) && <div className="cam-vacio">Aún no tiene objetivos.</div>}
+        {puede && <div className="cam-acc">
+          {(() => {
+            // Si todo lo marcado coincide con el mismo objetivo de la biblioteca, se propone ese nombre.
+            const comun = marcadas.length ? sugs.find(sg => marcadas.every(m => sg.ids.includes(m.id)))?.objetivo : undefined
+            return <button type="button" className="cam-btn p" disabled={!marcadas.length} onClick={() => nuevoForm(comun?.nombre || '', comun?.id || null)}>
+              Crear un objetivo con las marcadas<small>{comun ? `Se propone «${comun.nombre}» (de la biblioteca); puedes cambiar el nombre` : 'Le pones el nombre que quieras'}</small></button>
+          })()}
+          {objetivos.some(o => !o.logrado) && <button type="button" className="cam-btn" disabled={!marcadas.length}
+            onClick={() => setForm({ modo: 'anadir', nombre: '', via: 'test', base: null, destino: objetivos.find(o => !o.logrado)!.id })}>Añadir las marcadas a un objetivo que tiene</button>}
+          <button type="button" className="cam-btn" disabled={!marcadas.length}
+            onClick={async () => { await cambiarEstado(marcadas.map(p => p.id), 'descartada'); setSel(new Set()); cargar() }}>No hace falta trabajarlas (descartar)<small>Se pueden recuperar luego</small></button>
+          {marcadas.length > 0 && <button type="button" className="cam-link" style={{ padding: 0, textAlign: 'left' }} onClick={() => setSel(new Set())}>Desmarcar todas</button>}
+        </div>}
+      </div>
       </div>}
-
-      </>}
 
       {form && createPortal(
         <div className="modal-bg" style={{ zIndex: 150 }} onClick={e => { if (e.target === e.currentTarget) setForm(null) }}>
@@ -176,6 +179,18 @@ const CSS = `
   .cam-p b { font-weight:500; font-size:13.5px }
   .cam-lado { font-size:11px; padding:1px 7px; border-radius:99px; background:var(--bl); color:var(--gr) }
   .cam-vacio { font-size:13px; color:var(--grl); padding:6px 0 }
+  .cam-cols { display:grid; grid-template-columns:1.25fr 1fr; gap:14px; margin-top:10px }
+  .cam-col { border:1px solid var(--bd); border-radius:14px; padding:10px 12px; min-width:0 }
+  .cam-h { display:flex; justify-content:space-between; font-size:11px; letter-spacing:.06em; text-transform:uppercase; color:var(--grl); font-weight:600; margin-bottom:4px }
+  .cam-enc { margin-left:auto; font-size:11px; color:#8A6410; background:#FBF3DC; border-radius:99px; padding:1px 8px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:45% }
+  .cam-obj { border:1.5px solid var(--g); border-radius:12px; padding:8px 11px; margin-bottom:7px; font-size:13.5px }
+  .cam-obj b { font-weight:600 }
+  .cam-acc { display:grid; gap:8px; margin-top:10px }
+  .cam-btn { font-family:inherit; font-size:13px; text-align:left; padding:9px 12px; border-radius:11px; border:1.5px solid var(--bd); background:#fff; color:var(--n); cursor:pointer }
+  .cam-btn.p { background:var(--g); border-color:var(--g); color:#fff }
+  .cam-btn small { display:block; font-size:11.5px; opacity:.85; margin-top:2px }
+  .cam-btn:disabled { opacity:.45; cursor:default }
+  @media (max-width: 800px) { .cam-cols { grid-template-columns:1fr } }
   .cam-barra { position:sticky; bottom:12px; z-index:5; margin-top:10px; background:var(--n); color:#fff; border-radius:14px; padding:9px 12px; display:flex; gap:8px; align-items:center; flex-wrap:wrap }
   .cam-barra span { flex:1; font-size:13px; min-width:110px }
   .cam-barra .btn-t { color:#fff; border-color:rgba(255,255,255,.4) }
