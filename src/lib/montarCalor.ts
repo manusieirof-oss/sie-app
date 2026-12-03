@@ -280,12 +280,24 @@ export function montarSesion(o: {
         ejes[j] = c.eje.find(e => enMix.includes(e)) || c.eje[0]
       })
       const lados = mix.lat ? asigna<Lado>(mix.lat, l.length) : null
-      return l.map((k, j): EjMontado | null => {
+      const r = l.map((k, j): EjMontado | null => {
         const c = cat.find(x => x.id === k); if (!c) return null
         const id = `${key}-${j}`, v = ov[id]?.k === k ? ov[id] : null, ii = intDe(c)
         const eje = v?.eje || ejes[j], lado = (v?.lado || lados?.[j] || c.lado) as Lado
         return { id, k, int: ii, eje, lado, ...dosisSuya(cfg, c, ii, eje, lado, ultima?.[k]), repetido: esPrevio(k) }
       }).filter(Boolean) as EjMontado[]
+      /* EN SUPERSERIE O CIRCUITO, LAS MISMAS SERIES EN TODO EL GRUPO. Cada ejercicio traía
+         las suyas (4 en fuerza, 2 en lo demás, o las de la última vez) y en una superserie
+         de 3 salían 4, 2 y 2: no se pueden hacer seguidos. Todo el grupo lleva las del que
+         más tiene, y su tiempo se recalcula. */
+      if (p.org !== 'ejercicio') {
+        const g = Math.max(2, p.g || 3)
+        for (let i = 0; i < r.length; i += g) {
+          const grupo = r.slice(i, i + g), s = Math.max(...grupo.map(e => e.series))
+          grupo.forEach(e => { if (e.series !== s) { e.trabajo = e.trabajo / (e.series || 1) * s; e.series = s } })
+        }
+      }
+      return r
     }
     if (!lista) {
       lista = []
@@ -362,7 +374,8 @@ export function aPartes(mont: ParteMontada[], cat: EjCat[], cfg: ConfigTrabajo, 
         out.push({ nombre: x.ejs.length > g ? `${x.p.n} · circuito ${i / g + 1}` : x.p.n, modo: 'circuito', vueltas: Math.max(...tr.map(e => e.series)), ejercicios: tr.map(e => item(e)) })
       }
     } else if (x.p.org === 'superserie' && x.ejs.length > 1) {
-      out.push({ nombre: x.p.n, modo: 'superserie', ejercicios: x.ejs.map((e, i) => item(e, String.fromCharCode(65 + Math.floor(i / g)))) })
+      // `tam_grupo`: la hoja y el taller saben que es de N en N y ponen las letras solas.
+      out.push({ nombre: x.p.n, modo: 'superserie', tam_grupo: g, ejercicios: x.ejs.map((e, i) => item(e, String.fromCharCode(65 + Math.floor(i / g)))) })
     } else out.push({ nombre: x.p.n, ejercicios: x.ejs.map(e => item(e)) })
   })
   return out
