@@ -457,7 +457,8 @@ export default function CalorPage({ params }: { params: { id: string } }) {
             else { const r = await supabase.from('planes_calor').insert({ paciente_id: pid, datos: { ...plan, inicio: plan.inicio || ahora.slice(0, 10) }, actualizado: ahora }).select('id').single(); planId.current = (r.data as any)?.id || null }
             // Se pasa de dónde se vino: desde el planificador de citas, al crear vuelve allí.
             router.push(`/torno/${pid}/calor/sesiones${sp.get('desde') ? '?desde=' + sp.get('desde') : ''}`)
-          }}>Crear sesiones{hayFases ? ' · ' + plan.fases.l[act].n : ''}</button>
+          }}>{/* Que quede claro para qué fase y en qué citas: se crean solo para esa. */}
+            Crear sesiones{hayFases ? ' de ' + plan.fases.l[act].n : ''} · {GI.length} citas{FF.length ? ` · ${fechaCorta(FF[0])} → ${fechaCorta(FF[FF.length - 1])}` : ''}</button>
       </div>
 
           <div className="mc-mesa2">

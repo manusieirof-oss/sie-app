@@ -31,6 +31,9 @@ import ParteVacia from './ParteVacia'
 import ObjetivosSesion from './ObjetivosSesion'
 import VistaTorno, { type SesionMas } from './VistaTorno'
 import { guardarSesionTorno } from '@/lib/tornoGuardar'
+import { encajaEn, nombreRegla, type ReglasFase } from '@/lib/reglasFase'
+import { fasesDelCiclo } from '@/lib/faseMomento'
+import { trabajoDe } from '@/components/TrabajoEjercicio'
 
 /**
  * Opción para dejar el ejercicio sin variante, es decir, en su forma estándar. Es un
@@ -150,7 +153,7 @@ export function ChipMenu({ valor, opciones, onElegir, clase = '', vacio = '—',
   )
 }
 
-export default function ModalEditarSesion({ sesion, ejercicios, etiquetas = [], onGuardado, onCerrar, pacientes, cita, paraPaciente, borrador }: {
+export default function ModalEditarSesion({ sesion, ejercicios, etiquetas = [], onGuardado, onCerrar, pacientes, cita, paraPaciente, borrador, faseId, grupo, alGuardarGrupo }: {
   sesion: any
   ejercicios: any[]
   etiquetas?: any[]
@@ -180,9 +183,18 @@ export default function ModalEditarSesion({ sesion, ejercicios, etiquetas = [], 
    * volver al torno se le devuelve lo hecho y se sigue allí. Misma sesión, otra vista.
    */
   borrador?: { onVolver: (s: { nombre: string, partes: any[] }) => void }
+  /** La fase del ciclo para la que se hace (desde el mapa de calor). Sin ella, la de hoy. */
+  faseId?: string | null
+  /** Más sesiones a la vez (las del mapa de calor): pestañas en Formulario, columnas en Torno. */
+  grupo?: { nombre: string, partes: any[] }[]
+  /** Con grupo: al guardar se entregan todas, en orden, y las guarda quien abrió la hoja. */
+  alGuardarGrupo?: (l: { nombre: string, partes: any[] }[]) => Promise<boolean>
 }) {
   const modoCita = !!cita?.id
   const [pacienteSel, setPacienteSel] = useState(sesion.paciente_id || '')
+  /* LA FASE DE SU CICLO (la de hoy, o la que se pase desde el mapa de calor) y lo que pide:
+     cada ejercicio sale marcado ✕ si es de «No hacer» o ▲ si encaja con «Más». */
+  const [fase, setFase] = useState<{ nombre: string, reglas: ReglasFase } | null>(null)
 
   /**
    * Lo que este paciente tiene desaconsejado por sus tests positivos.
@@ -195,6 +207,22 @@ export default function ModalEditarSesion({ sesion, ejercicios, etiquetas = [], 
     if (!pacienteSel) { setContra({}); return }
     contraindicacionesDe(pacienteSel).then(setContra)
   }, [pacienteSel])
+  useEffect(() => {
+    let vivo = true
+    ;(async () => {
+      let id: string | null = faseId || null, nombre = ''
+      if (!id && pacienteSel && !cita) {
+        const fc = await fasesDelCiclo(pacienteSel)
+        const f = fc?.l[fc.actual]; id = (f as any)?.id || null; nombre = f?.n || ''
+      }
+      if (!id) { if (vivo) setFase(null); return }
+      const { data } = await supabase.from('sistema_fases').select('nombre,reglas').eq('id', id).maybeSingle()
+      const r = (data as any)?.reglas
+      if (vivo) setFase(r && ((r.mas || []).length || (r.no || []).length) ? { nombre: (data as any)?.nombre || nombre, reglas: r } : null)
+    })()
+    return () => { vivo = false }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pacienteSel, faseId])
   /* Y EL RESTO DE SUS CONDICIONES (molestias, patologías, su momento): antes aquí solo
      avisaban los tests positivos. Mismo cruce que el taller y el montaje (lib/condiciones). */
   const [condic, setCondic] = useState<Condiciones | null>(null)
@@ -295,7 +323,28 @@ export default function ModalEditarSesion({ sesion, ejercicios, etiquetas = [], 
   const [vistaTorno, setVistaTorno] = useState(false)
   const [banco, setBanco] = useState<string[]>([])
   // Sesiones nuevas hechas en la vista torno, al lado de esta: se guardan a la vez.
-  const [otras, setOtras] = useState<SesionMas[]>([])
+  const [otras, setOtras] = useState<SesionMas[]>(() => (grupo || []).slice(1).map(g => ({ nombre: g.nombre, partes: g.partes })))
+  /* PESTAÑAS (con grupo): la sesión que se ve en el formulario ocupa su sitio en el orden
+     (A, B, C…); las demás esperan en `otras`. Al cambiar de pestaña se intercambian. */
+  const [posActual, setPosActual] = useState(0)
+  const todasEnOrden = () => { const l = [...otras]; l.splice(posActual, 0, { nombre: formSesion.nombre, partes: formSesion.partes }); return l }
+  function irAPestana(k: number) {
+    if (k === posActual) return
+    const l = todasEnOrden(), el = l[k]
+    setOtras(l.filter((_, i) => i !== k))
+    setFormSesion((f: any) => ({ ...f, nombre: el.nombre, partes: el.partes }))
+    setParteActiva(0); setPosActual(k)
+  }
+  /** La marca de la fase para un ejercicio de la sesión (✕ No hacer / ▲ Más). */
+  const reglaEj = (ej: any) => {
+    if (!fase) return null
+    const bib = catPorId.get(ej?.ejercicio_id) as any
+    if (!bib) return null
+    const int = trabajoDe(bib).int || []
+    const nom = (k: string) => nombreRegla(k, cfgTrabajo, etiquetas)
+    return { no: (fase.reglas.no || []).filter(k => encajaEn(bib, k, int, etiquetas)).map(nom),
+             mas: (fase.reglas.mas || []).filter(k => encajaEn(bib, k, int, etiquetas)).map(nom) }
+  }
   const [objsPaciente, setObjsPaciente] = useState<{ id: string, nombre: string }[]>([])
   useEffect(() => {
     if (!sesion.id) return
@@ -617,6 +666,16 @@ export default function ModalEditarSesion({ sesion, ejercicios, etiquetas = [], 
       onCerrar()
       return
     }
+    // CON GRUPO (las del mapa de calor): se entregan todas en su orden y las guarda quien
+    // abrió la hoja (crea las sesiones y las pone en sus citas).
+    if (alGuardarGrupo) {
+      setGuardando(true)
+      const ok = await alGuardarGrupo(todasEnOrden().map(s => ({ nombre: s.nombre, partes: (s.partes || []).map((p: any) => ({
+        ...p, ejercicios: (p.ejercicios || []).map((ej: any) => ({ ...ej, objetivos: Array.isArray(ej.objetivos) ? ej.objetivos : objsDeEj(ej) })) })) })))
+      setGuardando(false)
+      if (ok) onCerrar()
+      return
+    }
     if (!formSesion.nombre) { alert('El nombre es obligatorio'); return }
     const esNueva = !sesion.id
     const pid = sesion.paciente_id || pacienteSel || null
@@ -854,6 +913,20 @@ export default function ModalEditarSesion({ sesion, ejercicios, etiquetas = [], 
           <button className="modal-close" onClick={borrador ? () => borrador.onVolver({ nombre: formSesion.nombre, partes: formSesion.partes }) : cerrarSinGuardar} aria-label="Cerrar"><Ic name="cerrar" size={14}/></button>
         </div>
 
+        {/* LA FASE DE SU CICLO Y, CON VARIAS SESIONES, LAS PESTAÑAS PARA PASAR DE UNA A OTRA. */}
+        {(fase || (otras.length > 0 && !vistaTorno && !hoja)) && (
+          <div style={{ padding: '8px 18px', borderBottom: '1px solid var(--bd)', background: 'var(--w)', display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
+            {otras.length > 0 && !vistaTorno && !hoja && todasEnOrden().map((s0, k) => (
+              <button key={k} type="button" className={`chip-sel ${k === posActual ? 'on' : ''}`} onClick={() => irAPestana(k)} title={s0.nombre}>
+                {String.fromCharCode(65 + k)} · {(s0.partes || []).reduce((n: number, p: any) => n + (p.ejercicios || []).length, 0)} ej.
+              </button>))}
+            {fase && <span style={{ fontSize: 12, color: 'var(--gr)', marginLeft: 'auto' }} title="Lo que pide la fase de su ciclo (se edita en el ciclo)">
+              Fase <b style={{ color: 'var(--n)' }}>{fase.nombre}</b>
+              {(fase.reglas.mas || []).length > 0 && <span style={{ color: 'var(--gd)' }}> · ▲ {(fase.reglas.mas || []).map(k => nombreRegla(k, cfgTrabajo, etiquetas)).join(', ')}</span>}
+              {(fase.reglas.no || []).length > 0 && <span style={{ color: '#B4544F' }}> · ✕ {(fase.reglas.no || []).map(k => nombreRegla(k, cfgTrabajo, etiquetas)).join(', ')}</span>}
+            </span>}
+          </div>
+        )}
         {/* OBJETIVOS */}
         <div style={{padding:'10px 18px 8px',borderBottom:'1px solid var(--bd)',background:'var(--w)'}}>
           <ObjetivosSesion {...{ ejsDeObj, etiquetas, movsSel, objetivosDisp, objetivosSel, objsDestacar, setEligiendoObj, setObjHover, setObjetivosSel, tocadoAparte }} />
@@ -869,7 +942,8 @@ export default function ModalEditarSesion({ sesion, ejercicios, etiquetas = [], 
           {vistaTorno && !hoja && <VistaTorno partes={formSesion.partes} setPartes={p => setFormSesion((f: any) => ({ ...f, partes: p }))}
             otras={otras} setOtras={setOtras} nombre={formSesion.nombre} conOtras={!!pacienteSel && !modoCita}
             catalogo={catalogo} etiquetas={etiquetas} banco={banco} setBanco={setBanco} fotoDe={fotoDe}
-            nuevoItem={(ej, enLaParte) => adaptarALaParte(itemDeEjercicio(ej), enLaParte || [])}/>}
+            nuevoItem={(ej, enLaParte) => adaptarALaParte(itemDeEjercicio(ej), enLaParte || [])}
+            marca={fase ? (ej: any) => { const r = reglaEj(ej); return r?.no.length ? 'no' : r?.mas.length ? 'mas' : null } : undefined}/>}
           {/* IZQUIERDA — PARTES. Con hoja libre se esconde pero no se desmonta: si se
               vuelve al formulario, lo que hubiera sigue ahi. */}
           <div style={{overflowY:'auto',padding:14,flex:1,display:hoja||vistaTorno?'none':undefined}}>
@@ -932,7 +1006,7 @@ export default function ModalEditarSesion({ sesion, ejercicios, etiquetas = [], 
                 añadir). Con ejercicios, todo eso va en la fila «para todos», alineado. */}
             <ParteVacia {...{ conLetras, editarParte, formSesion, parte, parteActiva, setFormSesion, setParteActiva }} />
 
-            <ParteEjercicios condic={condic} reglasV={reglasV} {...{ arrEj, bandas, catPorId, catalogo, cfgTrabajo, conLetras, contra, editarEjercicio, editarParte, ejsHover, etiquetas, formSesion, fotoDe, medida, modoCita, moverEjercicio, notasAbiertas, objHover, objsAbiertos, objsDeEj, objsSesion, parte, parteActiva, quitarEjercicio, setAbrirBib, setArrEj, setCambiarEj, setFormSesion, setNotasAbiertas, setObjsAbiertos, setParteActiva, setSelBib, setSobreEj, sobreEj, sugeridoDe, variantesDe }} />
+            <ParteEjercicios condic={condic} reglasV={reglasV} reglaEj={fase ? reglaEj : undefined} {...{ arrEj, bandas, catPorId, catalogo, cfgTrabajo, conLetras, contra, editarEjercicio, editarParte, ejsHover, etiquetas, formSesion, fotoDe, medida, modoCita, moverEjercicio, notasAbiertas, objHover, objsAbiertos, objsDeEj, objsSesion, parte, parteActiva, quitarEjercicio, setAbrirBib, setArrEj, setCambiarEj, setFormSesion, setNotasAbiertas, setObjsAbiertos, setParteActiva, setSelBib, setSobreEj, sobreEj, sugeridoDe, variantesDe }} />
 
             {/* La biblioteca se abre a ráfagas: metes cuatro ejercicios y luego pasas
                 el rato ajustando series. Como panel fijo se comía un tercio del ancho

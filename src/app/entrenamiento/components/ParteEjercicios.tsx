@@ -215,6 +215,14 @@ export default function ParteEjercicios(p: any) {
                           return av ? <div className="ej-sub"><span style={{fontSize:12,color:'#7A5800',background:'var(--ambl)',borderRadius:99,padding:'1px 8px',display:'inline-flex',alignItems:'center',gap:4}}
                             title="El ejercicio no tiene marcada esta intensidad en la biblioteca"><Ic name="alerta" size={10}/> {av}</span></div> : null
                         })()}
+                        {/* LO QUE PIDE LA FASE DE SU CICLO: ✕ si es de «No hacer», ▲ si encaja con «Más». Avisa, no impide. */}
+                        {p.reglaEj && (() => {
+                          const r = p.reglaEj(ej)
+                          if (!r) return null
+                          return <div className="ej-sub">{r.no.length > 0
+                            ? <span style={{fontSize:12,color:'#B4544F',background:'#FBEAEA',borderRadius:99,padding:'1px 8px'}} title="Lo marca «No hacer» la fase de su ciclo">✕ No toca en esta fase · {r.no.join(', ')}</span>
+                            : r.mas.length > 0 ? <span style={{fontSize:12,color:'var(--gd)',background:'var(--gl)',borderRadius:99,padding:'1px 8px'}} title="Encaja con lo que más se trabaja en esta fase">▲ {r.mas.join(', ')}</span> : null}</div>
+                        })()}
                         {(() => {
                           const bib = catalogo.find((e:any)=>e.id===ej.ejercicio_id)
                           // CON PACIENTE: todas sus condiciones (molestias, patologías, su

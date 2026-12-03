@@ -25,7 +25,9 @@ export type SesionMas = { nombre: string, partes: any[] }
 type Carga = { de: 'banco', id: string } | { de: 'ses', s: number, p: number, j: number }
 type Sitio = { s: number | 'nueva', p: number | 'nueva', j?: number } | 'fuera'
 
-export default function VistaTorno({ partes, setPartes, otras, setOtras, nombre, conOtras, catalogo, etiquetas, banco, setBanco, fotoDe, nuevoItem }: {
+export default function VistaTorno({ partes, setPartes, otras, setOtras, nombre, conOtras, catalogo, etiquetas, banco, setBanco, fotoDe, nuevoItem, marca }: {
+  /** Lo que pide la fase de su ciclo: 'no' (✕ No hacer) o 'mas' (▲ Más). */
+  marca?: (ej: any) => 'no' | 'mas' | null
   partes: any[]
   setPartes: (p: any[]) => void
   /** Sesiones nuevas hechas aquí al lado; se guardan con esta. */
@@ -117,6 +119,8 @@ export default function VistaTorno({ partes, setPartes, otras, setOtras, nombre,
               <div {...destino(`${si}-${pi}-${j}`, { s: si, p: pi, j })} className={`vt-antes ${sobre === `${si}-${pi}-${j}` ? 'vivo' : ''}`}/>
               <div className="vt-mini">{fotoDe(ej) ? <img src={fotoDe(ej)} alt="" draggable={false}/> : null}</div>
               <span>{ej.nombre}</span>
+              {marca?.(ej) === 'no' && <b title="No toca en esta fase" style={{ color: '#B4544F', fontSize: 12 }}>✕</b>}
+              {marca?.(ej) === 'mas' && <b title="Encaja con lo que más se trabaja en esta fase" style={{ color: 'var(--gd)', fontSize: 12 }}>▲</b>}
               <button type="button" className="vt-x" aria-label="Quitar de la parte" onClick={e => { e.stopPropagation(); soltar(c, 'fuera') }}>×</button>
             </div>
           })}

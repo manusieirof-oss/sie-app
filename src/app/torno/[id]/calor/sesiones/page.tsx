@@ -1,8 +1,8 @@
 'use client'
 import { ampliarPrevios } from '@/lib/ejercicios'
 import { sesionesAFaseCiclo } from '@/lib/faseMomento'
+import ModalEditarSesion from '@/app/entrenamiento/components/ModalEditarSesion'
 import { type ReglasFase } from '@/lib/reglasFase'
-import { dejarBorrador, aBorrador } from '@/lib/borradorSesion'
 import { apuntarHistorial, finalizarSesion } from '@/lib/sesionViva'
 import { trabajoPropio, pctConRitmo, type EleccionRitmo } from '@/lib/planCalor'
 import { useEffect, useMemo, useRef, useState } from 'react'
@@ -290,26 +290,31 @@ export default function SesionesCalorPage({ params }: { params: { id: string } }
 
   // ---------------- crear ----------------
   const [creando, setCreando] = useState(false)
+  // Las sesiones abiertas en la hoja (botón de vistas), o null.
+  const [enHoja, setEnHoja] = useState<{ nombre: string, partes: any[] }[] | null>(null)
   const [error, setError] = useState('')
-  async function crear() {
-    if (!mesa || !plan) return
+  /** Crea las sesiones y las pone en sus citas. `lista`: las retocadas en la hoja (en su
+      orden); sin ella, las montadas aquí. Devuelve si ha ido bien. */
+  async function crear(lista?: { nombre: string, partes: any[] }[]): Promise<boolean> {
+    if (!mesa || !plan) return false
+    const n = lista ? lista.length : mesa.nses
     setCreando(true); setError('')
     const ids: string[] = []
-    for (let si = 0; si < mesa.nses; si++) {
-      const partes = aPartes(mont[si], cat, cfg, objs)
+    for (let si = 0; si < n; si++) {
+      const partes = lista ? lista[si].partes : aPartes(mont[si], cat, cfg, objs)
       const { data, error } = await supabase.from('sesiones').insert({
-        paciente_id: pid, nombre: `${nombreFase} · Sesión ${LETRA[si]}`, descripcion: 'Montada con el mapa de calor',
+        paciente_id: pid, nombre: lista?.[si]?.nombre || `${nombreFase} · Sesión ${LETRA[si]}`, descripcion: 'Montada con el mapa de calor',
         duracion_min: dur, estado: 'lista', partes,
       }).select('id').single()
-      if (error || !data) { setError('No se pudo crear la sesión ' + LETRA[si] + ': ' + (error?.message || '')); setCreando(false); return }
+      if (error || !data) { setError('No se pudo crear la sesión ' + LETRA[si] + ': ' + (error?.message || '')); setCreando(false); return false }
       await apuntarHistorial(data.id, pid, 'inicio', 'Montada con el mapa de calor', 'Mapa de calor', partes)
       ids.push(data.id)
       const ob = Array.from(new Set(partes.flatMap((p: any) => p.ejercicios.flatMap((e: any) => e.objetivos || []))))
       if (ob.length) await supabase.from('sesiones_objetivos').insert(ob.map(objetivo_id => ({ sesion_id: data.id, objetivo_id })))
-      const enCitas = GI.filter((_, j) => sesDe(j) === si).map(i => citas[i].id)
+      const enCitas = GI.filter((_, j) => j % n === si).map(i => citas[i].id)
       if (enCitas.length) {
         const { error: e2 } = await supabase.from('citas').update({ sesion_id: data.id }).in('id', enCitas)
-        if (e2) { setError('La sesión ' + LETRA[si] + ' se creó pero no se pudo poner en sus citas: ' + e2.message); setCreando(false); return }
+        if (e2) { setError('La sesión ' + LETRA[si] + ' se creó pero no se pudo poner en sus citas: ' + e2.message); setCreando(false); return false }
       }
     }
     // Las que tenía, finalizadas si se pidió: lo hecho con ellas queda, y sus citas
@@ -317,7 +322,7 @@ export default function SesionesCalorPage({ params }: { params: { id: string } }
     if (finalizarViejas) {
       for (const v of activas) {
         const r = await finalizarSesion(v, pid, 'cerrar', 'Sustituida por las del mapa de calor')
-        if (!r.ok) { setError(`Las nuevas están creadas, pero «${v.nombre}» no se ha podido finalizar: ${r.error}`); setCreando(false); return }
+        if (!r.ok) { setError(`Las nuevas están creadas, pero «${v.nombre}» no se ha podido finalizar: ${r.error}`); setCreando(false); return false }
       }
     }
     await registrarSesion(pid, `Sesiones creadas con el mapa de calor (${nombreFase})`, `${ids.length} sesiones en ${GI.length} citas`)
@@ -325,12 +330,13 @@ export default function SesionesCalorPage({ params }: { params: { id: string } }
     const faseCiclo = plan.fases.tipo === 'ciclo' ? plan.fases.l[act]?.id : null
     if (faseCiclo) {
       const rc = await sesionesAFaseCiclo(faseCiclo, ids)
-      if (rc.ok === false) { setError('Las sesiones están creadas, pero no se pudieron meter en la fase del ciclo: ' + rc.error); setCreando(false); return }
+      if (rc.ok === false) { setError('Las sesiones están creadas, pero no se pudieron meter en la fase del ciclo: ' + rc.error); setCreando(false); return false }
     }
     const q = clonar(plan); q.estadoF[act] = 'creada'; (q.porFase[act] as any).creadas = ids
     if (planId.current) await supabase.from('planes_calor').update({ datos: q, actualizado: new Date().toISOString() }).eq('id', planId.current)
     // Creadas y puestas en sus citas: si se vino del planificador de citas, se vuelve allí a verlas.
     router.push(desde === 'citas' ? `/torno/${pid}/citas` : `/torno/${pid}/calor${desde ? '?desde=' + desde : ''}`)
+    return true
   }
 
   if (!cargado) return <div style={{ padding: 40, color: 'var(--grl)' }}>Montando las sesiones…</div>
@@ -376,11 +382,12 @@ export default function SesionesCalorPage({ params }: { params: { id: string } }
         </label>
         {/* LA MISMA SESIÓN EN OTRA VISTA: lo montado pasa al torno para retocarlo arrastrando
             (y desde allí, a Lista). Se guarda allí con «Guardar como suyo». */}
-        <button type="button" className="btn-vista" title="Llevar estas sesiones al torno para retocarlas arrastrando"
+        {/* LA MISMA SESIÓN EN LA HOJA: todas las montadas, con pestañas A·B·C… (y en la vista
+            torno de la hoja, en columnas). Al guardar allí se crean y se ponen en sus citas. */}
+        <button type="button" className="btn-vista" title="Abrir estas sesiones en la hoja para retocarlas"
           onClick={async () => {
             await guardarYa()
-            dejarBorrador(pid, mont.map((M, si) => ({ key: 'mc' + si + '-' + Date.now(), nombre: `${nombreFase} · Sesión ${LETRA[si]}`, partes: aBorrador(aPartes(M, cat, cfg, objs)) })))
-            router.push(`/torno/${pid}?modo=sesion&borrador=1${desde ? '&desde=' + desde : ''}`)
+            setEnHoja(mont.map((M, si) => ({ nombre: `${nombreFase} · Sesión ${LETRA[si]}`, partes: aPartes(M, cat, cfg, objs) })))
           }}>
           Mapa de calor <span style={{ display: 'inline-flex', gap: 2, marginLeft: 2 }}>{[0, 1, 2].map(k => <i key={k} style={{ width: 4, height: 4, borderRadius: '50%', background: 'currentColor', opacity: k === 0 ? 1 : .3 }}/>)}</span>
         </button>
@@ -508,6 +515,11 @@ export default function SesionesCalorPage({ params }: { params: { id: string } }
           onCambia={m => guardaSes(s => { selS.forEach(L => { s.MIX[L] = clonar(m) }) }, selS)} />
       </Velo>}
 
+      {enHoja && enHoja.length > 0 && <ModalEditarSesion
+        sesion={{ paciente_id: pid, nombre: enHoja[0].nombre, descripcion: '', partes: enHoja[0].partes }}
+        grupo={enHoja} faseId={faseId} ejercicios={ejs} etiquetas={ets} paraPaciente={pid}
+        onGuardado={() => {}} onCerrar={() => setEnHoja(null)}
+        alGuardarGrupo={l => crear(l)}/>}
       {velo === 'crear' && <Velo titulo="Dar por buenas" sub={`${mesa.nses} sesiones en ${GI.length} citas de ${nombreFase}`} onCerrar={() => setVelo(null)} pie={false}>
         <div className="ms-ctl">
           <div className="ms-sescrear">{Array.from({ length: mesa.nses }, (_, si) => <div key={si} style={{ borderTopColor: colSes(si) }}>
@@ -526,7 +538,7 @@ export default function SesionesCalorPage({ params }: { params: { id: string } }
           {error && <div className="ms-aviso" style={{ background: '#FBE9E4' }}>{error}</div>}
           <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end' }}>
             <button className="btn btn-s" onClick={() => setVelo(null)}>Seguir retocando</button>
-            <button className="btn btn-p" disabled={creando} onClick={crear}>{creando ? 'Creando…' : 'Crear y asignar'}</button>
+            <button className="btn btn-p" disabled={creando} onClick={() => crear()}>{creando ? 'Creando…' : 'Crear y asignar'}</button>
           </div>
         </div>
       </Velo>}
