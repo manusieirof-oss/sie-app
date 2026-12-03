@@ -492,11 +492,16 @@ export async function guardarFase(f: any): Promise<{ ok: boolean, id?: string, e
     dias: f.dias === '' || f.dias == null ? null : Number(f.dias),
     unidad: f.unidad || 'dias',
   }
+  // Qué se trabaja en la fase (lib/reglasFase). Sin la columna (falta el SQL), se guarda lo demás.
+  const conReglas: any = f.reglas !== undefined ? { ...fila, reglas: f.reglas } : fila
+  const sinCol = (e: any) => e && /reglas/.test(e.message || '')
   if (f.id) {
-    const { error } = await supabase.from('sistema_fases').update(fila).eq('id', f.id)
+    let { error } = await supabase.from('sistema_fases').update(conReglas).eq('id', f.id)
+    if (sinCol(error)) ({ error } = await supabase.from('sistema_fases').update(fila).eq('id', f.id))
     return error ? { ok: false, error: error.message } : { ok: true, id: f.id }
   }
-  const { data, error } = await supabase.from('sistema_fases').insert(fila).select('id').single()
+  let { data, error } = await supabase.from('sistema_fases').insert(conReglas).select('id').single()
+  if (sinCol(error)) ({ data, error } = await supabase.from('sistema_fases').insert(fila).select('id').single())
   return error ? { ok: false, error: error.message } : { ok: true, id: data!.id }
 }
 

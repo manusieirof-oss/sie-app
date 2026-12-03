@@ -1,4 +1,5 @@
 'use client'
+import ReglasFase from './ReglasFase'
 import { useEffect, useState } from 'react'
 import { Ic, ICON_NAMES } from '@/lib/icons'
 import SelectorSesiones from './SelectorSesiones'
@@ -341,6 +342,8 @@ export default function ModalSistema({ sistema, objetivos = [], sesiones = [],
                   )}
                   <button className="btn btn-s btn-sm" onClick={() => quitarFase(i)} title="Quitar fase">✕</button>
                 </div>
+                {/* Qué se trabaja más y qué no en esta fase (opcional). */}
+                <ReglasFase reglas={x.reglas} etiquetas={etiquetas} onCambio={r => setFase(i, 'reglas', r)}/>
 
                 {/* LOS OBJETIVOS SON LOS DE SUS SESIONES. No se eligen aqui: una
                     fase que pide A mientras sus sesiones trabajan B no se cierra
