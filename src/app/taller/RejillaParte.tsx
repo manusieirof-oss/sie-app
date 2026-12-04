@@ -112,7 +112,7 @@ export default function RejillaParte({ pacienteId, ejercicios, mutarSerie, desma
           onObjetivo={toggleObjetivo ? (oid: string) => toggleObjetivo(pacienteId, oid, ej.ejercicio_id, ej.nombre) : undefined}
           setComent={setComent}
           onNoHecho={onNoHecho ? () => onNoHecho(ei) : undefined}
-          onCambiar={onSustituir && !ej.guardado ? () => onSustituir(ei) : undefined}
+          onCambiar={onSustituir ? () => onSustituir(ei) : undefined}
           onMaterial={setMaterial ? (c: string | null, m: string | null) => setMaterial(pacienteId, ei, c, m) : undefined}
           onVer={ej.ejercicio_id ? () => setCromo({ id: ej.ejercicio_id, ei, cambia: !ej.guardado }) : undefined}
           onRevisar={ej.ejercicio_id ? () => { setRevisar({ id: ej.ejercicio_id, nombre: ej.nombre }); setNotaRev('') } : undefined}
@@ -277,10 +277,10 @@ export default function RejillaParte({ pacienteId, ejercicios, mutarSerie, desma
               {/* YA NO ESTÁ EN LA BIBLIOTECA (se borró o se fusionó): se dice y, al tocar, se
                   cambia por otro de los parecidos. Al cambiarlo para siempre sale de su sesión. */}
               {ej._perdido && (
-                <div onClick={onSustituir && !ej.guardado ? () => onSustituir(ei) : undefined}
+                <div onClick={onSustituir ? () => onSustituir(ei) : undefined}
                   title={onSustituir ? 'Toca para cambiarlo por otro' : undefined}
-                  style={{ fontSize: 11, color: 'var(--red)', marginTop: 3, lineHeight: 1.35, cursor: onSustituir && !ej.guardado ? 'pointer' : 'default' }}>
-                  ⚠ Este ejercicio ya no está en la biblioteca: se cambió o se fusionó con otro.{onSustituir && !ej.guardado ? <b> Toca para cambiarlo.</b> : ''}
+                  style={{ fontSize: 11, color: 'var(--red)', marginTop: 3, lineHeight: 1.35, cursor: onSustituir ? 'pointer' : 'default' }}>
+                  ⚠ Este ejercicio ya no está en la biblioteca: se cambió o se fusionó con otro.{onSustituir ? <b> Toca para cambiarlo.</b> : ''}
                 </div>
               )}
               {/* HA CAMBIADO ALGO PRINCIPAL desde que se puso en la sesión (cómo se mide). */}

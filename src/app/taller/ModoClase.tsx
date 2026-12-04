@@ -1094,12 +1094,29 @@ export default function ModoClase({ solo }: { solo?: SoloTaller } = {}) {
    * sale asi en sus proximas clases. Si hoy ya tenia un cambio de solo hoy en ese
    * sitio, se quita: ahora el cambio es de verdad.
    */
+  /* CAMBIAR UNO YA TOCADO. Antes, si se le había cambiado algo o apuntado (unilateral,
+     una serie…), ya no se dejaba cambiar por otro. Ahora sí: lo apuntado hoy del de antes
+     se borra (no lo hizo; hace el nuevo), como al marcar «no lo hizo». */
+  async function borrarApuntadoHoy(pid: string, ej: any, sid: string, i: number) {
+    // Lo que estaba a punto de guardarse del de antes, tampoco.
+    const kT = `${pid}_${i}`
+    if (timers.current[kT]) { clearTimeout(timers.current[kT]); delete timers.current[kT]; setPendientes(p => Math.max(0, p - 1)) }
+    if (!ej?.guardado || !sid) return
+    let q = supabase.from('registros_ejercicio').delete()
+      .eq('paciente_id', pid).eq('sesion_id', sid).eq('finalizado', false).eq('fecha', fecha)
+    q = ej.ejercicio_id ? q.eq('ejercicio_id', ej.ejercicio_id) : q.is('ejercicio_id', null).eq('ejercicio_nombre', ej.nombre)
+    q = ej.variante ? q.eq('variante', ej.variante) : q.is('variante', null)
+    const { error } = await q
+    if (error) console.warn('borrar lo apuntado del cambiado', error.message)
+  }
+
   async function cambiarParaSiempre(pid: string, i: number, nuevo: any) {
     const item = seleccion.find((x:any) => x.paciente.id === pid)
     const ej = item?.datos?.[i]
     if (!item || !ej) return
     if (!ej.pos) { sustituir(pid, i, nuevo); return }
     setSustituyendo(null)
+    await borrarApuntadoHoy(pid, ej, item.sesionId, i)
     const [pi, pe] = String(ej.pos).split('.').map(Number)
     if (item.citaId) {
       const { data: c } = await supabase.from('citas').select('ajustes').eq('id', item.citaId).maybeSingle()
@@ -1125,6 +1142,7 @@ export default function ModoClase({ solo }: { solo?: SoloTaller } = {}) {
     const ej = item?.datos?.[i]
     if (!item || !ej) return
     setSustituyendo(null)
+    await borrarApuntadoHoy(pid, ej, item.sesionId, i)
     const sustituto = { ejercicio_id: nuevo.id, nombre: nuevo.nombre, imagen_url: nuevo.imagen_url || null }
     if (item.citaId && ej.pos) {
       const { data: c } = await supabase.from('citas').select('ajustes').eq('id', item.citaId).maybeSingle()
