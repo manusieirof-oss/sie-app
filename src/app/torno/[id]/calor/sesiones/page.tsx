@@ -292,6 +292,11 @@ export default function SesionesCalorPage({ params }: { params: { id: string } }
     zonasTocadas.current = true
     setPlan(p => { const q = clonar(p!); const m = q.porFase[q.faseAct]; if (m) { m.wi.zon ||= {}; fn(m) } return q })
   }
+  // Cambiar cuántas sesiones distintas: lo elegido se vuelve a montar con el nuevo número.
+  const cambiaNses = (n: number) => {
+    elegido.current = {}
+    setPlan(p => { const q = clonar(p!); const m = q.porFase[q.faseAct]; if (m) { m.nses = Math.max(1, Math.min(n, LETRA.length, Math.max(1, GI.length))); m.rep = Math.max(1, Math.min(m.rep, m.nses)) } return q })
+  }
   const cerrarZonas = () => { setVelo(null); if (zonasTocadas.current) { zonasTocadas.current = false; setTimeout(() => rehacer(), 0) } }
   const [cambio, setCambio] = useState<{ si: number, pi: number, ei: number } | null>(null)
   const [selS, setSelS] = useState<string[]>([])
@@ -429,7 +434,14 @@ export default function SesionesCalorPage({ params }: { params: { id: string } }
         <button className="btn btn-p btn-sm" onClick={() => setVelo('crear')}>Dar por buenas y asignar a sus citas</button>
       </div>
       <div className="ms-res">
-        <div><div className="k">Sesiones</div><b>{mesa.nses} distintas</b>{mesa.rep > 1 && <span className="g"> · reparte todo cada {mesa.rep}: {bloques(mesa).map(b => b.join('+')).join(' · ')}</span>}</div>
+        {/* CUÁNTAS SESIONES DISTINTAS, aquí mismo (antes solo en la mesa, en Más ajustes). */}
+        <div><div className="k">Sesiones</div><b>{mesa.nses} distintas</b>
+          <span style={{ display: 'inline-flex', gap: 4, marginLeft: 8, verticalAlign: 'middle' }}>
+            <button type="button" className="btn btn-t btn-sm" style={{ padding: '0 9px' }} disabled={mesa.nses <= 1} title="Una sesión menos"
+              onClick={() => cambiaNses(mesa.nses - 1)}>−</button>
+            <button type="button" className="btn btn-t btn-sm" style={{ padding: '0 9px' }} disabled={mesa.nses >= Math.min(LETRA.length, Math.max(1, GI.length))} title="Una sesión más"
+              onClick={() => cambiaNses(mesa.nses + 1)}>+</button>
+          </span>{mesa.rep > 1 && <span className="g"> · reparte todo cada {mesa.rep}: {bloques(mesa).map(b => b.join('+')).join(' · ')}</span>}</div>
         <div><div className="k">Trabajo por sesión</div><b>{segTxt(minSes)}</b> <span className="g">de {dur} min</span>
           {/* SU RITMO: decide cuánto cabe. Auto = por su historial (con 4 clases o más) o su grupo. */}
           <div className="ms-ritmo" title={`Su grupo trabaja el ${pctGrupo}% de la clase${propio ? `; él, el ${propio.p}% (${propio.n} clases en 3 meses)` : '; él aún no tiene clases apuntadas'}. Se monta con el ${pct}%.`}>
