@@ -912,10 +912,11 @@ export default function ModalEditarSesion({ sesion, ejercicios, etiquetas = [], 
                 Lista <span style={{ display:'inline-flex', gap:2, marginLeft:2 }}>{[0, 1, 2].map(k => <i key={k} style={{ width:4, height:4, borderRadius:'50%', background:'currentColor', opacity: k === 2 ? 1 : .3 }}/>)}</span>
               </button>
             : <>
-              {volver && <button type="button" className="btn-vista" title={`Pasar a ${volver.texto} con lo hecho aquí`}
-                onClick={() => volver.onVolver(todasEnOrden())}>
-                {volver.texto} <span style={{ display:'inline-flex', gap:2, marginLeft:2 }}>{[0, 1, 2].map(k => <i key={k} style={{ width:4, height:4, borderRadius:'50%', background:'currentColor', opacity: k === 1 ? 1 : .3 }}/>)}</span>
-              </button>}
+              {volver && <span style={{ display: 'inline-flex', background: 'var(--bl)', borderRadius: 99, padding: 3, gap: 2 }}>
+                <button type="button" className="chip-sel" style={{ border: 0, background: 'transparent' }} title={`Pasar a ${volver.texto} con lo hecho aquí`}
+                  onClick={() => volver.onVolver(todasEnOrden())}>{volver.texto}</button>
+                <button type="button" className="chip-sel on" style={{ border: 0 }}>Hoja</button>
+              </span>}
               <button className="btn btn-p" onClick={guardarSesion} disabled={guardando}>{guardando?'Guardando…':<><Ic name="guardar" size={13}/> Guardar</>}</button></>}
           <button className="modal-close" onClick={borrador ? () => borrador.onVolver({ nombre: formSesion.nombre, partes: formSesion.partes }) : cerrarSinGuardar} aria-label="Cerrar"><Ic name="cerrar" size={14}/></button>
         </div>

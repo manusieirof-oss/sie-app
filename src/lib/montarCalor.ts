@@ -18,7 +18,7 @@ import { trabajoDe, anatomiaDe } from '@/components/TrabajoEjercicio'
 import { sugerirObjetivos } from '@/lib/ejercicioObjetivos'
 import { parecidoEntre, familiasDe, techoDe, MUY_PARECIDO } from '@/lib/ejercicios'
 import { type Mesa, ZPLAN, contenido, pctCapa, pctItem, type Elemento } from '@/lib/planCalor'
-import { encajaEn, type ReglasFase } from '@/lib/reglasFase'
+import { encajaEn, esCap, type ReglasFase } from '@/lib/reglasFase'
 
 export type Org = 'ejercicio' | 'superserie' | 'circuito'
 /** `s`: las series de la parte (en circuito, las vueltas). Sin ponerlas, las de cada ejercicio. */
@@ -224,6 +224,10 @@ export function montarSesion(o: {
   const reglasNo = o.reglas?.no || [], reglasMas = o.reglas?.mas || []
   const prohibido = (c: EjCat) => reglasNo.some(k => encajaEn(c, k, c.int, etiquetasLib))
   const cuantosMas = (c: EjCat) => reglasMas.filter(k => encajaEn(c, k, c.int, etiquetasLib)).length
+  /* LO DEL CUERPO PESA MÁS QUE LAS CAPACIDADES: con «Más: Movilidad + Cadera», una movilidad
+     de muñeca encajaba igual (por la capacidad) y salía en vez de la de cadera. */
+  const masCuerpo = reglasMas.filter(k => !esCap(k))
+  const cuantosCuerpo = (c: EjCat) => masCuerpo.filter(k => encajaEn(c, k, c.int, etiquetasLib)).length
   /* NO DOS CASI IGUALES EN LA MISMA SESIÓN: ni de la misma familia ni muy parecidos (una
      goblet y una frontal, tres curls). Solo si no queda otra cosa que admita la parte. */
   const yaEnSesion: EjCat[] = []
@@ -255,7 +259,7 @@ export function montarSesion(o: {
     const extra = (c: EjCat) => !novedad ? 0 : !(veces?.[c.id]) ? 500 : 300 / (1 + veces![c.id])
     // En el centro, un empujón a lo que más se puede cargar (no pasa por delante de cubrir lo que falta).
     const nota = (c: EjCat) => pide.reduce((s, x) => s + (cubre(c, x.el) ? (falta.get(x.el.capa + '|' + x.el.k) || 0) : 0), 0) + azar(c.id) * 30 + extra(c)
-      + (rol === 'centro' ? techoDe(c.int) * 60 : 0) + cuantosMas(c) * 400
+      + (rol === 'centro' ? techoDe(c.int) * 60 : 0) + cuantosMas(c) * 300 + cuantosCuerpo(c) * 900
     // SIN REPETIR ENTRE SESIONES: con dos días salía la misma sesión. Lo puesto en las otras
     // queda fuera; solo si así no queda nada que admita la intensidad, se repite.
     const candidatos = () => {
@@ -275,7 +279,8 @@ export function montarSesion(o: {
          empujón en la puntuación y lo tapaba cubrir lo de la mesa: en un ciclo de cadera
          salía un calentamiento de muñeca, brazos y rótula. */
       if (reglasMas.length) {
-        const conMas = base.filter(c => cuantosMas(c) > 0)
+        const delCuerpo = masCuerpo.length ? base.filter(c => cuantosCuerpo(c) > 0) : []
+        const conMas = delCuerpo.length ? delCuerpo : base.filter(c => cuantosMas(c) > 0)
         if (conMas.length && (nMasParte + 0.5) / (nParte + 1) <= 0.7) return conMas
       }
       if (pctIgual == null || !previos?.size) return base
@@ -348,7 +353,7 @@ export function montarSesion(o: {
         const c = candidatos().filter(x => !lista!.includes(x.id)).sort((a, b) => nota(b) - nota(a))[0]
         if (!c) break
         lista.push(c.id); yaEnSesion.push(c); nTot++; if (esPrevio(c.id)) nRep++
-        nParte++; if (cuantosMas(c) > 0) nMasParte++
+        nParte++; if (masCuerpo.length ? cuantosCuerpo(c) > 0 : cuantosMas(c) > 0) nMasParte++
         const t = calc([c.id])[0]?.trabajo || 0
         pide.forEach(x => { if (cubre(c, x.el)) { const kk = x.el.capa + '|' + x.el.k; falta.set(kk, Math.max(0, (falta.get(kk) || 0) - t)) } })
       }

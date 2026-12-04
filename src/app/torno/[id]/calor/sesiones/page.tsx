@@ -409,13 +409,12 @@ export default function SesionesCalorPage({ params }: { params: { id: string } }
             (y desde allí, a Lista). Se guarda allí con «Guardar como suyo». */}
         {/* LA MISMA SESIÓN EN LA HOJA: todas las montadas, con pestañas A·B·C… (y en la vista
             torno de la hoja, en columnas). Al guardar allí se crean y se ponen en sus citas. */}
-        <button type="button" className="btn-vista" title="Abrir estas sesiones en la hoja para retocarlas"
-          onClick={async () => {
-            await guardarYa()
-            setEnHoja(mont.map((M, si) => ({ nombre: `${nombreFase} · Sesión ${LETRA[si]}`, partes: aPartes(M, cat, cfg, objs) })))
-          }}>
-          Mapa de calor <span style={{ display: 'inline-flex', gap: 2, marginLeft: 2 }}>{[0, 1, 2].map(k => <i key={k} style={{ width: 4, height: 4, borderRadius: '50%', background: 'currentColor', opacity: k === 0 ? 1 : .3 }}/>)}</span>
-        </button>
+        {/* AUTOMÁTICO | HOJA: las dos vistas de las mismas sesiones, y se ve en cuál estás. */}
+        <span style={{ display: 'inline-flex', background: 'var(--bl)', borderRadius: 99, padding: 3, gap: 2 }}>
+          <button type="button" className="chip-sel on" style={{ border: 0 }}>Automático</button>
+          <button type="button" className="chip-sel" style={{ border: 0, background: 'transparent' }} title="Abrir estas sesiones en la hoja para retocarlas"
+            onClick={async () => { await guardarYa(); setEnHoja(mont.map((M, si) => ({ nombre: `${nombreFase} · Sesión ${LETRA[si]}`, partes: aPartes(M, cat, cfg, objs) }))) }}>Hoja</button>
+        </span>
         <button className="btn btn-s btn-sm" onClick={rehacer}>↻ Rehacer lo no fijado</button>
         <button className="btn btn-p btn-sm" onClick={() => setVelo('crear')}>Dar por buenas y asignar a sus citas</button>
       </div>
@@ -547,7 +546,7 @@ export default function SesionesCalorPage({ params }: { params: { id: string } }
         sesion={{ paciente_id: pid, nombre: enHoja[0].nombre, descripcion: '', partes: enHoja[0].partes }}
         grupo={enHoja} faseId={faseId} ejercicios={ejs} etiquetas={ets} paraPaciente={pid}
         onGuardado={() => {}} onCerrar={() => setEnHoja(null)}
-        alGuardarGrupo={l => crear(l)} volver={{ texto: 'Mapa de calor', onVolver: l => { deHoja(l); setEnHoja(null) } }}/>}
+        alGuardarGrupo={l => crear(l)} volver={{ texto: 'Automático', onVolver: l => { deHoja(l); setEnHoja(null) } }}/>}
       {velo === 'crear' && <Velo titulo="Dar por buenas" sub={`${mesa.nses} sesiones en ${GI.length} citas de ${nombreFase}`} onCerrar={() => setVelo(null)} pie={false}>
         <div className="ms-ctl">
           <div className="ms-sescrear">{Array.from({ length: mesa.nses }, (_, si) => <div key={si} style={{ borderTopColor: colSes(si) }}>
