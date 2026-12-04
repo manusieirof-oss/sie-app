@@ -190,7 +190,8 @@ export default function ModalEditarSesion({ sesion, ejercicios, etiquetas = [], 
   /** Con grupo: al guardar se entregan todas, en orden, y las guarda quien abrió la hoja. */
   alGuardarGrupo?: (l: { nombre: string, partes: any[] }[]) => Promise<boolean>
   /** Abierta desde otra vista (el mapa de calor): el botón de vistas vuelve a ella. */
-  volver?: { texto: string, onVolver: () => void }
+  /** Recibe lo hecho aquí (todas, en orden), para llevarlo a la otra vista. */
+  volver?: { texto: string, onVolver: (l: { nombre: string, partes: any[] }[]) => void }
 }) {
   const modoCita = !!cita?.id
   const [pacienteSel, setPacienteSel] = useState(sesion.paciente_id || '')
@@ -911,8 +912,8 @@ export default function ModalEditarSesion({ sesion, ejercicios, etiquetas = [], 
                 Lista <span style={{ display:'inline-flex', gap:2, marginLeft:2 }}>{[0, 1, 2].map(k => <i key={k} style={{ width:4, height:4, borderRadius:'50%', background:'currentColor', opacity: k === 2 ? 1 : .3 }}/>)}</span>
               </button>
             : <>
-              {volver && <button type="button" className="btn-vista" title={`Volver a ${volver.texto} (lo cambiado aquí no se guarda)`}
-                onClick={() => { if (confirm(`¿Volver a ${volver.texto}? Lo cambiado aquí no se guarda.`)) volver.onVolver() }}>
+              {volver && <button type="button" className="btn-vista" title={`Pasar a ${volver.texto} con lo hecho aquí`}
+                onClick={() => volver.onVolver(todasEnOrden())}>
                 {volver.texto} <span style={{ display:'inline-flex', gap:2, marginLeft:2 }}>{[0, 1, 2].map(k => <i key={k} style={{ width:4, height:4, borderRadius:'50%', background:'currentColor', opacity: k === 1 ? 1 : .3 }}/>)}</span>
               </button>}
               <button className="btn btn-p" onClick={guardarSesion} disabled={guardando}>{guardando?'Guardando…':<><Ic name="guardar" size={13}/> Guardar</>}</button></>}

@@ -195,6 +195,8 @@ export default function ModalSistema({ sistema, objetivos = [], sesiones = [],
   }
   function quitarFase(i: number) {
     const x = fases[i]
+    // Por si se toca sin querer: se pregunta antes (se borra al guardar el ciclo).
+    if (!confirm(`¿Quitar la fase «${x?.nombre || `Fase ${i + 1}`}»?`)) return
     if (x.id) setBorradas(b => [...b, x.id])
     setFases(p => p.filter((_, j) => j !== i))
   }
@@ -343,7 +345,9 @@ export default function ModalSistema({ sistema, objetivos = [], sesiones = [],
                   <button className="btn btn-s btn-sm" onClick={() => quitarFase(i)} title="Quitar fase">✕</button>
                 </div>
                 {/* Qué se trabaja más y qué no en esta fase (opcional). */}
-                <ReglasFase reglas={x.reglas} etiquetas={etiquetas} ejercicios={ejercicios} onCambio={r => setFase(i, 'reglas', r)}/>
+                <ReglasFase reglas={x.reglas} etiquetas={etiquetas} ejercicios={ejercicios} onCambio={r => setFase(i, 'reglas', r)}
+                  copiar={{ otras: fases.map((y, j) => ({ i: j, nombre: y.nombre || `Fase ${j + 1}` })).filter(o => o.i !== i),
+                    onCopiar: dest => setFases(p => p.map((y, j) => dest.includes(j) ? { ...y, reglas: JSON.parse(JSON.stringify(x.reglas || { mas: [], no: [] })) } : y)) }}/>
 
                 {/* LOS OBJETIVOS SON LOS DE SUS SESIONES. No se eligen aqui: una
                     fase que pide A mientras sus sesiones trabajan B no se cierra

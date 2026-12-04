@@ -292,6 +292,31 @@ export default function SesionesCalorPage({ params }: { params: { id: string } }
   const [creando, setCreando] = useState(false)
   // Las sesiones abiertas en la hoja (botón de vistas), o null.
   const [enHoja, setEnHoja] = useState<{ nombre: string, partes: any[] }[] | null>(null)
+  /* DE LA HOJA AL MAPA DE CALOR, CON LO HECHO ALLÍ: cada parte se queda con los ejercicios
+     que dejaste (en su orden) y, de cada uno, su lado, sus series y su ejecución. Lo que no
+     cabe en la estructura de aquí (una parte o una sesión de más) se avisa. */
+  function deHoja(l: { nombre: string, partes: any[] }[]) {
+    if (!mesa) return
+    const nOv: Record<string, Ov> = { ...ov }
+    let fuera = 0
+    l.forEach((s0, si) => {
+      if (si >= mesa.nses) { fuera++; return }
+      const est = estDe(LETRA[si])
+      ;(s0.partes || []).forEach((pt: any, pi: number) => {
+        if (pi >= est.length) { if ((pt.ejercicios || []).length) fuera++; return }
+        const key = `${si}-${pi}`
+        const ejs = (pt.ejercicios || []).filter((e: any) => cat.some(c => c.id === e.ejercicio_id))
+        elegido.current[key] = ejs.map((e: any) => e.ejercicio_id)
+        Object.keys(nOv).forEach(k => { if (k.startsWith(key + '-')) delete nOv[k] })
+        ejs.forEach((e: any, j: number) => {
+          const eje = cfg.ejecuciones.find(x => x.nombre === e.regimen || x.id === e.regimen)?.id
+          nOv[`${key}-${j}`] = { k: e.ejercicio_id, ...(e.lado ? { lado: e.lado } : {}), ...(Number(e.series) > 0 ? { series: Number(e.series) } : {}), ...(eje ? { eje } : {}) }
+        })
+      })
+    })
+    setOv(nOv); setVer(v => v + 1)
+    if (fuera) alert('Lo que pusiste en una parte o sesión de más no cabe en la estructura del mapa de calor: añade la parte aquí o guarda desde la hoja.')
+  }
   const [error, setError] = useState('')
   /** Crea las sesiones y las pone en sus citas. `lista`: las retocadas en la hoja (en su
       orden); sin ella, las montadas aquí. Devuelve si ha ido bien. */
@@ -522,7 +547,7 @@ export default function SesionesCalorPage({ params }: { params: { id: string } }
         sesion={{ paciente_id: pid, nombre: enHoja[0].nombre, descripcion: '', partes: enHoja[0].partes }}
         grupo={enHoja} faseId={faseId} ejercicios={ejs} etiquetas={ets} paraPaciente={pid}
         onGuardado={() => {}} onCerrar={() => setEnHoja(null)}
-        alGuardarGrupo={l => crear(l)} volver={{ texto: 'Mapa de calor', onVolver: () => setEnHoja(null) }}/>}
+        alGuardarGrupo={l => crear(l)} volver={{ texto: 'Mapa de calor', onVolver: l => { deHoja(l); setEnHoja(null) } }}/>}
       {velo === 'crear' && <Velo titulo="Dar por buenas" sub={`${mesa.nses} sesiones en ${GI.length} citas de ${nombreFase}`} onCerrar={() => setVelo(null)} pie={false}>
         <div className="ms-ctl">
           <div className="ms-sescrear">{Array.from({ length: mesa.nses }, (_, si) => <div key={si} style={{ borderTopColor: colSes(si) }}>
@@ -620,6 +645,11 @@ function Estructura({ partes, distintas, cfg, minSes, onCambia }: { partes: Part
       <div className="ms-pfila2">Organización <span className="seg2">{([['ejercicio', 'Ejercicio a ejercicio'], ['superserie', 'Superserie'], ['circuito', 'Circuito']] as const).map(([k, t]) =>
         <button key={k} className={x.org === k ? 'on' : ''} onClick={() => ed(b => { b[i].org = k })}>{t}</button>)}</span>
         {x.org !== 'ejercicio' && <> de <span className="seg2"><button onClick={() => ed(b => { b[i].g = Math.max(2, (b[i].g || 3) - 1) })}>−</button><button className="on">{x.g || 3}</button><button onClick={() => ed(b => { b[i].g = Math.min(6, (b[i].g || 3) + 1) })}>+</button></span> en {x.g || 3}</>}
+        {/* SERIES DE LA PARTE (vueltas en circuito), para todos sus ejercicios. «Auto» = las de cada uno. */}
+        <span style={{ marginLeft: 10 }}>{x.org === 'circuito' ? 'Vueltas' : 'Series'} <span className="seg2">
+          <button onClick={() => ed(b => { const v = (b[i].s || 0) - 1; b[i].s = v > 0 ? v : undefined })}>−</button>
+          <button className="on">{x.s || 'auto'}</button>
+          <button onClick={() => ed(b => { b[i].s = Math.min(8, (b[i].s || 2) + 1) })}>+</button></span></span>
       </div>
     </div>)}
     <button className="ms-ch" onClick={() => ed(b => { const m = b.reduce((a, x) => (x.p > a.p ? x : a), b[0]), q = Math.min(10, Math.floor(m.p / 2)); m.p -= q; b.push({ n: 'Parte nueva', p: q, i: ['hiper'], org: 'ejercicio', g: 3 }) })}>+ Añadir parte</button>

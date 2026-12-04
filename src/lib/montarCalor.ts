@@ -21,7 +21,8 @@ import { type Mesa, ZPLAN, contenido, pctCapa, pctItem, type Elemento } from '@/
 import { encajaEn, type ReglasFase } from '@/lib/reglasFase'
 
 export type Org = 'ejercicio' | 'superserie' | 'circuito'
-export interface ParteEst { n: string, p: number, i: string[], org: Org, g: number }
+/** `s`: las series de la parte (en circuito, las vueltas). Sin ponerlas, las de cada ejercicio. */
+export interface ParteEst { n: string, p: number, i: string[], org: Org, g: number, s?: number }
 export const EST_DEFECTO = (): ParteEst[] => [
   { n: 'Activación', p: 15, i: ['mov'], org: 'ejercicio', g: 3 },
   { n: 'Parte principal', p: 65, i: ['fuerza', 'hiper'], org: 'ejercicio', g: 3 },
@@ -299,7 +300,10 @@ export function montarSesion(o: {
         const eje = v?.eje || ejes[j], lado = (v?.lado || (c.ladoFijo ? c.lado : lados?.[j]) || c.lado) as Lado
         const d = dosisSuya(cfg, c, ii, eje, lado, ultima?.[k])
         // LAS SERIES A MANO (menú del ejercicio): mandan, y su tiempo se recalcula.
-        const sv = v?.series && v.series > 0 ? { series: v.series, trabajo: d.trabajo / (d.series || 1) * v.series, seriesMano: true } : {}
+        // Las de la parte (estructura) para todos; las puestas a mano en un ejercicio, por encima.
+        const sP = p.s && p.s > 0 ? p.s : 0
+        const sv = v?.series && v.series > 0 ? { series: v.series, trabajo: d.trabajo / (d.series || 1) * v.series, seriesMano: true }
+          : sP ? { series: sP, trabajo: d.trabajo / (d.series || 1) * sP } : {}
         return { id, k, int: ii, eje, lado, ...d, ...sv, repetido: esPrevio(k) }
       }).filter(Boolean) as EjMontado[]
       /* EN SUPERSERIE O CIRCUITO, LAS MISMAS SERIES EN TODO EL GRUPO. Cada ejercicio traía

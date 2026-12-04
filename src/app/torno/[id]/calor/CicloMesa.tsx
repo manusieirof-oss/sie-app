@@ -53,7 +53,7 @@ export default function CicloMesa({ pid, onCambio, faseExtra }: { pid: string, o
      ciclo de la biblioteca (pacientes_sistemas.reglas). Sin nada propio, lo del ciclo. */
   const [personalizando, setPersonalizando] = useState(false)
   const [ets, setEts] = useState<any[]>([])
-  useEffect(() => { if (personalizando && !ets.length) supabase.from('etiquetas').select('id,nombre,categoria,padre_id').then(({ data }) => setEts(data || [])) }, [personalizando]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (personalizando && !ets.length) supabase.from('etiquetas').select('*').then(({ data }) => setEts(data || [])) }, [personalizando]) // eslint-disable-line react-hooks/exhaustive-deps
   async function ponerSuyas(faseId: string, r: Reglas | null) {
     if (!principal) return
     const x = await guardarReglasSuyas(principal.id, faseId, r && !sinReglas(r) ? r : null)
@@ -112,7 +112,9 @@ export default function CicloMesa({ pid, onCambio, faseExtra }: { pid: string, o
                 <small style={{ color: suyas ? 'var(--gd)' : 'var(--grl)' }}>{suyas ? 'personalizado' : 'lo del ciclo'}</small>
                 {suyas && <button className="btn btn-t btn-sm" style={{ marginLeft: 'auto' }} onClick={() => ponerSuyas(f.id, null)}>Volver a lo del ciclo</button>}
               </div>
-              <ReglasFase reglas={suyas || f.reglas || null} etiquetas={ets} onCambio={r => ponerSuyas(f.id, r)}/>
+              <ReglasFase reglas={suyas || f.reglas || null} etiquetas={ets} onCambio={r => ponerSuyas(f.id, r)}
+                copiar={{ otras: (principal.sistema!.fases || []).map((y: any, j: number) => ({ i: j, nombre: y.nombre })).filter((o: any) => (principal.sistema!.fases || [])[o.i]?.id !== f.id),
+                  onCopiar: async dest => { const r0 = suyas || f.reglas || null; for (const j of dest) { const fj = (principal.sistema!.fases || [])[j]; if (fj?.id) await guardarReglasSuyas(principal.id, fj.id, r0) } await leer(); onCambio() } }}/>
             </div>
           })}
         </div>}
