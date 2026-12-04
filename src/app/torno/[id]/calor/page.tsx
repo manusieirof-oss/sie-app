@@ -33,7 +33,15 @@ import {
 // El plan se guarda solo (planes_calor). Crear las sesiones es el siguiente paso.
 // ---------------------------------------------------------------------------
 
-const COLF = ['#5A969E', '#E8A33D', '#8C6BB1', '#D9663A', '#3F7880', '#C9A227']
+const COLF_BASE = ['#5A969E', '#E8A33D', '#8C6BB1', '#D9663A', '#3F7880', '#C9A227']
+/* CON CICLO, LAS FASES VAN EN TONOS DEL COLOR DEL CICLO (más claro, más oscuro…), no cada una
+   de un color: se ve que son el mismo ciclo. Se fija en cada render (lo usan también los velos). */
+let COLF = COLF_BASE
+function tonosDe(hex: string): string[] {
+  const n = parseInt(hex.replace('#', ''), 16), r = n >> 16, g = (n >> 8) & 255, b = n & 255
+  const mezcla = (f: number) => { const c = (x: number) => Math.round(f >= 0 ? x + (255 - x) * f : x * (1 + f)); return '#' + [c(r), c(g), c(b)].map(x => x.toString(16).padStart(2, '0')).join('') }
+  return [0, .35, -.3, .55, -.45, .7].map(mezcla)
+}
 const TIPOSF: [TipoFases, string, string][] = [
   ['tiempo', 'Por tiempo', 'cada fase dura sus semanas; avanza con el calendario, se venga o no'],
   ['ses', 'Por sesiones', 'cada fase dura un número de citas'],
@@ -292,7 +300,8 @@ export default function CalorPage({ params }: { params: { id: string } }) {
   // ---------------- cubo ----------------
   const linea = useMemo(() => (plan && dias.length && Object.values(plan.porFase).some(m => lista(m).length) ? lineaPrograma(plan, dias, porSemana) : null), [plan, dias, porSemana])
   // Para la nebulosa: cada cita con su fase (color) y la altura de la proyección.
-  const colFases = useMemo(() => Object.fromEntries((plan?.fases.l || []).map((f, k) => [f.n, parseInt(COLF[k % COLF.length].slice(1), 16)])) as Record<string, number>, [plan])
+  COLF = plan?.fases.tipo === 'ciclo' && plan.fases.ciclo?.color ? tonosDe(plan.fases.ciclo.color) : COLF_BASE
+  const colFases = useMemo(() => Object.fromEntries((plan?.fases.l || []).map((f, k) => [f.n, parseInt(COLF[k % COLF.length].slice(1), 16)])) as Record<string, number>, [plan, COLF])
   const citasNeb: CitaNeb[] = useMemo(() => {
     if (!citas?.length || !plan) return []
     const vs = linea ? linea.v.filter(x => x != null) : []
@@ -428,23 +437,21 @@ export default function CalorPage({ params }: { params: { id: string } }) {
         <Bloque n={1} ok={hayCiclo} titulo="Ciclo" pregunta="¿En qué etapa está y cuánto dura?" abierto={abierto === 1} onToggle={() => setAbierto(a => a === 1 ? 0 : 1)}
           resumen={hayCiclo ? <>{plan.fases.ciclo?.nombre}<small>Fase {act + 1} de {plan.fases.l.length} · {plan.fases.l[act]?.n}</small></> : <small>Sin ciclo</small>}>
           {/* El ciclo se elige y se pone aquí mismo; la nebulosa se tiñe al momento. */}
-          <CicloMesa pid={pid} onCambio={async () => { const fc = await fasesDelCiclo(pid).catch(() => null); setPlan(p => p ? aplicarCiclo(p, fc) : p) }}/>
-          {/* CADA FASE CON SU BOTÓN: crear sus sesiones va directo al creador de esa fase. */}
-          {hayCiclo && hayFases && <div style={{ display: 'grid', gap: 6, marginTop: 12 }}>
-            {plan.fases.l.map((f, k) => {
-              const idx = citasDeFase(plan, dias, k), ff = idx.map(i => citas![i].fecha)
-              const creada = plan.estadoF[k] === 'creada'
-              return <div key={k} style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', padding: '6px 10px', borderRadius: 10, border: '1px solid var(--bd)', background: k === act ? 'var(--gl)' : '#fff' }}>
-                <i style={{ width: 9, height: 9, borderRadius: 99, background: COLF[k % COLF.length], flexShrink: 0 }}/>
-                <b style={{ fontSize: 13, fontWeight: 600 }}>{f.n}</b>
-                <span style={{ fontSize: 12, color: 'var(--gr)' }}>{idx.length} citas{ff.length ? ` · ${fechaCorta(ff[0])} → ${fechaCorta(ff[ff.length - 1])}` : ''}</span>
-                {creada && <span style={{ fontSize: 11.5, color: 'var(--gd)' }}>✓ sesiones creadas</span>}
-                <span style={{ flex: 1 }}/>
-                <button className="btn btn-t btn-sm" disabled={!idx.length} title={idx.length ? 'Crear las sesiones de esta fase, con lo que pide' : 'Esta fase no tiene citas'}
-                  onClick={() => crearDeFase(k)}>{creada ? 'Rehacer sesiones' : 'Crear sesiones'}</button>
+          {/* CADA FASE, EN EL BANNER: sus citas y fechas, y «Crear sesiones», que va directo al
+              creador de esa fase (con sus reglas y sus citas). */}
+          <CicloMesa pid={pid} onCambio={async () => { const fc = await fasesDelCiclo(pid).catch(() => null); setPlan(p => p ? aplicarCiclo(p, fc) : p) }}
+            faseExtra={hayCiclo && hayFases ? (k, blanco) => {
+              if (!plan.fases.l[k]) return null
+              const idx = citasDeFase(plan, dias, k), ff = idx.map(i => citas![i].fecha), creada = plan.estadoF[k] === 'creada'
+              return <div style={{ marginTop: 5, display: 'grid', gap: 4 }}>
+                <div style={{ fontSize: 10.5, opacity: .9 }}>{idx.length} citas{ff.length ? ` · ${fechaCorta(ff[0])} → ${fechaCorta(ff[ff.length - 1])}` : ''}{creada ? ' · ✓ creadas' : ''}</div>
+                <button type="button" disabled={!idx.length} onClick={e => { e.stopPropagation(); crearDeFase(k) }}
+                  title={idx.length ? 'Crear las sesiones de esta fase, con lo que pide' : 'Esta fase no tiene citas'}
+                  style={{ justifySelf: 'start', fontFamily: 'inherit', fontSize: 11, padding: '3px 10px', borderRadius: 99, cursor: idx.length ? 'pointer' : 'default',
+                    border: `1px solid ${blanco ? 'var(--gm)' : 'rgba(255,255,255,.7)'}`, background: blanco ? 'var(--gl)' : 'rgba(255,255,255,.15)', color: 'inherit', opacity: idx.length ? 1 : .5 }}>
+                  {creada ? 'Rehacer sesiones' : 'Crear sesiones'}</button>
               </div>
-            })}
-          </div>}
+            } : undefined}/>
         </Bloque>
 
         <Bloque n={2} ok={objSuyos.length > 0} titulo="Objetivos" pregunta="¿Qué queremos mejorar?" abierto={abierto === 2} onToggle={() => setAbierto(a => a === 2 ? 0 : 2)}

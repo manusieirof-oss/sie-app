@@ -42,7 +42,7 @@ export function useFaseMomento(pid?: string | null, momento?: string | null) {
 // de su momento y, si no, el principal), el mapa usa sus fases con sus fechas; las sesiones
 // que se crean van a esa fase del ciclo.
 // ---------------------------------------------------------------------------
-export type FasesCiclo = { sistemaId: string, nombre: string, l: FaseCalor[], actual: number }
+export type FasesCiclo = { sistemaId: string, nombre: string, color?: string, l: FaseCalor[], actual: number }
 
 export async function fasesDelCiclo(pid: string): Promise<FasesCiclo | null> {
   const as = (await sistemasDePaciente(pid)).filter(a => a.sistema && (a.sistema.fases || []).length)
@@ -58,7 +58,7 @@ export async function fasesDelCiclo(pid: string): Promise<FasesCiclo | null> {
     // Por objetivos (o sin fechas): no se sabe cuándo se pasará; lo que viene cae en la actual.
     // Si el ciclo tiene fecha de fin (la del momento), después de ese día no hay fase.
     : fases.map((f, k) => ({ n: f.nombre, v: 0, id: f.id, desde: null, hasta: a.fecha_fin || null, nunca: k !== actual }))
-  return { sistemaId: s.id, nombre: s.nombre, l, actual }
+  return { sistemaId: s.id, nombre: s.nombre, color: (s as any).color || undefined, l, actual }
 }
 
 /** El plan con las fases de su ciclo (o de vuelta a las suyas si ya no lleva ciclo). */
@@ -73,7 +73,7 @@ export function aplicarCiclo(plan: PlanCalor, fc: FasesCiclo | null): PlanCalor 
   }
   if (q.fases.tipo === 'ciclo' && q.fases.ciclo?.sistemaId === fc.sistemaId) {
     // El mismo ciclo: se ponen al día las fechas y se sigue con lo preparado.
-    q.fases.l = fc.l; q.fases.ciclo = { sistemaId: fc.sistemaId, nombre: fc.nombre }
+    q.fases.l = fc.l; q.fases.ciclo = { sistemaId: fc.sistemaId, nombre: fc.nombre, color: fc.color }
     if (q.faseAct >= fc.l.length) q.faseAct = fc.actual
     return q
   }
@@ -81,7 +81,7 @@ export function aplicarCiclo(plan: PlanCalor, fc: FasesCiclo | null): PlanCalor 
   // a la fase en la que va hoy, para no perderlo.
   if (q.fases.tipo !== 'ciclo') q.fasesPropias = { fases: q.fases, porFase: q.porFase, estadoF: q.estadoF, faseAct: q.faseAct }
   const m = plan.porFase[plan.faseAct]
-  q.fases = { tipo: 'ciclo', l: fc.l, ciclo: { sistemaId: fc.sistemaId, nombre: fc.nombre } }
+  q.fases = { tipo: 'ciclo', l: fc.l, ciclo: { sistemaId: fc.sistemaId, nombre: fc.nombre, color: fc.color } }
   q.porFase = m ? { [fc.actual]: m } : {}
   q.estadoF = {}
   q.faseAct = fc.actual

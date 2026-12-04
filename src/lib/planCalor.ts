@@ -33,7 +33,7 @@ export interface PlanCalor {
   v: 1
   /** Dia en que se hizo el plan: desde ahi cuenta la linea (propuesta de carga del taller). */
   inicio?: string
-  fases: { tipo: TipoFases, l: Fase[], ciclo?: { sistemaId: string, nombre: string } }
+  fases: { tipo: TipoFases, l: Fase[], ciclo?: { sistemaId: string, nombre: string, color?: string } }
   /** Las fases propias que tenía antes de seguir las de su ciclo (por si se vuelve). */
   fasesPropias?: { fases: { tipo: TipoFases, l: Fase[] }, porFase: Record<string, Mesa>, estadoF: Record<string, 'creada'>, faseAct: number }
   faseAct: number

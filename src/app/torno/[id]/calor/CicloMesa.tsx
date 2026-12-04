@@ -14,7 +14,9 @@ const durDias = (f: any) => (Number(f.dias) || 0) * (f.unidad === 'meses' ? 30 :
 const txtDur = (f: any) => f.dias ? `${f.dias} ${f.unidad === 'meses' ? 'mes.' : f.unidad === 'semanas' ? 'sem.' : 'días'}` : ''
 
 /** Un ciclo como banner: su color de fondo, su nombre y sus etapas (marcada la actual). */
-export function BannerCiclo({ s, actual, chico, onClick }: { s: Sistema, actual?: number, chico?: boolean, onClick?: () => void }) {
+export function BannerCiclo({ s, actual, chico, onClick, extra }: { s: Sistema, actual?: number, chico?: boolean, onClick?: () => void
+  /** Lo de cada fase debajo de su nombre (en la mesa: sus citas y «Crear sesiones»). */
+  extra?: (k: number, enBlanco: boolean) => React.ReactNode }) {
   const fases = s.fases || []
   const total = fases.reduce((a, f) => a + durDias(f), 0)
   return (
@@ -27,6 +29,7 @@ export function BannerCiclo({ s, actual, chico, onClick }: { s: Sistema, actual?
             background: actual === k ? '#fff' : `rgba(255,255,255,${.16 + (k % 2) * .08})`, color: actual === k ? (s.color || '#3E7179') : '#fff' }}>
             <div style={{ fontSize: 11, fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{k + 1}. {f.nombre}</div>
             <div style={{ fontSize: 10, opacity: .85 }}>{txtDur(f) || '—'}</div>
+            {extra?.(k, actual === k)}
           </div>
         ))}
       </div>
@@ -34,7 +37,7 @@ export function BannerCiclo({ s, actual, chico, onClick }: { s: Sistema, actual?
   )
 }
 
-export default function CicloMesa({ pid, onCambio }: { pid: string, onCambio: () => void }) {
+export default function CicloMesa({ pid, onCambio, faseExtra }: { pid: string, onCambio: () => void, faseExtra?: (k: number, enBlanco: boolean) => React.ReactNode }) {
   const [suyos, setSuyos] = useState<Asignacion[]>([])
   const [bib, setBib] = useState<Sistema[]>([])
   const [eligiendo, setEligiendo] = useState(false)
@@ -74,7 +77,7 @@ export default function CicloMesa({ pid, onCambio }: { pid: string, onCambio: ()
   return (
     <div>
       {principal?.sistema && !eligiendo && <>
-        <BannerCiclo s={principal.sistema} actual={actualDe(principal)}/>
+        <BannerCiclo s={principal.sistema} actual={actualDe(principal)} extra={faseExtra}/>
         <div style={{ fontSize: 11.5, color: 'var(--gr)', marginTop: 6 }}>
           {PROGRESIONES.find(p => p.valor === principal.sistema!.progresion)?.nombre}
           {principal.fecha_inicio ? ` · desde ${principal.fecha_inicio.split('-').reverse().join('/')}` : ''}
