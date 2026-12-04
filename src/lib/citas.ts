@@ -260,7 +260,11 @@ export async function crearCitasPlan(pedidos: { fecha: string; hora: string; sal
      favorito) entraban sin tirar de las sesiones: una clase añadida en medio se quedaba
      sin sesion y las siguientes no se movian (le paso a Benchara). Cada nueva, en orden,
      como si se hubiera añadido suelta; si no corren en Ajustes, no hace nada. */
-  if (!base.sesionId) for (const id of nuevas) await correrAlAnadir(base.pacienteId, id)
+  /* DE LA ÚLTIMA A LA PRIMERA. En orden de fecha, la primera nueva cogía la «sesión» de la
+     siguiente, que también era nueva y aún vacía: el hueco iba pasando hacia delante y las
+     primeras se quedaban sin nada (a Miguel, todo enero en blanco). Empezando por la
+     última, cada una ya encuentra llenas las de detrás. */
+  if (!base.sesionId) for (const id of [...nuevas].reverse()) await correrAlAnadir(base.pacienteId, id)
   return { ok: true, creadas, sinBono, yaTenia: rep.yaTenia }
 }
 
