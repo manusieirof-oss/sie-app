@@ -122,7 +122,7 @@ export default function EntrenoSesiones(p: any) {
                       )}
                       <div style={{display:'flex',alignItems:'flex-start',gap:7}}>
                         <div style={{flex:1,minWidth:0}}>
-                          <div style={{fontSize:13,color:'var(--n)'}}>{s.nombre}{s.fija && <span title="Fija: no corre con las demás"> 🔒</span>}</div>
+                          <div style={{fontSize:13,color:'var(--n)'}}>{s.nombre}{s.fija && (s.estrella ? <span title="Estrella: si se cancela su cita, pasa a la siguiente"> ★</span> : <span title="Fija: no corre con las demás"> 🔒</span>)}</div>
                           {s.descripcion&&<div style={{fontSize:12,color:'var(--gr)',marginTop:2,lineHeight:1.4}}>{s.descripcion.slice(0,70)}{s.descripcion.length>70?'…':''}</div>}
                         </div>
                         <button className="pill pill-soft" title="Historial de cambios por dia"

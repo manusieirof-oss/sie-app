@@ -23,7 +23,7 @@ import { seguirAlternando, ordenQueAlterna } from '@/lib/repartir'
 // Siempre se pide el motivo antes, como en el taller. Las de candado avisan.
 // ---------------------------------------------------------------------------
 
-type Cita = CitaProg & { hora: string | null, fija: boolean }
+type Cita = CitaProg & { hora: string | null, fija: boolean, estrella?: boolean }
 type Pendiente =
   | { tipo: 'poner', cita: Cita, ses: { id: string, nombre: string } }
   | { tipo: 'cambiar', a: Cita, b: Cita }
@@ -78,14 +78,14 @@ export default function ProgramacionCitas({ pacienteId, citaFoco, volver, etique
       // `sesiones:sesion_id`: citas tiene más de un enlace a sesiones y sin decir cuál la
       // consulta fallaba entera (y salía "sin citas"). La de hoy cuenta aunque ya esté
       // realizada; las canceladas y las faltas no.
-      supabase.from('citas').select('id,fecha,hora,sesion_id,tipo,sesiones:sesion_id(nombre,fija)')
+      supabase.from('citas').select('id,fecha,hora,sesion_id,tipo,sesiones:sesion_id(nombre,fija,estrella)')
         .eq('paciente_id', pacienteId).gte('fecha', hoyISO()).not('estado', 'in', '(cancelada,falta)').order('fecha').order('hora').limit(limite),
       supabase.from('sesiones').select('*').eq('paciente_id', pacienteId).order('created_at', { ascending: false }),
     ])
     if (ec) setError(ec.message)
     setCitas((cs || []).filter((c: any) => !/valora/i.test(c.tipo || '')).map((c: any) => {
       const s = Array.isArray(c.sesiones) ? c.sesiones[0] : c.sesiones
-      return { id: c.id, fecha: c.fecha, hora: c.hora, sesion_id: c.sesion_id, sesNombre: s?.nombre || null, fija: !!s?.fija }
+      return { id: c.id, fecha: c.fecha, hora: c.hora, sesion_id: c.sesion_id, sesNombre: s?.nombre || null, fija: !!s?.fija, estrella: !!s?.estrella }
     }))
     setSuyas((ss || []).filter((x: any) => !x.finalizada_en).map((x: any) => ({ id: x.id, nombre: x.nombre })))
     setCargando(false)
@@ -217,7 +217,7 @@ export default function ProgramacionCitas({ pacienteId, citaFoco, volver, etique
               style={{ flex: 1, minWidth: 0, fontSize: 11.5, padding: '4px 8px', borderRadius: 7, cursor: c.sesion_id && !sinMover ? 'grab' : 'default',
                 background: c.sesion_id ? (cogida === c.id ? 'var(--n)' : coloresPac[c.sesion_id] || 'var(--g)') : 'transparent', color: c.sesion_id ? '#fff' : 'var(--grl)',
                 border: c.sesion_id ? 'none' : '1px dashed var(--bd)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-              {c.fija && <span title="Con candado">🔒 </span>}{c.sesNombre || 'Sin sesión'}
+              {c.fija && (c.estrella ? <span title="Estrella">★ </span> : <span title="Con candado">🔒 </span>)}{c.sesNombre || 'Sin sesión'}
             </span>
             {!soloVer && (!soloHoy || c.id === citaFoco) && <button type="button" className="btn btn-s btn-sm" onClick={e => { e.stopPropagation(); setMenu(menu === c.id ? null : c.id) }}>Cambiar</button>}
             {menu === c.id && (

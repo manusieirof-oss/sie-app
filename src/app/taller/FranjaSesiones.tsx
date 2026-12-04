@@ -22,7 +22,7 @@ import { Ic } from '@/lib/icons'
 // (mover sesiones entre días es planificar); desde el 3, cualquiera de las que vienen.
 // ---------------------------------------------------------------------------
 
-type Cita = { id: string, fecha: string, hora: string | null, estado: string | null, sesion_id: string | null, sesNombre: string | null, fija: boolean }
+type Cita = { id: string, fecha: string, hora: string | null, estado: string | null, sesion_id: string | null, sesNombre: string | null, fija: boolean, estrella?: boolean }
 
 async function ponerVacia(citaId: string, sesionId: string) {
   const { data, error } = await supabase.from('citas').update({ sesion_id: sesionId }).eq('id', citaId).select('id')
@@ -67,7 +67,7 @@ export default function FranjaSesiones({ pacienteId, etiqueta, puedeHoy, puedeTo
     d0.setDate(d0.getDate() - DIAS_ATRAS); d1.setDate(d1.getDate() + DIAS_ADELANTE)
     const [{ data: cs, error: ec }, { data: ss }] = await Promise.all([
       // `sesiones:sesion_id`: citas tiene más de un enlace a sesiones; sin decir cuál, falla entera.
-      supabase.from('citas').select('id,fecha,hora,estado,tipo,sesion_id,sesiones:sesion_id(nombre,fija)')
+      supabase.from('citas').select('id,fecha,hora,estado,tipo,sesion_id,sesiones:sesion_id(nombre,fija,estrella)')
         .eq('paciente_id', pacienteId).gte('fecha', aISO(d0)).lte('fecha', aISO(d1)).neq('estado', 'cancelada')
         .order('fecha').order('hora'),
       supabase.from('sesiones').select('id,nombre,finalizada_en').eq('paciente_id', pacienteId).order('created_at', { ascending: false }),
@@ -76,7 +76,7 @@ export default function FranjaSesiones({ pacienteId, etiqueta, puedeHoy, puedeTo
     setError('')
     setCitas((cs || []).filter((c: any) => !/valora/i.test(c.tipo || '')).map((c: any) => {
       const s = Array.isArray(c.sesiones) ? c.sesiones[0] : c.sesiones
-      return { id: c.id, fecha: c.fecha, hora: c.hora, estado: c.estado, sesion_id: c.sesion_id, sesNombre: s?.nombre || null, fija: !!s?.fija }
+      return { id: c.id, fecha: c.fecha, hora: c.hora, estado: c.estado, sesion_id: c.sesion_id, sesNombre: s?.nombre || null, fija: !!s?.fija, estrella: !!s?.estrella }
     }))
     setSuyas((ss || []).filter((x: any) => !x.finalizada_en).map((x: any) => ({ id: x.id, nombre: x.nombre })))
   }
@@ -100,11 +100,11 @@ export default function FranjaSesiones({ pacienteId, etiqueta, puedeHoy, puedeTo
    * siguientes siguen desde B. Las de candado y las que llevan otra sesión no se tocan.
    */
   async function alternancia(c: Cita, nueva: { id: string, nombre: string }) {
-    const { data } = await supabase.from('citas').select('id,fecha,hora,estado,tipo,sesion_id,sesiones:sesion_id(nombre,fija)')
+    const { data } = await supabase.from('citas').select('id,fecha,hora,estado,tipo,sesion_id,sesiones:sesion_id(nombre,fija,estrella)')
       .eq('paciente_id', pacienteId).gte('fecha', c.fecha).not('estado', 'in', '(cancelada,falta)').order('fecha').order('hora')
     const todas: Cita[] = (data || []).filter((x: any) => !/valora/i.test(x.tipo || '')).map((x: any) => {
       const ss = Array.isArray(x.sesiones) ? x.sesiones[0] : x.sesiones
-      return { id: x.id, fecha: x.fecha, hora: x.hora, estado: x.estado, sesion_id: x.sesion_id, sesNombre: ss?.nombre || null, fija: !!ss?.fija }
+      return { id: x.id, fecha: x.fecha, hora: x.hora, estado: x.estado, sesion_id: x.sesion_id, sesNombre: ss?.nombre || null, fija: !!ss?.fija, estrella: !!ss?.estrella }
     })
     const despues = todas.filter(x => x.id !== c.id && (x.fecha > c.fecha || String(x.hora || '') > String(c.hora || '')))
     const orden = ordenQueAlterna([c, ...despues])
@@ -179,13 +179,13 @@ export default function FranjaSesiones({ pacienteId, etiqueta, puedeHoy, puedeTo
               <button type="button" data-hoy={esHoy ? '1' : undefined}
                 className={`fs-cita ${esHoy ? 'hoy' : ''} ${abierta?.id === c.id ? 'abierta' : ''} ${sePuede(c) ? 'toca' : ''}`}
                 onClick={() => abrir(c)}
-                title={`${fechaTxt(c.fecha)}${c.hora ? ' · ' + String(c.hora).slice(0, 5) : ''} · ${falta ? 'faltó' : c.sesNombre || 'sin sesión'}${c.fija ? ' · con candado' : ''}`}
+                title={`${fechaTxt(c.fecha)}${c.hora ? ' · ' + String(c.hora).slice(0, 5) : ''} · ${falta ? 'faltó' : c.sesNombre || 'sin sesión'}${c.estrella ? ' · estrella' : c.fija ? ' · con candado' : ''}`}
                 style={{ background: lleno ? col! : '#fff', borderColor: lleno ? col! : 'var(--bd)', borderStyle: falta || !col ? 'dashed' : 'solid',
                   opacity: pasada ? .55 : 1 }}>
                 <b style={{ color: lleno ? '#fff' : 'var(--grl)', textDecoration: falta ? 'line-through' : 'none' }}>
                   {falta ? '✕' : c.sesNombre ? c.sesNombre.trim()[0].toUpperCase() : esHoy ? '＋' : '·'}</b>
                 <span style={{ color: lleno ? 'rgba(255,255,255,.92)' : 'var(--grl)' }}>{esHoy ? 'hoy' : Number(c.fecha.slice(8))}</span>
-                {c.fija && <i className="fs-cand"><Ic name="candado" size={8}/></i>}
+                {c.fija && <i className="fs-cand"><Ic name={c.estrella ? 'estrella' : 'candado'} size={8}/></i>}
               </button>
             </span>
           )

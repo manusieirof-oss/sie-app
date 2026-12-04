@@ -247,6 +247,9 @@ export default function ModalEditarSesion({ sesion, ejercicios, etiquetas = [], 
     partes: (cita?.id ? aplicarAjustes(sesion, cita.ajustes) : sesion).partes || [],
     // CANDADO: no corre con las citas (lib/correrSesiones). Las copias lo heredan.
     fija: !!sesion.fija,
+    // ESTRELLA: como el candado, pero si se cancela su cita pasa a la siguiente clase.
+    // Va siempre con `fija` puesto: así todo lo del candado le vale igual.
+    estrella: !!sesion.estrella,
     // Si en esta sesión se trabaja con pulsómetro: el taller lo avisa al llegar.
     pulsometro: !!sesion.pulsometro,
   })
@@ -695,6 +698,7 @@ export default function ModalEditarSesion({ sesion, ejercicios, etiquetas = [], 
     }
     // Solo se manda si cambia: sin la columna (falta el SQL) el resto se guarda igual.
     if (formSesion.fija !== !!sesion.fija) campos.fija = formSesion.fija
+    if (formSesion.estrella !== !!sesion.estrella) campos.estrella = formSesion.estrella
     if (formSesion.pulsometro !== !!sesion.pulsometro) campos.pulsometro = formSesion.pulsometro
     if (hojaLeida) campos.hoja = hoja
     // Los objetivos pegados en la hoja cuentan igual que los elegidos arriba: si no,
@@ -717,6 +721,10 @@ export default function ModalEditarSesion({ sesion, ejercicios, etiquetas = [], 
         alert('El candado no se ha guardado: falta añadir la columna en Supabase (sesiones.fija). El resto sí.')
         delete campos.fija; ({ error } = await supabase.from('sesiones').update(campos).eq('id', sesionId))
       }
+      if (error && /estrella/.test(error.message)) {
+        alert('La estrella no se ha guardado: falta añadir la columna en Supabase (sesiones.estrella). El resto sí.')
+        delete campos.estrella; ({ error } = await supabase.from('sesiones').update(campos).eq('id', sesionId))
+      }
       if (error && /pulsometro/.test(error.message)) {
         alert('Lo del pulsómetro no se ha guardado: falta añadir la columna en Supabase (sesiones.pulsometro). El resto sí.')
         delete campos.pulsometro; ({ error } = await supabase.from('sesiones').update(campos).eq('id', sesionId))
@@ -726,6 +734,8 @@ export default function ModalEditarSesion({ sesion, ejercicios, etiquetas = [], 
       // (programar a un grupo), para no tener que ir ficha por ficha.
       if ('fija' in campos && !sesion.paciente_id)
         await supabase.from('sesiones').update({ fija: campos.fija }).eq('plantilla_id', sesionId)
+      if ('estrella' in campos && !sesion.paciente_id)
+        await supabase.from('sesiones').update({ estrella: campos.estrella }).eq('plantilla_id', sesionId)
       // SESION VIVA: si es de un paciente, el cambio se apunta en su historial con la foto
       // de como queda. Las plantillas de la biblioteca no llevan historial: no crecen.
       if (sesion.paciente_id) {
@@ -861,9 +871,16 @@ export default function ModalEditarSesion({ sesion, ejercicios, etiquetas = [], 
             return <>
               {/* CANDADO: se queda en su cita aunque las demás corran (faltas, extras). */}
               {!modoCita && (
-                <button type="button" onClick={()=>setFormSesion(p=>({...p,fija:!p.fija}))} style={redondo(!!formSesion.fija)}
-                  title={formSesion.fija ? 'Fija en su cita: no corre con las demás. Pulsa para quitar el candado' : 'Corre con las citas. Pulsa para fijarla en su cita (candado)'}>
+                <button type="button" onClick={()=>setFormSesion(p=>({...p,fija:!(p.fija&&!p.estrella),estrella:false}))} style={redondo(!!formSesion.fija&&!formSesion.estrella)}
+                  title={formSesion.fija&&!formSesion.estrella ? 'Candado: se queda en su cita pase lo que pase; si se cancela, ese día se pierde. Pulsa para quitarlo' : 'Pulsa para ponerle candado: se queda en su cita pase lo que pase'}>
                   <Ic name="candado" size={16}/>
+                </button>
+              )}
+              {/* ESTRELLA: no corre con las demás, pero si se cancela su cita pasa a la siguiente clase. */}
+              {!modoCita && (
+                <button type="button" onClick={()=>setFormSesion(p=>({...p,fija:!p.estrella,estrella:!p.estrella}))} style={redondo(!!formSesion.estrella, '#D4A24E')}
+                  title={formSesion.estrella ? 'Estrella: no corre con las demás y, si se cancela su cita, pasa a la siguiente clase. Pulsa para quitarla' : 'Pulsa para hacerla estrella: si se cancela su cita, pasa a la siguiente clase'}>
+                  <Ic name="estrella" size={16}/>
                 </button>
               )}
               {/* PULSÓMETRO: el taller avisa de ponérselo. */}

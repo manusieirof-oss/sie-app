@@ -36,7 +36,7 @@ export default function CalendarioCitasPaciente({ pacienteId, puedeEditar }: { p
   const desde = iso(meses[0]), hasta = iso(new Date(meses[meses.length - 1].getFullYear(), meses[meses.length - 1].getMonth() + 1, 0))
   useEffect(() => {
     setCitas(null)
-    supabase.from('citas').select('id,fecha,hora,estado,sesion_id,sesiones:sesion_id(id,nombre,fija)')
+    supabase.from('citas').select('id,fecha,hora,estado,sesion_id,sesiones:sesion_id(id,nombre,fija,estrella)')
       .eq('paciente_id', pacienteId).gte('fecha', desde).lte('fecha', hasta)
       .in('estado', ['programada', 'realizada', 'falta', 'cancelada']).order('fecha').order('hora')
       .then(({ data }) => setCitas(data || []))
@@ -102,7 +102,7 @@ export default function CalendarioCitasPaciente({ pacienteId, puedeEditar }: { p
                                 border: s && !falta && !cancelada ? 'none' : `1px dashed ${falta ? 'var(--red)' : 'var(--bd)'}`,
                                 textDecoration: cancelada ? 'line-through' : 'none' }}>
                               {falta ? '× ' : ''}{c.hora ? String(c.hora).slice(0, 5) : '·'}
-                              {s?.fija && <span title="Con candado" style={{ marginLeft: 3 }}><Ic name="candado" size={9}/></span>}
+                              {s?.fija && <span title={s?.estrella ? 'Estrella' : 'Con candado'} style={{ marginLeft: 3 }}><Ic name={s?.estrella ? 'estrella' : 'candado'} size={9}/></span>}
                               <span style={{ display: 'block', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontSize: 9.5, opacity: .9 }}>{s ? s.nombre : ''}</span>
                             </button>
                           )

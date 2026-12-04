@@ -304,5 +304,7 @@ async function repuntar(citas: any[], nuevaDe: Record<string, string>): Promise<
 /** Marca o desmarca una sesión como fija: fuera de las tandas nuevas. */
 export async function marcarFija(sesionId: string, fija: boolean) {
   const { error } = await supabase.from('sesiones').update({ fija }).eq('id', sesionId)
+  // Sin candado tampoco puede ser estrella (va siempre con él). Sin la columna, nada.
+  if (!error && !fija) await supabase.from('sesiones').update({ estrella: false }).eq('id', sesionId)
   return error ? { ok: false as const, error: error.message } : { ok: true as const }
 }

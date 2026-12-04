@@ -20,6 +20,9 @@ import { supabase } from './supabase'
  * pase lo que pase alrededor (los días de fuerza en grupo). Si se quita SU cita, no se
  * mueve: ese día se pierde. A mano se mueve como siempre.
  *
+ * LA ESTRELLA (`sesiones.estrella`, siempre con `fija`): igual que el candado, pero si se
+ * quita su cita pasa a la siguiente clase y las demás se apartan.
+ *
  * Solo se mueven citas PENDIENTES (programadas) desde la que cambia. Lo hecho no se toca.
  * Las valoraciones no llevan sesión y no cuentan como hueco.
  *
@@ -115,13 +118,26 @@ export async function correrAlQuitar(quitada: CitaAntes) {
   // La del CANDADO se queda en su cita (cancelada o falta) y no empuja a nadie: va por
   // días fijos. Antes pasaba a la siguiente clase y esa clase se quedaba con candado
   // sin dejar pintar otras (lo que pasaba con el Aeróbico).
-  if (esFija) return { movidas: 0 }
-  movibles = L.filter(c => !c.fija)
-  seq = [item(quitada), ...movibles.map(item)]
+  // La ESTRELLA sí: pasa a la siguiente clase sin candado ni estrella, y lo que tenía
+  // esa clase empuja al resto. Sin la columna (falta el SQL), ninguna es estrella.
+  let esEstrella = false
+  if (esFija) {
+    const { data: se, error: ee } = await supabase.from('sesiones').select('estrella').eq('id', quitada.sesion_id).maybeSingle()
+    esEstrella = !ee && !!(se as any)?.estrella
+    if (!esEstrella) return { movidas: 0 }
+    const dest = L.find(c => !c.fija)
+    if (!dest) return { movidas: 0 }
+    nuevo.set(dest.id, item(quitada))
+    movibles = L.filter(c => !c.fija && clave(c) > clave(dest))
+    seq = [item(dest), ...movibles.map(item)]
+  } else {
+    movibles = L.filter(c => !c.fija)
+    seq = [item(quitada), ...movibles.map(item)]
+  }
   movibles.forEach((c, i) => nuevo.set(c.id, seq[i]))
   let n = await escribir(L, nuevo)
   // La quitada suelta su sesion: ya la lleva otra. Si vuelve, tirara de nuevo.
-  if (n > 0) await supabase.from('citas').update({ sesion_id: null, ajustes: null }).eq('id', quitada.id)
+  if (n > 0 || esEstrella) await supabase.from('citas').update({ sesion_id: null, ajustes: null }).eq('id', quitada.id)
   return { movidas: n }
 }
 

@@ -115,6 +115,7 @@ export default function CitasTorno({ params }: { params: { id: string } }) {
    * pincel, sí se pueden cambiar: tocar una cita concreta es querer cambiarla.
    */
   const [fijas, setFijas] = useState<Set<string>>(new Set())
+  const [estrellas, setEstrellas] = useState<Set<string>>(new Set())
   /**
    * EL ENCARGO: se llega desde la agenda o el taller a poner la sesión de UNA cita.
    * Esa cita sale marcada y, si viene sesión elegida (de la biblioteca), ya puesta.
@@ -272,6 +273,9 @@ export default function CitasTorno({ params }: { params: { id: string } }) {
       const { data: fj, error: efj } = await supabase.from('sesiones').select('id,fija,finalizada_en').in('id', idsF)
       // Una finalizada ya no manda en sus citas: su candado no cuenta.
       setFijas(new Set(efj ? [] : (fj || []).filter((x: any) => x.fija && !x.finalizada_en).map((x: any) => x.id)))
+      // Cuáles son estrella (aparte: sin la columna, falla solo esto).
+      supabase.from('sesiones').select('id,estrella').in('id', idsF).then(({ data: es, error: ees }) =>
+        setEstrellas(new Set(ees ? [] : (es || []).filter((x: any) => x.estrella).map((x: any) => x.id))))
       // CITAS CON UNA SESIÓN QUE YA NO ESTÁ (borrada o finalizada): se tratan como vacías.
       // Antes contaban como «otra sesión» y no se dejaban pintar: parecían tener candado.
       if (!efj) {
@@ -741,6 +745,7 @@ export default function CitasTorno({ params }: { params: { id: string } }) {
           <div className={pieza ? 'tc-recoge' : ''}>
             <PasosProgramar sesiones={sesiones} ciclos={ciclos} citas={citas} rot={rot} setRot={setRotPasos} rep={rep} setRep={setRepPasos}
               plan={plan} original={original} aMano={aMano} esFija={c => !!original[c.id] && fijas.has(original[c.id]!)}
+              esEstrella={c => !!original[c.id] && estrellas.has(original[c.id]!)}
               ultimaVez={ultimaVez} diasConCitas={diasConCitas} hoy={hoy} onCita={c => { const x = citas.find(y => y.id === c.id); if (!x) return; if (rep.modo === 'mano') { if (!pincel) { alert('Toca primero arriba la sesión que quieres poner.'); return } tocarCita(x) } else ciclarCita(x) }}
               pincel={pincel} onElegir={elegirMano}
               onLimpiar={limpiar} onPoner={confirmar} guardando={guardando} hayCambios={cambios.length + cambiosEval.length > 0}

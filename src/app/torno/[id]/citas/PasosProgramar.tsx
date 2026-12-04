@@ -27,6 +27,7 @@ export default function PasosProgramar(p: {
   rep: EstadoReparto, setRep: (f: (r: EstadoReparto) => EstadoReparto) => void
   plan: Record<string, string | null>, original: Record<string, string | null>, aMano: Record<string, string | null>
   esFija: (c: Cita) => boolean
+  esEstrella?: (c: Cita) => boolean
   ultimaVez: (sesId: string) => string | null
   diasConCitas: number[], hoy: string
   onCita: (c: Cita) => void
@@ -144,17 +145,17 @@ export default function PasosProgramar(p: {
         </div>
         <div className="pp-tira">
           {p.citas.map(c => {
-            const sid = p.plan[c.id] || null, col = color(sid), fija = p.esFija(c), antes = !!rep.desde && c.fecha < rep.desde
+            const sid = p.plan[c.id] || null, col = color(sid), fija = p.esFija(c), estrella = !!p.esEstrella?.(c), antes = !!rep.desde && c.fecha < rep.desde
             const l = sid ? (letra(sid) || (sesiones.find(s => s.id === sid)?.nombre || '?')[0]) : '·'
             return (
               <button key={c.id} type="button" className="pp-cita" onClick={() => { if (!antes) p.onCita(c) }}
-                title={`${new Date(c.fecha + 'T12:00:00').toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'short' })}${c.hora ? ' · ' + String(c.hora).slice(0, 5) : ''}${sid ? ' · ' + nom(sid) : ' · sin sesión'}${fija ? ' · con candado' : ''}`}
+                title={`${new Date(c.fecha + 'T12:00:00').toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'short' })}${c.hora ? ' · ' + String(c.hora).slice(0, 5) : ''}${sid ? ' · ' + nom(sid) : ' · sin sesión'}${estrella ? ' · estrella' : fija ? ' · con candado' : ''}`}
                 style={{ background: col || (sid ? 'var(--gm)' : '#fff'), borderColor: col || 'var(--bd)', opacity: antes ? .35 : 1,
                   boxShadow: c.id in p.aMano ? 'inset 0 0 0 2px var(--n)' : undefined }}>
                 <b style={{ color: col || sid ? '#fff' : 'var(--grl)' }}>{l}</b>
                 <span style={{ color: col || sid ? 'rgba(255,255,255,.9)' : 'var(--grl)' }}>{Number(c.fecha.slice(8))}</span>
                 {(p.plan[c.id] || null) !== (p.original[c.id] || null) && <i className="pp-pt"/>}
-                {fija && <i className="pp-cand"><Ic name="candado" size={8}/></i>}
+                {fija && <i className="pp-cand"><Ic name={estrella ? 'estrella' : 'candado'} size={8}/></i>}
               </button>
             )
           })}
