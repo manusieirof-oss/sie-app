@@ -340,6 +340,22 @@ export default function CalorPage({ params }: { params: { id: string } }) {
 
   // LA MESA EN TRES BLOQUES: cuál está abierto y, en Sesiones, automático o a mano.
   const hayCiclo = plan?.fases.tipo === 'ciclo'
+  /* CREAR LAS SESIONES DE UNA FASE, desde el bloque Ciclo: se va directo al creador de esa
+     fase (con sus reglas y sus citas). Si la fase aún no tiene nada preparado, parte de lo
+     de la fase en la que está, o de todo el cuerpo. */
+  async function crearDeFase(k: number) {
+    if (!plan) return
+    const q = clonar(plan); q.faseAct = k
+    if (!q.porFase[k]) {
+      const base = plan.porFase[act] ? clonar(plan.porFase[act]) : (() => { const m = mesaVacia(); m.z = ZPLAN.map(z => z.k); m.nses = 3; m.rep = 1; return m })()
+      q.porFase[k] = base
+    }
+    const ahora = new Date().toISOString()
+    if (planId.current) await supabase.from('planes_calor').update({ datos: q, actualizado: ahora }).eq('id', planId.current)
+    else { const r = await supabase.from('planes_calor').insert({ paciente_id: pid, datos: { ...q, inicio: q.inicio || ahora.slice(0, 10) }, actualizado: ahora }).select('id').single(); planId.current = (r.data as any)?.id || null }
+    router.push(`/torno/${pid}/calor/sesiones${sp.get('desde') ? '?desde=' + sp.get('desde') : ''}`)
+  }
+  const [masAjustes, setMasAjustes] = useState(false)
   const hayCreadas = !!plan && Object.values(plan.estadoF || {}).includes('creada')
   const [abierto, setAbierto] = useState<number>(0)
   const [modoSes, setModoSes] = useState<'auto' | 'mano'>('auto')
@@ -413,6 +429,22 @@ export default function CalorPage({ params }: { params: { id: string } }) {
           resumen={hayCiclo ? <>{plan.fases.ciclo?.nombre}<small>Fase {act + 1} de {plan.fases.l.length} · {plan.fases.l[act]?.n}</small></> : <small>Sin ciclo</small>}>
           {/* El ciclo se elige y se pone aquí mismo; la nebulosa se tiñe al momento. */}
           <CicloMesa pid={pid} onCambio={async () => { const fc = await fasesDelCiclo(pid).catch(() => null); setPlan(p => p ? aplicarCiclo(p, fc) : p) }}/>
+          {/* CADA FASE CON SU BOTÓN: crear sus sesiones va directo al creador de esa fase. */}
+          {hayCiclo && hayFases && <div style={{ display: 'grid', gap: 6, marginTop: 12 }}>
+            {plan.fases.l.map((f, k) => {
+              const idx = citasDeFase(plan, dias, k), ff = idx.map(i => citas![i].fecha)
+              const creada = plan.estadoF[k] === 'creada'
+              return <div key={k} style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', padding: '6px 10px', borderRadius: 10, border: '1px solid var(--bd)', background: k === act ? 'var(--gl)' : '#fff' }}>
+                <i style={{ width: 9, height: 9, borderRadius: 99, background: COLF[k % COLF.length], flexShrink: 0 }}/>
+                <b style={{ fontSize: 13, fontWeight: 600 }}>{f.n}</b>
+                <span style={{ fontSize: 12, color: 'var(--gr)' }}>{idx.length} citas{ff.length ? ` · ${fechaCorta(ff[0])} → ${fechaCorta(ff[ff.length - 1])}` : ''}</span>
+                {creada && <span style={{ fontSize: 11.5, color: 'var(--gd)' }}>✓ sesiones creadas</span>}
+                <span style={{ flex: 1 }}/>
+                <button className="btn btn-t btn-sm" disabled={!idx.length} title={idx.length ? 'Crear las sesiones de esta fase, con lo que pide' : 'Esta fase no tiene citas'}
+                  onClick={() => crearDeFase(k)}>{creada ? 'Rehacer sesiones' : 'Crear sesiones'}</button>
+              </div>
+            })}
+          </div>}
         </Bloque>
 
         <Bloque n={2} ok={objSuyos.length > 0} titulo="Objetivos" pregunta="¿Qué queremos mejorar?" abierto={abierto === 2} onToggle={() => setAbierto(a => a === 2 ? 0 : 2)}
@@ -433,6 +465,16 @@ export default function CalorPage({ params }: { params: { id: string } }) {
             </div>
           : !N ? <div style={{ marginTop: 12 }}><div style={{ padding: 30, textAlign: 'center', color: 'var(--gr)', fontSize: 13 }}>No tiene citas por delante{sp.get('fin') ? ' hasta esa fecha' : ''}. La nebulosa y el mapa se llenan al darle citas.
           <div style={{ marginTop: 12 }}><button className="btn btn-p btn-sm" onClick={() => setCitasAbiertas(true)}>＋ Ponerle citas</button></div></div></div> : <>
+      {/* CON CICLO, LAS SESIONES SE CREAN DESDE CADA FASE (bloque Ciclo). Lo de siempre
+          (fases, ajustes rápidos, a qué apunta, reparto) queda plegado en «Más ajustes». */}
+      <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', marginTop: 12 }}>
+        {hayCiclo
+          ? <span className="mc-nota" style={{ margin: 0 }}>Las sesiones se crean desde cada fase, en el bloque <b>Ciclo</b>.</span>
+          : <button className="btn btn-p btn-sm" disabled={!mesa} onClick={() => crearDeFase(act)}>Crear sesiones · {GI.length} citas{FF.length ? ` · ${fechaCorta(FF[0])} → ${fechaCorta(FF[FF.length - 1])}` : ''}</button>}
+        <span style={{ flex: 1 }}/>
+        <button className="btn btn-t btn-sm" onClick={() => setMasAjustes(v => !v)}>{masAjustes ? 'Menos ajustes ▴' : 'Más ajustes ▾'}</button>
+      </div>
+      {masAjustes && <>
       <div className="mc-top" style={{ borderBottom: 0, padding: '10px 0' }}>
         {hayFases && <div className="mc-fbar">{plan.fases.l.map((f, k) => {
           const c = COLF[k % COLF.length], n = citasDeFase(plan, dias, k).length
@@ -517,6 +559,7 @@ export default function CalorPage({ params }: { params: { id: string } }) {
           </>}
         </div>
           </div>
+          </>}
           </>}
         </Bloque>
       </div>
