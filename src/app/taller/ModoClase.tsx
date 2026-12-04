@@ -1159,6 +1159,8 @@ export default function ModoClase({ solo }: { solo?: SoloTaller } = {}) {
       datos: s.datos.map((e:any, k:number) => k !== i ? e : {
         ...e,
         ejercicio_id: nuevo.id, nombre: nuevo.nombre, imagen_url: nuevo.imagen_url || '', variante: '',
+        // El lado del nuevo si dice cómo se hace (un estiramiento unilateral); si no, el de antes.
+        ...(nuevo.por_defecto?.lado ? { lado: nuevo.por_defecto.lado, ladoHoy: false } : {}),
         sustituye: e.sustituye || e.nombre,
         tipo_medida: nuevo.tipo_medida || 'peso_reps', items: nuevo.items_ejecucion || [],
         feedbacks: nuevo.feedbacks || [], etiquetas: nuevo.etiquetas || [],

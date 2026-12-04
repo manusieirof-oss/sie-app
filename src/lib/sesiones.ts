@@ -154,7 +154,9 @@ export function itemDeEjercicio(ej: any, ref: any = {}, extra: any = {}, refMand
   return {
     ejercicio_id: ej.id, nombre: ej.nombre, imagen_url: ej.imagen_url || '',
     tipo_medida: ej.tipo_medida || 'peso_reps', variantes_disp: ej.variantes || [], variante: '',
-    capacidad: ref.capacidad || '', regimen: v('regimen', 'Concéntrico'), lado: v('lado', 'Bilateral'),
+    // EL LADO ES DEL EJERCICIO: si el nuevo dice cómo se hace (un estiramiento unilateral),
+    // manda aunque se ponga en el hueco de uno bilateral. Si no dice nada, lo de al lado.
+    capacidad: ref.capacidad || '', regimen: v('regimen', 'Concéntrico'), lado: String(pd.lado || ref.lado || 'Bilateral'),
     series: v('series', '3'), reps: v('reps'), tiempo: v('tiempo'), metros: ref.metros || '', peso: '', nota: '',
     ...(ref.grupo ? { grupo: ref.grupo } : {}),
     ...(descanso ? { descanso } : {}),

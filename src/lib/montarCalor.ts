@@ -69,6 +69,8 @@ export interface EjCat {
   anatomia?: any
   /** Sus familias: dos de la misma familia en la misma sesión son casi lo mismo. */
   fams?: string[]
+  /** Su lado viene de «cómo se suele hacer»: la mezcla de lateralidad no lo cambia. */
+  ladoFijo?: boolean
   /** Lo que dicen sus condiciones (lib/condiciones). Con `evitar`, montando solo no se propone. */
   evitar?: boolean
   avisos?: { texto: string, evitar: boolean }[]
@@ -116,7 +118,7 @@ export function catalogo(ejs: any[], idx: { rigDe: Record<string, string | null>
     return {
       id: e.id, nombre: e.nombre, imagen_url: e.imagen_url || '', tipo_medida: e.tipo_medida || '', variantes: e.variantes || [],
       etiquetas: et, int: t.int, zonas: Array.from(zonas), movs: et.filter(i => tagsMov.has(i)).map(i => nombreTag[i]),
-      objs, lado: ladoDe(e, nombreTag), porTiempo: /tiempo/i.test(e.tipo_medida || ''), eje: t.eje || [], anatomia: e.anatomia, fams: familiasDe(e, etiquetasLib),
+      objs, lado: ladoDe(e, nombreTag), ladoFijo: ['Unilateral', 'Alterno', 'Bilateral'].includes(e?.por_defecto?.lado), porTiempo: /tiempo/i.test(e.tipo_medida || ''), eje: t.eje || [], anatomia: e.anatomia, fams: familiasDe(e, etiquetasLib),
     }
   })
 }
@@ -291,7 +293,8 @@ export function montarSesion(o: {
       const r = l.map((k, j): EjMontado | null => {
         const c = cat.find(x => x.id === k); if (!c) return null
         const id = `${key}-${j}`, v = ov[id]?.k === k ? ov[id] : null, ii = intDe(c)
-        const eje = v?.eje || ejes[j], lado = (v?.lado || lados?.[j] || c.lado) as Lado
+        // Un estiramiento marcado unilateral sigue unilateral aunque la mezcla pida bilaterales.
+        const eje = v?.eje || ejes[j], lado = (v?.lado || (c.ladoFijo ? c.lado : lados?.[j]) || c.lado) as Lado
         return { id, k, int: ii, eje, lado, ...dosisSuya(cfg, c, ii, eje, lado, ultima?.[k]), repetido: esPrevio(k) }
       }).filter(Boolean) as EjMontado[]
       /* EN SUPERSERIE O CIRCUITO, LAS MISMAS SERIES EN TODO EL GRUPO. Cada ejercicio traía
