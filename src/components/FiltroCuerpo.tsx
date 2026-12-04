@@ -66,10 +66,14 @@ const QUE_AGARRE: Record<string, string> = {
   'cerrado': 'Manos juntas o más cerca que los hombros', 'mixto': 'Una mano en prono y la otra en supino',
   'giratorio': 'La mano gira durante el movimiento', 'unilateral': 'Con una sola mano',
 }
-const LATERAL_IZQ = ['movimiento', 'posicion', 'apoyo']
+// El material, en una pestaña más (antes iba abajo y se comía la pantalla).
+const LATERAL_IZQ = ['movimiento', 'posicion', 'apoyo', 'material']
 const LATERAL_DER = ['agarre', 'patron', 'plano_eje', 'patologia']
 
-export default function FiltroCuerpo({ etiquetas, ejercicios = [], valor, onChange, nResultado, onCerrar, titulo = 'Filtros', textoCerrar = 'Ver ejercicios', unidad = ['ejercicio', 'ejercicios'] }: {
+export default function FiltroCuerpo({ etiquetas, ejercicios = [], valor, onChange, nResultado, onCerrar, titulo = 'Filtros', textoCerrar = 'Ver ejercicios', unidad = ['ejercicio', 'ejercicios'], pares }: {
+  /** MOVIMIENTO DE CADA ARTICULACIÓN (ciclos): por cada articulación marcada se eligen aquí
+      sus movimientos («Escápula · Retracción»), sin cambiar de pestaña. */
+  pares?: { valor: Record<string, string[]>, onChange: (v: Record<string, string[]>) => void }
   etiquetas: any[], ejercicios?: any[], valor: string[], onChange: (v: string[]) => void
   /** Cuántos ejercicios salen; sin él (al poner etiquetas a un ejercicio) no se dice. */
   nResultado?: number, onCerrar: () => void, titulo?: string, textoCerrar?: string
@@ -271,7 +275,6 @@ export default function FiltroCuerpo({ etiquetas, ejercicios = [], valor, onChan
       {labelDe(k)}{nGrupo(k) ? <b style={{ marginLeft: 6 }}>· {nGrupo(k)}</b> : ''}
     </button>
   )
-  const material = raices('material')
 
   /* A body (portal): dentro de un modal o de algo con transform, "fixed" deja de ocupar
      la pantalla entera. */
@@ -395,7 +398,33 @@ export default function FiltroCuerpo({ etiquetas, ejercicios = [], valor, onChan
           )
         })()}
         {/* MOVIMIENTOS PROPUESTOS por lo marcado, arriba en el centro */}
-        {sugeridos.length > 0 && !zoom && (
+        {/* CON PARES: por cada articulación marcada, sus movimientos para elegir aquí mismo. */}
+        {pares && !zoom && (() => {
+          const arts = valor.map(id => etiquetas.find(e => e.id === id)).filter(e => e && categoriaDe(etiquetas, e) === 'articulacion')
+          if (!arts.length) return null
+          const todosMovs = etiquetas.filter(e => categoriaDe(etiquetas, e) === 'movimiento')
+          const movsDe = (a: string) => {
+            const n: Record<string, number> = {}
+            ejercicios.forEach((ej: any) => anatomiaDe(ej).acc.forEach(x => { if (x.a === a && x.m) n[x.m] = (n[x.m] || 0) + 1 }))
+            const usados = todosMovs.filter(m => n[m.id]).sort((x, y) => n[y.id] - n[x.id])
+            return usados.length ? usados : todosMovs
+          }
+          return (
+            <div style={{ position: 'absolute', left: '50%', top: 6, transform: 'translateX(-50%)', zIndex: 85, background: 'rgba(255,255,255,.97)',
+              borderRadius: 14, padding: '8px 12px', boxShadow: '0 6px 20px rgba(38,40,37,.15)', maxWidth: '62vw', maxHeight: '40vh', overflowY: 'auto', display: 'grid', gap: 8 }}>
+              <div style={{ fontSize: 11, letterSpacing: 1, textTransform: 'uppercase', color: 'var(--gr)' }}>Qué movimiento de cada articulación (sin elegir = toda)</div>
+              {arts.map((a: any) => { const sel = pares.valor[a.id] || []
+                return <div key={a.id} style={{ display: 'flex', flexWrap: 'wrap', gap: 5, alignItems: 'center' }}>
+                  <b style={{ fontSize: 13, marginRight: 4 }}>{a.nombre}</b>
+                  {movsDe(a.id).map((m: any) => { const on = sel.includes(m.id)
+                    return <button key={m.id} type="button" onClick={() => pares.onChange({ ...pares.valor, [a.id]: on ? sel.filter(x => x !== m.id) : [...sel, m.id] })}
+                      style={{ border: `2px ${on ? 'solid' : 'dashed'} var(--gd)`, background: on ? 'var(--gd)' : '#fff', color: on ? '#fff' : 'var(--gd)',
+                        borderRadius: 99, padding: '3px 11px', fontSize: 12.5, cursor: 'pointer', fontFamily: 'inherit', whiteSpace: 'nowrap' }}>{on ? '✓' : '+'} {m.nombre}</button> })}
+                </div> })}
+            </div>
+          )
+        })()}
+        {!pares && sugeridos.length > 0 && !zoom && (
           <div style={{ position: 'absolute', left: '50%', top: 6, transform: 'translateX(-50%)', zIndex: 85, background: 'rgba(255,255,255,.95)',
             borderRadius: 14, padding: '8px 12px', boxShadow: '0 6px 20px rgba(38,40,37,.15)', maxWidth: '58vw' }}>
             <div style={{ fontSize: 11, letterSpacing: 1, textTransform: 'uppercase', color: 'var(--gr)', marginBottom: 6 }}>Movimientos de lo marcado</div>
@@ -417,10 +446,5 @@ export default function FiltroCuerpo({ etiquetas, ejercicios = [], valor, onChan
         )}
       </div>
 
-      {/* ABAJO: el material, con sus iconos */}
-      <div style={{ padding: '10px 16px 16px', background: 'rgba(255,255,255,.85)', boxShadow: '0 -4px 16px rgba(38,40,37,.08)' }}>
-        <div style={{ fontSize: 11, letterSpacing: 1.2, textTransform: 'uppercase', color: 'var(--gr)', marginBottom: 6 }}>Material{nGrupo('material') ? ` · ${nGrupo('material')}` : ''}</div>
-        <div style={{ display: 'flex', gap: 6, overflowX: 'auto', paddingBottom: 4 }}>{material.map(m => chip(m))}</div>
-      </div>
     </div>, document.body)
 }

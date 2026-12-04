@@ -20,7 +20,7 @@ export default function ReglasFase({ reglas, etiquetas, ejercicios = [], onCambi
   const cfg = useConfigTrabajo()
   const [abierto, setAbierto] = useState(false)
   const [caps, setCaps] = useState<null | 'mas' | 'no'>(null)
-  const [cuerpo, setCuerpo] = useState<null | { lado: 'mas' | 'no', sel: string[] }>(null)
+  const [cuerpo, setCuerpo] = useState<null | { lado: 'mas' | 'no', sel: string[], pares: Record<string, string[]> }>(null)
   const r: Reglas = { mas: reglas?.mas || [], no: reglas?.no || [] }
   const resumen = sinReglas(r) ? 'todo permitido'
     : [r.mas.length ? 'Más: ' + r.mas.slice(0, 3).map(k => nombreRegla(k, cfg, etiquetas)).join(', ') + (r.mas.length > 3 ? '…' : '') : '',
@@ -32,9 +32,11 @@ export default function ReglasFase({ reglas, etiquetas, ejercicios = [], onCambi
 
   // Lo del cuerpo de esa línea, deshecho en etiquetas sueltas para el filtro.
   const abrirCuerpo = (lado: 'mas' | 'no') => {
-    const sel = new Set<string>()
-    r[lado].filter(k => !esCap(k)).forEach(k => { if (esGesto(k)) k.slice(5).split('|').forEach(x => sel.add(x)); else sel.add(k) })
-    setCuerpo({ lado, sel: Array.from(sel) })
+    const sel = new Set<string>(), pares: Record<string, string[]> = {}
+    r[lado].filter(k => !esCap(k)).forEach(k => {
+      if (esGesto(k)) { const [a, m] = k.slice(5).split('|'); sel.add(a); (pares[a] ||= []).push(m) } else sel.add(k)
+    })
+    setCuerpo({ lado, sel: Array.from(sel), pares })
   }
   // Y de vuelta: articulación + movimiento → «Rodilla · Flexión»; lo demás, tal cual.
   const cerrarCuerpo = () => {
@@ -42,8 +44,9 @@ export default function ReglasFase({ reglas, etiquetas, ejercicios = [], onCambi
     const arts = cuerpo.sel.filter(id => cat(id) === 'articulacion')
     const movs = cuerpo.sel.filter(id => cat(id) === 'movimiento')
     const resto = cuerpo.sel.filter(id => !arts.includes(id) && !movs.includes(id))
-    if (movs.length && !arts.length) alert('Un movimiento va con su articulación: elige también la articulación (por ejemplo, Rodilla). Los movimientos sueltos no se guardan.')
-    const nuevos = [...resto, ...(movs.length ? arts.flatMap(a => movs.map(m => gesto(a, m))) : arts)]
+    if (movs.length) alert('Los movimientos sueltos no se guardan: elígelos arriba, debajo de su articulación (por ejemplo, Escápula → Retracción).')
+    // Cada articulación con sus movimientos elegidos arriba; sin ninguno, la articulación entera.
+    const nuevos = [...resto, ...arts.flatMap(a => (cuerpo.pares[a] || []).length ? cuerpo.pares[a].map(m => gesto(a, m)) : [a])]
     onCambio({ ...r, [cuerpo.lado]: [...r[cuerpo.lado].filter(k => esCap(k)), ...nuevos] })
     setCuerpo(null)
   }
@@ -84,7 +87,7 @@ export default function ReglasFase({ reglas, etiquetas, ejercicios = [], onCambi
       {abierto && <div style={{ marginTop: 8, background: '#faf8f4', borderRadius: 9, padding: '10px 12px', display: 'grid', gap: 8 }}>
         {linea('mas')}
         {linea('no')}
-        <div style={{ fontSize: 11, color: 'var(--grl)' }}>Sin nada, la fase lo permite todo. Para un movimiento, elige en el cuerpo su articulación y el movimiento (Rodilla + Flexión).</div>
+        <div style={{ fontSize: 11, color: 'var(--grl)' }}>Sin nada, la fase lo permite todo. Para un movimiento, marca en el cuerpo la articulación y elige arriba su movimiento.</div>
         {/* COPIAR A OTRA FASE (o a todas): se sustituye lo que tuvieran. */}
         {copiar && copiar.otras.length > 0 && !sinReglas(r) && <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap', fontSize: 12, color: 'var(--gr)' }}>
           Copiar esto a
@@ -102,6 +105,7 @@ export default function ReglasFase({ reglas, etiquetas, ejercicios = [], onCambi
       </div>}
       {cuerpo && etiquetas.length > 0 && <FiltroCuerpo etiquetas={etiquetas} ejercicios={ejercicios} valor={cuerpo.sel}
         onChange={v => setCuerpo(c => c && { ...c, sel: v })} onCerrar={cerrarCuerpo}
+        pares={{ valor: cuerpo.pares, onChange: v => setCuerpo(c => c && { ...c, pares: v }) }}
         titulo={cuerpo.lado === 'mas' ? '▲ Lo que más se trabaja' : '✕ Lo que no se hace'} textoCerrar="Listo"/>}
     </div>
   )
