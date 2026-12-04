@@ -8,6 +8,7 @@ import AvisoRenovacion from './AvisoRenovacion'
 import { renovarCuotas } from '@/lib/bonos'
 import { borrarBorradores } from '@/lib/borradores'
 import { aplicarEstadosProgramados } from '@/lib/estadosPaciente'
+import { finalizarProgramadas } from '@/lib/sesionViva'
 import { Ic } from '@/lib/icons'
 import HojaCita from './movil/components/HojaCita'
 import { PuertaConfidencialidad } from '@/components/Confidencialidad'
@@ -186,6 +187,8 @@ export default function ClientLayout({ children }: { children: React.ReactNode }
             if (e.aplicados > 0) console.log(`Estados aplicados: ${e.aplicados}`)
             if (e.fallidos?.length) console.error('Estados que NO se han podido aplicar:', e.fallidos)
           })
+          // Sesiones que acaban el día que empieza la fase siguiente del ciclo.
+          finalizarProgramadas().then(n => { if (n > 0) console.log(`Sesiones finalizadas por cambio de fase: ${n}`) }).catch(() => {})
           renovarCuotas().then(r => {
             if (!r.ejecutado) return
             if (r.renovados > 0) console.log(`Cuotas renovadas: ${r.renovados}`)

@@ -1,5 +1,5 @@
 'use client'
-import { finalizarSesion, diasActiva, avisoDias, AVISO_DIAS_DEFECTO, partesEnFecha } from '@/lib/sesionViva'
+import { finalizarSesion, reactivarSesion, diasActiva, avisoDias, AVISO_DIAS_DEFECTO, partesEnFecha } from '@/lib/sesionViva'
 import { VeloFinalizar } from '@/components/SustituirSesion'
 import { traerTodo } from '@/lib/paginar'
 import { useEffect, useRef, useState } from 'react'
@@ -158,6 +158,13 @@ export default function EntrenoTab({ pacienteId, nombrePaciente, sesiones, onRef
 
   useEffect(() => { cargarDatos() }, [limHist])
 
+  /** Vuelve a activar una sesión finalizada (sus citas se le ponen desde la programación). */
+  async function reactivar(s: any) {
+    if (!confirm(`¿Reactivar «${s.nombre}»? Vuelve a estar activa; sus citas no se tocan.`)) return
+    const r = await reactivarSesion(s, pacienteId)
+    if (!r.ok) { alert('No se ha podido reactivar: ' + r.error); return }
+    cargarDatos()
+  }
   async function cargarDatos() {
     const hoy = hoyISO()
     const [{ data: c },{ data: s }] = await Promise.all([
@@ -589,7 +596,7 @@ export default function EntrenoTab({ pacienteId, nombrePaciente, sesiones, onRef
 
       <EntrenoActivo {...{ abrirCalendario, citasFuturas, citasPasadas, editaPlan, escalones, evaluaciones, logrados, pacienteId, pinta, pintaMarco, regsPasados, seccion, setVistaPlan, sistemasPac, testsDia, vistaPlan }} />
 
-      <EntrenoSesiones {...{ abrirCalendario, abrirDetalle, abrirObjsDe, alternarFija, asignarYVolver, avisoN, citasFuturas, crearSesionNueva, deSistema, editaPlan, encargo, estadoSesion, fotosDeSesion, guardando, imgs, nombrePaciente, objsDeSesion, pacienteId, reciboTanda, routerAsig, seccion, sesionesDisp, setHistorialDe, setReciboTanda, setSoloActivas, setVerFinalizadas, soloActivas, verFinalizadas }} />
+      <EntrenoSesiones {...{ reactivar, abrirCalendario, abrirDetalle, abrirObjsDe, alternarFija, asignarYVolver, avisoN, citasFuturas, crearSesionNueva, deSistema, editaPlan, encargo, estadoSesion, fotosDeSesion, guardando, imgs, nombrePaciente, objsDeSesion, pacienteId, reciboTanda, routerAsig, seccion, sesionesDisp, setHistorialDe, setReciboTanda, setSoloActivas, setVerFinalizadas, soloActivas, verFinalizadas }} />
 
       {/* LOS SISTEMAS, debajo de sus sesiones: no cuajaron como pestaña propia. */}
       <EntrenoSistemas {...{ cargarDatos, escalones, logrados, pacienteId, seccion, setSistemasPac, setTodosSistemas, sistemasPac, todosSistemas }} />

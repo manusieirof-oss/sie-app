@@ -162,6 +162,36 @@ export async function finalizarSesion(sesion: any, pacienteId: string, modo: Mod
   return { ok: true as const, nueva, nCitas: ids.length }
 }
 
+/**
+ * REACTIVAR una sesión finalizada: vuelve a estar activa (con su historia). Sus citas
+ * no se tocan: se le ponen desde la programación si hace falta.
+ */
+export async function reactivarSesion(sesion: any, pacienteId: string) {
+  const { error } = await supabase.from('sesiones').update({ finalizada_en: null }).eq('id', sesion.id)
+  if (error) return { ok: false as const, error: error.message }
+  await apuntarHistorial(sesion.id, pacienteId, 'cambio', 'Reactivada', 'Ficha', sesion.partes)
+  await registrarSesion(pacienteId, `Sesión reactivada: ${sesion.nombre}`)
+  return { ok: true as const }
+}
+
+/**
+ * FINALES PROGRAMADOS (`sesiones.finalizar_desde`). Al crear las sesiones de una fase que
+ * aún no ha empezado, las de la fase anterior no se pueden finalizar ya: dejarían sin
+ * sesión las citas que le quedan. Se apunta el día en que empieza la nueva fase y, al
+ * llegar, se finalizan aquí (se llama al abrir la app). Sin la columna, no hace nada.
+ */
+export async function finalizarProgramadas() {
+  const { data, error } = await supabase.from('sesiones').select('*').lte('finalizar_desde', hoyISO()).is('finalizada_en', null)
+  if (error || !data?.length) return 0
+  let n = 0
+  for (const s of data as any[]) {
+    if (!s.paciente_id) continue
+    const r = await finalizarSesion(s, s.paciente_id, 'cerrar', 'Empieza la fase siguiente del ciclo', { desde: s.finalizar_desde })
+    if (r.ok) { await supabase.from('sesiones').update({ finalizar_desde: null }).eq('id', s.id); n++ }
+  }
+  return n
+}
+
 const ROMANOS = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X']
 const llano = (t: string) => (t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()
 

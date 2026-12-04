@@ -36,7 +36,7 @@ import EntrenoSistemas from './EntrenoSistemas'
 // el archivo grande se queda con el estado y este solo pinta. Lo que necesita le llega
 // por props desde alli.
 export default function EntrenoSesiones(p: any) {
-  const { abrirCalendario, abrirDetalle, abrirObjsDe, alternarFija, asignarYVolver, avisoN, citasFuturas, crearSesionNueva, deSistema, editaPlan, encargo, estadoSesion, fotosDeSesion, guardando, imgs, nombrePaciente, objsDeSesion, pacienteId, reciboTanda, routerAsig, seccion, sesionesDisp, setHistorialDe, setReciboTanda, setSoloActivas, setVerFinalizadas, soloActivas, verFinalizadas } = p
+  const { reactivar, abrirCalendario, abrirDetalle, abrirObjsDe, alternarFija, asignarYVolver, avisoN, citasFuturas, crearSesionNueva, deSistema, editaPlan, encargo, estadoSesion, fotosDeSesion, guardando, imgs, nombrePaciente, objsDeSesion, pacienteId, reciboTanda, routerAsig, seccion, sesionesDisp, setHistorialDe, setReciboTanda, setSoloActivas, setVerFinalizadas, soloActivas, verFinalizadas } = p
   return (<>{seccion==='sesiones'&&(
         <div className="panel">
           <div className="sec">
@@ -206,14 +206,20 @@ export default function EntrenoSesiones(p: any) {
                   {verFinalizadas && (
                     <div style={{display:'grid',gap:4,marginTop:8}}>
                       {fin.map((x:any)=>(
-                        <button key={x.id} onClick={()=>abrirDetalle(x)}
-                          style={{display:'flex',alignItems:'center',gap:8,background:'var(--w)',border:'1px solid var(--bd)',borderRadius:10,padding:'7px 10px',cursor:'pointer',textAlign:'left',fontFamily:'inherit',opacity:.8}}>
+                        <div key={x.id} style={{display:'flex',alignItems:'center',gap:6}}>
+                        <button onClick={()=>abrirDetalle(x)}
+                          style={{flex:1,minWidth:0,display:'flex',alignItems:'center',gap:8,background:'var(--w)',border:'1px solid var(--bd)',borderRadius:10,padding:'7px 10px',cursor:'pointer',textAlign:'left',fontFamily:'inherit',opacity:.8}}>
                           <span style={{flex:1,minWidth:0,fontSize:13,color:'var(--n)',overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{x.nombre}</span>
                           <span style={{fontSize:12,color:'var(--gr)',flexShrink:0}}>
                             {x.created_at && new Date(x.created_at).toLocaleDateString('es-ES',{day:'numeric',month:'short'})}
                             {' → '}{x.finalizada_en ? new Date(x.finalizada_en).toLocaleDateString('es-ES',{day:'numeric',month:'short'}) : 'tanda anterior'}
                           </span>
                         </button>
+                        {/* REACTIVAR: vuelve a estar activa con su historia. */}
+                        {editaPlan && x.finalizada_en && reactivar && (
+                          <button className="btn btn-t btn-sm" title="Volver a activarla" onClick={()=>reactivar(x)}>Reactivar</button>
+                        )}
+                        </div>
                       ))}
                     </div>
                   )}

@@ -59,9 +59,11 @@ export default function SesionesCalorPage({ params }: { params: { id: string } }
   const [regs3, setRegs3] = useState<any[]>([])
   const [activas, setActivas] = useState<any[]>([])
   const [vinculos, setVinculos] = useState<Record<string, string[]>>({})
-  /* LAS QUE YA TENÍA: al dar por buenas las nuevas se pregunta si se finalizan (las nuevas
-     las sustituyen) o se dejan activas. Antes se quedaban todas abiertas. */
-  const [finalizarViejas, setFinalizarViejas] = useState(true)
+  /* LAS QUE YA TENÍA: al dar por buenas las nuevas se elige, UNA A UNA, si se finalizan
+     (las nuevas las sustituyen) o se dejan activas. `fin[id]` = finalizarla. */
+  const [fin, setFin] = useState<Record<string, boolean>>({})
+  // Las citas que llevan una sesión con candado o estrella: por defecto se mantienen.
+  const [mantenerFijas, setMantenerFijas] = useState(true)
   const [ejs, setEjs] = useState<any[]>([])
   const [cargado, setCargado] = useState(false)
   const [veces, setVeces] = useState<Record<string, number>>({})
@@ -351,7 +353,9 @@ export default function SesionesCalorPage({ params }: { params: { id: string } }
       ids.push(data.id)
       const ob = Array.from(new Set(partes.flatMap((p: any) => p.ejercicios.flatMap((e: any) => e.objetivos || []))))
       if (ob.length) await supabase.from('sesiones_objetivos').insert(ob.map(objetivo_id => ({ sesion_id: data.id, objetivo_id })))
-      const enCitas = GI.filter((_, j) => j % n === si).map(i => citas[i].id)
+      const enCitas = GI.filter((_, j) => j % n === si)
+        .filter(i => !(mantenerFijas && citas[i].sesion_id && idsFijas.has(citas[i].sesion_id)))
+        .map(i => citas[i].id)
       if (enCitas.length) {
         const { error: e2 } = await supabase.from('citas').update({ sesion_id: data.id }).in('id', enCitas)
         if (e2) { setError('La sesión ' + LETRA[si] + ' se creó pero no se pudo poner en sus citas: ' + e2.message); setCreando(false); return false }
@@ -359,11 +363,15 @@ export default function SesionesCalorPage({ params }: { params: { id: string } }
     }
     // Las que tenía, finalizadas si se pidió: lo hecho con ellas queda, y sus citas
     // por delante ya llevan las nuevas (las que no, se quedan libres para ponerles otra).
-    if (finalizarViejas) {
-      for (const v of activas) {
-        const r = await finalizarSesion(v, pid, 'cerrar', 'Sustituida por las del mapa de calor')
-        if (!r.ok) { setError(`Las nuevas están creadas, pero «${v.nombre}» no se ha podido finalizar: ${r.error}`); setCreando(false); return false }
+    for (const v of activas.filter(finDe)) {
+      if (programar) {
+        // La fase aún no ha empezado: se finaliza ese día (lib/sesionViva · finalizarProgramadas).
+        const { error: ep } = await supabase.from('sesiones').update({ finalizar_desde: empiezaFase }).eq('id', v.id)
+        if (ep) { setError(`Las nuevas están creadas, pero «${v.nombre}» no se ha podido dejar para finalizar: ${/finalizar_desde/.test(ep.message) ? 'falta el SQL (sesiones.finalizar_desde)' : ep.message}`); setCreando(false); return false }
+        continue
       }
+      const r = await finalizarSesion(v, pid, 'cerrar', 'Sustituida por las del mapa de calor')
+      if (!r.ok) { setError(`Las nuevas están creadas, pero «${v.nombre}» no se ha podido finalizar: ${r.error}`); setCreando(false); return false }
     }
     await registrarSesion(pid, `Sesiones creadas con el mapa de calor (${nombreFase})`, `${ids.length} sesiones en ${GI.length} citas`)
     // Con ciclo, las sesiones nuevas van también a esa fase del ciclo.
@@ -384,6 +392,20 @@ export default function SesionesCalorPage({ params }: { params: { id: string } }
   if (!cat.length) return <div style={{ padding: 40 }}>La biblioteca está vacía.</div>
   const nombre = (pac?.nombre_clinica || `${pac?.nombre || ''} ${pac?.apellidos || ''}`).trim()
   const yaTienen = GI.filter(i => citas[i].sesion_id).length
+  // Candado o estrella: las activas que no corren con las demás.
+  const idsFijas = new Set(activas.filter(a => a.fija).map(a => a.id))
+  const conFija = GI.filter(i => citas[i].sesion_id && idsFijas.has(citas[i].sesion_id)).length
+  /* QUÉ SE FINALIZA POR DEFECTO:
+     · sin ciclo o en su primera fase: todas las que tenía, menos candado y estrella;
+     · en la fase 2 o siguientes: solo las de la fase anterior (menos candado y estrella).
+     Si la fase aún no ha empezado, se finalizan el día que empieza (no dejan sin sesión
+     las citas que le quedan de la anterior). */
+  const enCicloFase = plan?.fases.tipo === 'ciclo' && act > 0
+  const deAnterior = new Set<string>(enCicloFase ? (((plan!.porFase[act - 1] as any)?.creadas || []) as string[]) : [])
+  const finPorDefecto = (a: any) => !a.fija && (!enCicloFase || deAnterior.has(a.id))
+  const finDe = (a: any) => fin[a.id] ?? finPorDefecto(a)
+  const empiezaFase = FF[0] || hoyISO()
+  const programar = empiezaFase > hoyISO()
 
   // ---------------- piezas de pantalla ----------------
   const barra = (p: ParteEst[]) => <div className="ms-estr">{p.map((x, i) => <span key={i} style={{ flex: x.p, background: colInt(x.i[0]) }} title={`${x.n} ${x.p}%`}>{x.n} {x.p}%</span>)}</div>
@@ -591,13 +613,24 @@ export default function SesionesCalorPage({ params }: { params: { id: string } }
             <b style={{ color: colSes(si) }}>{nombreFase} · Sesión {LETRA[si]}</b>
             <span>{mont[si].reduce((n, x) => n + x.ejs.length, 0)} ejercicios · {segTxt(mont[si].reduce((n, x) => n + x.seg, 0) / 60)}</span>
             <span>{FF.filter((_, i) => sesDe(i) === si).map(fechaCorta).join(' · ')}</span></div>)}</div>
-          {yaTienen > 0 && <div className="ms-aviso">⚠ {yaTienen} de estas citas ya tienen una sesión puesta: se cambiará por la nueva.</div>}
-          {/* ¿Y LAS QUE YA TENÍA? Crear nuevas sin cerrar las viejas las dejaba todas abiertas. */}
+          {yaTienen - (mantenerFijas ? conFija : 0) > 0 && <div className="ms-aviso">⚠ {yaTienen - (mantenerFijas ? conFija : 0)} de estas citas ya tienen una sesión puesta: se cambiará por la nueva.</div>}
+          {/* CANDADO Y ESTRELLA: sus citas se mantienen salvo que se diga lo contrario. */}
+          {conFija > 0 && <label className="ms-viejas" style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+            <input type="checkbox" checked={mantenerFijas} onChange={e => setMantenerFijas(e.target.checked)}/>
+            Mantener las {conFija} cita{conFija === 1 ? '' : 's'} con candado o estrella (no se cambian por la nueva)</label>}
+          {/* ¿Y LAS QUE YA TENÍA? Una a una: finalizarla o dejarla activa. */}
           {activas.length > 0 && (
             <div className="ms-viejas">
-              <b>Tiene {activas.length} sesión{activas.length === 1 ? '' : 'es'} activa{activas.length === 1 ? '' : 's'}:</b> {activas.map(a => a.nombre).join(' · ')}
-              <label><input type="radio" checked={finalizarViejas} onChange={() => setFinalizarViejas(true)}/> Finalizarlas: las nuevas las sustituyen (sus citas por delante que no cubran las nuevas se quedan sin sesión, para ponerles otra)</label>
-              <label><input type="radio" checked={!finalizarViejas} onChange={() => setFinalizarViejas(false)}/> Dejarlas activas</label>
+              <b>Sus sesiones activas</b> <span style={{ color: 'var(--gr)', fontSize: 12 }}>
+                {programar ? `· las que se finalicen lo harán el ${fechaCorta(empiezaFase)}, cuando empieza ${nombreFase}` : '· las finalizadas se pueden reactivar desde su ficha'}</span>
+              {activas.map(a => { const f = finDe(a)
+                return <div key={a.id} style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 6 }}>
+                  <span style={{ flex: 1, minWidth: 0 }}>{a.nombre}{a.fija ? (a.estrella ? ' ★' : ' 🔒') : ''}{deAnterior.has(a.id) ? <small style={{ color: 'var(--grl)' }}> · fase anterior</small> : ''}</span>
+                  <span style={{ display: 'inline-flex', background: 'var(--bl)', borderRadius: 99, padding: 2, gap: 2 }}>
+                    <button type="button" className={'chip-sel' + (f ? ' on' : '')} style={{ border: 0, ...(f ? {} : { background: 'transparent' }) }} onClick={() => setFin(x => ({ ...x, [a.id]: true }))}>Finalizar</button>
+                    <button type="button" className={'chip-sel' + (!f ? ' on' : '')} style={{ border: 0, ...(!f ? {} : { background: 'transparent' }) }} onClick={() => setFin(x => ({ ...x, [a.id]: false }))}>Dejar activa</button>
+                  </span>
+                </div> })}
             </div>
           )}
           {error && <div className="ms-aviso" style={{ background: '#FBE9E4' }}>{error}</div>}
