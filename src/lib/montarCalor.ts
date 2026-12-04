@@ -71,6 +71,8 @@ export interface EjCat {
   fams?: string[]
   /** Su lado viene de «cómo se suele hacer»: la mezcla de lateralidad no lo cambia. */
   ladoFijo?: boolean
+  /** El agarre con que se suele hacer (por_defecto.agarre), para verlo al montar. */
+  agarre?: string | null
   /** Lo que dicen sus condiciones (lib/condiciones). Con `evitar`, montando solo no se propone. */
   evitar?: boolean
   avisos?: { texto: string, evitar: boolean }[]
@@ -118,7 +120,7 @@ export function catalogo(ejs: any[], idx: { rigDe: Record<string, string | null>
     return {
       id: e.id, nombre: e.nombre, imagen_url: e.imagen_url || '', tipo_medida: e.tipo_medida || '', variantes: e.variantes || [],
       etiquetas: et, int: t.int, zonas: Array.from(zonas), movs: et.filter(i => tagsMov.has(i)).map(i => nombreTag[i]),
-      objs, lado: ladoDe(e, nombreTag), ladoFijo: ['Unilateral', 'Alterno', 'Bilateral'].includes(e?.por_defecto?.lado), porTiempo: /tiempo/i.test(e.tipo_medida || ''), eje: t.eje || [], anatomia: e.anatomia, fams: familiasDe(e, etiquetasLib),
+      objs, lado: ladoDe(e, nombreTag), ladoFijo: ['Unilateral', 'Alterno', 'Bilateral'].includes(e?.por_defecto?.lado), agarre: e?.por_defecto?.agarre || null, porTiempo: /tiempo/i.test(e.tipo_medida || ''), eje: t.eje || [], anatomia: e.anatomia, fams: familiasDe(e, etiquetasLib),
     }
   })
 }
@@ -188,7 +190,7 @@ export interface EjMontado { id: string, k: string, int: string, eje?: string, l
 /** Lo que hizo la última vez con un ejercicio. */
 export type Ultima = { series: number, reps: number | null, seg: number | null, peso: string | null }
 export interface ParteMontada { p: ParteEst, ejs: EjMontado[], seg: number }
-export interface Ov { k: string, eje?: string, lado?: Lado }
+export interface Ov { k: string, eje?: string, lado?: Lado, series?: number }
 
 /** Peso (minutos) de lo que la mesa pide a esta sesión. */
 export function pideSesion(m: Mesa, si: number, minSes: number) {
@@ -295,7 +297,10 @@ export function montarSesion(o: {
         const id = `${key}-${j}`, v = ov[id]?.k === k ? ov[id] : null, ii = intDe(c)
         // Un estiramiento marcado unilateral sigue unilateral aunque la mezcla pida bilaterales.
         const eje = v?.eje || ejes[j], lado = (v?.lado || (c.ladoFijo ? c.lado : lados?.[j]) || c.lado) as Lado
-        return { id, k, int: ii, eje, lado, ...dosisSuya(cfg, c, ii, eje, lado, ultima?.[k]), repetido: esPrevio(k) }
+        const d = dosisSuya(cfg, c, ii, eje, lado, ultima?.[k])
+        // LAS SERIES A MANO (menú del ejercicio): mandan, y su tiempo se recalcula.
+        const sv = v?.series && v.series > 0 ? { series: v.series, trabajo: d.trabajo / (d.series || 1) * v.series, seriesMano: true } : {}
+        return { id, k, int: ii, eje, lado, ...d, ...sv, repetido: esPrevio(k) }
       }).filter(Boolean) as EjMontado[]
       /* EN SUPERSERIE O CIRCUITO, LAS MISMAS SERIES EN TODO EL GRUPO. Cada ejercicio traía
          las suyas (4 en fuerza, 2 en lo demás, o las de la última vez) y en una superserie
@@ -304,7 +309,8 @@ export function montarSesion(o: {
       if (p.org !== 'ejercicio') {
         const g = Math.max(2, p.g || 3)
         for (let i = 0; i < r.length; i += g) {
-          const grupo = r.slice(i, i + g), s = Math.max(...grupo.map(e => e.series))
+          // Si en el grupo se han puesto a mano (las vueltas del circuito), mandan esas.
+          const grupo = r.slice(i, i + g), mano = grupo.find(e => (e as any).seriesMano), s = mano ? mano.series : Math.max(...grupo.map(e => e.series))
           grupo.forEach(e => { if (e.series !== s) { e.trabajo = e.trabajo / (e.series || 1) * s; e.series = s } })
         }
       }
@@ -371,7 +377,7 @@ export function aPartes(mont: ParteMontada[], cat: EjCat[], cfg: ConfigTrabajo, 
       regimen: cfg.ejecuciones.find(x => x.id === e.eje)?.nombre || 'Concéntrico',
       series: String(e.series), reps: e.reps ? String(e.reps) : '', peso: e.peso || '', tiempo: e.seg ? String(e.seg) : '',
       descanso: I?.descanso != null ? String(I.descanso) : '', nota: '',
-      lado: e.lado, imagen_url: c.imagen_url, variantes_disp: c.variantes || [], tipo_medida: c.tipo_medida,
+      lado: e.lado, agarre: c.agarre || '', imagen_url: c.imagen_url, variantes_disp: c.variantes || [], tipo_medida: c.tipo_medida,
       objetivos: objetivos.filter(o => c.objs.includes(o.nombre)).map(o => o.id), ...(grupo ? { grupo } : {}),
     }
   }

@@ -2,6 +2,9 @@
 import { useEffect, useState } from 'react'
 import { cargarSistemas, sistemasDePaciente, asignarSistema, quitarSistema, faseEn, enEvaluacion, PROGRESIONES, type Sistema, type Asignacion } from '@/lib/sistemas'
 import { hoyISO } from '@/lib/fechas'
+import { supabase } from '@/lib/supabase'
+import ReglasFase from '@/app/entrenamiento/components/ReglasFase'
+import { guardarReglasSuyas, sinReglas, type ReglasFase as Reglas } from '@/lib/reglasFase'
 
 // ---------------------------------------------------------------------------
 // EL CICLO, DENTRO DE LA MESA. Antes «Ponerle un ciclo» llevaba a su ficha › Planificación ›
@@ -46,6 +49,17 @@ export default function CicloMesa({ pid, onCambio, faseExtra }: { pid: string, o
   const [fin, setFin] = useState('')
   const [ocupado, setOcupado] = useState(false)
   const leer = async () => setSuyos(await sistemasDePaciente(pid))
+  /* QUÉ SE TRABAJA, PARA ÉL: se puede personalizar cada fase desde su mesa sin tocar el
+     ciclo de la biblioteca (pacientes_sistemas.reglas). Sin nada propio, lo del ciclo. */
+  const [personalizando, setPersonalizando] = useState(false)
+  const [ets, setEts] = useState<any[]>([])
+  useEffect(() => { if (personalizando && !ets.length) supabase.from('etiquetas').select('id,nombre,categoria,padre_id').then(({ data }) => setEts(data || [])) }, [personalizando]) // eslint-disable-line react-hooks/exhaustive-deps
+  async function ponerSuyas(faseId: string, r: Reglas | null) {
+    if (!principal) return
+    const x = await guardarReglasSuyas(principal.id, faseId, r && !sinReglas(r) ? r : null)
+    if (x.ok === false) { alert(/reglas/.test(x.error) ? 'Falta ejecutar sql/ciclo-reglas-paciente.sql' : 'No se ha podido guardar: ' + x.error); return }
+    await leer(); onCambio()
+  }
   useEffect(() => { leer(); cargarSistemas(true).then(setBib) }, [pid]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const principal = suyos.find(a => a.principal) || suyos[0]
@@ -83,10 +97,25 @@ export default function CicloMesa({ pid, onCambio, faseExtra }: { pid: string, o
           {principal.fecha_inicio ? ` · desde ${principal.fecha_inicio.split('-').reverse().join('/')}` : ''}
           {principal.fecha_fin ? ` · hasta ${principal.fecha_fin.split('-').reverse().join('/')}` : ''}
         </div>
-        <div style={{ display: 'flex', gap: 8, marginTop: 10 }}>
+        <div style={{ display: 'flex', gap: 8, marginTop: 10, flexWrap: 'wrap' }}>
           <button className="btn btn-s btn-sm" onClick={() => setEligiendo(true)}>Cambiar de ciclo</button>
           <button className="btn btn-t btn-sm" onClick={quitar}>Quitar ciclo</button>
+          <button className="btn btn-t btn-sm" onClick={() => setPersonalizando(v => !v)}>{personalizando ? 'Cerrar' : 'Qué se trabaja en cada fase (para él)'}</button>
         </div>
+        {personalizando && <div style={{ marginTop: 10, display: 'grid', gap: 8 }}>
+          <div className="mc-nota" style={{ margin: 0 }}>Solo para esta persona: el ciclo de la biblioteca no cambia. Sin nada propio, vale lo del ciclo.</div>
+          {(principal.sistema.fases || []).map((f: any) => {
+            const suyas = (principal as any).reglas?.[f.id] as Reglas | undefined
+            return <div key={f.id} style={{ border: '1px solid var(--bd)', borderRadius: 10, padding: '8px 10px' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                <b style={{ fontSize: 13 }}>{f.nombre}</b>
+                <small style={{ color: suyas ? 'var(--gd)' : 'var(--grl)' }}>{suyas ? 'personalizado' : 'lo del ciclo'}</small>
+                {suyas && <button className="btn btn-t btn-sm" style={{ marginLeft: 'auto' }} onClick={() => ponerSuyas(f.id, null)}>Volver a lo del ciclo</button>}
+              </div>
+              <ReglasFase reglas={suyas || f.reglas || null} etiquetas={ets} onCambio={r => ponerSuyas(f.id, r)}/>
+            </div>
+          })}
+        </div>}
       </>}
       {!principal?.sistema && !eligiendo && <>
         <div className="mc-nota" style={{ marginTop: 0 }}>Sin ciclo, la programación va de una vez, sin fases. Si está en una etapa (embarazo, postoperatorio, oposición…), ponle su ciclo.</div>

@@ -2,6 +2,8 @@
 import { fasesDelCiclo, aplicarCiclo } from '@/lib/faseMomento'
 import { Ic } from '@/lib/icons'
 import CicloMesa from './CicloMesa'
+import ModalEditarSesion from '@/app/entrenamiento/components/ModalEditarSesion'
+import { guardarSesionTorno } from '@/lib/tornoGuardar'
 import { VeloAgendaHuecos } from '@/components/AgendaHuecos'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
@@ -34,14 +36,9 @@ import {
 // ---------------------------------------------------------------------------
 
 const COLF_BASE = ['#5A969E', '#E8A33D', '#8C6BB1', '#D9663A', '#3F7880', '#C9A227']
-/* CON CICLO, LAS FASES VAN EN TONOS DEL COLOR DEL CICLO (más claro, más oscuro…), no cada una
-   de un color: se ve que son el mismo ciclo. Se fija en cada render (lo usan también los velos). */
+/* CON CICLO, TODAS LAS FASES DEL COLOR DEL CICLO: es el mismo ciclo (ni un color por fase ni
+   tonos). Se fija en cada render (lo usan también los velos). */
 let COLF = COLF_BASE
-function tonosDe(hex: string): string[] {
-  const n = parseInt(hex.replace('#', ''), 16), r = n >> 16, g = (n >> 8) & 255, b = n & 255
-  const mezcla = (f: number) => { const c = (x: number) => Math.round(f >= 0 ? x + (255 - x) * f : x * (1 + f)); return '#' + [c(r), c(g), c(b)].map(x => x.toString(16).padStart(2, '0')).join('') }
-  return [0, .35, -.3, .55, -.45, .7].map(mezcla)
-}
 const TIPOSF: [TipoFases, string, string][] = [
   ['tiempo', 'Por tiempo', 'cada fase dura sus semanas; avanza con el calendario, se venga o no'],
   ['ses', 'Por sesiones', 'cada fase dura un número de citas'],
@@ -300,7 +297,7 @@ export default function CalorPage({ params }: { params: { id: string } }) {
   // ---------------- cubo ----------------
   const linea = useMemo(() => (plan && dias.length && Object.values(plan.porFase).some(m => lista(m).length) ? lineaPrograma(plan, dias, porSemana) : null), [plan, dias, porSemana])
   // Para la nebulosa: cada cita con su fase (color) y la altura de la proyección.
-  COLF = plan?.fases.tipo === 'ciclo' && plan.fases.ciclo?.color ? tonosDe(plan.fases.ciclo.color) : COLF_BASE
+  COLF = plan?.fases.tipo === 'ciclo' && plan.fases.ciclo?.color ? COLF_BASE.map(() => plan.fases.ciclo!.color!) : COLF_BASE
   const colFases = useMemo(() => Object.fromEntries((plan?.fases.l || []).map((f, k) => [f.n, parseInt(COLF[k % COLF.length].slice(1), 16)])) as Record<string, number>, [plan, COLF])
   const citasNeb: CitaNeb[] = useMemo(() => {
     if (!citas?.length || !plan) return []
@@ -365,6 +362,34 @@ export default function CalorPage({ params }: { params: { id: string } }) {
     router.push(`/torno/${pid}/calor/sesiones${sp.get('desde') ? '?desde=' + sp.get('desde') : ''}`)
   }
   const [masAjustes, setMasAjustes] = useState(false)
+  /* VER LAS SESIONES YA CREADAS DE UNA FASE: en la hoja, con pestañas (y columnas en la
+     vista torno). Al guardar se guardan encima de las mismas sesiones. */
+  const [verFase, setVerFase] = useState<null | { k: number, ids: string[], lista: { nombre: string, partes: any[] }[], ejs: any[] }>(null)
+  async function verSesionesDe(k: number) {
+    const ids: string[] = ((plan?.porFase[k] as any)?.creadas || []).filter(Boolean)
+    if (!ids.length) { alert('No encuentro las sesiones de esta fase.'); return }
+    const [{ data: ses }, r] = await Promise.all([
+      supabase.from('sesiones').select('id,nombre,partes').in('id', ids),
+      traerTodo<any>((d, h) => supabase.from('ejercicios').select('*').order('nombre').order('id').range(d, h)),
+    ])
+    const enOrden = ids.map(id => (ses || []).find((x: any) => x.id === id)).filter(Boolean) as any[]
+    if (!enOrden.length) { alert('Las sesiones de esta fase ya no existen.'); return }
+    setVerFase({ k, ids: enOrden.map(x => x.id), lista: enOrden.map(x => ({ nombre: x.nombre, partes: x.partes || [] })), ejs: r.filas || [] })
+  }
+  async function guardarVistas(l: { nombre: string, partes: any[] }[]) {
+    if (!verFase) return false
+    for (let i = 0; i < l.length; i++) {
+      const id = verFase.ids[i]
+      if (id) {
+        const { error } = await supabase.from('sesiones').update({ nombre: l[i].nombre, partes: l[i].partes }).eq('id', id)
+        if (error) { alert('No se ha podido guardar «' + l[i].nombre + '»: ' + error.message); return false }
+      } else {
+        const r = await guardarSesionTorno(pid, l[i].nombre, l[i].partes.map(({ nombre, ejercicios, ...base }: any) => ({ nombre, base, ejercicios: ejercicios || [] })) as any, () => [])
+        if (r.ok === false) { alert('No se ha podido guardar «' + l[i].nombre + '»: ' + r.error); return false }
+      }
+    }
+    return true
+  }
   const hayCreadas = !!plan && Object.values(plan.estadoF || {}).includes('creada')
   const [abierto, setAbierto] = useState<number>(0)
   const [modoSes, setModoSes] = useState<'auto' | 'mano'>('auto')
@@ -445,6 +470,9 @@ export default function CalorPage({ params }: { params: { id: string } }) {
               const idx = citasDeFase(plan, dias, k), ff = idx.map(i => citas![i].fecha), creada = plan.estadoF[k] === 'creada'
               return <div style={{ marginTop: 5, display: 'grid', gap: 4 }}>
                 <div style={{ fontSize: 10.5, opacity: .9 }}>{idx.length} citas{ff.length ? ` · ${fechaCorta(ff[0])} → ${fechaCorta(ff[ff.length - 1])}` : ''}{creada ? ' · ✓ creadas' : ''}</div>
+                {creada && <button type="button" onClick={e => { e.stopPropagation(); verSesionesDe(k) }} title="Ver y retocar las sesiones de esta fase"
+                  style={{ justifySelf: 'start', fontFamily: 'inherit', fontSize: 11, padding: '3px 10px', borderRadius: 99, cursor: 'pointer',
+                    border: `1px solid ${blanco ? 'var(--g)' : '#fff'}`, background: blanco ? 'var(--g)' : '#fff', color: blanco ? '#fff' : 'var(--gd)' }}>Ver sesiones</button>}
                 <button type="button" disabled={!idx.length} onClick={e => { e.stopPropagation(); crearDeFase(k) }}
                   title={idx.length ? 'Crear las sesiones de esta fase, con lo que pide' : 'Esta fase no tiene citas'}
                   style={{ justifySelf: 'start', fontFamily: 'inherit', fontSize: 11, padding: '3px 10px', borderRadius: 99, cursor: idx.length ? 'pointer' : 'default',
@@ -454,6 +482,10 @@ export default function CalorPage({ params }: { params: { id: string } }) {
             } : undefined}/>
         </Bloque>
 
+        {verFase && plan && <ModalEditarSesion
+          sesion={{ paciente_id: pid, nombre: verFase.lista[0].nombre, descripcion: '', partes: verFase.lista[0].partes }}
+          grupo={verFase.lista} faseId={(plan.fases.l[verFase.k] as any)?.id || null} ejercicios={verFase.ejs} etiquetas={ets} paraPaciente={pid}
+          onGuardado={() => {}} onCerrar={() => setVerFase(null)} alGuardarGrupo={guardarVistas}/>}
         <Bloque n={2} ok={objSuyos.length > 0} titulo="Objetivos" pregunta="¿Qué queremos mejorar?" abierto={abierto === 2} onToggle={() => setAbierto(a => a === 2 ? 0 : 2)}
           resumen={objSuyos.length ? <>{objSuyos.length} objetivo{objSuyos.length === 1 ? '' : 's'}<small>{objSuyos.slice(0, 3).join(' · ')}{objSuyos.length > 3 ? '…' : ''}</small></> : <small>Sin objetivos todavía</small>}>
           {puedeObj ? <CosasAMejorar pacienteId={pid} objetivos={objIds} puede={puedeObj} abiertoDeEntrada onCambio={recargarObjs}/>

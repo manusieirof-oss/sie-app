@@ -62,12 +62,13 @@ export default function ReglasFase({ reglas, etiquetas, ejercicios = [], onCambi
           </span>
         ))}
         {buscando?.lado === lado
-          ? <span style={{ position: 'relative' }}>
+          ? <span style={{ display: 'grid', gap: 4, width: '100%' }}>
               <input className="input" autoFocus value={buscando.q} placeholder="Buscar: fuerza, rodilla, suelo pélvico…"
                 onChange={e => setBuscando({ lado, q: e.target.value })} onBlur={() => setTimeout(() => setBuscando(null), 150)}
                 style={{ width: 240, fontSize: 12, padding: '5px 9px' }}/>
-              <span style={{ position: 'absolute', top: '100%', left: 0, zIndex: 20, marginTop: 3, background: '#fff', border: '1px solid var(--bd)',
-                borderRadius: 9, boxShadow: '0 8px 20px rgba(0,0,0,.12)', minWidth: 260, maxHeight: 320, overflowY: 'auto', display: 'block' }}>
+              {/* En la página, no flotando: flotando, el modal lo cortaba y solo se veían tres. */}
+              <span style={{ background: '#fff', border: '1px solid var(--bd)',
+                borderRadius: 9, maxWidth: 380, maxHeight: 300, overflowY: 'auto', display: 'block' }}>
                 {opciones(buscando.q).map(o => (
                   <button key={o.k} type="button" onMouseDown={e => { e.preventDefault(); if (esArt(o.k)) { setArt({ lado, id: o.k }); setBuscando(null); return } poner(lado, o.k); setBuscando({ lado, q: '' }) }}
                     style={{ display: 'flex', width: '100%', justifyContent: 'space-between', gap: 10, padding: '6px 10px', border: 0, background: 'none',

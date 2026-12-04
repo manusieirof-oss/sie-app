@@ -1,4 +1,5 @@
 import { type ConfigTrabajo } from './trabajo'
+import { supabase } from './supabase'
 import { conDescendientes } from './etiquetas'
 
 // ---------------------------------------------------------------------------
@@ -55,4 +56,32 @@ export function encajaEn(ej: any, k: string, int: string[], etiquetas: any[]): b
   const rama = conDescendientes(etiquetas, k)
   const suyos = idsDelEjercicio(ej)
   return rama.some(id => suyos.has(id))
+}
+
+
+/**
+ * LO QUE PIDE UNA FASE PARA UN PACIENTE: lo de la fase del ciclo o, si en su mesa se ha
+ * personalizado para él (pacientes_sistemas.reglas, por fase), eso. Así el ciclo de la
+ * biblioteca no cambia para los demás.
+ */
+export async function reglasDeFase(faseId: string, pacienteId?: string | null): Promise<{ nombre: string, reglas: ReglasFase | null, propias: boolean } | null> {
+  const { data: f } = await supabase.from('sistema_fases').select('nombre,reglas,sistema_id').eq('id', faseId).maybeSingle()
+  if (!f) return null
+  if (pacienteId) {
+    const { data: a, error } = await supabase.from('pacientes_sistemas').select('reglas').eq('paciente_id', pacienteId)
+      .eq('sistema_id', (f as any).sistema_id).eq('activo', true).limit(1).maybeSingle()
+    const suyas = !error ? (a as any)?.reglas?.[faseId] : null
+    if (suyas) return { nombre: (f as any).nombre, reglas: suyas, propias: true }
+  }
+  return { nombre: (f as any).nombre, reglas: (f as any).reglas || null, propias: false }
+}
+
+/** Guarda lo personalizado de una fase para el paciente (null = volver a lo del ciclo). */
+export async function guardarReglasSuyas(asignacionId: string, faseId: string, r: ReglasFase | null) {
+  const { data, error: e1 } = await supabase.from('pacientes_sistemas').select('reglas').eq('id', asignacionId).maybeSingle()
+  if (e1) return { ok: false as const, error: e1.message }
+  const todas = { ...((data as any)?.reglas || {}) }
+  if (r) todas[faseId] = r; else delete todas[faseId]
+  const { error } = await supabase.from('pacientes_sistemas').update({ reglas: todas }).eq('id', asignacionId)
+  return error ? { ok: false as const, error: error.message } : { ok: true as const }
 }

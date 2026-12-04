@@ -31,7 +31,7 @@ import ParteVacia from './ParteVacia'
 import ObjetivosSesion from './ObjetivosSesion'
 import VistaTorno, { type SesionMas } from './VistaTorno'
 import { guardarSesionTorno } from '@/lib/tornoGuardar'
-import { encajaEn, nombreRegla, type ReglasFase } from '@/lib/reglasFase'
+import { encajaEn, nombreRegla, reglasDeFase, type ReglasFase } from '@/lib/reglasFase'
 import { fasesDelCiclo } from '@/lib/faseMomento'
 import { trabajoDe } from '@/components/TrabajoEjercicio'
 
@@ -153,7 +153,7 @@ export function ChipMenu({ valor, opciones, onElegir, clase = '', vacio = '—',
   )
 }
 
-export default function ModalEditarSesion({ sesion, ejercicios, etiquetas = [], onGuardado, onCerrar, pacientes, cita, paraPaciente, borrador, faseId, grupo, alGuardarGrupo }: {
+export default function ModalEditarSesion({ sesion, ejercicios, etiquetas = [], onGuardado, onCerrar, pacientes, cita, paraPaciente, borrador, faseId, grupo, alGuardarGrupo, volver }: {
   sesion: any
   ejercicios: any[]
   etiquetas?: any[]
@@ -189,6 +189,8 @@ export default function ModalEditarSesion({ sesion, ejercicios, etiquetas = [], 
   grupo?: { nombre: string, partes: any[] }[]
   /** Con grupo: al guardar se entregan todas, en orden, y las guarda quien abrió la hoja. */
   alGuardarGrupo?: (l: { nombre: string, partes: any[] }[]) => Promise<boolean>
+  /** Abierta desde otra vista (el mapa de calor): el botón de vistas vuelve a ella. */
+  volver?: { texto: string, onVolver: () => void }
 }) {
   const modoCita = !!cita?.id
   const [pacienteSel, setPacienteSel] = useState(sesion.paciente_id || '')
@@ -216,9 +218,9 @@ export default function ModalEditarSesion({ sesion, ejercicios, etiquetas = [], 
         const f = fc?.l[fc.actual]; id = (f as any)?.id || null; nombre = f?.n || ''
       }
       if (!id) { if (vivo) setFase(null); return }
-      const { data } = await supabase.from('sistema_fases').select('nombre,reglas').eq('id', id).maybeSingle()
-      const r = (data as any)?.reglas
-      if (vivo) setFase(r && ((r.mas || []).length || (r.no || []).length) ? { nombre: (data as any)?.nombre || nombre, reglas: r } : null)
+      const d = await reglasDeFase(id, pacienteSel || null)
+      const r = d?.reglas
+      if (vivo) setFase(r && ((r.mas || []).length || (r.no || []).length) ? { nombre: d?.nombre || nombre, reglas: r } : null)
     })()
     return () => { vivo = false }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -909,6 +911,10 @@ export default function ModalEditarSesion({ sesion, ejercicios, etiquetas = [], 
                 Lista <span style={{ display:'inline-flex', gap:2, marginLeft:2 }}>{[0, 1, 2].map(k => <i key={k} style={{ width:4, height:4, borderRadius:'50%', background:'currentColor', opacity: k === 2 ? 1 : .3 }}/>)}</span>
               </button>
             : <>
+              {volver && <button type="button" className="btn-vista" title={`Volver a ${volver.texto} (lo cambiado aquí no se guarda)`}
+                onClick={() => { if (confirm(`¿Volver a ${volver.texto}? Lo cambiado aquí no se guarda.`)) volver.onVolver() }}>
+                {volver.texto} <span style={{ display:'inline-flex', gap:2, marginLeft:2 }}>{[0, 1, 2].map(k => <i key={k} style={{ width:4, height:4, borderRadius:'50%', background:'currentColor', opacity: k === 1 ? 1 : .3 }}/>)}</span>
+              </button>}
               <button className="btn btn-p" onClick={guardarSesion} disabled={guardando}>{guardando?'Guardando…':<><Ic name="guardar" size={13}/> Guardar</>}</button></>}
           <button className="modal-close" onClick={borrador ? () => borrador.onVolver({ nombre: formSesion.nombre, partes: formSesion.partes }) : cerrarSinGuardar} aria-label="Cerrar"><Ic name="cerrar" size={14}/></button>
         </div>

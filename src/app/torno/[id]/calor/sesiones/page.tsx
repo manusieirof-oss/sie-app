@@ -2,7 +2,7 @@
 import { ampliarPrevios } from '@/lib/ejercicios'
 import { sesionesAFaseCiclo } from '@/lib/faseMomento'
 import ModalEditarSesion from '@/app/entrenamiento/components/ModalEditarSesion'
-import { type ReglasFase } from '@/lib/reglasFase'
+import { reglasDeFase, type ReglasFase } from '@/lib/reglasFase'
 import { apuntarHistorial, finalizarSesion } from '@/lib/sesionViva'
 import { trabajoPropio, pctConRitmo, type EleccionRitmo } from '@/lib/planCalor'
 import { useEffect, useMemo, useRef, useState } from 'react'
@@ -137,8 +137,8 @@ export default function SesionesCalorPage({ params }: { params: { id: string } }
   useEffect(() => {
     if (!faseId) { setReglas(null); return }
     let vivo = true
-    supabase.from('sistema_fases').select('reglas').eq('id', faseId).maybeSingle()
-      .then(({ data }) => { if (vivo) setReglas((data as any)?.reglas || null) })
+    // Las de la fase, o las personalizadas para él en su mesa.
+    reglasDeFase(faseId, pid).then(r => { if (vivo) setReglas(r?.reglas || null) })
     return () => { vivo = false }
   }, [faseId])
   const mesa: Mesa | null = plan?.porFase[act] || null
@@ -285,7 +285,7 @@ export default function SesionesCalorPage({ params }: { params: { id: string } }
   const [velo, setVelo] = useState<null | 'estr' | 'mix' | 'cambiar' | 'crear'>(null)
   const [cambio, setCambio] = useState<{ si: number, pi: number, ei: number } | null>(null)
   const [selS, setSelS] = useState<string[]>([])
-  const [menu, setMenu] = useState<null | { id: string, k: string, campo: 'eje' | 'lado', ops: string[], x: number, y: number }>(null)
+  const [menu, setMenu] = useState<null | { id: string, k: string, campo: 'eje' | 'lado' | 'series', ops: string[], x: number, y: number }>(null)
   useEffect(() => { const c = () => setMenu(null); addEventListener('click', c); return () => removeEventListener('click', c) }, [])
 
   // ---------------- crear ----------------
@@ -465,9 +465,12 @@ export default function SesionesCalorPage({ params }: { params: { id: string } }
                           onClick={ev => { ev.stopPropagation(); const r = (ev.currentTarget as HTMLElement).getBoundingClientRect(); setMenu({ id: e.id, k: e.k, campo: 'eje', ops: opcionesEje(cfg, e.int), x: r.left, y: r.bottom + 4 }) }}>{nomEje(e.eje)} ▾</button>}
                         <button className="tag tq" style={{ borderColor: 'var(--n)', color: 'var(--n)' }}
                           onClick={ev => { ev.stopPropagation(); const r = (ev.currentTarget as HTMLElement).getBoundingClientRect(); setMenu({ id: e.id, k: e.k, campo: 'lado', ops: LADOS, x: r.left, y: r.bottom + 4 }) }}>{e.lado} ▾</button>
-                        {c.zonas.map(z => <span key={z} className="tag" style={{ borderColor: COLC.zon, color: COLC.zon }}>{z}</span>)}
-                        {c.movs.slice(0, 2).map(m => <span key={m} className="tag" style={{ borderColor: COLC.mov, color: COLC.mov }}>{m}</span>)}
-                        {c.objs.map(o => <span key={o} className="tag" style={{ borderColor: COLC.obj, color: COLC.obj }}>{o}</span>)}
+                        {/* SERIES (en circuito, las vueltas del grupo) y CÓMO SE MIDE. Las etiquetas de zona,
+                            movimiento y objetivo se quitan: no se entendía para qué estaban. */}
+                        <button className="tag tq" style={{ borderColor: 'var(--n)', color: 'var(--n)' }} title={x.p.org === 'circuito' ? 'Vueltas del circuito' : 'Series'}
+                          onClick={ev => { ev.stopPropagation(); const r = (ev.currentTarget as HTMLElement).getBoundingClientRect(); setMenu({ id: e.id, k: e.k, campo: 'series', ops: ['1', '2', '3', '4', '5', '6'], x: r.left, y: r.bottom + 4 }) }}>{e.series} {x.p.org === 'circuito' ? 'vueltas' : 'series'} ▾</button>
+                        <span className="tag" style={{ borderColor: 'var(--bd)', color: 'var(--gr)' }}>{e.seg ? 'por segundos' : 'por repeticiones'}</span>
+                        {c.agarre && <span className="tag" style={{ borderColor: 'var(--bd)', color: 'var(--gr)' }}>agarre {c.agarre}</span>}
                         {/* Coincide con algo suyo: rojo si hay que evitarlo, ámbar si es su zona dolorida. */}
                         {e.repetido && <span className="tag rep" title="Está en sus sesiones activas o lo ha hecho en las 6 últimas semanas">ya lo hacía</span>}
                         {(c.avisos || []).map((a, k) => <span key={'av' + k} className={'tag av' + (a.evitar ? ' ev' : '')} title={a.texto}>⚠ {a.texto}</span>)}
@@ -488,7 +491,7 @@ export default function SesionesCalorPage({ params }: { params: { id: string } }
 
       {menu && <div className="ms-menu" style={{ left: menu.x, top: menu.y }} onClick={e => e.stopPropagation()}>
         {menu.ops.map(o => <button key={o} style={menu.campo === 'eje' ? { borderLeft: `4px solid ${EJEC[o] || '#ccc'}` } : {}} onClick={() => {
-          setOv(v => { const n = { ...v }, prev = n[menu.id]?.k === menu.k ? n[menu.id] : { k: menu.k }; n[menu.id] = { ...prev, [menu.campo]: o }; return n }); setMenu(null)
+          setOv(v => { const n = { ...v }, prev = n[menu.id]?.k === menu.k ? n[menu.id] : { k: menu.k }; n[menu.id] = { ...prev, [menu.campo]: menu.campo === 'series' ? Number(o) : o }; return n }); setMenu(null)
         }}>{menu.campo === 'eje' ? nomEje(o) : o}</button>)}
       </div>}
 
@@ -519,7 +522,7 @@ export default function SesionesCalorPage({ params }: { params: { id: string } }
         sesion={{ paciente_id: pid, nombre: enHoja[0].nombre, descripcion: '', partes: enHoja[0].partes }}
         grupo={enHoja} faseId={faseId} ejercicios={ejs} etiquetas={ets} paraPaciente={pid}
         onGuardado={() => {}} onCerrar={() => setEnHoja(null)}
-        alGuardarGrupo={l => crear(l)}/>}
+        alGuardarGrupo={l => crear(l)} volver={{ texto: 'Mapa de calor', onVolver: () => setEnHoja(null) }}/>}
       {velo === 'crear' && <Velo titulo="Dar por buenas" sub={`${mesa.nses} sesiones en ${GI.length} citas de ${nombreFase}`} onCerrar={() => setVelo(null)} pie={false}>
         <div className="ms-ctl">
           <div className="ms-sescrear">{Array.from({ length: mesa.nses }, (_, si) => <div key={si} style={{ borderTopColor: colSes(si) }}>
