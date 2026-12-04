@@ -269,8 +269,15 @@ export default function CitasTorno({ params }: { params: { id: string } }) {
     // Sin la columna `fija` (falta el SQL) la consulta falla y ninguna lo lleva.
     const idsF = Array.from(new Set([...lista.map(x => x.id), ...(cs || []).map((c: any) => c.sesion_id).filter(Boolean)]))
     if (idsF.length) {
-      const { data: fj, error: efj } = await supabase.from('sesiones').select('id,fija').in('id', idsF)
-      setFijas(new Set(efj ? [] : (fj || []).filter((x: any) => x.fija).map((x: any) => x.id)))
+      const { data: fj, error: efj } = await supabase.from('sesiones').select('id,fija,finalizada_en').in('id', idsF)
+      // Una finalizada ya no manda en sus citas: su candado no cuenta.
+      setFijas(new Set(efj ? [] : (fj || []).filter((x: any) => x.fija && !x.finalizada_en).map((x: any) => x.id)))
+      // CITAS CON UNA SESIÓN QUE YA NO ESTÁ (borrada o finalizada): se tratan como vacías.
+      // Antes contaban como «otra sesión» y no se dejaban pintar: parecían tener candado.
+      if (!efj) {
+        const vivas = new Set((fj || []).filter((x: any) => !x.finalizada_en).map((x: any) => x.id))
+        setCitas(cc => cc.map(c => c.sesion_id && !vivas.has(c.sesion_id) ? { ...c, sesion_id: null } : c))
+      }
     }
 
     // LAS EVALUACIONES DE CADA FASE. Las que ya existen, en su cita; las que no,
@@ -371,6 +378,23 @@ export default function CitasTorno({ params }: { params: { id: string } }) {
     if (aMano[c.id] === pincel) { setAMano(m => { const n = { ...m }; delete n[c.id]; return n }); return }
     if (plan[c.id] === pincel) { setAMano(m => ({ ...m, [c.id]: null })); return }
     setAMano(m => ({ ...m, [c.id]: pincel }))
+    // PONER UNA CON CANDADO: la que había en esa cita no se pierde; pasa a la siguiente
+    // cita sin candado y así una tras otra, respetando el orden que llevaban.
+    if (fijas.has(pincel)) {
+      let llevar = plan[c.id] && !fijas.has(plan[c.id]!) ? plan[c.id]! : null
+      const nuevo: Record<string, string | null> = {}
+      for (const x of citas) {
+        if (!llevar) break
+        if (!(x.fecha > c.fecha || (x.fecha === c.fecha && String(x.hora || '') > String(c.hora || '')))) continue
+        if (x.id in aMano) continue
+        const tiene = plan[x.id] || null
+        if (tiene && fijas.has(tiene)) continue
+        nuevo[x.id] = llevar
+        llevar = tiene
+      }
+      if (Object.keys(nuevo).length) setPintado(p => ({ ...p, ...nuevo }))
+      return
+    }
     // CON "ALTERNANDO" ELEGIDO, las siguientes siguen la alternancia desde la nueva.
     if (rep.modo === 'alternar' && rot.length > 1 && rot.includes(pincel)) {
       const despues = citas.filter(x => x.fecha > c.fecha || (x.fecha === c.fecha && String(x.hora || '') > String(c.hora || '')))
