@@ -270,12 +270,22 @@ export function montarSesion(o: {
       const base = distintos.length ? distintos : base0
       // CUÁNTO IGUAL A LO QUE YA HACÍA: si toca uno conocido para acercarse al %, de los
       // conocidos; si no, de los nuevos. Si no hay de los que tocan, de todos.
+      /* «MÁS» MANDA DE VERDAD: en cada parte, al menos 7 de cada 10 ejercicios salen de lo que
+         la fase pide trabajar más (si hay de esos que encajen en la parte). Antes era solo un
+         empujón en la puntuación y lo tapaba cubrir lo de la mesa: en un ciclo de cadera
+         salía un calentamiento de muñeca, brazos y rótula. */
+      if (reglasMas.length) {
+        const conMas = base.filter(c => cuantosMas(c) > 0)
+        if (conMas.length && (nMasParte + 0.5) / (nParte + 1) <= 0.7) return conMas
+      }
       if (pctIgual == null || !previos?.size) return base
       const quiereConocido = (nRep + 0.5) / (nTot + 1) <= pctIgual / 100
       const pref = base.filter(c => esPrevio(c.id) === quiereConocido)
       return pref.length ? pref : base
     }
     let lista = elegido[key]
+    // Cuántos van en esta parte y cuántos de ellos son de «Más» (para el 7 de cada 10).
+    let nParte = 0, nMasParte = 0
     const calc = (l: string[]) => {
       // ejecución: por capacidad, con la mezcla de la sesión (a mano) o la de Ajustes
       const porInt: Record<string, number[]> = {}
@@ -338,6 +348,7 @@ export function montarSesion(o: {
         const c = candidatos().filter(x => !lista!.includes(x.id)).sort((a, b) => nota(b) - nota(a))[0]
         if (!c) break
         lista.push(c.id); yaEnSesion.push(c); nTot++; if (esPrevio(c.id)) nRep++
+        nParte++; if (cuantosMas(c) > 0) nMasParte++
         const t = calc([c.id])[0]?.trabajo || 0
         pide.forEach(x => { if (cubre(c, x.el)) { const kk = x.el.capa + '|' + x.el.k; falta.set(kk, Math.max(0, (falta.get(kk) || 0) - t)) } })
       }
