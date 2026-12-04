@@ -1611,7 +1611,8 @@ export default function ModoClase({ solo }: { solo?: SoloTaller } = {}) {
     /* LO CAMBIADO HOY SE GUARDA AUNQUE NO HAYA NÚMEROS. Poner una kettlebell, cambiar el
        lado, el agarre o el régimen sin apuntar series no se guardaba, y al pasar a otra
        persona o salir del taller volvía lo de antes. */
-    const hayCambioHoy = !!(ej.materialHoy || ej.ladoHoy || ej.agarreHoy || ej.regimenHoy || ej.volumenHoy)
+    // También cuántas series (añadir o quitar una): sin números no se guardaba y volvían las de antes.
+    const hayCambioHoy = !!(ej.materialHoy || ej.ladoHoy || ej.agarreHoy || ej.regimenHoy || ej.volumenHoy || ej.nSeriesHoy)
     if (ej.precargado && !hayComent && !hayItems && !hayCambioHoy) { setPendientes(p=>Math.max(0,p-1)); entro(kFallo, kPend); return true }
     if (seriesLlenas.length===0 && !hayComent && !hayItems && !hayCambioHoy) { setPendientes(p=>Math.max(0,p-1)); entro(kFallo, kPend); return true }
     let error: any
@@ -1653,7 +1654,7 @@ export default function ModoClase({ solo }: { solo?: SoloTaller } = {}) {
   function addSerie(pid:string, ei:number){
     setSeleccion(prev => prev.map(s=>{
       if (s.paciente.id!==pid) return s
-      const datos=[...s.datos]; datos[ei]={...datos[ei],series:[...datos[ei].series,{peso:'',reps:''}],guardado:false,precargado:false}
+      const datos=[...s.datos]; datos[ei]={...datos[ei],series:[...datos[ei].series,{peso:'',reps:''}],guardado:false,precargado:false,nSeriesHoy:true}
       // Se apunta el número de series: si se recarga antes de escribir nada, sigue ahí.
       programarAutosave(pid,ei,datos[ei],s.sesionId)
       return {...s,datos}
@@ -1671,7 +1672,7 @@ export default function ModoClase({ solo }: { solo?: SoloTaller } = {}) {
       const hoyN: Record<string, boolean> = {}
       Object.keys(hoyAnt).forEach(k => { const [i, c] = k.split('.'); const n = Number(i)
         if (n < si) hoyN[k] = hoyAnt[k]; else if (n > si) hoyN[`${n - 1}.${c}`] = hoyAnt[k] })
-      datos[ei]={...datos[ei],series:datos[ei].series.filter((_:any,i:number)=>i!==si),guardado:false,precargado:false,hoy:hoyN}
+      datos[ei]={...datos[ei],series:datos[ei].series.filter((_:any,i:number)=>i!==si),guardado:false,precargado:false,hoy:hoyN,nSeriesHoy:true}
       programarAutosave(pid,ei,datos[ei],s.sesionId)
       return {...s,datos}
     }))
