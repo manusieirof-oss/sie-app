@@ -1,5 +1,6 @@
 'use client'
 import ReglasFase from './ReglasFase'
+import { copiarReglas } from '@/lib/reglasFase'
 import { useEffect, useState } from 'react'
 import { Ic, ICON_NAMES } from '@/lib/icons'
 import SelectorSesiones from './SelectorSesiones'
@@ -347,7 +348,7 @@ export default function ModalSistema({ sistema, objetivos = [], sesiones = [],
                 {/* Qué se trabaja más y qué no en esta fase (opcional). */}
                 <ReglasFase reglas={x.reglas} etiquetas={etiquetas} ejercicios={ejercicios} onCambio={r => setFase(i, 'reglas', r)}
                   copiar={{ otras: fases.map((y, j) => ({ i: j, nombre: y.nombre || `Fase ${j + 1}` })).filter(o => o.i !== i),
-                    onCopiar: dest => setFases(p => p.map((y, j) => dest.includes(j) ? { ...y, reglas: JSON.parse(JSON.stringify(x.reglas || { mas: [], no: [] })) } : y)) }}/>
+                    onCopiar: (dest, que) => setFases(p => p.map((y, j) => dest.includes(j) ? { ...y, reglas: copiarReglas(x.reglas, y.reglas, que) } : y)) }}/>
 
                 {/* LOS OBJETIVOS SON LOS DE SUS SESIONES. No se eligen aqui: una
                     fase que pide A mientras sus sesiones trabajan B no se cierra

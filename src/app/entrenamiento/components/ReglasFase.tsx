@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { useConfigTrabajo } from '@/lib/usarTrabajo'
 import { categoriaDe } from '@/lib/etiquetas'
 import FiltroCuerpo from '@/components/FiltroCuerpo'
-import { nombreRegla, sinReglas, esCap, esGesto, gesto, type ReglasFase as Reglas } from '@/lib/reglasFase'
+import { nombreRegla, sinReglas, esCap, esGesto, gesto, type ReglasFase as Reglas, type QueCopiar } from '@/lib/reglasFase'
 
 // ---------------------------------------------------------------------------
 // «QUÉ SE TRABAJA EN ESTA FASE», plegado bajo cada fase del ciclo. Dos líneas: ▲ Más y
@@ -16,7 +16,9 @@ import { nombreRegla, sinReglas, esCap, esGesto, gesto, type ReglasFase as Regla
 
 export default function ReglasFase({ reglas, etiquetas, ejercicios = [], onCambio, copiar }: { reglas?: Reglas | null, etiquetas: any[], ejercicios?: any[], onCambio: (r: Reglas) => void
   /** Copiar lo de esta fase a otra o a todas: los nombres de las otras fases y qué hacer. */
-  copiar?: { otras: { i: number, nombre: string }[], onCopiar: (destinos: number[]) => void } }) {
+  copiar?: { otras: { i: number, nombre: string }[], onCopiar: (destinos: number[], que: QueCopiar) => void } }) {
+  // Qué se copia: todo, o solo una de las dos listas (p. ej. «no arrodillarse» a todas).
+  const [que, setQue] = useState<QueCopiar>('todo')
   const cfg = useConfigTrabajo()
   const [abierto, setAbierto] = useState(false)
   const [caps, setCaps] = useState<null | 'mas' | 'no'>(null)
@@ -90,12 +92,20 @@ export default function ReglasFase({ reglas, etiquetas, ejercicios = [], onCambi
         <div style={{ fontSize: 11, color: 'var(--grl)' }}>Sin nada, la fase lo permite todo. Para un movimiento, marca en el cuerpo la articulación y elige arriba su movimiento.</div>
         {/* COPIAR A OTRA FASE (o a todas): se sustituye lo que tuvieran. */}
         {copiar && copiar.otras.length > 0 && !sinReglas(r) && <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap', fontSize: 12, color: 'var(--gr)' }}>
-          Copiar esto a
+          Copiar
+          <select className="input" style={{ width: 'auto', fontSize: 12, padding: '3px 8px' }} value={que} onChange={e => setQue(e.target.value as QueCopiar)}>
+            <option value="todo">todo</option>
+            <option value="mas">solo ▲ Más</option>
+            <option value="no">solo ✕ No hacer</option>
+          </select>
+          a
           <select className="input" style={{ width: 'auto', fontSize: 12, padding: '3px 8px' }} value="" onChange={e => {
             const v = e.target.value; if (!v) return
             const dest = v === 'todas' ? copiar.otras.map(o => o.i) : [Number(v)]
             const nombres = v === 'todas' ? 'todas las demás fases' : `«${copiar.otras.find(o => o.i === Number(v))?.nombre}»`
-            if (confirm(`¿Copiar lo de esta fase a ${nombres}? Lo que tuvieran se sustituye.`)) copiar.onCopiar(dest)
+            const loQue = que === 'todo' ? 'lo de esta fase' : que === 'mas' ? 'el ▲ Más de esta fase' : 'el ✕ No hacer de esta fase'
+            const pisa = que === 'todo' ? 'Lo que tuvieran se sustituye.' : `Su ${que === 'mas' ? '▲ Más' : '✕ No hacer'} se sustituye; lo otro se queda.`
+            if (confirm(`¿Copiar ${loQue} a ${nombres}? ${pisa}`)) copiar.onCopiar(dest, que)
           }}>
             <option value="">elige…</option>
             <option value="todas">Todas las demás fases</option>

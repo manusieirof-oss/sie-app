@@ -4,7 +4,7 @@ import { cargarSistemas, sistemasDePaciente, asignarSistema, quitarSistema, fase
 import { hoyISO } from '@/lib/fechas'
 import { supabase } from '@/lib/supabase'
 import ReglasFase from '@/app/entrenamiento/components/ReglasFase'
-import { guardarReglasSuyas, sinReglas, type ReglasFase as Reglas } from '@/lib/reglasFase'
+import { guardarReglasSuyas, sinReglas, copiarReglas, type ReglasFase as Reglas } from '@/lib/reglasFase'
 
 // ---------------------------------------------------------------------------
 // EL CICLO, DENTRO DE LA MESA. Antes «Ponerle un ciclo» llevaba a su ficha › Planificación ›
@@ -114,7 +114,7 @@ export default function CicloMesa({ pid, onCambio, faseExtra }: { pid: string, o
               </div>
               <ReglasFase reglas={suyas || f.reglas || null} etiquetas={ets} onCambio={r => ponerSuyas(f.id, r)}
                 copiar={{ otras: (principal.sistema!.fases || []).map((y: any, j: number) => ({ i: j, nombre: y.nombre })).filter((o: any) => (principal.sistema!.fases || [])[o.i]?.id !== f.id),
-                  onCopiar: async dest => { const r0 = suyas || f.reglas || null; for (const j of dest) { const fj = (principal.sistema!.fases || [])[j]; if (fj?.id) await guardarReglasSuyas(principal.id, fj.id, r0) } await leer(); onCambio() } }}/>
+                  onCopiar: async (dest, que) => { const r0 = suyas || f.reglas || null; for (const j of dest) { const fj = (principal.sistema!.fases || [])[j]; if (fj?.id) await guardarReglasSuyas(principal.id, fj.id, copiarReglas(r0, (principal as any).reglas?.[fj.id] || (fj as any).reglas, que)) } await leer(); onCambio() } }}/>
             </div>
           })}
         </div>}

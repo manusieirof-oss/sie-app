@@ -85,3 +85,13 @@ export async function guardarReglasSuyas(asignacionId: string, faseId: string, r
   const { error } = await supabase.from('pacientes_sistemas').update({ reglas: todas }).eq('id', asignacionId)
   return error ? { ok: false as const, error: error.message } : { ok: true as const }
 }
+
+/** Qué se copia de una fase a otra: todo, o solo una de las dos listas. */
+export type QueCopiar = 'todo' | 'mas' | 'no'
+/** Lo que queda en la fase de destino al copiar: con «solo Más» o «solo No», lo otro se respeta. */
+export function copiarReglas(origen: ReglasFase | null | undefined, destino: ReglasFase | null | undefined, que: QueCopiar): ReglasFase {
+  const o: ReglasFase = JSON.parse(JSON.stringify(origen || { mas: [], no: [] }))
+  if (que === 'todo') return o
+  const d: ReglasFase = JSON.parse(JSON.stringify(destino || { mas: [], no: [] }))
+  return { ...d, [que]: o[que] || [] }
+}
