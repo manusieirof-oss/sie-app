@@ -697,7 +697,9 @@ export default function CitasTorno({ params }: { params: { id: string } }) {
           su ficha). Las que ya tiene no se repiten; al crearlas salen aquí para pintarlas. */}
       {!cargando && (
         <div style={{ maxWidth: 1500, margin: '0 auto 10px' }}>
-          <HorarioFavorito pacienteId={pid} tipoClase={tipoClase} onCreadas={() => cargar()}/>
+          {/* Hasta el final de su ciclo (la última fase con fecha), para que el ciclo tenga todas sus citas. */}
+          <HorarioFavorito pacienteId={pid} tipoClase={tipoClase} onCreadas={() => cargar()}
+            hastaCiclo={ciclos.flatMap(c => c.fases.map(f => f.hasta)).filter(Boolean).sort().pop() || null}/>
         </div>
       )}
 

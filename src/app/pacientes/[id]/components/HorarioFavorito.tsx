@@ -21,12 +21,18 @@ import { horarioDe, nombreDia, ocupacionEnFechas, type Hueco } from '@/lib/horar
 type Fila = { dia: number, hora: string, sala: string }
 type Ocup = { total: number, llenas: string[] } | null
 
-export default function HorarioFavorito({ pacienteId, tipoClase, onCreadas }: { pacienteId: string, tipoClase?: string | null, onCreadas?: () => void }) {
+export default function HorarioFavorito({ pacienteId, tipoClase, onCreadas, hastaCiclo }: { pacienteId: string, tipoClase?: string | null, onCreadas?: () => void
+  /** El último día de su ciclo: se proponen citas hasta ahí (y no 3 meses a ciegas). */
+  hastaCiclo?: string | null }) {
   const [h, setH] = useState<Awaited<ReturnType<typeof horarioDe>> | null>(null)
   const [abierto, setAbierto] = useState(false)
   const [filas, setFilas] = useState<Fila[]>([])
   const [desde, setDesde] = useState(hoyISO())
   const [hasta, setHasta] = useState(finDePeriodo(hoyISO(), '3meses'))
+  useEffect(() => { if (hastaCiclo && hastaCiclo > hoyISO()) setHasta(hastaCiclo) }, [hastaCiclo])
+  /* CLASES LLENAS: se decide aquí, a la vista, antes de crear (antes era una pregunta de
+     Aceptar/Cancelar y no quedaba claro qué hacía). Por defecto se saltan. */
+  const [ponerLlenas, setPonerLlenas] = useState(false)
   const [ocup, setOcup] = useState<Ocup[]>([])
   const [conf, setConf] = useState<{ horas: string[], salas: string[], max: number, duracion: number }>({ horas: [], salas: ['A', 'B'], max: 6, duracion: 50 })
   const [creando, setCreando] = useState(false)
@@ -71,14 +77,6 @@ export default function HorarioFavorito({ pacienteId, tipoClase, onCreadas }: { 
        ponerla igualmente (la sala va con uno más) o saltarla. */
     const llenas: { fecha: string, hora: string, sala: string }[] = []
     filas.forEach((f, i) => (ocup[i]?.llenas || []).forEach(fecha => llenas.push({ fecha, hora: f.hora, sala: f.sala })))
-    let ponerLlenas = false
-    if (llenas.length > 0) {
-      const fmtL = (x: { fecha: string, hora: string, sala: string }) =>
-        `· ${new Date(x.fecha + 'T12:00:00').toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric', month: 'short' })} ${x.hora} Sala ${x.sala}`
-      ponerLlenas = confirm(`${llenas.length === 1 ? 'Esta clase está llena' : `Estas ${llenas.length} clases están llenas`}:\n\n`
-        + llenas.sort((a, b) => a.fecha.localeCompare(b.fecha)).map(fmtL).join('\n')
-        + `\n\nAceptar: poner la cita igualmente.\nCancelar: saltar ${llenas.length === 1 ? 'esa fecha' : 'esas fechas'}.`)
-    }
     const items: { fecha: string, hora: string, sala: string }[] = []
     let saltadas = 0
     filas.forEach((f, i) => {
@@ -127,6 +125,7 @@ export default function HorarioFavorito({ pacienteId, tipoClase, onCreadas }: { 
 
       {abierto && (
         <div style={{ marginTop: 12, background: '#fff', borderRadius: 16, padding: '14px 16px', boxShadow: '0 10px 28px rgba(38,40,37,.12)', animation: 'hf-in .3s ease backwards' }}>
+          <div style={{ fontSize: 12, color: 'var(--gr)', marginBottom: 6 }}>Las que ya tiene no se repiten: solo se crean las que faltan.</div>
           {filas.map((f, i) => {
             const o = ocup[i]
             return (
@@ -148,11 +147,20 @@ export default function HorarioFavorito({ pacienteId, tipoClase, onCreadas }: { 
               </div>
             )
           })}
+          {ocup.some(o => o && o.llenas.length > 0) && (() => {
+            const n = ocup.reduce((t, o) => t + (o?.llenas.length || 0), 0)
+            return <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginTop: 8, fontSize: 12.5, color: '#8A6410', background: 'var(--ambl)', borderRadius: 10, padding: '7px 10px' }}>
+              <span>{n} {n === 1 ? 'fecha tiene' : 'fechas tienen'} la clase llena:</span>
+              <button type="button" className={`chip-sel ${!ponerLlenas ? 'on' : ''}`} onClick={() => setPonerLlenas(false)}>Saltarlas</button>
+              <button type="button" className={`chip-sel ${ponerLlenas ? 'on' : ''}`} onClick={() => setPonerLlenas(true)}>Ponerlas igualmente</button>
+            </div>
+          })()}
           <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', marginTop: 10 }}>
             <span style={{ fontSize: 12, color: 'var(--gr)' }}>Desde</span>
             <input type="date" className="hf-sel" value={desde} min={hoyISO()} onChange={e => setDesde(e.target.value)}/>
             <span style={{ fontSize: 12, color: 'var(--gr)' }}>hasta</span>
             <input type="date" className="hf-sel" value={hasta} min={desde} onChange={e => setHasta(e.target.value)}/>
+            {hastaCiclo && hasta === hastaCiclo && <span style={{ fontSize: 11.5, color: 'var(--gd)' }}>· hasta el final de su ciclo</span>}
             <span style={{ flex: 1 }}/>
             <button className="btn btn-t btn-sm" onClick={() => setAbierto(false)}>Cerrar</button>
             <button className="btn btn-p btn-sm" disabled={creando || filas.length === 0 || ocup.some(x => !x)} onClick={crear}>
