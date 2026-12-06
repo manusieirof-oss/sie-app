@@ -4,6 +4,7 @@ import { sesionesAFaseCiclo } from '@/lib/faseMomento'
 import ModalEditarSesion from '@/app/entrenamiento/components/ModalEditarSesion'
 import { reglasDeFase, encajaEn, type ReglasFase } from '@/lib/reglasFase'
 import { estiloFinal, leerPrefPaciente, type PrefPaciente } from '@/lib/estiloEntreno'
+import { nivelDe } from '@/lib/nivelEjercicio'
 import { apuntarHistorial, finalizarSesion } from '@/lib/sesionViva'
 import { trabajoPropio, pctConRitmo, type EleccionRitmo } from '@/lib/planCalor'
 import { useEffect, useMemo, useRef, useState } from 'react'
@@ -207,6 +208,15 @@ export default function SesionesCalorPage({ params }: { params: { id: string } }
     activas.forEach(a => (a.partes || []).forEach((pt: any) => (pt.ejercicios || []).forEach((e: any) => { if (e?.ejercicio_id) out[e.ejercicio_id] = `está en «${a.nombre}»` })))
     return out
   }, [activas, regs3])
+  /* NIVEL DE SUS EJERCICIOS: la media de esfuerzo y control de lo que ha hecho en 3 meses,
+     cada ejercicio por los días que lo hizo (como en su ficha). */
+  const nivelPersona = useMemo(() => {
+    const veces: Record<string, Set<string>> = {}
+    regs3.forEach((r: any) => { if (r.ejercicio_id) (veces[r.ejercicio_id] ||= new Set()).add(r.fecha) })
+    let se = 0, sc = 0, w = 0
+    Object.entries(veces).forEach(([id, d]) => { const e = ejs.find((x: any) => x.id === id); if (!e) return; const n = nivelDe(e, ets); se += n.esf * d.size; sc += n.ctrl * d.size; w += d.size })
+    return w ? { esf: se / w, ctrl: sc / w } : null
+  }, [regs3, ejs, ets])
   const eleccionRitmo: EleccionRitmo = ((mesa as any)?.ses?.ritmo) || 'auto'
   const conRitmo = pctConRitmo(pctGrupo, propio, eleccionRitmo)
   const pct = conRitmo.pct
@@ -313,11 +323,12 @@ export default function SesionesCalorPage({ params }: { params: { id: string } }
       const r = montarSesion({
         m: mesa, si, partes: estDe(LETRA[si]), cat, cfg, minSes, mix: ses.MIX[LETRA[si]] || {}, elegido: elegido.current, ov, semilla,
         yaUsados: puestos, veces, novedad: novFinal, ultima: ultimaVez, previos, pctIgual: igualFinal, etiquetasLib: ets, reglas: reglasM, familiasDistintas: (ses as any).famDist !== false,
+        nivelPersona: (ses as any).aSuNivel !== false ? nivelPersona : null,
       })
       r.forEach(x => x.ejs.forEach(e => puestos.add(e.k)))
       return r
     })
-  }, [mesa, cat, cfg, minSes, ov, ver, semilla, ses, veces, ultimaVez, previos, reglasM, JSON.stringify(estilo)]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [mesa, cat, cfg, minSes, ov, ver, semilla, ses, veces, ultimaVez, previos, reglasM, JSON.stringify(estilo), nivelPersona]) // eslint-disable-line react-hooks/exhaustive-deps
   const sesDe = (i: number) => (mesa ? i % mesa.nses : 0)
   const catDe = (k: string) => cat.find(c => c.id === k)
   /* AVISOS DEL MONTAJE: lo que se ha pedido y no ha podido cumplirse, o ajustes que se pisan.
@@ -552,6 +563,11 @@ export default function SesionesCalorPage({ params }: { params: { id: string } }
           <input type="checkbox" checked={(ses as any).famDist !== false} onChange={e => { const v = e.target.checked; guardaSes(sx => { (sx as any).famDist = v }, LETRA.slice(0, mesa.nses).split('')) }}/>
           Familias distintas entre sesiones
         </label>}
+        {/* A SU NIVEL: hasta 1 por encima del nivel de sus ejercicios (esfuerzo y control). */}
+        {nivelPersona && <label className="ms-nov" title={`Nivel de sus ejercicios: esfuerzo ${nivelPersona.esf.toFixed(1)} · control ${nivelPersona.ctrl.toFixed(1)}. Propone hasta 1 por encima.`}>
+          <input type="checkbox" checked={(ses as any).aSuNivel !== false} onChange={e => { const v = e.target.checked; guardaSes(sx => { (sx as any).aSuNivel = v }, LETRA.slice(0, mesa.nses).split('')) }}/>
+          A su nivel <small style={{ color: 'var(--grl)' }}>esf {nivelPersona.esf.toFixed(1).replace('.', ',')} · ctrl {nivelPersona.ctrl.toFixed(1).replace('.', ',')}</small>
+        </label>}
         <label className="ms-nov" title="Prefiere los ejercicios que nunca ha hecho o que menos hace">
           <input type="checkbox" checked={!!ses.nov} onChange={e => { const v = e.target.checked; guardaSes(s => { s.nov = v }, []) }}/>
           Lo que menos ha hecho
@@ -619,6 +635,10 @@ export default function SesionesCalorPage({ params }: { params: { id: string } }
           M.forEach(x => x.ejs.forEach(e => { cuenta[e.lado] = (cuenta[e.lado] || 0) + 1; n++ }))
           return <div key={si} className="ms-ses">
             <div className="cab" style={{ borderTopColor: colSes(si) }}>
+              {/* ESFUERZO Y CONTROL MEDIOS de la sesión (sus ejercicios, por tiempo de trabajo). */}
+              {(() => { let se = 0, sc = 0, w = 0; M.forEach(x => x.ejs.forEach(e => { const c = catDe(e.k); if (!c?.nivel?.esf) return; se += c.nivel.esf * e.trabajo; sc += (c.nivel.ctrl || 1) * e.trabajo; w += e.trabajo }))
+                return w ? <div style={{ float: 'right', fontSize: 12, color: 'var(--gr)' }} title="Media de los ejercicios de la sesión (1 a 5), por su tiempo de trabajo">
+                  <b style={{ color: '#B8862F' }}>esfuerzo {(se / w).toFixed(1).replace('.', ',')}</b> · <b style={{ color: 'var(--gd)' }}>control {(sc / w).toFixed(1).replace('.', ',')}</b></div> : null })()}
               <h3 style={{ color: colSes(si) }}>Sesión {L} <small>{fechas.length} citas · {fechas.map(fechaCorta).slice(0, 3).join(' · ')}{fechas.length > 3 ? '…' : ''}</small></h3>
               {/* CUÁNTO SE PARECE A LO QUE YA HACÍA: para ver de un vistazo si es muy distinta. */}
               {previos.size > 0 && n > 0 && (() => { const r = M.reduce((t, x) => t + x.ejs.filter(e => e.repetido).length, 0)
@@ -897,6 +917,8 @@ function Estructura({ partes, distintas, cfg, minSes, onCambia }: { partes: Part
           onClick={() => ed(b => { b[i].ritmo = k })}>{t}</button>)}</span>
         <label style={{ marginLeft: 12, display: 'inline-flex', alignItems: 'center', gap: 5, cursor: 'pointer' }} title="Detrás de cada ejercicio principal, uno corto de control o equilibrio (descanso activo)">
           <input type="checkbox" checked={!!x.pareja} onChange={e => ed(b => { b[i].pareja = e.target.checked || undefined })}/> Descanso activo</label>
+        <label style={{ marginLeft: 12, display: 'inline-flex', alignItems: 'center', gap: 5, cursor: 'pointer' }} title="En las partes principales, los ejercicios con un esfuerzo parecido (a 1 del más exigente). Quitado, puede mezclar esfuerzos muy distintos.">
+          <input type="checkbox" checked={x.parejaDif !== false} onChange={e => ed(b => { b[i].parejaDif = e.target.checked ? undefined : false })}/> Dificultad pareja</label>
         {/* NÚMERO POR ZONA EN ESTA PARTE (si no, vale el de Zonas para las principales). */}
         {(() => { const n = Object.entries(x.cuantos || {}).filter(([, v]) => v > 0)
           return <button type="button" className="chip-sel" style={{ marginLeft: 12 }} onClick={() => setZonasDe(zonasDe === i ? null : i)}>

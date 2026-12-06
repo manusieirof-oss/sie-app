@@ -29,6 +29,8 @@ export interface ParteEst { n: string, p: number, i: string[], org: Org, g: numb
   ritmo?: 'mezcla' | 'bloques'
   /** DESCANSO ACTIVO: detrás de cada ejercicio principal, uno corto de control o equilibrio. */
   pareja?: boolean
+  /** false = se permite mezclar esfuerzos muy distintos en la parte (por defecto, parejos). */
+  parejaDif?: boolean
   /** Cuántos ejercicios de cada zona en ESTA parte (si no, los de la sesión en las principales). */
   cuantos?: Record<string, number> }
 /** Lo que vale como descanso activo: control, equilibrio, movilidad o respiración. */
@@ -235,6 +237,8 @@ export function montarSesion(o: {
   reglas?: ReglasFase | null
   /** false = se permite la misma familia en otra sesión (por defecto, se evita). */
   familiasDistintas?: boolean
+  /** NIVEL DE SUS EJERCICIOS (media de lo que hace, 1-5). Se proponen hasta 1 por encima. */
+  nivelPersona?: { esf: number, ctrl: number } | null
 }): ParteMontada[] {
   const { m, si, partes, cat, cfg, minSes, mix, elegido, ov, semilla, yaUsados, veces, novedad, ultima, previos, pctIgual } = o
   const etiquetasLib = o.etiquetasLib || []
@@ -255,6 +259,8 @@ export function montarSesion(o: {
      solo si no queda nada más que encaje, se repite. */
   const famsOtras = new Set<string>(o.familiasDistintas === false ? [] : cat.filter(c => yaUsados?.has(c.id)).flatMap(c => c.fams || []))
   const deOtraFamilia = (c: EjCat) => !(c.fams || []).some(f => famsOtras.has(f))
+  const esfDe = (c: EjCat) => c.nivel?.esf || 1, ctrlDe = (c: EjCat) => c.nivel?.ctrl || 1
+  const np = o.nivelPersona && o.nivelPersona.esf > 0 ? o.nivelPersona : null
   const casiIgual = (c: EjCat) => yaEnSesion.some(x => (c.fams || []).some(f => (x.fams || []).includes(f)) || parecidoEntre(x, c, etiquetasLib) >= MUY_PARECIDO)
   // PARECIDO A LO ANTERIOR: se lleva la cuenta en toda la sesión para acercarse al % pedido.
   let nTot = 0, nRep = 0
@@ -324,7 +330,17 @@ export function montarSesion(o: {
       /* NÚMERO POR ZONA = MÍNIMO. Primero lo que aún falta de cada zona; cuando están todos,
          se sigue llenando el tiempo con lo demás (antes se paraba y la parte quedaba corta). */
       const deLasQueFaltan = conCuantos ? base1.filter(c => !!zonaQueCuenta(c)) : []
-      const base = deLasQueFaltan.length ? deLasQueFaltan : base1
+      const baseZ = deLasQueFaltan.length ? deLasQueFaltan : base1
+      /* A SU NIVEL: hasta 1 por encima del nivel de sus ejercicios en esfuerzo y control
+         (si no queda nada así, como antes). */
+      const aSuNivel = np ? baseZ.filter(c => esfDe(c) <= Math.ceil(np.esf) + 1 && ctrlDe(c) <= Math.ceil(np.ctrl) + 1) : []
+      const baseN = aSuNivel.length ? aSuNivel : baseZ
+      /* DIFICULTAD PAREJA en las principales: no meter un esfuerzo 1 entre esfuerzos 4-5.
+         Se queda a 1 del más exigente que ya lleva la parte (el descanso activo va aparte). */
+      const principalesYa = (lista || []).map(k => cat.find(x => x.id === k)).filter(c => c && !esLigero(c)) as EjCat[]
+      const ref = principalesYa.length ? Math.max(...principalesYa.map(esfDe)) : 0
+      const parejos = rol === 'centro' && p.parejaDif !== false && ref ? baseN.filter(c => esfDe(c) >= ref - 1) : []
+      const base = parejos.length ? parejos : baseN
       // CUÁNTO IGUAL A LO QUE YA HACÍA: si toca uno conocido para acercarse al %, de los
       // conocidos; si no, de los nuevos. Si no hay de los que tocan, de todos.
       /* «MÁS» MANDA DE VERDAD: en cada parte, al menos 7 de cada 10 ejercicios salen de lo que
