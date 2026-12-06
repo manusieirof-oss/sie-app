@@ -319,7 +319,7 @@ export default function RejillaParte({ pacienteId, ejercicios, mutarSerie, desma
               <ObjetivosEj ids={ej.objetivos || []} objetivosLib={objetivosLib}/>
               {/* CAMBIADO HOY. Se dice de que se cambio: el plan sigue diciendo el otro. */}
               {ej.sustituye && (
-                <div style={{ fontSize: 10.5, color: '#8A6410', marginTop: 2 }}>en lugar de {ej.sustituye}</div>
+                <div style={{ fontSize: 10.5, color: '#8A6410', marginTop: 2 }}>{ej.varianteHoy ? '↻ variante de hoy · ' : ''}en lugar de {ej.sustituye}</div>
               )}
               {/* LA VARIANTE SE LEE. En 8px y gris claro pasaba por una etiqueta
                   cualquiera, y es lo que distingue este ejercicio de otro: a una

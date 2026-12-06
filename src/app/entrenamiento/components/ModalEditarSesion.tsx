@@ -250,6 +250,8 @@ export default function ModalEditarSesion({ sesion, ejercicios, etiquetas = [], 
     // ESTRELLA: como el candado, pero si se cancela su cita pasa a la siguiente clase.
     // Va siempre con `fija` puesto: así todo lo del candado le vale igual.
     estrella: !!sesion.estrella,
+    // ROTAR VARIANTES (lib/rotarVariantes): entre cuántas variantes va rotando cada vez que vuelve (0 = no).
+    rotar: Number(sesion.rotar?.n) || 0,
     // Si en esta sesión se trabaja con pulsómetro: el taller lo avisa al llegar.
     pulsometro: !!sesion.pulsometro,
   })
@@ -699,6 +701,7 @@ export default function ModalEditarSesion({ sesion, ejercicios, etiquetas = [], 
     // Solo se manda si cambia: sin la columna (falta el SQL) el resto se guarda igual.
     if (formSesion.fija !== !!sesion.fija) campos.fija = formSesion.fija
     if (formSesion.estrella !== !!sesion.estrella) campos.estrella = formSesion.estrella
+    if (formSesion.rotar !== (Number(sesion.rotar?.n) || 0)) campos.rotar = formSesion.rotar ? { n: formSesion.rotar } : null
     if (formSesion.pulsometro !== !!sesion.pulsometro) campos.pulsometro = formSesion.pulsometro
     if (hojaLeida) campos.hoja = hoja
     // Los objetivos pegados en la hoja cuentan igual que los elegidos arriba: si no,
@@ -720,6 +723,10 @@ export default function ModalEditarSesion({ sesion, ejercicios, etiquetas = [], 
       if (error && /fija/.test(error.message)) {
         alert('El candado no se ha guardado: falta añadir la columna en Supabase (sesiones.fija). El resto sí.')
         delete campos.fija; ({ error } = await supabase.from('sesiones').update(campos).eq('id', sesionId))
+      }
+      if (error && /rotar/.test(error.message)) {
+        alert('Lo de rotar variantes no se ha guardado: falta añadir la columna en Supabase (sesiones.rotar). El resto sí.')
+        delete campos.rotar; ({ error } = await supabase.from('sesiones').update(campos).eq('id', sesionId))
       }
       if (error && /estrella/.test(error.message)) {
         alert('La estrella no se ha guardado: falta añadir la columna en Supabase (sesiones.estrella). El resto sí.')
@@ -881,6 +888,14 @@ export default function ModalEditarSesion({ sesion, ejercicios, etiquetas = [], 
                 <button type="button" onClick={()=>setFormSesion(p=>({...p,fija:!p.estrella,estrella:!p.estrella}))} style={redondo(!!formSesion.estrella, '#D4A24E')}
                   title={formSesion.estrella ? 'Estrella: no corre con las demás y, si se cancela su cita, pasa a la siguiente clase. Pulsa para quitarla' : 'Pulsa para hacerla estrella: si se cancela su cita, pasa a la siguiente clase'}>
                   <Ic name="estrella" size={16}/>
+                </button>
+              )}
+              {/* ROTAR VARIANTES: cada vez que vuelve, la siguiente variante de cada ejercicio (2, 3 o 4). */}
+              {!modoCita && (
+                <button type="button" onClick={()=>setFormSesion(p=>({...p,rotar:p.rotar>=4?0:p.rotar<2?2:p.rotar+1}))} style={{...redondo(!!formSesion.rotar, 'var(--gd)'), position:'relative'}}
+                  title={formSesion.rotar ? `Rota entre ${formSesion.rotar} variantes: cada vez que vuelve, el taller propone la siguiente. Pulsa para cambiar (2, 3, 4 o no)` : 'Pulsa para rotar variantes: cada vez que vuelve esta sesión, el taller propone otra variante de cada ejercicio'}>
+                  <Ic name="cambio" size={16}/>
+                  {!!formSesion.rotar && <b style={{position:'absolute',right:-2,top:-2,fontSize:10,background:'#fff',color:'var(--gd)',borderRadius:99,padding:'0 4px',border:'1px solid var(--gd)'}}>{formSesion.rotar}</b>}
                 </button>
               )}
               {/* PULSÓMETRO: el taller avisa de ponérselo. */}

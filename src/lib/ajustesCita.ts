@@ -41,7 +41,9 @@ export type CampoAjustable = typeof CAMPOS_AJUSTABLES[number]['id']
  * `sustituto`: ese dia se hace OTRO ejercicio en ese hueco (material ocupado, la sala
  * no da...). Se guarda aqui y no se toca la sesion: el plan sigue siendo el plan.
  */
-export type Sustituto = { ejercicio_id: string, nombre: string, imagen_url?: string | null }
+export type Sustituto = { ejercicio_id: string, nombre: string, imagen_url?: string | null
+  /** Variante de la rueda (lib/rotarVariantes): se queda lo prescrito (intensidad, reps…), no el peso. */
+  rotada?: boolean }
 export type AjusteEj = Partial<Record<CampoAjustable, string>> & { nombre?: string, sustituto?: Sustituto }
 /**
  * EL MÉTODO DE UNA PARTE ESE DÍA (desde la franja de la parte en el taller): el modo,
@@ -52,7 +54,9 @@ export type AjusteParte = { modo?: string, vueltas?: string, transicion?: string
  * `extras`: ejercicios AÑADIDOS solo ese día al final de una parte (la sesión se quedaba
  * corta). Van por número de parte y ya con sus series y reps: el plan no se toca.
  */
-export type AjustesCita = { v: 1, ejercicios: Record<string, AjusteEj>, partes?: Record<string, AjusteParte>, extras?: Record<string, any[]> }
+export type AjustesCita = { v: 1, ejercicios: Record<string, AjusteEj>, partes?: Record<string, AjusteParte>, extras?: Record<string, any[]>
+  /** Vuelta de la rueda de variantes ya calculada para esta cita (lib/rotarVariantes). */
+  rotado?: number }
 
 export const clave = (pi: number, ei: number) => `${pi}.${ei}`
 
@@ -93,7 +97,8 @@ export function aplicarAjustes(sesion: any, ajustes?: AjustesCita | null): any {
       // reps, su nota). Se quita ANTES de aplicar los ajustes, para que lo ajustado
       // ese día al sustituto sí se quede.
       if (a.sustituto?.ejercicio_id) {
-        ;['peso', 'reps', 'tiempo', 'capacidad', 'regimen', 'nota', 'objetivos'].forEach(k => { delete copia[k] })
+        // La variante de la rueda sigue con lo prescrito; solo el peso es del otro ejercicio.
+        ;(a.sustituto.rotada ? ['peso'] : ['peso', 'reps', 'tiempo', 'capacidad', 'regimen', 'nota', 'objetivos']).forEach(k => { delete copia[k] })
       }
       CAMPOS_AJUSTABLES.forEach(c => {
         if (a[c.id] !== undefined) copia[c.id] = a[c.id]
@@ -105,6 +110,7 @@ export function aplicarAjustes(sesion: any, ajustes?: AjustesCita | null): any {
         copia.variante = ''
         // Lo que habia en el plan, para poder decir "en lugar de".
         copia.sustituye = ej.nombre || ''
+        if (a.sustituto.rotada) copia.varianteHoy = true
       }
       return copia
     }).concat(((ajustes!.extras || {})[String(pi)] || []).map((x: any) => ({ ...x, extra_hoy: true }))),

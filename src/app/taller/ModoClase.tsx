@@ -30,6 +30,7 @@ import { useRouter } from 'next/navigation'
 import { Ic } from '@/lib/icons'
 import { hoyISO } from '@/lib/fechas'
 import { aplicarAjustes, sinAjustes } from '@/lib/ajustesCita'
+import { rotarVariantes } from '@/lib/rotarVariantes'
 import { avisarGuia } from '@/lib/guiaEventos'
 import { testsPorDia } from '@/lib/evaluaciones'
 import { testsPorConfirmar, confirmarAMano } from '@/lib/mantenimiento'
@@ -537,7 +538,9 @@ export default function ModoClase({ solo }: { solo?: SoloTaller } = {}) {
         // La sesión de hoy es el plan CON lo ajustado para este día. Lo preparado
         // semanas antes tiene que llegar a la sala solo; si hubiera que acordarse
         // de mirarlo, no serviría de nada haberlo preparado.
-        const datos = d.sesion ? await cargarDatosSesion(d.pacienteId, aplicarAjustes(d.sesion, d.ajustes)) : []
+        // ROTAR VARIANTES: si la sesión lo tiene, hoy toca la siguiente variante de cada ejercicio.
+        const ajD = d.sesion ? await rotarVariantes(d.sesion, d.pacienteId, d.citaId, d.ajustes).catch(() => d.ajustes) : d.ajustes
+        const datos = d.sesion ? await cargarDatosSesion(d.pacienteId, aplicarAjustes(d.sesion, ajD)) : []
         let objetivosSesion: any[] = []
         if (d.sesion?.id) {
           const { data: rel } = await supabase.from('sesiones_objetivos')
@@ -1223,7 +1226,7 @@ export default function ModoClase({ solo }: { solo?: SoloTaller } = {}) {
           tipo_medida_ses: ej.tipo_medida || null,
           seriesHoy: !!ej.series_hoy,
           // Su hueco en la sesion (parte.ejercicio): es la clave de los ajustes del dia.
-          pos: `${pi}.${pe}`, sustituye: ej.sustituye || '',
+          pos: `${pi}.${pe}`, sustituye: ej.sustituye || '', varianteHoy: !!ej.varianteHoy,
           // Qué objetivos trabaja este ejercicio, tal cual se dejó en la sesión.
           // null = la sesión es de antes del vínculo: se sugiere abajo por etiquetas.
           objetivos: Array.isArray(ej.objetivos) ? ej.objetivos : null,
