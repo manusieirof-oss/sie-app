@@ -147,7 +147,10 @@ export default function VistaDia({ fecha, hoy, fechaDisplay, citas, totalPersona
   function datoLente(c: any) {
     const chip = (t: string, fondo: string, color: string, title?: string) =>
       <span className="ag-tag" title={title} style={{ background: fondo, color, maxWidth: 170, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{t}</span>
-    if (lente === 'sesion') return c.sesiones?.nombre ? chip(c.sesiones.nombre, 'var(--gl)', 'var(--gd)', c.sesiones.nombre) : chip('Sin sesión', 'var(--bl)', 'var(--grl)')
+    if (lente === 'sesion') return c.sesiones?.nombre ? <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+        {/* LA FASE DE SU CICLO, en pequeño (F1, F2…). */}
+        {c._fase && <span className="ag-tag" title={`${c._fase.ciclo} · ${c._fase.nombre}`} style={{ background: c._fase.color, color: '#fff', fontWeight: 700 }}>F{c._fase.n}</span>}
+        {chip(c.sesiones.nombre, 'var(--gl)', 'var(--gd)', c.sesiones.nombre)}</span> : chip('Sin sesión', 'var(--bl)', 'var(--grl)')
     if (lente === 'asistencia') {
       const a = asis[c.paciente_id]; if (!a) return null
       return <span className="ag-tag" title="Vino / (vino + faltas): este mes · en total" style={{ background: 'var(--bl)', display: 'inline-flex', gap: 5 }}>

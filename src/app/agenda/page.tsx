@@ -197,6 +197,16 @@ export default function AgendaPage() {
     // LA ÚLTIMA SESIÓN DEL BONO, marcada: es la que dice que toca renovar.
     const ultimas = await ultimasDeBono(todas)
     todas.forEach(c => { c._ultimaBono = ultimas.has(c.id) })
+    /* LA FASE DEL CICLO de cada cita (por su sesión): «F1, F2…» del color del ciclo, en
+       pequeño junto a la sesión. Si falla (o no hay ciclos), no sale nada. */
+    const sids = Array.from(new Set(todas.map(c => c.sesion_id).filter(Boolean)))
+    if (sids.length) {
+      const { data: sf } = await supabase.from('sistema_fase_sesiones').select('sesion_id, sistema_fases:fase_id(orden,nombre,sistemas:sistema_id(nombre,color))').in('sesion_id', sids)
+      const m: Record<string, any> = {}
+      ;(sf || []).forEach((r: any) => { const f = Array.isArray(r.sistema_fases) ? r.sistema_fases[0] : r.sistema_fases; const s = f && (Array.isArray(f.sistemas) ? f.sistemas[0] : f.sistemas)
+        if (f) m[r.sesion_id] = { n: (Number(f.orden) || 0) + 1, nombre: f.nombre, ciclo: s?.nombre || '', color: s?.color || '#5A969E' } })
+      todas.forEach(c => { if (c.sesion_id && m[c.sesion_id]) c._fase = m[c.sesion_id] })
+    }
     setCitas(todas)
     const { data: alPac } = await supabase.from('alertas_paciente').select('*').eq('activa',true)
     setAlertasPaciente(alPac||[])
