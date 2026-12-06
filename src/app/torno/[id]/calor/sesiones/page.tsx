@@ -399,6 +399,14 @@ export default function SesionesCalorPage({ params }: { params: { id: string } }
     return true
   }
 
+  // (Antes de los «return» de abajo: un hook después de ellos rompe la pantalla.)
+  // Guarda lo montado en el plan (se guarda con él): así, al volver, sale igual.
+  useEffect(() => {
+    if (!mesa || !mont.length) return
+    const snap = { elegido: elegido.current, ov, fijos: Array.from(fijos), semilla }
+    if (JSON.stringify(snap) === JSON.stringify((mesa as any).montado || null)) return
+    setPlan(p => { if (!p) return p; const q = clonar(p); const m: any = q.porFase[q.faseAct]; if (m) m.montado = clonar(snap); return q })
+  }, [mont, fijos]) // eslint-disable-line react-hooks/exhaustive-deps
   if (!cargado) return <div style={{ padding: 40, color: 'var(--grl)' }}>Montando las sesiones…</div>
   if (!plan || !mesa) return <div style={{ padding: 40 }}>No hay plan preparado. <button className="btn btn-s btn-sm" onClick={() => router.push(`/torno/${pid}/calor`)}>Ir a la mesa</button></div>
   if (!cat.length) return <div style={{ padding: 40 }}>La biblioteca está vacía.</div>
@@ -425,13 +433,6 @@ export default function SesionesCalorPage({ params }: { params: { id: string } }
   // ---------------- piezas de pantalla ----------------
   const barra = (p: ParteEst[]) => <div className="ms-estr">{p.map((x, i) => <span key={i} style={{ flex: x.p, background: colInt(x.i[0]) }} title={`${x.n} ${x.p}%`}>{x.n} {x.p}%</span>)}</div>
   const colInt = (id: string) => cfg.intensidades.find(i => i.id === id)?.color || '#A9ABA6'
-  // Guarda lo montado en el plan (se guarda con él): así, al volver, sale igual.
-  useEffect(() => {
-    if (!mesa || !mont.length) return
-    const snap = { elegido: elegido.current, ov, fijos: Array.from(fijos), semilla }
-    if (JSON.stringify(snap) === JSON.stringify((mesa as any).montado || null)) return
-    setPlan(p => { if (!p) return p; const q = clonar(p); const m: any = q.porFase[q.faseAct]; if (m) m.montado = clonar(snap); return q })
-  }, [mont, fijos]) // eslint-disable-line react-hooks/exhaustive-deps
   const nomInt = (id: string) => cfg.intensidades.find(i => i.id === id)?.nombre || id
   const nomEje = (id?: string) => cfg.ejecuciones.find(e => e.id === id)?.nombre || ''
 
