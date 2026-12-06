@@ -22,7 +22,7 @@ import {
 } from '@/lib/planCalor'
 import {
   type ParteEst, type ConfigSes, type MixSes, type Ov, type Lado, type EjCat, type ParteMontada, type Ultima,
-  configVacia, catalogo, montarSesion, alternativas, aPartes, pideSesion, cubre, opcionesEje, MIX_DEFECTO, LADOS,
+  configVacia, catalogo, montarSesion, alternativas, admite, aPartes, pideSesion, cubre, opcionesEje, MIX_DEFECTO, LADOS,
 } from '@/lib/montarCalor'
 
 // ---------------------------------------------------------------------------
@@ -312,7 +312,9 @@ export default function SesionesCalorPage({ params }: { params: { id: string } }
     setPlan(p => { const q = clonar(p!); const m = q.porFase[q.faseAct]; if (m) { m.nses = Math.max(1, Math.min(n, LETRA.length, Math.max(1, GI.length))); m.rep = Math.max(1, Math.min(m.rep, m.nses)) } return q })
   }
   const cerrarZonas = () => { setVelo(null); if (zonasTocadas.current) { zonasTocadas.current = false; setTimeout(() => rehacer(), 0) } }
+  // Cambiar (ei ≥ 0) o AÑADIR (ei = -1) un ejercicio de una parte. `busca`: cualquiera de la biblioteca.
   const [cambio, setCambio] = useState<{ si: number, pi: number, ei: number } | null>(null)
+  const [busca, setBusca] = useState('')
   const [selS, setSelS] = useState<string[]>([])
   const [menu, setMenu] = useState<null | { id: string, k: string, campo: 'eje' | 'lado' | 'series', ops: string[], x: number, y: number }>(null)
   useEffect(() => { const c = () => setMenu(null); addEventListener('click', c); return () => removeEventListener('click', c) }, [])
@@ -541,7 +543,10 @@ export default function SesionesCalorPage({ params }: { params: { id: string } }
             {M.map((x, pi) => {
               const g = Math.max(2, x.p.g || 3)
               return <div key={pi} className="parte">
-                <div className="pn"><span>{x.p.n}{x.p.i.map(i => <i key={i} style={{ background: colInt(i) }}>{nomInt(i)}</i>)}</span><span>{segTxt(x.seg / 60)}</span></div>
+                <div className="pn"><span>{x.p.n}{x.p.i.map(i => <i key={i} style={{ background: colInt(i) }}>{nomInt(i)}</i>)}</span><span>{segTxt(x.seg / 60)}
+                  {/* AÑADIR a esta parte: de lo que admite su intensidad o buscando en toda la biblioteca. */}
+                  <button type="button" title="Añadir un ejercicio a esta parte" style={{ marginLeft: 8, border: '1px solid var(--bd)', background: '#fff', borderRadius: 99, padding: '0 8px', cursor: 'pointer', fontFamily: 'inherit' }}
+                    onClick={() => { setBusca(''); setCambio({ si, pi, ei: -1 }); setVelo('cambiar') }}>＋</button></span></div>
                 {x.p.org !== 'ejercicio' && x.ejs.length > 1 && <div className="org">{x.p.org === 'superserie' ? `Superseries de ${g} en ${g}: seguidos, sin descanso entre ellos` : `Circuitos de ${g} ejercicios · ${Math.max(...x.ejs.map(e => e.series))} vueltas`}</div>}
                 {!x.ejs.length && <div className="ms-nota" style={{ padding: '4px 6px' }}>Ningún ejercicio de la biblioteca admite esta intensidad.</div>}
                 {x.ejs.map((e, ei) => {
@@ -571,7 +576,7 @@ export default function SesionesCalorPage({ params }: { params: { id: string } }
                       </div>
                     </div>
                     <div className="acc">
-                      <button title="Cambiar por otro que cubra lo mismo" onClick={() => { setCambio({ si, pi, ei }); setVelo('cambiar') }}>↻</button>
+                      <button title="Cambiar por otro que cubra lo mismo" onClick={() => { setBusca(''); setCambio({ si, pi, ei }); setVelo('cambiar') }}>↻</button>
                       <button className={fijos.has(e.id) ? 'on' : ''} title="Fijar: no se cambia al rehacer" onClick={() => setFijos(f => { const n = new Set(f); n.has(e.id) ? n.delete(e.id) : n.add(e.id); return n })}>📌</button>
                       <button title="Quitar" onClick={() => { elegido.current[`${si}-${pi}`].splice(ei, 1); setVer(v => v + 1) }}>✕</button>
                     </div>
@@ -590,11 +595,24 @@ export default function SesionesCalorPage({ params }: { params: { id: string } }
       </div>}
 
       {velo === 'cambiar' && cambio && (() => {
-        const x = mont[cambio.si][cambio.pi], k = elegido.current[`${cambio.si}-${cambio.pi}`][cambio.ei], c = catDe(k)!
-        return <Velo titulo={'Cambiar ' + c.nombre} sub={`Sesión ${LETRA[cambio.si]} · ${x.p.n} (${x.p.i.map(nomInt).join(', ')})`} onCerrar={() => setVelo(null)} pie={false}>
-          <div className="ms-alts">{alternativas(cat, k, x.p, cfg, ets).map(a => <button key={a.c.id} className="alt" onClick={() => { elegido.current[`${cambio.si}-${cambio.pi}`][cambio.ei] = a.c.id; setVer(v => v + 1); setVelo(null) }}>
+        const key = `${cambio.si}-${cambio.pi}`, x = mont[cambio.si][cambio.pi], anadir = cambio.ei < 0
+        const k = anadir ? '' : elegido.current[key][cambio.ei], c = anadir ? null : catDe(k)!
+        const enParte = new Set(elegido.current[key] || [])
+        const q = busca.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+        const sinTilde = (t: string) => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+        // Buscando: cualquiera de la biblioteca. Sin buscar: los parecidos (cambiar) o los que admiten la intensidad de la parte (añadir).
+        const lista: { c: EjCat, enc: number | null }[] = q
+          ? cat.filter(e => e.id !== k && !enParte.has(e.id) && sinTilde(e.nombre).includes(q)).slice(0, 60).map(e => ({ c: e, enc: null }))
+          : anadir ? cat.filter(e => !e.evitar && !enParte.has(e.id) && x.p.i.some(i => admite(e, i, cfg))).slice(0, 60).map(e => ({ c: e, enc: null }))
+          : alternativas(cat, k, x.p, cfg, ets)
+        const elegir = (id: string) => { (elegido.current[key] ||= []); if (anadir) elegido.current[key].push(id); else elegido.current[key][cambio.ei] = id; setVer(v => v + 1); setVelo(null) }
+        return <Velo titulo={anadir ? 'Añadir a ' + x.p.n : 'Cambiar ' + c!.nombre} sub={`Sesión ${LETRA[cambio.si]} · ${x.p.n} (${x.p.i.map(nomInt).join(', ')})`} onCerrar={() => setVelo(null)} pie={false}>
+          <input className="input" autoFocus placeholder="Buscar cualquier ejercicio de la biblioteca…" value={busca} onChange={e => setBusca(e.target.value)} style={{ width: '100%', maxWidth: 420, marginBottom: 8 }} />
+          {!lista.length && <div className="ms-nota">No hay ninguno{q ? ' con ese nombre' : ''}.</div>}
+          <div className="ms-alts">{lista.map(a => <button key={a.c.id} className="alt" onClick={() => elegir(a.c.id)}>
             <div className="img">{a.c.imagen_url ? <img src={a.c.imagen_url} alt="" /> : null}</div>
-            <div><div className="enc">{a.enc}% parecido</div><div className="nm">{a.c.nombre}</div>
+            <div>{a.enc != null && <div className="enc">{a.enc}% parecido</div>}<div className="nm">{a.c.nombre}</div>
+              {(a.c.avisos || []).filter(v => v.evitar).map((v, j) => <div key={j} style={{ fontSize: 11, color: 'var(--red)' }}>⚠ {v.texto}</div>)}
               <div className="tags">{a.c.zonas.map(z => <span key={z} className="tag" style={{ borderColor: COLC.zon, color: COLC.zon }}>{z}</span>)}{a.c.movs.slice(0, 2).map(m => <span key={m} className="tag" style={{ borderColor: COLC.mov, color: COLC.mov }}>{m}</span>)}</div></div>
           </button>)}</div>
         </Velo>
