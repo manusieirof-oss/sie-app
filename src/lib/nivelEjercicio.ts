@@ -60,3 +60,20 @@ export function extrasNivel(o: { int?: string | null, eje?: string | null, lado?
   const ctrl = (/unilateral|alterno/.test(l) ? 1 : 0) + (/^(expl|plio)$|explosiv|pliometric/.test(e) ? 1 : 0)
   return { esf, ctrl }
 }
+
+/**
+ * EL NIVEL DE UNA PERSONA POR LO QUE HACE (ejercicio → días que lo hizo, en 3 meses):
+ *   · media: de todos sus ejercicios por los días que los hizo (a qué nivel entrena; los
+ *     estiramientos y lo suave la bajan, y está bien que la bajen);
+ *   · techo: hasta dónde llega, la media de sus 3 ejercicios más exigentes que haya hecho
+ *     al menos 2 días (si no hay, de todos). Es lo que usa el creador para «a su nivel».
+ */
+export function nivelPersona(veces: Record<string, number>, nivelDeId: (id: string) => { esf: number, ctrl: number } | null) {
+  const filas = Object.entries(veces).map(([id, d]) => ({ n: nivelDeId(id), d })).filter(x => x.n) as { n: { esf: number, ctrl: number }, d: number }[]
+  const w = filas.reduce((a, x) => a + x.d, 0)
+  if (!w) return null
+  const media = { esf: filas.reduce((a, x) => a + x.n.esf * x.d, 0) / w, ctrl: filas.reduce((a, x) => a + x.n.ctrl * x.d, 0) / w }
+  const repetidos = filas.filter(x => x.d >= 2), base = repetidos.length >= 3 ? repetidos : filas
+  const top = (k: 'esf' | 'ctrl') => { const l = base.map(x => x.n[k]).sort((a, b) => b - a).slice(0, 3); return l.reduce((a, b) => a + b, 0) / l.length }
+  return { media, techo: { esf: top('esf'), ctrl: top('ctrl') }, ejercicios: filas.length }
+}

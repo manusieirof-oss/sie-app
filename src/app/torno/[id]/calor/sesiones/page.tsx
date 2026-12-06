@@ -4,7 +4,7 @@ import { sesionesAFaseCiclo } from '@/lib/faseMomento'
 import ModalEditarSesion from '@/app/entrenamiento/components/ModalEditarSesion'
 import { reglasDeFase, encajaEn, type ReglasFase } from '@/lib/reglasFase'
 import { estiloFinal, leerPrefPaciente, type PrefPaciente } from '@/lib/estiloEntreno'
-import { nivelDe, extrasNivel } from '@/lib/nivelEjercicio'
+import { nivelDe, extrasNivel, nivelPersona as calcNivelPersona } from '@/lib/nivelEjercicio'
 import Estrellas from '@/components/Estrellas'
 import { apuntarHistorial, finalizarSesion } from '@/lib/sesionViva'
 import { trabajoPropio, pctConRitmo, type EleccionRitmo } from '@/lib/planCalor'
@@ -212,11 +212,10 @@ export default function SesionesCalorPage({ params }: { params: { id: string } }
   /* NIVEL DE SUS EJERCICIOS: la media de esfuerzo y control de lo que ha hecho en 3 meses,
      cada ejercicio por los días que lo hizo (como en su ficha). */
   const nivelPersona = useMemo(() => {
-    const veces: Record<string, Set<string>> = {}
-    regs3.forEach((r: any) => { if (r.ejercicio_id) (veces[r.ejercicio_id] ||= new Set()).add(r.fecha) })
-    let se = 0, sc = 0, w = 0
-    Object.entries(veces).forEach(([id, d]) => { const e = ejs.find((x: any) => x.id === id); if (!e) return; const n = nivelDe(e, ets); se += n.esf * d.size; sc += n.ctrl * d.size; w += d.size })
-    return w ? { esf: se / w, ctrl: sc / w } : null
+    const dias: Record<string, Set<string>> = {}
+    regs3.forEach((r: any) => { if (r.ejercicio_id) (dias[r.ejercicio_id] ||= new Set()).add(r.fecha) })
+    const v = Object.fromEntries(Object.entries(dias).map(([k, d]) => [k, d.size]))
+    return calcNivelPersona(v, id => { const e = ejs.find((x: any) => x.id === id); return e ? nivelDe(e, ets) : null })
   }, [regs3, ejs, ets])
   const eleccionRitmo: EleccionRitmo = ((mesa as any)?.ses?.ritmo) || 'auto'
   const conRitmo = pctConRitmo(pctGrupo, propio, eleccionRitmo)
@@ -324,7 +323,8 @@ export default function SesionesCalorPage({ params }: { params: { id: string } }
       const r = montarSesion({
         m: mesa, si, partes: estDe(LETRA[si]), cat, cfg, minSes, mix: ses.MIX[LETRA[si]] || {}, elegido: elegido.current, ov, semilla,
         yaUsados: puestos, veces, novedad: novFinal, ultima: ultimaVez, previos, pctIgual: igualFinal, etiquetasLib: ets, reglas: reglasM, familiasDistintas: (ses as any).famDist !== false,
-        nivelPersona: (ses as any).aSuNivel !== false ? nivelPersona : null,
+        // A su nivel = hasta dónde llega (su techo), no la media: lo suave no la baja.
+        nivelPersona: (ses as any).aSuNivel !== false && nivelPersona ? nivelPersona.techo : null,
       })
       r.forEach(x => x.ejs.forEach(e => puestos.add(e.k)))
       return r
@@ -565,9 +565,9 @@ export default function SesionesCalorPage({ params }: { params: { id: string } }
           Familias distintas entre sesiones
         </label>}
         {/* A SU NIVEL: hasta 1 por encima del nivel de sus ejercicios (esfuerzo y control). */}
-        {nivelPersona && <label className="ms-nov" title={`Nivel de sus ejercicios: esfuerzo ${nivelPersona.esf.toFixed(1)} · control ${nivelPersona.ctrl.toFixed(1)}. Propone hasta 1 por encima.`}>
+        {nivelPersona && <label className="ms-nov" title={`Hasta dónde llega (sus 3 ejercicios más exigentes): esfuerzo ${nivelPersona.techo.esf.toFixed(1)} · control ${nivelPersona.techo.ctrl.toFixed(1)}. Entrena de media a ${nivelPersona.media.esf.toFixed(1)} · ${nivelPersona.media.ctrl.toFixed(1)}. Propone hasta 1 por encima de lo que llega.`}>
           <input type="checkbox" checked={(ses as any).aSuNivel !== false} onChange={e => { const v = e.target.checked; guardaSes(sx => { (sx as any).aSuNivel = v }, LETRA.slice(0, mesa.nses).split('')) }}/>
-          A su nivel <small style={{ color: 'var(--grl)' }}>esf {nivelPersona.esf.toFixed(1).replace('.', ',')} · ctrl {nivelPersona.ctrl.toFixed(1).replace('.', ',')}</small>
+          A su nivel <small style={{ color: 'var(--grl)' }}>llega a esf {nivelPersona.techo.esf.toFixed(1).replace('.', ',')} · ctrl {nivelPersona.techo.ctrl.toFixed(1).replace('.', ',')}</small>
         </label>}
         <label className="ms-nov" title="Prefiere los ejercicios que nunca ha hecho o que menos hace">
           <input type="checkbox" checked={!!ses.nov} onChange={e => { const v = e.target.checked; guardaSes(s => { s.nov = v }, []) }}/>
