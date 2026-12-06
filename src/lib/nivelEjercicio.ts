@@ -7,7 +7,8 @@ import { trabajoDe, anatomiaDe } from '@/components/TrabajoEjercicio'
  * Lo corregido a mano en el torno (`nivel.mano`) manda siempre.
  *
  * ESFUERZO: si se puede cargar (fuerza, hipertrofia, máxima, explosiva), cuántas
- * articulaciones mueve (multiarticular, grande), barra / kettlebell / colgado, saltos;
+ * articulaciones mueve (multiarticular, grande; también en fuerza-resistencia con el
+ * propio cuerpo, como las planchas), barra / kettlebell / colgado, saltos, palanca larga;
  * menos si es solo con goma, sin peso o asistido.
  * CONTROL: a un apoyo, superficie inestable, equilibrio o control motor, antirrotación o
  * cruzado, cuadrupedia con control, barra libre en multiarticular, explosivo, ojos cerrados.
@@ -23,8 +24,12 @@ export function proponerNivel(ej: any, etiquetas: any[]): { esf: number, ctrl: n
   const tiene = (l: string[]) => l.some(i => ints.includes(i))
   const cargable = tiene(['fmax', 'fuerza', 'hiper', 'expl'])
   const saltos = ints.includes('expl') || /(salto|pliometr|olimpic|arrancada|cargada)/.test(t)
-  const esf = 1 + (cargable ? 1 : 0) + (cargable && narts >= 2 ? 1 : 0) + (cargable && narts >= 3 ? 1 : 0)
-    + (cargable && /(barra|kettlebell|dominad)/.test(t) ? 1 : 0) + (saltos ? 1 : 0)
+  // Palanca larga (Copenhague, pierna o brazos estirados): sube esfuerzo y control aunque sea sin peso.
+  const palanca = /(copenhag|palanca larga|pierna estirada|piernas estiradas|brazos estirados)/.test(t)
+  // Fuerza-resistencia con el propio cuerpo en varias articulaciones (planchas) también cuesta.
+  const resiste = tiene(['fres', 'res'])
+  const esf = 1 + (cargable ? 1 : 0) + ((cargable || resiste) && narts >= 2 ? 1 : 0) + (cargable && narts >= 3 ? 1 : 0)
+    + (cargable && /(barra|kettlebell|dominad)/.test(t) ? 1 : 0) + (saltos ? 1 : 0) + (palanca ? 1 : 0)
     - (/(goma|sin peso|asistid)/.test(t) && !/(barra|mancuern|kettlebell)/.test(t) ? 1 : 0)
   const ctrl = 1 + (/(unipodal|una pierna|un pie|bulgara|pistol|zancada|monopodal)/.test(t) ? 1 : 0)
     + (/(bosu|fitball|trx|cincha|deslizador|inestable|plato de equilibrio)/.test(t) ? 1 : 0)
@@ -32,7 +37,7 @@ export function proponerNivel(ej: any, etiquetas: any[]): { esf: number, ctrl: n
     + (/(antirrot|antirot|antiext|antiflex|bird dog|cruzad|contralateral)/.test(t) ? 1 : 0)
     + (/cuadrupedia/.test(t) && tiene(['equi', 'ctrl']) ? 1 : 0)
     + (/barra/.test(t) && !/dominad/.test(t) && narts >= 2 && cargable ? 2 : 0)
-    + (saltos ? 1 : 0) + (/ojos cerrados/.test(t) ? 1 : 0)
+    + (saltos ? 1 : 0) + (palanca ? 1 : 0) + (/ojos cerrados/.test(t) ? 1 : 0)
   return { esf: entre(esf), ctrl: entre(ctrl) }
 }
 
