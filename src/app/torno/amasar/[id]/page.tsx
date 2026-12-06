@@ -16,6 +16,7 @@ import FiltroCuerpo from '@/components/FiltroCuerpo'
 import { CARGAS, VOLUMENES, partesMedida, idMedida, type Carga, type Volumen } from '@/lib/medida'
 import { EditorLista } from '@/app/entrenamiento/components/BibliotecaTab'
 import { EditorTrabajo, EditorAnatomia, useConfigTrabajo, trabajoDe, anatomiaDe, idsAnatomia, trabajoVacio, anatomiaVacia, type TrabajoEj, type AnatomiaEj } from '@/components/TrabajoEjercicio'
+import { proponerNivel } from '@/lib/nivelEjercicio'
 import { C, R0, R1, HUECO, polar, quesito } from './geometria'
 import { ejecucionesPara } from '@/lib/usarTrabajo'
 import { colorEjecucion } from '@/lib/trabajo'
@@ -314,7 +315,7 @@ export default function AmasarRosco({ params }: { params: { id: string } }) {
     medida: { t: 'Cómo se mide', lleno: !!d.tipo_medida, sub: TIPOS_MEDIDA.find(m => m.id === d.tipo_medida)?.nombre || 'Sin decidir' },
     // CÓMO SE SUELE HACER: opcional. Al meterlo en una sesión sale ya así (se cambia allí).
     manera: { t: 'Cómo se suele hacer', opcional: true, lleno: !!(d.por_defecto?.regimen || d.por_defecto?.lado),
-      sub: [d.por_defecto?.regimen, d.por_defecto?.lado, d.nivel?.esf ? `esfuerzo ${d.nivel.esf} · control ${d.nivel.ctrl || '—'}` : ''].filter(Boolean).join(' · ') || 'Sin poner' },
+      sub: [d.por_defecto?.regimen, d.por_defecto?.lado, (() => { const n = d.nivel?.mano ? d.nivel : proponerNivel(d, ets); return `esfuerzo ${n.esf} · control ${n.ctrl}` })()].filter(Boolean).join(' · ') || 'Sin poner' },
   }
   /* CINCO QUESITOS en vez de diez, cada uno una pregunta (Qué es, Etiquetas, Qué trabaja,
      Cómo se hace, Cómo se prescribe). Se llena cuando lo necesario de dentro está hecho y
@@ -366,8 +367,10 @@ export default function AmasarRosco({ params }: { params: { id: string } }) {
     const porDef: Record<string, string> = conUni && !d.por_defecto?.lado ? { ...(d.por_defecto || {}), lado: 'Unilateral' } : (d.por_defecto || {})
     // Igual con «cómo se suele hacer»: solo si se tocó (así no depende de la columna si nunca se usa).
     if (JSON.stringify(porDef) !== JSON.stringify(orig.por_defecto || {})) fila.por_defecto = Object.fromEntries(Object.entries(porDef).filter(([k, v]) => (k === 'regimen' || k === 'lado') && String(v || '').trim()))
-    // Esfuerzo y control: solo si se tocaron (queda «a mano» y la clasificación automática ya no lo pisa).
-    if (JSON.stringify(d.nivel || null) !== JSON.stringify(orig.nivel || null) && d.nivel) fila.nivel = { esf: d.nivel.esf, ctrl: d.nivel.ctrl, mano: true }
+    // Esfuerzo y control: tocado a mano, queda así; si no, el propuesto por sus etiquetas
+    // (un ejercicio nuevo ya sale con el suyo, y se recalcula al cambiar sus etiquetas).
+    const nivelF = d.nivel?.mano ? { esf: d.nivel.esf, ctrl: d.nivel.ctrl, mano: true } : { ...proponerNivel({ ...d, etiquetas: etiquetasF }, ets), auto: true }
+    if (JSON.stringify(nivelF) !== JSON.stringify(orig.nivel || null)) fila.nivel = nivelF
     // Quitar la foto (vuelve la figura automática): antes no se guardaba nunca.
     if (!foto && !d.imagen_url && orig.imagen_url) fila.imagen_url = ''
     if (fila.imagen_url === '') fotoCambiada(params.id, null)
@@ -746,10 +749,10 @@ export default function AmasarRosco({ params }: { params: { id: string } }) {
           {Object.values(p).some(v => String(v || '').trim()) && <button className="btn btn-t btn-sm" style={{ marginTop: 12 }} onClick={() => setD(x => ({ ...x, por_defecto: {} }))}>Borrar todo</button>}
           {/* ESFUERZO Y CONTROL (1-5): del ejercicio, no de la persona. Propuestos por sus
               etiquetas; aquí se corrigen y quedan a mano. */}
-          {(['esf', 'ctrl'] as const).map(k => { const v = d.nivel?.[k] || 0
+          {(['esf', 'ctrl'] as const).map(k => { const v = (d.nivel?.mano ? d.nivel : proponerNivel(d, ets))[k] || 0
             return <div key={k}>
               <div className="et-mini" style={{ margin: '12px 0 6px' }}>{k === 'esf' ? 'Esfuerzo' : 'Control'} <span style={{ fontWeight: 400, textTransform: 'none', letterSpacing: 0, color: 'var(--grl)' }}>
-                {k === 'esf' ? '· carga, energía, fatiga' : '· técnica, equilibrio, percepción del cuerpo'}{d.nivel?.auto && !d.nivel?.mano ? ' · propuesto' : ''}</span></div>
+                {k === 'esf' ? '· carga, energía, fatiga' : '· técnica, equilibrio, percepción del cuerpo'}{!d.nivel?.mano ? ' · propuesto por sus etiquetas' : ' · a mano'}</span></div>
               <div style={{ display: 'flex', gap: 5 }}>{[1, 2, 3, 4, 5].map(n => <button key={n} type="button" title={`${n} de 5`}
                 onClick={() => setD(x => ({ ...x, nivel: { ...(x.nivel || {}), [k]: n, auto: false, mano: true } }))}
                 style={{ width: 30, height: 30, borderRadius: 8, cursor: 'pointer', fontFamily: 'inherit', border: '1px solid var(--bd)',

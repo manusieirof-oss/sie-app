@@ -1,0 +1,44 @@
+import { trabajoDe, anatomiaDe } from '@/components/TrabajoEjercicio'
+
+/**
+ * ESFUERZO Y CONTROL PROPUESTOS (1-5) por lo que dice el ejercicio: su nombre, sus
+ * etiquetas, las intensidades que admite y cuántas articulaciones mueve. Son las mismas
+ * reglas que sql/nivel-ejercicios.sql (si se cambian aquí, cambiarlas también allí).
+ * Lo corregido a mano en el torno (`nivel.mano`) manda siempre.
+ *
+ * ESFUERZO: si se puede cargar (fuerza, hipertrofia, máxima, explosiva), cuántas
+ * articulaciones mueve (multiarticular, grande), barra / kettlebell / colgado, saltos;
+ * menos si es solo con goma, sin peso o asistido.
+ * CONTROL: a un apoyo, superficie inestable, equilibrio o control motor, antirrotación o
+ * cruzado, cuadrupedia con control, barra libre en multiarticular, explosivo, ojos cerrados.
+ */
+const llano = (s: string) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')
+const entre = (v: number) => Math.max(1, Math.min(5, v))
+
+export function proponerNivel(ej: any, etiquetas: any[]): { esf: number, ctrl: number } {
+  const ids: string[] = Array.isArray(ej?.etiquetas) ? ej.etiquetas : []
+  const t = llano([ej?.nombre || '', ...ids.map(id => etiquetas.find((e: any) => e.id === id)?.nombre || '')].join(' '))
+  const ints = trabajoDe(ej).int || []
+  const narts = new Set((anatomiaDe(ej).acc || []).map((x: any) => x.a)).size
+  const tiene = (l: string[]) => l.some(i => ints.includes(i))
+  const cargable = tiene(['fmax', 'fuerza', 'hiper', 'expl'])
+  const saltos = ints.includes('expl') || /(salto|pliometr|olimpic|arrancada|cargada)/.test(t)
+  const esf = 1 + (cargable ? 1 : 0) + (cargable && narts >= 2 ? 1 : 0) + (cargable && narts >= 3 ? 1 : 0)
+    + (cargable && /(barra|kettlebell|dominad)/.test(t) ? 1 : 0) + (saltos ? 1 : 0)
+    - (/(goma|sin peso|asistid)/.test(t) && !/(barra|mancuern|kettlebell)/.test(t) ? 1 : 0)
+  const ctrl = 1 + (/(unipodal|una pierna|un pie|bulgara|pistol|zancada|monopodal)/.test(t) ? 1 : 0)
+    + (/(bosu|fitball|trx|cincha|deslizador|inestable|plato de equilibrio)/.test(t) ? 1 : 0)
+    + (tiene(['equi', 'ctrl']) ? 1 : 0)
+    + (/(antirrot|antirot|antiext|antiflex|bird dog|cruzad|contralateral)/.test(t) ? 1 : 0)
+    + (/cuadrupedia/.test(t) && tiene(['equi', 'ctrl']) ? 1 : 0)
+    + (/barra/.test(t) && !/dominad/.test(t) && narts >= 2 && cargable ? 2 : 0)
+    + (saltos ? 1 : 0) + (/ojos cerrados/.test(t) ? 1 : 0)
+  return { esf: entre(esf), ctrl: entre(ctrl) }
+}
+
+/** El que vale: el guardado (a mano o de la clasificación) o, si no tiene, el propuesto. */
+export function nivelDe(ej: any, etiquetas: any[]): { esf: number, ctrl: number, propuesto: boolean } {
+  const n = ej?.nivel
+  if (n?.esf) return { esf: n.esf, ctrl: n.ctrl || 1, propuesto: !!n.auto && !n.mano }
+  return { ...proponerNivel(ej, etiquetas), propuesto: true }
+}

@@ -342,8 +342,8 @@ export default function SesionesCalorPage({ params }: { params: { id: string } }
         if (puestos < pedidos) out.push(x.seg >= meta * 0.9
           ? `${nombreP}: pediste ${pedidos} ejercicios por zona y solo caben ${puestos} en sus ${segTxt(meta / 60)}. Sube el % de la parte (Estructura) o baja el número.`
           : `${nombreP}: pediste ${pedidos} por zona y solo hay ${puestos} que cumplan (intensidad, fase o condiciones).`)
-        else if (x.seg < meta * 0.75) out.push(`${nombreP}: con el número por zona se queda en ${segTxt(x.seg / 60)} de ${segTxt(meta / 60)}. Sube el número o baja el % de la parte.`)
-      } else if (x.seg < meta * 0.75) out.push(`${nombreP}: se queda en ${segTxt(x.seg / 60)} de ${segTxt(meta / 60)}: no hay más ejercicios que encajen sin repetir.`)
+      }
+      if (x.seg < meta * 0.75) out.push(`${nombreP}: se queda en ${segTxt(x.seg / 60)} de ${segTxt(meta / 60)}: no hay más ejercicios que encajen sin repetir.`)
       if (x.p.pareja && x.p.org !== 'ejercicio' && (x.p.g || 3) !== 2) out.push(`${nombreP}: descanso activo en ${x.p.org === 'circuito' ? 'circuito' : 'superserie'} de ${x.p.g || 3}: las parejas quedan partidas. Mejor «ejercicio a ejercicio» o grupos de 2.`)
       if (x.p.ritmo === 'bloques' && x.p.org === 'circuito') out.push(`${nombreP}: «por bloques» en circuito hace circuitos de una misma zona. Si buscas rotar zonas, usa «Mezclado».`)
       const mas = reglasM?.mas || []
@@ -750,7 +750,7 @@ export default function SesionesCalorPage({ params }: { params: { id: string } }
             {fuera.length > 0 && <div style={{ fontSize: 12.5, color: 'var(--gr)' }}>Añadir: {fuera.map(z => <button key={z.k} type="button" className="chip-sel" style={{ marginLeft: 6 }}
               onClick={() => cambiaZonas(m => { m.z = [...m.z, z.k] })}>+ {z.n}</button>)}</div>}
           </div> : <div style={{ display: 'grid', gap: 8, maxWidth: 420 }}>
-            <div className="ms-nota" style={{ margin: 0 }}>Cuántos ejercicios de cada zona en la parte principal de cada sesión. Las zonas en 0 no entran ahí (el calentamiento y la vuelta a la calma van aparte).</div>
+            <div className="ms-nota" style={{ margin: 0 }}>Cuántos ejercicios <b>como mínimo</b> de cada zona en la parte principal de cada sesión. Primero pone esos y luego llena el tiempo con lo demás (el calentamiento y la vuelta a la calma van aparte).</div>
             {ZPLAN.map(z => { const n = cuantos[z.k] || 0
               const pon = (v: number) => cambiaZonas(m => { const c = { ...((m as any).cuantos || {}) }; if (v > 0) c[z.k] = v; else delete c[z.k]; (m as any).cuantos = c; if (v > 0 && !m.z.includes(z.k)) m.z = [...m.z, z.k] })
               return <div key={z.k} style={{ display: 'grid', gridTemplateColumns: '150px auto', gap: 10, alignItems: 'center' }}>

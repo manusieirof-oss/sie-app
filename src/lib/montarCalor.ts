@@ -15,6 +15,7 @@
  */
 import { segundosPorRep, ORDEN_DEFECTO, PESADAS, type ConfigTrabajo } from '@/lib/trabajo'
 import { trabajoDe, anatomiaDe } from '@/components/TrabajoEjercicio'
+import { nivelDe } from '@/lib/nivelEjercicio'
 import { sugerirObjetivos } from '@/lib/ejercicioObjetivos'
 import { parecidoEntre, familiasDe, techoDe, MUY_PARECIDO } from '@/lib/ejercicios'
 import { type Mesa, ZPLAN, contenido, pctCapa, pctItem, type Elemento } from '@/lib/planCalor'
@@ -137,7 +138,7 @@ export function catalogo(ejs: any[], idx: { rigDe: Record<string, string | null>
     return {
       id: e.id, nombre: e.nombre, imagen_url: e.imagen_url || '', tipo_medida: e.tipo_medida || '', variantes: e.variantes || [],
       etiquetas: et, int: t.int, zonas: Array.from(zonas), movs: et.filter(i => tagsMov.has(i)).map(i => nombreTag[i]),
-      objs, lado: ladoDe(e, nombreTag), ladoFijo: ['Unilateral', 'Alterno', 'Bilateral'].includes(e?.por_defecto?.lado), agarre: e?.por_defecto?.agarre || null, porTiempo: /tiempo/i.test(e.tipo_medida || ''), eje: t.eje || [], anatomia: e.anatomia, fams: familiasDe(e, etiquetasLib), nivel: e.nivel || null,
+      objs, lado: ladoDe(e, nombreTag), ladoFijo: ['Unilateral', 'Alterno', 'Bilateral'].includes(e?.por_defecto?.lado), agarre: e?.por_defecto?.agarre || null, porTiempo: /tiempo/i.test(e.tipo_medida || ''), eje: t.eje || [], anatomia: e.anatomia, fams: familiasDe(e, etiquetasLib), nivel: nivelDe(e, etiquetasLib),
     }
   })
 }
@@ -320,8 +321,10 @@ export function montarSesion(o: {
       const base0 = sinFamilia.length ? sinFamilia : sinRepetir.length ? sinRepetir : l
       const distintos = base0.filter(c => !casiIgual(c))
       const base1 = distintos.length ? distintos : base0
-      // Con número por zona, en el centro solo lo que aún falta (si no queda nada, se para).
-      const base = conCuantos ? base1.filter(c => !!zonaQueCuenta(c)) : base1
+      /* NÚMERO POR ZONA = MÍNIMO. Primero lo que aún falta de cada zona; cuando están todos,
+         se sigue llenando el tiempo con lo demás (antes se paraba y la parte quedaba corta). */
+      const deLasQueFaltan = conCuantos ? base1.filter(c => !!zonaQueCuenta(c)) : []
+      const base = deLasQueFaltan.length ? deLasQueFaltan : base1
       // CUÁNTO IGUAL A LO QUE YA HACÍA: si toca uno conocido para acercarse al %, de los
       // conocidos; si no, de los nuevos. Si no hay de los que tocan, de todos.
       /* «MÁS» MANDA DE VERDAD: en cada parte, al menos 7 de cada 10 ejercicios salen de lo que
