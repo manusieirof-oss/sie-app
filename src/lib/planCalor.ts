@@ -64,6 +64,8 @@ export const ZPLAN: ZonaPlan[] = [
   { k: 'espalda', n: 'Espalda', t: 'sup', rig: ['dorsal', 'trapecio', 'erectores'], art: [] },
   { k: 'pectoral', n: 'Pectoral', t: 'sup', rig: ['pectoral'], art: [] },
   { k: 'core', n: 'Core', t: 'sup', rig: ['core'], art: [] },
+  // Por su articulación (los músculos del cuello van en el grupo del trapecio, que es espalda).
+  { k: 'cervical', n: 'Cervical', t: 'sup', rig: [], art: ['cervical'] },
   { k: 'gluteo', n: 'Glúteos', t: 'inf', rig: ['gluteo'], art: [] },
   { k: 'pierna', n: 'Pierna', t: 'inf', rig: ['cuadriceps', 'isquios', 'aductores'], art: [] },
   { k: 'gemelo', n: 'Gemelo', t: 'inf', rig: ['gemelos'], art: [] },

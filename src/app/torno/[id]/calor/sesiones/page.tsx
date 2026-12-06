@@ -18,7 +18,7 @@ import { indices, calcularMapa } from '@/lib/mapaTrabajo'
 import { registrarSesion } from '@/lib/sesiones'
 import {
   type PlanCalor, type Mesa, citasDeFase, diasDe, grupoDe, MIN_SESIONES_GRUPO, LETRA, colSes, bloques, segTxt, fechaCorta, clonar,
-  itemsDe, pctItem, ponPctItem, nombreZona,
+  itemsDe, pctItem, ponPctItem, nombreZona, ZPLAN,
 } from '@/lib/planCalor'
 import {
   type ParteEst, type ConfigSes, type MixSes, type Ov, type Lado, type EjCat, type ParteMontada, type Ultima,
@@ -312,6 +312,7 @@ export default function SesionesCalorPage({ params }: { params: { id: string } }
      tener que volver a la mesa (sobre todo al venir desde una fase del ciclo). Al cerrar,
      se rehace lo no fijado para que se note el cambio. */
   const zonasTocadas = useRef(false)
+  const [modoZonas, setModoZonas] = useState<'pct' | 'num'>('pct')
   const cambiaZonas = (fn: (m: Mesa) => void) => {
     zonasTocadas.current = true
     setPlan(p => { const q = clonar(p!); const m = q.porFase[q.faseAct]; if (m) { m.wi.zon ||= {}; fn(m) } return q })
@@ -514,7 +515,7 @@ export default function SesionesCalorPage({ params }: { params: { id: string } }
         <button className="btn btn-s btn-sm" onClick={() => { setSelS(LETRA.slice(0, mesa.nses).split('')); setVelo('estr') }}>Estructura e intensidades</button>
         <div style={{ minWidth: 160 }}><div className="k">Zonas</div>
           <span className="g" style={{ fontSize: 12 }}>{itemsDe(mesa, 'zon').map(z => ({ z, p: pctItem(mesa, 'zon', z) })).sort((a, b) => b.p - a.p).slice(0, 3).map(x => `${nombreZona(x.z)} ${Math.round(x.p)}%`).join(' · ') || 'Sin zonas'}</span></div>
-        <button className="btn btn-s btn-sm" onClick={() => setVelo('zon')}>Zonas</button>
+        <button className="btn btn-s btn-sm" onClick={() => { setModoZonas(Object.values((mesa as any).cuantos || {}).some((v: any) => v > 0) ? 'num' : 'pct'); setVelo('zon') }}>Zonas</button>
         {/* LO QUE SE HA APARTADO Y POR QUÉ: que se vea que se ha tenido en cuenta. */}
         {(apartados.length > 0 || cond.momento || cond.fuentes.molestias.length > 0 || cond.fuentes.patologias.length > 0) && (
           <div className="ms-cond" title={apartados.map(c => `${c.nombre}: ${(c.avisos || []).filter(a => a.evitar).map(a => a.texto).join(' · ')}`).join('\n')}>
@@ -553,7 +554,8 @@ export default function SesionesCalorPage({ params }: { params: { id: string } }
             {M.map((x, pi) => {
               const g = Math.max(2, x.p.g || 3)
               return <div key={pi} className="parte">
-                <div className="pn"><span>{x.p.n}{x.p.i.map(i => <i key={i} style={{ background: colInt(i) }}>{nomInt(i)}</i>)}</span><span>{segTxt(x.seg / 60)}
+                <div className="pn"><span>{x.p.n}{x.p.i.map(i => <i key={i} style={{ background: colInt(i) }}>{nomInt(i)}</i>)}
+                  {(x.p.ritmo === 'bloques' || x.p.pareja) && <small style={{ color: 'var(--grl)', marginLeft: 6 }}>{[x.p.ritmo === 'bloques' ? 'por bloques' : '', x.p.pareja ? 'descanso activo' : ''].filter(Boolean).join(' · ')}</small>}</span><span>{segTxt(x.seg / 60)}
                   {/* AÑADIR a esta parte: de lo que admite su intensidad o buscando en toda la biblioteca. */}
                   <button type="button" title="Añadir un ejercicio a esta parte" style={{ marginLeft: 8, border: '1px solid var(--bd)', background: '#fff', borderRadius: 99, padding: '0 8px', cursor: 'pointer', fontFamily: 'inherit' }}
                     onClick={() => { setBusca(''); setCambio({ si, pi, ei: -1 }); setVelo('cambiar') }}>＋</button></span></div>
@@ -637,18 +639,41 @@ export default function SesionesCalorPage({ params }: { params: { id: string } }
           onCambia={nuevas => guardaSes(s => { if (selS.length === mesa.nses) { s.E = { todas: nuevas } } else selS.forEach(L => { s.E[L] = clonar(nuevas) }) }, selS)} />
       </Velo>}
 
-      {velo === 'zon' && <Velo titulo="Zonas" sub="cuánto se trabaja cada zona · al cerrar se rehace lo no fijado" onCerrar={cerrarZonas}>
-        {itemsDe(mesa, 'zon').length ? <div style={{ display: 'grid', gap: 10, maxWidth: 560 }}>
-          {itemsDe(mesa, 'zon').map(z => { const p = pctItem(mesa, 'zon', z)
-            return <div key={z} style={{ display: 'grid', gridTemplateColumns: '160px 1fr 48px', gap: 10, alignItems: 'center' }}>
-              <span style={{ fontSize: 13 }}>{nombreZona(z)}</span>
-              <input type="range" min={0} max={100} value={p} style={{ background: `linear-gradient(to right,var(--g) ${p}%,var(--bl) ${p}%)` }}
-                onChange={e => cambiaZonas(m => ponPctItem(m, 'zon', z, +e.target.value))} />
-              <b style={{ fontSize: 13, textAlign: 'right' }}>{Math.round(p)}%</b>
-            </div> })}
-          {itemsDe(mesa, 'zon').length > 1 && <button className="btn btn-t btn-sm" style={{ justifySelf: 'start' }} onClick={() => cambiaZonas(m => { m.wi.zon = {} })}>Igualar</button>}
-        </div> : <div className="ms-nota">Esta fase no tiene zonas. Se eligen en la mesa (Más ajustes › Zonas).</div>}
-      </Velo>}
+      {velo === 'zon' && (() => {
+        const cuantos: Record<string, number> = (mesa as any).cuantos || {}
+        const porNum = modoZonas === 'num'
+        const fuera = ZPLAN.filter(z => !mesa.z.includes(z.k))
+        return <Velo titulo="Zonas" sub="cuánto se trabaja cada zona · al cerrar se rehace lo no fijado" onCerrar={cerrarZonas}>
+          <div style={{ display: 'inline-flex', background: 'var(--bl)', borderRadius: 99, padding: 3, gap: 2, marginBottom: 12 }}>
+            <button type="button" className={'chip-sel' + (!porNum ? ' on' : '')} style={{ border: 0, ...(porNum ? { background: 'transparent' } : {}) }}
+              onClick={() => { setModoZonas('pct'); cambiaZonas(m => { delete (m as any).cuantos }) }}>Por tiempo (%)</button>
+            <button type="button" className={'chip-sel' + (porNum ? ' on' : '')} style={{ border: 0, ...(!porNum ? { background: 'transparent' } : {}) }}
+              onClick={() => setModoZonas('num')}>Por número de ejercicios</button>
+          </div>
+          {!porNum ? <div style={{ display: 'grid', gap: 10, maxWidth: 620 }}>
+            {itemsDe(mesa, 'zon').map(z => { const p = pctItem(mesa, 'zon', z)
+              return <div key={z} style={{ display: 'grid', gridTemplateColumns: '150px 1fr 48px 28px', gap: 10, alignItems: 'center' }}>
+                <span style={{ fontSize: 13 }}>{nombreZona(z)}</span>
+                <input type="range" min={0} max={100} value={p} style={{ background: `linear-gradient(to right,var(--g) ${p}%,var(--bl) ${p}%)` }}
+                  onChange={e => cambiaZonas(m => ponPctItem(m, 'zon', z, +e.target.value))} />
+                <b style={{ fontSize: 13, textAlign: 'right' }}>{Math.round(p)}%</b>
+                <button type="button" title="Quitar esta zona" style={{ border: 0, background: 'transparent', cursor: 'pointer', color: 'var(--red)', fontSize: 15 }}
+                  onClick={() => cambiaZonas(m => { m.z = m.z.filter(k => k !== z); delete m.wi.zon[z] })}>✕</button>
+              </div> })}
+            {itemsDe(mesa, 'zon').length > 1 && <button className="btn btn-t btn-sm" style={{ justifySelf: 'start' }} onClick={() => cambiaZonas(m => { m.wi.zon = {} })}>Igualar</button>}
+            {fuera.length > 0 && <div style={{ fontSize: 12.5, color: 'var(--gr)' }}>Añadir: {fuera.map(z => <button key={z.k} type="button" className="chip-sel" style={{ marginLeft: 6 }}
+              onClick={() => cambiaZonas(m => { m.z = [...m.z, z.k] })}>+ {z.n}</button>)}</div>}
+          </div> : <div style={{ display: 'grid', gap: 8, maxWidth: 420 }}>
+            <div className="ms-nota" style={{ margin: 0 }}>Cuántos ejercicios de cada zona en la parte principal de cada sesión. Las zonas en 0 no entran ahí (el calentamiento y la vuelta a la calma van aparte).</div>
+            {ZPLAN.map(z => { const n = cuantos[z.k] || 0
+              const pon = (v: number) => cambiaZonas(m => { const c = { ...((m as any).cuantos || {}) }; if (v > 0) c[z.k] = v; else delete c[z.k]; (m as any).cuantos = c; if (v > 0 && !m.z.includes(z.k)) m.z = [...m.z, z.k] })
+              return <div key={z.k} style={{ display: 'grid', gridTemplateColumns: '150px auto', gap: 10, alignItems: 'center' }}>
+                <span style={{ fontSize: 13, color: n ? 'var(--n)' : 'var(--grl)' }}>{z.n}</span>
+                <span className="seg2"><button onClick={() => pon(Math.max(0, n - 1))}>−</button><button className={n ? 'on' : ''}>{n}</button><button onClick={() => pon(Math.min(8, n + 1))}>+</button></span>
+              </div> })}
+            <div style={{ fontSize: 12.5, color: 'var(--gr)' }}>Total: <b>{Object.values(cuantos).reduce((a, b) => a + b, 0)}</b> ejercicios en la parte principal</div>
+          </div>}
+        </Velo> })()}
 
       {velo === 'mix' && <Velo titulo="Lateralidad y ejecución" sub="qué parte de los ejercicios va de cada manera" onCerrar={() => setVelo(null)}>
         <Selector mesa={mesa} sel={selS} setSel={setSelS} />
@@ -778,6 +803,13 @@ function Estructura({ partes, distintas, cfg, minSes, onCambia }: { partes: Part
           <button onClick={() => ed(b => { const v = (b[i].s || 0) - 1; b[i].s = v > 0 ? v : undefined })}>−</button>
           <button className="on">{x.s || 'auto'}</button>
           <button onClick={() => ed(b => { b[i].s = Math.min(8, (b[i].s || 2) + 1) })}>+</button></span></span>
+      </div>
+      {/* RITMO DE LA PARTE: rotando zonas o por bloques; y el descanso activo entre principales. */}
+      <div className="ms-pfila2">Ritmo <span className="seg2">{([['mezcla', 'Mezclado'], ['bloques', 'Por bloques']] as const).map(([k, t]) =>
+        <button key={k} className={(x.ritmo || 'mezcla') === k ? 'on' : ''} title={k === 'mezcla' ? 'Va rotando zonas: pierna, abdomen, brazo…' : 'Primero todo lo de una zona y luego la siguiente'}
+          onClick={() => ed(b => { b[i].ritmo = k })}>{t}</button>)}</span>
+        <label style={{ marginLeft: 12, display: 'inline-flex', alignItems: 'center', gap: 5, cursor: 'pointer' }} title="Detrás de cada ejercicio principal, uno corto de control o equilibrio (descanso activo)">
+          <input type="checkbox" checked={!!x.pareja} onChange={e => ed(b => { b[i].pareja = e.target.checked || undefined })}/> Descanso activo</label>
       </div>
     </div>)}
     <button className="ms-ch" onClick={() => ed(b => { const m = b.reduce((a, x) => (x.p > a.p ? x : a), b[0]), q = Math.min(10, Math.floor(m.p / 2)); m.p -= q; b.push({ n: 'Parte nueva', p: q, i: ['hiper'], org: 'ejercicio', g: 3 }) })}>+ Añadir parte</button>

@@ -22,7 +22,14 @@ import { encajaEn, esCap, type ReglasFase } from '@/lib/reglasFase'
 
 export type Org = 'ejercicio' | 'superserie' | 'circuito'
 /** `s`: las series de la parte (en circuito, las vueltas). Sin ponerlas, las de cada ejercicio. */
-export interface ParteEst { n: string, p: number, i: string[], org: Org, g: number, s?: number }
+export interface ParteEst { n: string, p: number, i: string[], org: Org, g: number, s?: number
+  /** RITMO de la parte: 'mezcla' va rotando zonas (pierna, abdomen, brazo…); 'bloques',
+      primero todo lo de una zona y luego la siguiente (la de más peso en Zonas, primero). */
+  ritmo?: 'mezcla' | 'bloques'
+  /** DESCANSO ACTIVO: detrás de cada ejercicio principal, uno corto de control o equilibrio. */
+  pareja?: boolean }
+/** Lo que vale como descanso activo: control, equilibrio, movilidad o respiración. */
+export const LIGERAS = ['ctrl', 'equi', 'mov', 'resp']
 export const EST_DEFECTO = (): ParteEst[] => [
   { n: 'Activación', p: 15, i: ['mov'], org: 'ejercicio', g: 3 },
   { n: 'Parte principal', p: 65, i: ['fuerza', 'hiper'], org: 'ejercicio', g: 3 },
@@ -109,8 +116,13 @@ export function catalogo(ejs: any[], idx: { rigDe: Record<string, string | null>
     const t = trabajoDe(e), a = anatomiaDe(e)
     const mus = a.mus.some(x => x.p) ? a.mus.filter(x => x.p) : a.mus
     const zonas = new Set<string>()
-    mus.forEach(x => { const g = idx.rigDe[x.u]; const z = ZPLAN.find(Z => g && Z.rig.includes(g)); if (z) zonas.add(z.k) })
-    a.acc.forEach(x => { const z = idx.zonaDe[x.a]; if (z === 'pie' || z === 'tobillo') zonas.add('pie') })
+    const grupos = new Set<string>()
+    mus.forEach(x => { const g = idx.rigDe[x.u]; if (g) grupos.add(g); const z = ZPLAN.find(Z => g && Z.rig.includes(g)); if (z) zonas.add(z.k) })
+    // Las zonas que van por articulación (pie, cervical): por la que tenga marcada.
+    a.acc.forEach(x => { const z = idx.zonaDe[x.a]; ZPLAN.forEach(Z => { if (z && Z.art.includes(z)) zonas.add(Z.k) }) })
+    // CERVICAL APARTE DE ESPALDA: los músculos del cuello van en el grupo del trapecio y un
+    // ejercicio de cuello contaba como espalda (y no se podía quitar). Si solo es por eso, no.
+    if (zonas.has('cervical') && zonas.has('espalda') && Array.from(grupos).every(g => g === 'trapecio' || !ZPLAN.find(Z => Z.k === 'espalda')!.rig.includes(g))) zonas.delete('espalda')
     // La musculatura del pie (Pie › Intrínseca) no tiene grupo en la malla: sin esto, un
     // ejercicio de planta sin articulación marcada no caía en ninguna zona y no salía nunca.
     if (idx.porId) mus.forEach(x => { let q = idx.porId![x.u]; const v = new Set<string>(); while (q && !v.has(q.id)) { v.add(q.id); if (q.nombre === 'Pie') { zonas.add('pie'); break } q = idx.porId![q.padre_id] } })
@@ -238,6 +250,12 @@ export function montarSesion(o: {
   const pide = pideSesion(m, si, minSes)
   const falta = new Map(pide.map(x => [x.el.capa + '|' + x.el.k, x.min * 60]))
   const usados = new Set<string>()
+  /* CUÁNTOS DE CADA ZONA (Zonas › «Por número»: 2 de pecho, 2 de pierna…). En las partes del
+     centro solo entran zonas que aún no han llegado a su número; sin número, como siempre. */
+  const cuantos: Record<string, number> = (m as any).cuantos || {}
+  const conCuantos = Object.values(cuantos).some(v => v > 0)
+  const porZona: Record<string, number> = {}
+  const zonaQueCuenta = (c: EjCat) => c.zonas.find(z => (cuantos[z] || 0) > (porZona[z] || 0))
   const azar = (id: string) => { let h = semilla * 9301; for (let i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) % 233280; return h / 233280 }
   /* EL SITIO DE CADA PARTE (Ajustes › Entrenador › Orden): inicio, centro o final. */
   const ord = cfg.orden || ORDEN_DEFECTO
@@ -252,7 +270,10 @@ export function montarSesion(o: {
   return partes.map((p, pi) => {
     const key = `${si}-${pi}`, meta = minSes * 60 * p.p / 100
     const rol = rolDe(pi)
-    const intDe = (c: EjCat) => p.i.find(i => admite(c, i, cfg)) || p.i[0]
+    // Con descanso activo, el ejercicio corto va con su intensidad ligera, no con la de la parte.
+    const intDe = (c: EjCat) => p.i.find(i => admite(c, i, cfg)) || (p.pareja ? LIGERAS.find(i => admite(c, i, cfg)) : null) || p.i[0]
+    const esLigero = (c: EjCat) => !p.i.some(i => admite(c, i, cfg)) && LIGERAS.some(i => admite(c, i, cfg))
+    let toca: 'principal' | 'ligero' = 'principal'
     // Puntuación: cuánto de lo que aún falta cubre; un poco de azar para que "rehacer" cambie
     // LO NUEVO PRIMERO (si se pide): un empujón al que nunca ha hecho y menos cuanto más
     // lo ha hecho. No pasa por delante de lo que hace falta cubrir: solo desempata.
@@ -263,6 +284,12 @@ export function montarSesion(o: {
     // SIN REPETIR ENTRE SESIONES: con dos días salía la misma sesión. Lo puesto en las otras
     // queda fuera; solo si así no queda nada que admita la intensidad, se repite.
     const candidatos = () => {
+      // DESCANSO ACTIVO: toca el corto (control, equilibrio…) detrás de cada principal.
+      if (p.pareja && toca === 'ligero') {
+        const lig = cat.filter(c => !c.evitar && !prohibido(c) && !usados.has(c.id) && esLigero(c) && !PESADAS.some(i => c.int.includes(i)))
+        const sinRep = yaUsados ? lig.filter(c => !yaUsados.has(c.id)) : lig
+        if (sinRep.length || lig.length) return sinRep.length ? sinRep : lig
+      }
       // Lo que tiene que evitar (Clínico, su momento, un test positivo) no se propone solo.
       const l0 = cat.filter(c => !c.evitar && !prohibido(c) && !usados.has(c.id) && p.i.some(i => admite(c, i, cfg)))
       // Solo los que encajan en el sitio de la parte; si ninguno encaja, como antes.
@@ -271,7 +298,9 @@ export function montarSesion(o: {
       const sinRepetir = yaUsados ? l.filter(c => !yaUsados.has(c.id)) : l
       const base0 = sinRepetir.length ? sinRepetir : l
       const distintos = base0.filter(c => !casiIgual(c))
-      const base = distintos.length ? distintos : base0
+      const base1 = distintos.length ? distintos : base0
+      // Con número por zona, en el centro solo lo que aún falta (si no queda nada, se para).
+      const base = conCuantos && rol === 'centro' ? base1.filter(c => !!zonaQueCuenta(c)) : base1
       // CUÁNTO IGUAL A LO QUE YA HACÍA: si toca uno conocido para acercarse al %, de los
       // conocidos; si no, de los nuevos. Si no hay de los que tocan, de todos.
       /* «MÁS» MANDA DE VERDAD: en cada parte, al menos 7 de cada 10 ejercicios salen de lo que
@@ -353,6 +382,8 @@ export function montarSesion(o: {
         const c = candidatos().filter(x => !lista!.includes(x.id)).sort((a, b) => nota(b) - nota(a))[0]
         if (!c) break
         lista.push(c.id); yaEnSesion.push(c); nTot++; if (esPrevio(c.id)) nRep++
+        if (p.pareja) toca = esLigero(c) ? 'principal' : 'ligero'
+        if (conCuantos && rol === 'centro' && !esLigero(c)) { const z = zonaQueCuenta(c); if (z) porZona[z] = (porZona[z] || 0) + 1 }
         nParte++; if (masCuerpo.length ? cuantosCuerpo(c) > 0 : cuantosMas(c) > 0) nMasParte++
         const t = calc([c.id])[0]?.trabajo || 0
         pide.forEach(x => { if (cubre(c, x.el)) { const kk = x.el.capa + '|' + x.el.k; falta.set(kk, Math.max(0, (falta.get(kk) || 0) - t)) } })
@@ -361,9 +392,11 @@ export function montarSesion(o: {
       // Solo al montarlo solo; si lo has colocado a mano, se respeta tu orden.
       const techo = (k: string) => techoDe(cat.find(x => x.id === k)?.int || [])
       lista = lista.map((k, n) => ({ k, n })).sort((a, b) => techo(b.k) - techo(a.k) || a.n - b.n).map(x => x.k)
+      lista = ordenarRitmo(lista, p, cat, m, esLigero)
       elegido[key] = lista
     } else {
       nTot += lista.length; nRep += lista.filter(esPrevio).length
+      if (conCuantos && rol === 'centro') lista.forEach(k => { const c = cat.find(x => x.id === k); if (c && !esLigero(c)) { const z = zonaQueCuenta(c); if (z) porZona[z] = (porZona[z] || 0) + 1 } })
       lista.forEach(k => { const c = cat.find(x => x.id === k); if (c) yaEnSesion.push(c) })
     }
     lista.forEach(k => usados.add(k))
@@ -378,6 +411,35 @@ export function montarSesion(o: {
  * admitan la intensidad de la parte y que no haya que evitar. Antes aquí «parecido» era
  * compartir zona, movimiento u objetivo, y daba alternativas distintas a las del taller.
  */
+/**
+ * EL ORDEN DE UNA PARTE SEGÚN SU RITMO. La zona de cada ejercicio es la suya de más peso en
+ * Zonas. 'mezcla': una de cada zona y vuelta a empezar (cada zona descansa mientras se
+ * trabaja otra). 'bloques': todo lo de una zona y luego la siguiente. Con descanso activo,
+ * detrás de cada principal va uno corto, de otra zona si se puede.
+ */
+export function ordenarRitmo(lista: string[], p: ParteEst, cat: EjCat[], m: Mesa, esLigero: (c: EjCat) => boolean): string[] {
+  const c = (k: string) => cat.find(x => x.id === k)
+  const peso = (z: string) => (m.z.includes(z) ? pctItem(m, 'zon', z) : 0)
+  const zona = (k: string) => { const zs = c(k)?.zonas || []; return zs.length ? [...zs].sort((a, b) => peso(b) - peso(a))[0] : '·' }
+  const ligeros = p.pareja ? lista.filter(k => { const e = c(k); return !!e && esLigero(e) }) : []
+  const principales = lista.filter(k => !ligeros.includes(k))
+  const grupos: Record<string, string[]> = {}
+  principales.forEach(k => { (grupos[zona(k)] ||= []).push(k) })
+  const orden = Object.keys(grupos).sort((a, b) => peso(b) - peso(a))
+  let base: string[] = []
+  if ((p.ritmo || 'mezcla') === 'bloques') base = orden.flatMap(z => grupos[z])
+  else { const q = orden.map(z => [...grupos[z]]); while (q.some(g => g.length)) q.forEach(g => { const k = g.shift(); if (k) base.push(k) }) }
+  if (!ligeros.length) return base
+  const libres = [...ligeros], out: string[] = []
+  base.forEach(k => {
+    out.push(k)
+    if (!libres.length) return
+    const j = libres.findIndex(l => zona(l) !== zona(k))
+    out.push(libres.splice(j >= 0 ? j : 0, 1)[0])
+  })
+  return [...out, ...libres]
+}
+
 export function alternativas(cat: EjCat[], k: string, p: ParteEst, cfg: ConfigTrabajo, etiquetasLib: any[] = []) {
   const c = cat.find(x => x.id === k)
   if (!c) return []

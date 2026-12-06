@@ -286,7 +286,7 @@ export default function CalorPage({ params }: { params: { id: string } }) {
     ZPLAN.forEach(z => {
       out[z.k] = z.rig.length
         ? Object.entries(MUS_RIG).filter(([, g]) => z.rig.includes(g)).map(([n]) => n)
-        : ets.filter(e => categoriaDe(ets, e) === 'articulacion' && /tobillo|^pie/i.test(e.nombre)).map(e => e.nombre).slice(0, 6)
+        : ets.filter(e => categoriaDe(ets, e) === 'articulacion' && (z.k === 'cervical' ? /cervical/i : /tobillo|^pie/i).test(e.nombre)).map(e => e.nombre).slice(0, 6)
     })
     return out
   }, [ets])
