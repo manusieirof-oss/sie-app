@@ -1,5 +1,15 @@
 import type { AnimEjercicio } from './tipos'
 import { MOVIMIENTOS, paramsPorDefecto } from './movimientos'
+import { desdeEtiquetas } from './generador'
+import { categoriaDe } from '@/lib/etiquetas'
+
+/** Para el generador: de un id de etiqueta, su nombre y su categoría (la de su raíz). */
+export type ResolverEtiqueta = (id: string) => { nombre: string, cat: string } | null
+export function resolverEtiquetas(etiquetas: any[]): ResolverEtiqueta {
+  const m = new Map<string, { nombre: string, cat: string }>()
+  ;(etiquetas || []).forEach((e: any) => m.set(String(e.id), { nombre: e.nombre, cat: categoriaDe(etiquetas, e) }))
+  return id => m.get(String(id)) || null
+}
 
 /**
  * QUÉ ANIMACIÓN LE TOCA A UN EJERCICIO.
@@ -223,9 +233,15 @@ export function animacionSugerida(nombre: string): AnimEjercicio | null {
 }
 
 /** La que vale para el ejercicio: la guardada o, si no hay, la sugerida. */
-export function animacionDe(ej: { nombre?: string, animacion?: AnimEjercicio | null }): AnimEjercicio | null {
+export function animacionDe(ej: { nombre?: string, animacion?: AnimEjercicio | null, [k: string]: any }, etiqueta?: ResolverEtiqueta): AnimEjercicio | null {
   const a = ej?.animacion
   if (a && a.mov === 'ninguno') return null
   if (a && MOVIMIENTOS[a.mov]) return { mov: a.mov, p: { ...paramsPorDefecto(a.mov), ...(a.p || {}) } }
-  return animacionSugerida(ej?.nombre || '')
+  // Por el nombre (las hechas a medida) y, si no hay, el BORRADOR de sus etiquetas (lib/anim3d/generador).
+  return animacionSugerida(ej?.nombre || '') || (etiqueta ? animacionAuto(ej, etiqueta) : null)
+}
+/** El borrador que sale de sus etiquetas (posición, anatomía, material, lado), o null. */
+export function animacionAuto(ej: any, etiqueta: ResolverEtiqueta): AnimEjercicio | null {
+  const g = desdeEtiquetas(ej, etiqueta)
+  return g ? { mov: g.mov, p: { ...paramsPorDefecto(g.mov), ...g.p } } : null
 }

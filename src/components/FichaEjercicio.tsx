@@ -5,7 +5,7 @@ import { supabase } from '@/lib/supabase'
 import { Ic } from '@/lib/icons'
 import { nombreMedida } from '@/lib/ejercicios'
 import { agrupaPorRaiz } from '@/lib/etiquetas'
-import { animacionDe } from '@/lib/anim3d/asignar'
+import { animacionDe, resolverEtiquetas } from '@/lib/anim3d/asignar'
 import { videosDe } from '@/lib/videos'
 import { figuraDe } from '@/lib/cuerpo'
 import { MediosEjercicio } from '@/components/MediosEjercicio'
@@ -126,7 +126,7 @@ export default function FichaEjercicio({ ejercicio, ejercicios, etiquetas, amasa
   const variantes: any[] = ejercicio.variantes || []
   const v = varSel >= 0 ? variantes[varSel] : null
   const foto = v ? (v.imagen_url || ejercicio.imagen_url) : ejercicio.imagen_url
-  const anim = v ? animacionDe({ nombre: `${ejercicio.nombre} · ${v.nombre || ''}` }) : animacionDe(ejercicio)
+  const anim = v ? animacionDe({ nombre: `${ejercicio.nombre} · ${v.nombre || ''}` }) : animacionDe(ejercicio, resolverEtiquetas(etiquetas))
   const vids = videosDe(ejercicio)
   const videos = v?.video_url ? [{ titulo: v.nombre || 'Vídeo', url: v.video_url }, ...vids] : vids
   const vacio = (

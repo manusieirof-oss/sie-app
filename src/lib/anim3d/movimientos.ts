@@ -1,4 +1,5 @@
 import type { Angulos, Apoyo, Clave, Movimiento, Pose, Prop } from './tipos'
+import { generico } from './generador'
 
 /**
  * LOS MOVIMIENTOS: cada uno sabe construir su animación según los parámetros del
@@ -1776,7 +1777,7 @@ function conLadoProps(props: Prop[], p: Record<string, string>): Prop[] {
 }
 
 export const MOVIMIENTOS: Record<string, Movimiento> = Object.fromEntries(
-  [sentadilla, zancada, pesoMuerto, pressHombros, puente, birdDog, ...MOVIMIENTOS_MAS].map(m => [m.id, m]))
+  [sentadilla, zancada, pesoMuerto, pressHombros, puente, birdDog, ...MOVIMIENTOS_MAS, generico].map(m => [m.id, m]))
 
 /** Valores por defecto de los parámetros de un movimiento (la primera opción de cada uno). */
 export function paramsPorDefecto(mov: string): Record<string, string> {

@@ -430,6 +430,10 @@ export default function TornoPage() {
                     <div style={{ fontSize: 12.5 }}>+ Amasar uno nuevo</div>
                     <div style={{ fontSize: 10.5, color: 'var(--grl)', marginTop: 1 }}>Un ejercicio que aún no está en la biblioteca</div>
                   </div>
+                  <div className="t-menu-it" onClick={() => { setMenu(false); router.push('/torno/animaciones') }}>
+                    <div style={{ fontSize: 12.5 }}>Animaciones 3D</div>
+                    <div style={{ fontSize: 10.5, color: 'var(--grl)', marginTop: 1 }}>Cuáles tienen la suya, cuáles un borrador y qué les falta a las demás</div>
+                  </div>
                   <div className="t-menu-it" onClick={() => { setPorFamilias(v => !v); setSoloIncompletos(false); setMenu(false); setAbierto(true) }}>
                     <div style={{ fontSize: 12.5, color: porFamilias ? 'var(--gd)' : 'var(--n)' }}>{porFamilias ? '✓ ' : ''}Por familias</div>
                     <div style={{ fontSize: 10.5, color: 'var(--grl)', marginTop: 1 }}>Cada familia con sus ejercicios, y los que no tienen familia</div>

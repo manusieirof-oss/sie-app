@@ -183,6 +183,8 @@ export async function crearVisor(el: HTMLElement, eventos: { fase?: (t: string) 
 
   // ── Props ── Banco, cajón, pared y esterilla en el beige de las posturas; las pesas en gris.
   const mGris = new THREE.MeshLambertMaterial({ color: 0x6E7471 }), mMadera = new THREE.MeshLambertMaterial({ color: 0xD9D6CC })
+  // Todo el material en gris (como se ve el resto); el fitball y las pelotas, gris translúcido.
+  const mGrisT = new THREE.MeshLambertMaterial({ color: 0x8A908D, transparent: true, opacity: .55, depthWrite: false })
   const mTapiz = new THREE.MeshLambertMaterial({ color: 0xCFCBBF }), mPared = new THREE.MeshLambertMaterial({ color: 0xE4E1D8, transparent: true, opacity: .85 })
   const sol = new THREE.DirectionalLight(0xffffff, 1.2); sol.position.set(-40, 90, 60)
   escena.add(new THREE.HemisphereLight(0xffffff, 0xcfd8d6, 1.6), sol)
@@ -199,22 +201,22 @@ export async function crearVisor(el: HTMLElement, eventos: { fase?: (t: string) 
       case 'cajon': { const h = p.alto || 22, w = p.ancho || 36; const c = caja(w, h, 28, mMadera); c.position.y = -h / 2; g.add(c); break }
       case 'silla': { const s = caja(22, 2.5, 22, mMadera); s.position.y = -1.25; g.add(s); const re = caja(22, 22, 2, mMadera); re.position.set(0, 10, -11); g.add(re); [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([x, z]) => { const l = caja(1.6, 21, 1.6, mGris); l.position.set(x * 10, -12, z * 10); g.add(l) }); break }
       case 'pared': { const w = caja(80, 110, 2, mPared); w.position.y = 55; g.add(w); break }
-      case 'deslizador': { const d = cil(4.5, .8, new THREE.MeshLambertMaterial({ color: 0xF2784B })); g.add(d); break }
+      case 'deslizador': { const d = cil(4.5, .8, mGris); g.add(d); break }
       case 'cuna': { const sh = new THREE.Shape(); sh.moveTo(-6, 0); sh.lineTo(6, 0); sh.lineTo(-6, 4); sh.closePath(); const w = new THREE.Mesh(new THREE.ExtrudeGeometry(sh, { depth: 10, bevelEnabled: false }), mMadera); w.rotation.y = Math.PI / 2; w.position.set(-5, 0, 0); g.add(w); break }
-      case 'pelota': { g.add(new THREE.Mesh(new THREE.SphereGeometry(5, 20, 14), new THREE.MeshLambertMaterial({ color: 0xF2C14E }))); break }
+      case 'pelota': { g.add(new THREE.Mesh(new THREE.SphereGeometry(5, 20, 14), mGrisT)); break }
       // Camilla: tablero acolchado a lo largo (x) y patas; se estira hasta el suelo como el cajón.
       case 'camilla': { const t = caja(90, 4, 34, mMadera); t.position.y = -2; g.add(t); [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([x, z]) => { const l = caja(2, 18, 2, mPared); l.position.set(x * 40, -13, z * 14); g.add(l) }); break }
-      case 'fitball': { g.add(new THREE.Mesh(new THREE.SphereGeometry(13, 28, 20), new THREE.MeshLambertMaterial({ color: 0x2F7F8E }))); break }
-      case 'balon': { g.add(new THREE.Mesh(new THREE.SphereGeometry(5, 20, 14), new THREE.MeshLambertMaterial({ color: 0x5B4BB0 }))); break }
-      case 'taco': { const t = caja(10, 6, 14, new THREE.MeshLambertMaterial({ color: 0xB98A5A })); t.position.y = -3; g.add(t); break }
-      case 'roller': { const c = cil(5, 34, new THREE.MeshLambertMaterial({ color: 0x2B2F2E })); c.rotation.z = Math.PI / 2; c.position.y = -5; g.add(c); break }
+      case 'fitball': { g.add(new THREE.Mesh(new THREE.SphereGeometry(13, 28, 20), mGrisT)); break }
+      case 'balon': { g.add(new THREE.Mesh(new THREE.SphereGeometry(5, 20, 14), mGrisT)); break }
+      case 'taco': { const t = caja(10, 6, 14, mMadera); t.position.y = -3; g.add(t); break }
+      case 'roller': { const c = cil(5, 34, mGris); c.rotation.z = Math.PI / 2; c.position.y = -5; g.add(c); break }
       // Cuerda de combate: un cilindro de largo 1 que se estira de la mano al suelo (propsEntre).
       case 'cuerda': { g.add(cil(1.5, 1, new THREE.MeshLambertMaterial({ color: 0x24282A }))); break }
       // Goma anclada a la pared: como la cuerda, se estira de la mano a su anclaje.
-      case 'goma': { g.add(cil(.7, 1, new THREE.MeshLambertMaterial({ color: 0xE2574C }))); break }
+      case 'goma': { g.add(cil(.7, 1, mGris)); break }
       case 'aro': { const r = new THREE.Mesh(new THREE.TorusGeometry(9, .9, 10, 32), mGris); g.add(r); break }
       case 'baston': { const b = cil(.6, 90, mMadera); b.rotation.z = Math.PI / 2; g.add(b); break }
-      case 'banda': { const b = cil(.5, 1, new THREE.MeshLambertMaterial({ color: 0xE2574C })); b.rotation.z = Math.PI / 2; g.add(b); g.userData.estira = true; break }
+      case 'banda': { const b = cil(.5, 1, mGris); b.rotation.z = Math.PI / 2; g.add(b); g.userData.estira = true; break }
     }
     return g
   }

@@ -17,6 +17,10 @@ import { CARGAS, VOLUMENES, partesMedida, idMedida, type Carga, type Volumen } f
 import { EditorLista } from '@/app/entrenamiento/components/BibliotecaTab'
 import { EditorTrabajo, EditorAnatomia, useConfigTrabajo, trabajoDe, anatomiaDe, idsAnatomia, trabajoVacio, anatomiaVacia, type TrabajoEj, type AnatomiaEj } from '@/components/TrabajoEjercicio'
 import { proponerNivel } from '@/lib/nivelEjercicio'
+import dynamic from 'next/dynamic'
+import { EditorAnimacion } from '@/components/MediosEjercicio'
+import { animacionDe, resolverEtiquetas } from '@/lib/anim3d/asignar'
+const Animacion3D = dynamic(() => import('@/components/Animacion3D'), { ssr: false })
 import { C, R0, R1, HUECO, polar, quesito } from './geometria'
 import { ejecucionesPara } from '@/lib/usarTrabajo'
 import { colorEjecucion } from '@/lib/trabajo'
@@ -55,7 +59,9 @@ type Datos = { nombre: string, descripcion: string, video_url: string, imagen_ur
   /** Cómo se suele hacer: series, reps o segundos, descanso, régimen y lado. Con eso sale al meterlo en una sesión. */
   por_defecto: Record<string, string>
   /** ESFUERZO Y CONTROL (1-5). `auto` = propuesto por sus etiquetas; tocado aquí, a mano. */
-  nivel?: { esf?: number, ctrl?: number, auto?: boolean, mano?: boolean } | null }
+  nivel?: { esf?: number, ctrl?: number, auto?: boolean, mano?: boolean } | null
+  /** ANIMACIÓN 3D guardada a mano (null = la automática: por su nombre o, si no, de sus etiquetas). */
+  animacion?: any }
 
 /** Los grupos de etiquetas en el orden en que se rellenan, de lo más importante a lo menos. */
 const ORDEN_GRUPOS = ['musculo', 'articulacion', 'movimiento', 'posicion', 'material', 'apoyo', 'agarre', 'patron', 'plano_eje', 'patologia']
@@ -84,7 +90,7 @@ function datosDe(e: any): Datos {
   return { nombre: e.nombre || '', descripcion: e.descripcion || '', video_url: e.video_url || '', imagen_url: e.imagen_url || '',
     etiquetas: e.etiquetas || [], tipo_medida: e.tipo_medida || '', items_ejecucion: e.items_ejecucion || [],
     feedbacks: e.feedbacks || [], portada_id: e.portada_id || null, por_revisar: e.por_revisar || [], por_defecto: e.por_defecto || {},
-    trabajo: trabajoDe(e), anatomia: anatomiaDe(e), nivel: e.nivel || null }
+    trabajo: trabajoDe(e), anatomia: anatomiaDe(e), nivel: e.nivel || null, animacion: e.animacion ?? null }
 }
 /** Con lo tocado y sin guardar en la tanda, si lo hay. */
 function conBorrador(id: string, x: Datos): Datos {
@@ -371,6 +377,8 @@ export default function AmasarRosco({ params }: { params: { id: string } }) {
     // (un ejercicio nuevo ya sale con el suyo, y se recalcula al cambiar sus etiquetas).
     const nivelF = d.nivel?.mano ? { esf: d.nivel.esf, ctrl: d.nivel.ctrl, mano: true } : { ...proponerNivel({ ...d, etiquetas: etiquetasF }, ets), auto: true }
     if (JSON.stringify(nivelF) !== JSON.stringify(orig.nivel || null)) fila.nivel = nivelF
+    // La animación 3D: solo si se tocó (null = automática).
+    if (JSON.stringify(d.animacion ?? null) !== JSON.stringify(orig.animacion ?? null)) fila.animacion = d.animacion ?? null
     // Quitar la foto (vuelve la figura automática): antes no se guardaba nunca.
     if (!foto && !d.imagen_url && orig.imagen_url) fila.imagen_url = ''
     if (fila.imagen_url === '') fotoCambiada(params.id, null)
@@ -747,6 +755,15 @@ export default function AmasarRosco({ params }: { params: { id: string } }) {
               onClick={() => ponPd('lado', p.lado === l ? '' : l)}>{l}</button>)}
           </div>
           {Object.values(p).some(v => String(v || '').trim()) && <button className="btn btn-t btn-sm" style={{ marginTop: 12 }} onClick={() => setD(x => ({ ...x, por_defecto: {} }))}>Borrar todo</button>}
+          {/* ANIMACIÓN 3D: la automática (por su nombre o, si no, el borrador de sus etiquetas) y,
+              si no cuadra, se cambia aquí (postura, gesto, lado, material…) y queda guardada. */}
+          <div className="et-mini" style={{ margin: '14px 0 6px' }}>Animación 3D</div>
+          {(() => { const a = animacionDe({ ...d, nombre: d.nombre }, resolverEtiquetas(ets))
+            return <>
+              {a ? <div style={{ maxWidth: 360 }}><Animacion3D anim={a} alto={300} limpio /></div>
+                : <div style={{ fontSize: 12, color: 'var(--grl)' }}>Sin animación: le falta la posición o la articulación · movimiento principal en su anatomía.</div>}
+              <div style={{ marginTop: 8 }}><EditorAnimacion nombre={d.nombre} valor={d.animacion ?? null} onChange={v => setD(x => ({ ...x, animacion: v }))} ej={d} etiquetas={ets} /></div>
+            </> })()}
           {/* ESFUERZO Y CONTROL (1-5): del ejercicio, no de la persona. Propuestos por sus
               etiquetas; aquí se corrigen y quedan a mano. */}
           {(['esf', 'ctrl'] as const).map(k => { const v = (d.nivel?.mano ? d.nivel : proponerNivel(d, ets))[k] || 0

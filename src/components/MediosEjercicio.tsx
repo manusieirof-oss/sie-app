@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react'
 import dynamic from 'next/dynamic'
 import type { AnimEjercicio } from '@/lib/anim3d/tipos'
 import { MOVIMIENTOS, paramsPorDefecto } from '@/lib/anim3d/movimientos'
-import { animacionSugerida } from '@/lib/anim3d/asignar'
+import { animacionSugerida, animacionAuto, resolverEtiquetas } from '@/lib/anim3d/asignar'
 import { comoReproducir, type VideoEj } from '@/lib/videos'
 
 const Animacion3D = dynamic(() => import('./Animacion3D'), { ssr: false })
@@ -61,10 +61,12 @@ function Reproductor({ url, alto }: { url: string, alto: number }) {
  * Editor de la animación de un ejercicio. Por defecto "Automática": se deduce del
  * nombre. Se puede fijar otro movimiento y sus parámetros, o quitarla.
  */
-export function EditorAnimacion({ nombre, valor, onChange, disabled }: {
+export function EditorAnimacion({ nombre, valor, onChange, disabled, ej, etiquetas }: {
   nombre: string, valor: AnimEjercicio | null, onChange: (v: AnimEjercicio | null) => void, disabled?: boolean
+  /** Con el ejercicio y las etiquetas, la automática sale también de sus etiquetas (borrador). */
+  ej?: any, etiquetas?: any[]
 }) {
-  const auto = animacionSugerida(nombre)
+  const auto = animacionSugerida(nombre) || (ej && etiquetas?.length ? animacionAuto({ ...ej, nombre }, resolverEtiquetas(etiquetas)) : null)
   const efectivo = valor ? (valor.mov === 'ninguno' ? null : valor) : auto
   const mov = valor ? valor.mov : ''
   const def = efectivo ? MOVIMIENTOS[efectivo.mov] : null
@@ -95,7 +97,8 @@ export function EditorAnimacion({ nombre, valor, onChange, disabled }: {
           ))}
         </div>
       )}
-      {!valor && !auto && <div style={{ fontSize: 11.5, color: 'var(--grl)', marginTop: 4 }}>Ningún movimiento hecho encaja con este nombre: se ve la foto.</div>}
+      {!valor && auto?.mov === 'generico' && <div style={{ fontSize: 11.5, color: 'var(--grl)', marginTop: 4 }}>Borrador sacado de sus etiquetas (posición, anatomía, material y lado). Si algo no cuadra, cámbialo aquí y se guarda en el ejercicio.</div>}
+      {!valor && !auto && <div style={{ fontSize: 11.5, color: 'var(--grl)', marginTop: 4 }}>Ningún movimiento encaja con su nombre ni con sus etiquetas (posición y articulación · movimiento de su anatomía): se ve la foto.</div>}
     </div>
   )
 }

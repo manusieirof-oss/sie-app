@@ -7,7 +7,7 @@ import FiguraMusculos from '@/components/FiguraMusculos'
 import { figuraDe } from '@/lib/cuerpo'
 import EtiquetasEjercicio from '@/components/EtiquetasEjercicio'
 import { MediosEjercicio, EditorAnimacion, EditorVideos } from '@/components/MediosEjercicio'
-import { animacionDe } from '@/lib/anim3d/asignar'
+import { animacionDe, resolverEtiquetas } from '@/lib/anim3d/asignar'
 import { videosDe } from '@/lib/videos'
 import { EditorTrabajo, EditorAnatomia, ResumenTrabajo, useConfigTrabajo, trabajoDe, anatomiaDe, idsAnatomia, trabajoVacio, anatomiaVacia } from '@/components/TrabajoEjercicio'
 import { subirImagenEjercicio, subirImagenVariante, eliminarEjercicio, usosDeEjercicio, promoverVariante, similaresA, crearVariante, moverAFamilia, hacerPortada, sacarDeFamilia, LATERALIDADES, problemasDeEjercicio, crearEjercicioRapido, TIPOS_MEDIDA, nombreMedida, nombreCorto } from '@/lib/ejercicios'
@@ -379,7 +379,7 @@ export default function BibliotecaTab({ ejercicios, etiquetas, objetivos, cargar
                       <div className="field"><label>Descripción</label><textarea className="input" value={editEj.descripcion} onChange={e=>setEditEj(p=>({...p,descripcion:e.target.value}))} disabled={guardando}/></div>
                       <div className="field"><label>Vídeos</label><EditorVideos videos={editEj.videos} onChange={v=>setEditEj(p=>({...p,videos:v}))} disabled={guardando}/></div>
                       {/* Qué movimiento hace en 3D. "Automática" lo saca del nombre; si no cuadra con la foto, se elige aquí. */}
-                      <div className="field"><label>Animación 3D</label><EditorAnimacion nombre={editEj.nombre} valor={editEj.animacion} onChange={v=>setEditEj(p=>({...p,animacion:v}))} disabled={guardando}/></div>
+                      <div className="field"><label>Animación 3D</label><EditorAnimacion nombre={editEj.nombre} valor={editEj.animacion} onChange={v=>setEditEj(p=>({...p,animacion:v}))} disabled={guardando} ej={editEj} etiquetas={etiquetas}/></div>
                       <div className="field"><label>Se mide en</label><select className="input" value={editEj.tipo_medida} onChange={e=>setEditEj(p=>({...p,tipo_medida:e.target.value}))} disabled={guardando}>{TIPOS_MEDIDA.map(m=><option key={m.id} value={m.id}>{m.nombre}</option>)}</select></div>
                       <div className="field"><label>Intensidades que admite y ejecución</label><EditorTrabajo valor={editEj.trabajo} cfg={cfgTrabajo} onChange={v=>setEditEj(p=>({...p,trabajo:v}))} disabled={guardando}/></div>
                       {/* La anatomía manda sobre sus etiquetas: lo que se quita aquí sale también de
@@ -427,7 +427,7 @@ export default function BibliotecaTab({ ejercicios, etiquetas, objetivos, cargar
                         const v = varianteActiva>=0 ? ejSeleccionado.variantes?.[varianteActiva] : null
                         const img = v ? (v.imagen_url || ejSeleccionado.imagen_url) : ejSeleccionado.imagen_url
                         // Animación 3D: la de la variante sale de su nombre ("Zancada · Atrás"); la del ejercicio, la guardada o la del nombre.
-                        const anim = v ? animacionDe({ nombre: `${ejSeleccionado.nombre} · ${v.nombre||''}` }) : animacionDe(ejSeleccionado)
+                        const anim = v ? animacionDe({ nombre: `${ejSeleccionado.nombre} · ${v.nombre||''}` }) : animacionDe(ejSeleccionado, resolverEtiquetas(etiquetas))
                         const vids = videosDe(ejSeleccionado)
                         const videos = v?.video_url ? [{ titulo: v.nombre || 'Vídeo', url: v.video_url }, ...vids] : vids
                         // Sin nada que enseñar: la figura con sus músculos (lib/cuerpo), o el icono si no hay capa.
