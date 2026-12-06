@@ -46,6 +46,7 @@ export default function Animacion3D({ anim, foto, alto = 420, musculos = true, l
   const [lento, setLento] = useState(false)
   const [solo, setSolo] = useState<string | null>(null)
   const [fotoGrande, setFotoGrande] = useState(false)
+  const [logo, setLogo] = useState<string | null>(null)
 
   const def = MOVIMIENTOS[anim.mov]
   const animacion = def ? def.crear(anim.p || {}) : null
@@ -67,7 +68,7 @@ export default function Animacion3D({ anim, foto, alto = 420, musculos = true, l
         if (!vivo) { v.destruir(); return }
         visor.current = v; setListo(true)
         // El logo del centro (Ajustes › Clínica), en el suelo del estudio.
-        logoCentro().then(u => { if (vivo) v.logo(u) })
+        logoCentro().then(u => { if (vivo) setLogo(u) })
       } catch (e: any) { setError(e?.message || 'No se pudo cargar la animación') }
     })()
     return () => { vivo = false; visor.current?.destruir(); visor.current = null }
@@ -88,7 +89,11 @@ export default function Animacion3D({ anim, foto, alto = 420, musculos = true, l
     <div>
       <div ref={caja} style={{ position: 'relative', width: '100%', height: alto, borderRadius: 10, overflow: 'hidden', touchAction: 'none', cursor: 'grab',
         // ESTUDIO BLANCO PERLA: el fondo se funde con el suelo (ver motor · estudio).
-        background: 'radial-gradient(ellipse at 50% 42%,#FFFFFF 0%,#F8F7F3 45%,#EEECE6 80%,#E6E3DC 100%)', border: '1px solid var(--bd)' }}>
+        background: 'radial-gradient(ellipse at 50% 42%,#FFFFFF 0%,#F8F7F3 45%,#EEECE6 80%,#E6E3DC 100%)', border: '1px solid var(--bd)', isolation: 'isolate' }}>
+        {/* EL LOGO DEL CENTRO EN LA PARED DEL ESTUDIO: grande y muy suave detrás de la figura
+            (en el suelo apenas se veía), y pequeño abajo a la izquierda, como una firma. */}
+        {logo && <img src={logo} alt="" aria-hidden style={{ position: 'absolute', left: '50%', top: '38%', transform: 'translate(-50%,-50%)', width: '52%', maxHeight: '46%', objectFit: 'contain', opacity: .09, zIndex: -1, pointerEvents: 'none', filter: 'grayscale(1)' }} />}
+        {logo && <img src={logo} alt="" aria-hidden style={{ position: 'absolute', left: 12, bottom: limpio ? 12 : 52, height: 22, maxWidth: 90, objectFit: 'contain', opacity: .55, pointerEvents: 'none' }} />}
         {!listo && !error && <div style={{ position: 'absolute', inset: 0, display: 'grid', placeItems: 'center', fontSize: 12, color: 'var(--grl)' }}>Cargando animación…</div>}
         {error && <div style={{ position: 'absolute', inset: 0, display: 'grid', placeItems: 'center', fontSize: 12, color: 'var(--grl)', padding: 20, textAlign: 'center' }}>{error}</div>}
         <div style={{ position: 'absolute', right: 12, top: 10, textAlign: 'right', pointerEvents: 'none' }}>
