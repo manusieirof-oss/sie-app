@@ -47,6 +47,7 @@ import { igualesA } from '@/lib/ejercicios'
 import { traerTodo } from '@/lib/paginar'
 import IconosContexto, { TextoContexto } from './IconosContexto'
 import FranjaSesiones from './FranjaSesiones'
+import EsfuerzoCita from './EsfuerzoCita'
 import HojaLibre from '@/components/HojaLibre'
 import { leerHoja, registrosDeHoja, type Hoja } from '@/lib/hoja'
 import { CAMPOS_MEDIDA, CAMPOS_SERIE, serieLlena, antesDeClase, sinEjerciciosBorrados, cerrarBorrador, guardarBorradorEjercicio, clavePendiente, apuntarPendiente, quitarPendiente, cuantosPendientes, leerPendientes, enviarPendientes } from './guardarTaller'
@@ -246,6 +247,8 @@ export default function ClaseEnCurso(p: any) {
                     <Ic name="informe" size={12}/> Hoy toca test: {(testsHoy[act.paciente.id]||[]).filter((x:any)=>!x.hecho).map((x:any)=>x.test.nombre).join(', ')} · avisa al encargado/a
                   </span>
                 )}
+                {/* CUÁNTO LE HA COSTADO (0-10): opcional; lo normal es que lo diga él en su app. */}
+                {act.citaId && <EsfuerzoCita citaId={act.citaId}/>}
                 {act.citaId && cambios[act.citaId] && (()=>{
                   const c = cambios[act.citaId]
                   return (

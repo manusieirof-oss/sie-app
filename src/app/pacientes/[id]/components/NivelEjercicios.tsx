@@ -10,10 +10,16 @@ import { traerTodo } from '@/lib/paginar'
  */
 export default function NivelEjercicios({ pacienteId }: { pacienteId: string }) {
   const [r, setR] = useState<null | { esf: number, ctrl: number, n: number, dias: number }>(null)
+  // Cuánto le cuesta (0-10, lo que dice él en su app o se apunta en el taller): media de 3 meses.
+  const [cuesta, setCuesta] = useState<null | { media: number, n: number }>(null)
   useEffect(() => {
     let vivo = true
     ;(async () => {
       const desde = new Date(Date.now() - 91 * 864e5).toISOString().slice(0, 10)
+      supabase.from('citas').select('esfuerzo').eq('paciente_id', pacienteId).gte('fecha', desde).not('esfuerzo', 'is', null).then(({ data, error }) => {
+        if (!vivo || error || !data?.length) return
+        setCuesta({ media: data.reduce((a: number, x: any) => a + x.esfuerzo, 0) / data.length, n: data.length })
+      })
       const rg = await traerTodo<any>((d, h) => supabase.from('registros_ejercicio').select('ejercicio_id,fecha').eq('paciente_id', pacienteId)
         .eq('finalizado', true).gte('fecha', desde).order('id').range(d, h))
       const veces: Record<string, Set<string>> = {}
@@ -41,6 +47,7 @@ export default function NivelEjercicios({ pacienteId }: { pacienteId: string }) 
           <span style={{ fontSize: 13 }}>Esfuerzo{barra(r.esf, '#D4A24E')}<b style={{ color: '#B8862F' }}>{f(r.esf)}</b></span>
           <span style={{ fontSize: 13 }}>Control{barra(r.ctrl, 'var(--g)')}<b style={{ color: 'var(--gd)' }}>{f(r.ctrl)}</b></span>
           <small style={{ color: 'var(--grl)' }}>{r.n} ejercicios en {r.dias} clases · últimos 3 meses</small>
+          {cuesta && <span style={{ fontSize: 13 }} title="Lo que dice él (app) o se apunta en el taller, de 0 a 10">Le cuesta <b>{f(cuesta.media)}/10</b> <small style={{ color: 'var(--grl)' }}>({cuesta.n} clases)</small></span>}
         </> : <small style={{ color: 'var(--grl)' }}>Sin clases apuntadas en los últimos 3 meses</small>}
       </div>
       <div style={{ fontSize: 11.5, color: 'var(--grl)', marginTop: 4 }}>Es la media de los ejercicios que hace (de 1 a 5), no una nota de la persona.</div>

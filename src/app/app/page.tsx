@@ -6,6 +6,7 @@ import Navegacion from './Navegacion'
 import { tiene } from './activas'
 import Avisos from './Avisos'
 import Avatar from './Avatar'
+import EsfuerzoApp from './EsfuerzoApp'
 
 // INICIO DE LA APP DE CLIENTES: su próxima cita, lo que lleva hecho y el álbum que viene.
 // Todo llega por funciones app_… (sql/app-3-clientes.sql): el cliente no lee tablas.
@@ -73,6 +74,9 @@ export default function InicioApp() {
         <div><b>{citas.hechas}</b><span>entrenos hechos</span></div>
         <div><b>{citas.proximas.length}</b><span>citas por venir</span></div>
       </div>
+
+      {/* ¿CUÁNTO TE COSTÓ? tras su clase (de 0 a 10). */}
+      {tiene(yo.activas, 'esfuerzo') && <EsfuerzoApp/>}
 
       {tiene(yo.activas, 'avisos') && <Avisos/>}
 

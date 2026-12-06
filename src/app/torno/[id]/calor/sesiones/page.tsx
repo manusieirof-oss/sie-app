@@ -4,7 +4,8 @@ import { sesionesAFaseCiclo } from '@/lib/faseMomento'
 import ModalEditarSesion from '@/app/entrenamiento/components/ModalEditarSesion'
 import { reglasDeFase, encajaEn, type ReglasFase } from '@/lib/reglasFase'
 import { estiloFinal, leerPrefPaciente, type PrefPaciente } from '@/lib/estiloEntreno'
-import { nivelDe } from '@/lib/nivelEjercicio'
+import { nivelDe, extrasNivel } from '@/lib/nivelEjercicio'
+import Estrellas from '@/components/Estrellas'
 import { apuntarHistorial, finalizarSesion } from '@/lib/sesionViva'
 import { trabajoPropio, pctConRitmo, type EleccionRitmo } from '@/lib/planCalor'
 import { useEffect, useMemo, useRef, useState } from 'react'
@@ -636,8 +637,8 @@ export default function SesionesCalorPage({ params }: { params: { id: string } }
           return <div key={si} className="ms-ses">
             <div className="cab" style={{ borderTopColor: colSes(si) }}>
               {/* ESFUERZO Y CONTROL MEDIOS de la sesión (sus ejercicios, por tiempo de trabajo). */}
-              {(() => { let se = 0, sc = 0, w = 0; M.forEach(x => x.ejs.forEach(e => { const c = catDe(e.k); if (!c?.nivel?.esf) return; se += c.nivel.esf * e.trabajo; sc += (c.nivel.ctrl || 1) * e.trabajo; w += e.trabajo }))
-                return w ? <div style={{ float: 'right', fontSize: 12, color: 'var(--gr)' }} title="Media de los ejercicios de la sesión (1 a 5), por su tiempo de trabajo">
+              {(() => { let se = 0, sc = 0, w = 0; M.forEach(x => x.ejs.forEach(e => { const c = catDe(e.k); if (!c?.nivel?.esf) return; const xt = extrasNivel({ int: e.int, eje: e.eje, lado: e.lado }); se += (c.nivel.esf + xt.esf) * e.trabajo; sc += ((c.nivel.ctrl || 1) + xt.ctrl) * e.trabajo; w += e.trabajo }))
+                return w ? <div style={{ float: 'right', fontSize: 12, color: 'var(--gr)' }} title="Media de los ejercicios de la sesión, con lo que suma cómo se hace hoy (estímulo, lateralidad, ejecución), por su tiempo de trabajo">
                   <b style={{ color: '#B8862F' }}>esfuerzo {(se / w).toFixed(1).replace('.', ',')}</b> · <b style={{ color: 'var(--gd)' }}>control {(sc / w).toFixed(1).replace('.', ',')}</b></div> : null })()}
               <h3 style={{ color: colSes(si) }}>Sesión {L} <small>{fechas.length} citas · {fechas.map(fechaCorta).slice(0, 3).join(' · ')}{fechas.length > 3 ? '…' : ''}</small></h3>
               {/* CUÁNTO SE PARECE A LO QUE YA HACÍA: para ver de un vistazo si es muy distinta. */}
@@ -685,8 +686,9 @@ export default function SesionesCalorPage({ params }: { params: { id: string } }
                           onClick={ev => { ev.stopPropagation(); const r = (ev.currentTarget as HTMLElement).getBoundingClientRect(); setMenu({ id: e.id, k: e.k, campo: 'series', ops: ['1', '2', '3', '4', '5', '6'], x: r.left, y: r.bottom + 4 }) }}>{e.series} {x.p.org === 'circuito' ? 'vueltas' : 'series'} ▾</button>
                         <span className="tag" style={{ borderColor: 'var(--bd)', color: 'var(--gr)' }}>{e.seg ? 'por segundos' : 'por repeticiones'}</span>
                         {/* ESFUERZO Y CONTROL del ejercicio (1-5). */}
-                        {c.nivel?.esf && <span className="tag" title="Esfuerzo · control del ejercicio (1 a 5)" style={{ borderColor: 'var(--bd)', color: 'var(--gr)' }}>
-                          <b style={{ color: '#B8862F' }}>esf {c.nivel.esf}</b> · <b style={{ color: 'var(--gd)' }}>ctrl {c.nivel.ctrl || '—'}</b></span>}
+                        {c.nivel?.esf && (() => { const x = extrasNivel({ int: e.int, eje: e.eje, lado: e.lado })
+                          return <span className="tag" title="Esfuerzo y control del ejercicio (rellenas) y lo que suma cómo se hace hoy (transparentes)" style={{ borderColor: 'var(--bd)', color: 'var(--gr)', display: 'inline-flex', gap: 6 }}>
+                            <Estrellas base={c.nivel.esf} extra={x.esf} tipo="esf" /><Estrellas base={c.nivel.ctrl || 1} extra={x.ctrl} tipo="ctrl" /></span> })()}
                         {c.agarre && <span className="tag" style={{ borderColor: 'var(--bd)', color: 'var(--gr)' }}>agarre {c.agarre}</span>}
                         {/* Coincide con algo suyo: rojo si hay que evitarlo, ámbar si es su zona dolorida. */}
                         {e.repetido && <span className="tag rep" title="Está en sus sesiones activas o lo ha hecho en las 6 últimas semanas">ya lo hacía · {dondePrevio[e.k] || 'hizo uno muy parecido'}</span>}
