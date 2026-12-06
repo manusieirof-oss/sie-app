@@ -2,7 +2,7 @@
 import { ampliarPrevios } from '@/lib/ejercicios'
 import { sesionesAFaseCiclo } from '@/lib/faseMomento'
 import ModalEditarSesion from '@/app/entrenamiento/components/ModalEditarSesion'
-import { reglasDeFase, type ReglasFase } from '@/lib/reglasFase'
+import { reglasDeFase, encajaEn, type ReglasFase } from '@/lib/reglasFase'
 import { estiloFinal, leerPrefPaciente, type PrefPaciente } from '@/lib/estiloEntreno'
 import { apuntarHistorial, finalizarSesion } from '@/lib/sesionViva'
 import { trabajoPropio, pctConRitmo, type EleccionRitmo } from '@/lib/planCalor'
@@ -320,6 +320,45 @@ export default function SesionesCalorPage({ params }: { params: { id: string } }
   }, [mesa, cat, cfg, minSes, ov, ver, semilla, ses, veces, ultimaVez, previos, reglasM, JSON.stringify(estilo)]) // eslint-disable-line react-hooks/exhaustive-deps
   const sesDe = (i: number) => (mesa ? i % mesa.nses : 0)
   const catDe = (k: string) => cat.find(c => c.id === k)
+  /* AVISOS DEL MONTAJE: lo que se ha pedido y no ha podido cumplirse, o ajustes que se pisan.
+     Para que se entienda qué ha decidido el programa y por qué. */
+  const avisos: string[] = useMemo(() => {
+    const out: string[] = []
+    if (!mesa || !mont.length) return out
+    const famNombre = (id: string) => ets.find((e: any) => e.id === id)?.nombre || 'una familia'
+    const cuantosSes: Record<string, number> = (mesa as any).cuantos || {}
+    const famsPorSes: Record<string, Set<string>> = {}
+    mont.forEach((M, si) => M.forEach((x, pi) => {
+      const L = LETRA[si], nombreP = `${L} · ${x.p.n}`, n = M.length
+      const rol = n >= 3 ? (pi === 0 ? 'inicio' : pi === n - 1 ? 'final' : 'centro') : n === 2 ? (pi === 0 ? 'centro' : 'final') : 'centro'
+      const meta = minSes * 60 * x.p.p / 100
+      const propio = x.p.cuantos && Object.values(x.p.cuantos).some(v => v > 0)
+      const cq: Record<string, number> = propio ? x.p.cuantos! : rol === 'centro' ? cuantosSes : {}
+      const pedidos = Object.values(cq).reduce((a, b) => a + b, 0)
+      x.ejs.forEach(e => (catDe(e.k)?.fams || []).forEach(f => (famsPorSes[f] ||= new Set()).add(L)))
+      if (!x.ejs.length) { out.push(`${nombreP}: vacía. Ningún ejercicio admite su intensidad con lo que pide la fase, sus condiciones o el número por zona.`); return }
+      if (pedidos > 0) {
+        const puestos = x.ejs.filter(e => (catDe(e.k)?.zonas || []).some(z => cq[z])).length
+        if (puestos < pedidos) out.push(x.seg >= meta * 0.9
+          ? `${nombreP}: pediste ${pedidos} ejercicios por zona y solo caben ${puestos} en sus ${segTxt(meta / 60)}. Sube el % de la parte (Estructura) o baja el número.`
+          : `${nombreP}: pediste ${pedidos} por zona y solo hay ${puestos} que cumplan (intensidad, fase o condiciones).`)
+        else if (x.seg < meta * 0.75) out.push(`${nombreP}: con el número por zona se queda en ${segTxt(x.seg / 60)} de ${segTxt(meta / 60)}. Sube el número o baja el % de la parte.`)
+      } else if (x.seg < meta * 0.75) out.push(`${nombreP}: se queda en ${segTxt(x.seg / 60)} de ${segTxt(meta / 60)}: no hay más ejercicios que encajen sin repetir.`)
+      if (x.p.pareja && x.p.org !== 'ejercicio' && (x.p.g || 3) !== 2) out.push(`${nombreP}: descanso activo en ${x.p.org === 'circuito' ? 'circuito' : 'superserie'} de ${x.p.g || 3}: las parejas quedan partidas. Mejor «ejercicio a ejercicio» o grupos de 2.`)
+      if (x.p.ritmo === 'bloques' && x.p.org === 'circuito') out.push(`${nombreP}: «por bloques» en circuito hace circuitos de una misma zona. Si buscas rotar zonas, usa «Mezclado».`)
+      const mas = reglasM?.mas || []
+      if (rol === 'centro' && mas.length) {
+        const conMas = x.ejs.filter(e => { const c = catDe(e.k); return !!c && mas.some(k => encajaEn(c, k, c.int, ets)) }).length
+        if (conMas / x.ejs.length < 0.5) out.push(`${nombreP}: la fase pide trabajar más lo de «▲ Más», pero solo ${conMas} de ${x.ejs.length} lo cubren. Faltan ejercicios aptos o las zonas pedidas no coinciden con la fase.`)
+      }
+    }))
+    Object.entries(famsPorSes).filter(([, ls]) => ls.size > 1).slice(0, 3).forEach(([f, ls]) =>
+      out.push(`«${famNombre(f)}» sale en ${Array.from(ls).join(', ')}: no quedan ejercicios distintos que cumplan lo pedido. Quita alguna restricción o cámbialo a mano (↻).`))
+    if (hayFases && plan?.fases.tipo === 'ciclo' && !(reglas?.mas || []).length && !(reglas?.no || []).length)
+      out.push('Esta fase del ciclo no tiene «▲ Más / ✕ No hacer»: se monta solo con las zonas y la estructura.')
+    return out
+  }, [mont, mesa, minSes, reglasM, reglas, ets]) // eslint-disable-line react-hooks/exhaustive-deps
+  const [verAvisos, setVerAvisos] = useState(false)
 
   const rehacer = () => {
     // Al rehacer tampoco se trae uno que ya esté en otra sesión.
@@ -560,6 +599,11 @@ export default function SesionesCalorPage({ params }: { params: { id: string } }
         <span className="ms-nota" style={{ marginLeft: 'auto' }}><b>↻</b> cambiar · <b>📌</b> fijar · toca ejecución o lateralidad para cambiarlas</span>
       </div>
 
+      {avisos.length > 0 && <div style={{ margin: '8px 18px 0', background: 'var(--ambl, #FBF3E2)', border: '1px solid #D4A24E', borderRadius: 12, padding: '8px 12px', fontSize: 12.5, color: '#6B4E00' }}>
+        <b>⚠ {avisos.length} aviso{avisos.length === 1 ? '' : 's'} del montaje</b>
+        {avisos.length > 2 && <button type="button" onClick={() => setVerAvisos(v => !v)} style={{ marginLeft: 8, border: 0, background: 'none', color: 'inherit', textDecoration: 'underline', cursor: 'pointer', fontFamily: 'inherit' }}>{verAvisos ? 'ver menos' : 'ver todos'}</button>}
+        <ul style={{ margin: '4px 0 0', paddingLeft: 18 }}>{(verAvisos ? avisos : avisos.slice(0, 2)).map((t, i) => <li key={i}>{t}</li>)}</ul>
+      </div>}
       <div className="ms-cols">
         {mont.map((M, si) => {
           const L = LETRA[si], tot = M.reduce((n, x) => n + x.seg, 0) / 60

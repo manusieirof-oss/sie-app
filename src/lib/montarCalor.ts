@@ -245,6 +245,11 @@ export function montarSesion(o: {
   /* NO DOS CASI IGUALES EN LA MISMA SESIÓN: ni de la misma familia ni muy parecidos (una
      goblet y una frontal, tres curls). Solo si no queda otra cosa que admita la parte. */
   const yaEnSesion: EjCat[] = []
+  /* NI LA MISMA FAMILIA EN OTRA SESIÓN: no repetía el mismo ejercicio entre sesiones, pero sí
+     sus variantes (el pullover en las tres, cambiando la posición). Se prefiere otra familia;
+     solo si no queda nada más que encaje, se repite. */
+  const famsOtras = new Set<string>(cat.filter(c => yaUsados?.has(c.id)).flatMap(c => c.fams || []))
+  const deOtraFamilia = (c: EjCat) => !(c.fams || []).some(f => famsOtras.has(f))
   const casiIgual = (c: EjCat) => yaEnSesion.some(x => (c.fams || []).some(f => (x.fams || []).includes(f)) || parecidoEntre(x, c, etiquetasLib) >= MUY_PARECIDO)
   // PARECIDO A LO ANTERIOR: se lleva la cuenta en toda la sesión para acercarse al % pedido.
   let nTot = 0, nRep = 0
@@ -307,7 +312,8 @@ export function montarSesion(o: {
       const enSitio = l0.filter(c => encaja(c, rol))
       const l = enSitio.length ? enSitio : l0
       const sinRepetir = yaUsados ? l.filter(c => !yaUsados.has(c.id)) : l
-      const base0 = sinRepetir.length ? sinRepetir : l
+      const sinFamilia = sinRepetir.filter(deOtraFamilia)
+      const base0 = sinFamilia.length ? sinFamilia : sinRepetir.length ? sinRepetir : l
       const distintos = base0.filter(c => !casiIgual(c))
       const base1 = distintos.length ? distintos : base0
       // Con número por zona, en el centro solo lo que aún falta (si no queda nada, se para).
