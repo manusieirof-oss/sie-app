@@ -664,6 +664,9 @@ export default function SesionesCalorPage({ params }: { params: { id: string } }
                         <button className="tag tq" style={{ borderColor: 'var(--n)', color: 'var(--n)' }} title={x.p.org === 'circuito' ? 'Vueltas del circuito' : 'Series'}
                           onClick={ev => { ev.stopPropagation(); const r = (ev.currentTarget as HTMLElement).getBoundingClientRect(); setMenu({ id: e.id, k: e.k, campo: 'series', ops: ['1', '2', '3', '4', '5', '6'], x: r.left, y: r.bottom + 4 }) }}>{e.series} {x.p.org === 'circuito' ? 'vueltas' : 'series'} ▾</button>
                         <span className="tag" style={{ borderColor: 'var(--bd)', color: 'var(--gr)' }}>{e.seg ? 'por segundos' : 'por repeticiones'}</span>
+                        {/* ESFUERZO Y CONTROL del ejercicio (1-5). */}
+                        {c.nivel?.esf && <span className="tag" title="Esfuerzo · control del ejercicio (1 a 5)" style={{ borderColor: 'var(--bd)', color: 'var(--gr)' }}>
+                          <b style={{ color: '#B8862F' }}>esf {c.nivel.esf}</b> · <b style={{ color: 'var(--gd)' }}>ctrl {c.nivel.ctrl || '—'}</b></span>}
                         {c.agarre && <span className="tag" style={{ borderColor: 'var(--bd)', color: 'var(--gr)' }}>agarre {c.agarre}</span>}
                         {/* Coincide con algo suyo: rojo si hay que evitarlo, ámbar si es su zona dolorida. */}
                         {e.repetido && <span className="tag rep" title="Está en sus sesiones activas o lo ha hecho en las 6 últimas semanas">ya lo hacía · {dondePrevio[e.k] || 'hizo uno muy parecido'}</span>}

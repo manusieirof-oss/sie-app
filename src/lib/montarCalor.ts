@@ -86,6 +86,8 @@ export interface EjCat {
   /** Lo que dicen sus condiciones (lib/condiciones). Con `evitar`, montando solo no se propone. */
   evitar?: boolean
   avisos?: { texto: string, evitar: boolean }[]
+  /** Esfuerzo y control del ejercicio (1-5), de la biblioteca (ejercicios.nivel). */
+  nivel?: { esf?: number, ctrl?: number } | null
 }
 export function ladoPorNombre(n: string): Lado {
   if (/altern/i.test(n)) return 'Alterno'
@@ -135,7 +137,7 @@ export function catalogo(ejs: any[], idx: { rigDe: Record<string, string | null>
     return {
       id: e.id, nombre: e.nombre, imagen_url: e.imagen_url || '', tipo_medida: e.tipo_medida || '', variantes: e.variantes || [],
       etiquetas: et, int: t.int, zonas: Array.from(zonas), movs: et.filter(i => tagsMov.has(i)).map(i => nombreTag[i]),
-      objs, lado: ladoDe(e, nombreTag), ladoFijo: ['Unilateral', 'Alterno', 'Bilateral'].includes(e?.por_defecto?.lado), agarre: e?.por_defecto?.agarre || null, porTiempo: /tiempo/i.test(e.tipo_medida || ''), eje: t.eje || [], anatomia: e.anatomia, fams: familiasDe(e, etiquetasLib),
+      objs, lado: ladoDe(e, nombreTag), ladoFijo: ['Unilateral', 'Alterno', 'Bilateral'].includes(e?.por_defecto?.lado), agarre: e?.por_defecto?.agarre || null, porTiempo: /tiempo/i.test(e.tipo_medida || ''), eje: t.eje || [], anatomia: e.anatomia, fams: familiasDe(e, etiquetasLib), nivel: e.nivel || null,
     }
   })
 }
