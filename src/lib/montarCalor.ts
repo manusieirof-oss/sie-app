@@ -230,6 +230,8 @@ export function montarSesion(o: {
   etiquetasLib?: any[]
   /** Lo que pide la fase del ciclo (lib/reglasFase): lo de «No hacer» no entra; lo de «Más», primero. */
   reglas?: ReglasFase | null
+  /** false = se permite la misma familia en otra sesión (por defecto, se evita). */
+  familiasDistintas?: boolean
 }): ParteMontada[] {
   const { m, si, partes, cat, cfg, minSes, mix, elegido, ov, semilla, yaUsados, veces, novedad, ultima, previos, pctIgual } = o
   const etiquetasLib = o.etiquetasLib || []
@@ -248,7 +250,7 @@ export function montarSesion(o: {
   /* NI LA MISMA FAMILIA EN OTRA SESIÓN: no repetía el mismo ejercicio entre sesiones, pero sí
      sus variantes (el pullover en las tres, cambiando la posición). Se prefiere otra familia;
      solo si no queda nada más que encaje, se repite. */
-  const famsOtras = new Set<string>(cat.filter(c => yaUsados?.has(c.id)).flatMap(c => c.fams || []))
+  const famsOtras = new Set<string>(o.familiasDistintas === false ? [] : cat.filter(c => yaUsados?.has(c.id)).flatMap(c => c.fams || []))
   const deOtraFamilia = (c: EjCat) => !(c.fams || []).some(f => famsOtras.has(f))
   const casiIgual = (c: EjCat) => yaEnSesion.some(x => (c.fams || []).some(f => (x.fams || []).includes(f)) || parecidoEntre(x, c, etiquetasLib) >= MUY_PARECIDO)
   // PARECIDO A LO ANTERIOR: se lleva la cuenta en toda la sesión para acercarse al % pedido.

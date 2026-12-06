@@ -312,7 +312,7 @@ export default function SesionesCalorPage({ params }: { params: { id: string } }
     return Array.from({ length: mesa.nses }, (_, si) => {
       const r = montarSesion({
         m: mesa, si, partes: estDe(LETRA[si]), cat, cfg, minSes, mix: ses.MIX[LETRA[si]] || {}, elegido: elegido.current, ov, semilla,
-        yaUsados: puestos, veces, novedad: novFinal, ultima: ultimaVez, previos, pctIgual: igualFinal, etiquetasLib: ets, reglas: reglasM,
+        yaUsados: puestos, veces, novedad: novFinal, ultima: ultimaVez, previos, pctIgual: igualFinal, etiquetasLib: ets, reglas: reglasM, familiasDistintas: (ses as any).famDist !== false,
       })
       r.forEach(x => x.ejs.forEach(e => puestos.add(e.k)))
       return r
@@ -546,6 +546,12 @@ export default function SesionesCalorPage({ params }: { params: { id: string } }
             <option value="75">75 % igual que lo anterior</option>
           </select>
         )}
+        {/* FAMILIAS DISTINTAS ENTRE SESIONES: el pullover en una sola sesión (A, B y C distintas).
+            Apagado, puede salir en varias con distinta forma. */}
+        {mesa.nses > 1 && <label className="ms-nov" title="Que cada sesión trabaje ejercicios de familias distintas (no el mismo ejercicio con otra forma en A, B y C)">
+          <input type="checkbox" checked={(ses as any).famDist !== false} onChange={e => { const v = e.target.checked; guardaSes(sx => { (sx as any).famDist = v }, LETRA.slice(0, mesa.nses).split('')) }}/>
+          Familias distintas entre sesiones
+        </label>}
         <label className="ms-nov" title="Prefiere los ejercicios que nunca ha hecho o que menos hace">
           <input type="checkbox" checked={!!ses.nov} onChange={e => { const v = e.target.checked; guardaSes(s => { s.nov = v }, []) }}/>
           Lo que menos ha hecho
