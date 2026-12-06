@@ -193,6 +193,16 @@ export default function SesionesCalorPage({ params }: { params: { id: string } }
     // Con su familia y los muy parecidos: el rumano con mancuernas no es nuevo si hizo el de barra.
     return ampliarPrevios(l, ejs, ets)
   }, [activas, regs3, ejs, ets])
+  /* DE DÓNDE VIENE EL «YA LO HACÍA»: en cuál de sus sesiones activas está, o cuándo lo
+     hizo por última vez. Si no, es que hizo uno muy parecido (de su familia). */
+  const dondePrevio = useMemo(() => {
+    const m: Record<string, string> = {}
+    regs3.forEach((r: any) => { if (r.ejercicio_id && (!m[r.ejercicio_id] || m[r.ejercicio_id] < r.fecha)) m[r.ejercicio_id] = r.fecha })
+    const out: Record<string, string> = {}
+    Object.entries(m).forEach(([id, f]) => { out[id] = 'lo hizo el ' + f.split('-').reverse().slice(0, 2).join('/') })
+    activas.forEach(a => (a.partes || []).forEach((pt: any) => (pt.ejercicios || []).forEach((e: any) => { if (e?.ejercicio_id) out[e.ejercicio_id] = `está en «${a.nombre}»` })))
+    return out
+  }, [activas, regs3])
   const eleccionRitmo: EleccionRitmo = ((mesa as any)?.ses?.ritmo) || 'auto'
   const conRitmo = pctConRitmo(pctGrupo, propio, eleccionRitmo)
   const pct = conRitmo.pct
@@ -571,7 +581,10 @@ export default function SesionesCalorPage({ params }: { params: { id: string } }
                         <span className="tag" style={{ borderColor: 'var(--bd)', color: 'var(--gr)' }}>{e.seg ? 'por segundos' : 'por repeticiones'}</span>
                         {c.agarre && <span className="tag" style={{ borderColor: 'var(--bd)', color: 'var(--gr)' }}>agarre {c.agarre}</span>}
                         {/* Coincide con algo suyo: rojo si hay que evitarlo, ámbar si es su zona dolorida. */}
-                        {e.repetido && <span className="tag rep" title="Está en sus sesiones activas o lo ha hecho en las 6 últimas semanas">ya lo hacía</span>}
+                        {e.repetido && <span className="tag rep" title="Está en sus sesiones activas o lo ha hecho en las 6 últimas semanas">ya lo hacía · {dondePrevio[e.k] || 'hizo uno muy parecido'}</span>}
+                        {/* REPETIDO EN LAS NUEVAS: el mismo ejercicio en otra de las sesiones que se están montando. */}
+                        {(() => { const otras = mont.map((M2, s2) => s2 !== si && M2.some(x2 => x2.ejs.some(e2 => e2.k === e.k)) ? LETRA[s2] : '').filter(Boolean)
+                          return otras.length ? <span className="tag" style={{ borderColor: '#B05A5A', color: '#B05A5A' }} title="El mismo ejercicio está también en otra de las sesiones nuevas">también en {otras.join(', ')}</span> : null })()}
                         {(c.avisos || []).map((a, k) => <span key={'av' + k} className={'tag av' + (a.evitar ? ' ev' : '')} title={a.texto}>⚠ {a.texto}</span>)}
                       </div>
                     </div>
