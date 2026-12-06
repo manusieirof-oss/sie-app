@@ -18,18 +18,27 @@ export default function AnimacionesBiblioteca() {
   const [ets, setEts] = useState<any[]>([])
   const [usos, setUsos] = useState<Record<string, number>>({})
   const [ver, setVer] = useState<Estado>('ninguna')
+  const [error, setError] = useState('')
   useEffect(() => {
+    // Primero la biblioteca (se ve enseguida); lo que se usa llega después y reordena.
     ;(async () => {
-      const desde = new Date(Date.now() - 182 * 864e5).toISOString().slice(0, 10)
-      const [e, et, rg] = await Promise.all([
-        traerTodo<any>((d, h) => supabase.from('ejercicios').select('id,nombre,etiquetas,anatomia,animacion,por_defecto,imagen_url,practica').order('nombre').order('id').range(d, h)),
-        supabase.from('etiquetas').select('id,nombre,categoria,padre_id'),
-        traerTodo<any>((d, h) => supabase.from('registros_ejercicio').select('ejercicio_id,fecha').gte('fecha', desde).order('id').range(d, h)),
-      ])
-      const dias: Record<string, Set<string>> = {}
-      ;(rg.filas || []).forEach((r: any) => { if (r.ejercicio_id) (dias[r.ejercicio_id] ||= new Set()).add(r.fecha) })
-      setUsos(Object.fromEntries(Object.entries(dias).map(([k, v]) => [k, v.size])))
-      setEts(et.data || []); setEjs((e.filas || []).filter((x: any) => !x.practica))
+      try {
+        const [e, et] = await Promise.all([
+          traerTodo<any>((d, h) => supabase.from('ejercicios').select('id,nombre,etiquetas,anatomia,animacion,por_defecto,imagen_url,practica').order('nombre').order('id').range(d, h)),
+          supabase.from('etiquetas').select('id,nombre,categoria,padre_id'),
+        ])
+        if (e.error) setError('No se ha podido leer la biblioteca: ' + e.error)
+        setEts(et.data || []); setEjs((e.filas || []).filter((x: any) => !x.practica))
+      } catch (x: any) { setError(String(x?.message || x)); setEjs([]) }
+    })()
+    ;(async () => {
+      try {
+        const desde = new Date(Date.now() - 91 * 864e5).toISOString().slice(0, 10)
+        const rg = await traerTodo<any>((d, h) => supabase.from('registros_ejercicio').select('ejercicio_id,fecha').gte('fecha', desde).not('ejercicio_id', 'is', null).order('id').range(d, h), { tope: 20000 })
+        const dias: Record<string, Set<string>> = {}
+        ;(rg.filas || []).forEach((r: any) => { if (r.ejercicio_id) (dias[r.ejercicio_id] ||= new Set()).add(r.fecha) })
+        setUsos(Object.fromEntries(Object.entries(dias).map(([k, v]) => [k, v.size])))
+      } catch { /* sin usos: por nombre */ }
     })()
   }, [])
   const res = useMemo(() => resolverEtiquetas(ets), [ets])
@@ -51,7 +60,7 @@ export default function AnimacionesBiblioteca() {
     return { e, estado, falta, posicion, usos: usos[e.id] || 0 }
   }).sort((a, b) => b.usos - a.usos || String(a.e.nombre).localeCompare(String(b.e.nombre))), [ejs, res, usos])
   const n = (s: Estado) => filas.filter(f => f.estado === s).length
-  if (!ejs) return <div style={{ padding: 30, color: 'var(--grl)' }}>Mirando la biblioteca…</div>
+  if (!ejs) return <div style={{ padding: 30, color: 'var(--grl)' }}>Mirando la biblioteca…{error && <div style={{ color: 'var(--red)', marginTop: 8 }}>{error}</div>}</div>
   const lista = filas.filter(f => f.estado === ver)
   const tarjeta = (s: Estado, t: string, sub: string, color: string) => (
     <button type="button" onClick={() => setVer(s)} style={{ flex: '1 1 200px', textAlign: 'left', border: `2px solid ${ver === s ? color : 'var(--bd)'}`, background: '#fff', borderRadius: 14, padding: '12px 14px', cursor: 'pointer', fontFamily: 'inherit' }}>
@@ -61,7 +70,8 @@ export default function AnimacionesBiblioteca() {
     <div style={{ padding: '18px 20px', maxWidth: 1000, margin: '0 auto' }}>
       <button className="btn btn-t btn-sm" onClick={() => router.back()}>← Volver</button>
       <h2 style={{ margin: '12px 0 4px' }}>Animaciones 3D de la biblioteca</h2>
-      <div style={{ fontSize: 13, color: 'var(--gr)', marginBottom: 14 }}>Los que más se usan, primero. Toca uno para abrirlo en el torno y ajustar su animación.</div>
+      <div style={{ fontSize: 13, color: 'var(--gr)', marginBottom: 14 }}>Los que más se usan (3 meses), primero. Toca uno para abrirlo en el torno y ajustar su animación.</div>
+      {error && <div style={{ color: 'var(--red)', fontSize: 13, marginBottom: 10 }}>{error}</div>}
       <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', marginBottom: 16 }}>
         {tarjeta('medida', 'Hechas a medida', 'por su nombre o guardadas a mano', '#3E7179')}
         {tarjeta('borrador', 'Borrador de sus etiquetas', 'conviene revisarlas', '#B8862F')}
@@ -74,7 +84,7 @@ export default function AnimacionesBiblioteca() {
             <span style={{ width: 44, height: 44, borderRadius: 8, overflow: 'hidden', background: 'var(--bl)' }}>{f.e.imagen_url ? <img src={f.e.imagen_url} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : null}</span>
             <span><b style={{ fontSize: 13.5 }}>{f.e.nombre}</b>
               {f.estado === 'ninguna' && <span style={{ display: 'block', fontSize: 12, color: '#C25B5B' }}>{[f.falta, !f.posicion ? 'Le falta la posición' : ''].filter(Boolean).join(' · ') || 'Revisar sus etiquetas'}</span>}</span>
-            <small style={{ color: 'var(--grl)', whiteSpace: 'nowrap' }}>{f.usos ? `${f.usos} días en 6 meses` : 'sin usar'}</small>
+            <small style={{ color: 'var(--grl)', whiteSpace: 'nowrap' }}>{f.usos ? `${f.usos} días en 3 meses` : 'sin usar'}</small>
           </button>))}
         {!lista.length && <div style={{ color: 'var(--grl)', padding: 20 }}>Ninguno aquí.</div>}
       </div>
