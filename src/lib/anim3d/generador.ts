@@ -78,7 +78,29 @@ export const GESTOS: Record<string, Gesto> = {
   cuello_ext: { n: 'Extensión cervical', parte: 'cuello', fin: { cuello: [-18, 0, 0], cabeza: [-14, 0, 0] }, fases: ['⬆️ Mira hacia arriba', '⬇️ Vuelve despacio'], mus: [['trapecio', 'Extensores del cuello']] },
   cuello_rot: { n: 'Rotación cervical', parte: 'cuello', fin: { cuello: [0, 20, 0], cabeza: [0, 34, 0] }, fases: ['↪️ Gira la cabeza', '↩️ Vuelve al centro'], mus: [['trapecio', 'Rotadores del cuello']] },
   cuello_flexlat: { n: 'Inclinación cervical', parte: 'cuello', fin: { cuello: [0, 0, 16], cabeza: [0, 0, 14] }, fases: ['↘️ Lleva la oreja al hombro', '↗️ Vuelve al centro'], mus: [['trapecio', 'Trapecio superior']] },
+  // ── Sin movimiento de articulación (aguantar) y respiración ──
+  aguanta: { n: 'Aguantar la postura (estabilidad)', parte: 'tronco', fin: {}, fases: ['⏸️ Aguanta sin mover la espalda', '⏸️ Respira y sigue'], mus: [['core', 'Core'], ['erectores', 'Erectores']] },
+  respira: { n: 'Respiración (expansión)', parte: 'tronco', fin: { pecho: [-6, 0, 0], lumbar: [-3, 0, 0] }, fases: ['🌬️ Coge aire: se abren costillas y abdomen', '💨 Suelta el aire despacio'], mus: [['core', 'Diafragma y transverso']] },
+  // ── Cuello: barbilla adelante (protracción) y atrás (retracción) ──
+  cuello_retrac: { n: 'Retracción cervical', parte: 'cuello', ini: { cuello: [16, 0, 0], cabeza: [-18, 0, 0] }, fin: { cuello: [-10, 0, 0], cabeza: [12, 0, 0] }, fases: ['⬅️ Lleva la barbilla atrás (doble papada)', '➡️ Adelanta la barbilla'], mus: [['trapecio', 'Flexores profundos del cuello']] },
+  // ── Tobillo y antebrazo ──
+  tobillo_inv: { n: 'Inversión de tobillo', parte: 'pierna', fin: { pieD: [null, 0, -22] }, fases: ['↩️ Gira la planta hacia dentro', '↪️ Vuelve despacio'], mus: [['gemelos', 'Tibial posterior']] },
+  tobillo_ev: { n: 'Eversión de tobillo', parte: 'pierna', fin: { pieD: [null, 0, 20] }, fases: ['↪️ Gira la planta hacia fuera', '↩️ Vuelve despacio'], mus: [['gemelos', 'Peroneos']] },
+  codo_supin: { n: 'Supinación y pronación', parte: 'brazo', ini: { brazoD: [0, 0, 8], antebrazoD: [-90, -70, 0] }, fin: { brazoD: [0, 0, 8], antebrazoD: [-90, 70, 0] }, fases: ['↪️ Gira la palma hacia arriba', '↩️ Gira la palma hacia abajo'], mus: [['biceps', 'Supinadores y pronadores']] },
   retraccion: { n: 'Retracción escapular', parte: 'brazo', ini: { brazoD: [-80, 0, 8], antebrazoD: [-10, 0, 0] }, fin: { brazoD: [-45, 0, 14], antebrazoD: [-80, 0, 0] }, fases: ['⬅️ Junta las escápulas tirando de los codos', '➡️ Vuelve despacio'], mus: [['trapecio', 'Romboides y trapecio medio'], ['dorsal', 'Dorsal']] },
+}
+
+/** Circunducción: cuatro posiciones del círculo (absolutas, eje a null = la de partida). */
+const CIRCULOS: Record<string, PoseG[]> = {
+  cadera_circ: [{ musloD: [-40, 0, 4] }, { musloD: [-20, 0, 34] }, { musloD: [18, 0, 18] }, { musloD: [-10, 0, -6] }],
+  hombro_circ: [{ brazoD: [-90, 0, 10] }, { brazoD: [-170, 0, 20] }, { brazoD: [-40, 0, 95] }, { brazoD: [30, 0, 15] }],
+  tobillo_circ: [{ pieD: [30, 0, 0] }, { pieD: [null, 0, 22] }, { pieD: [-20, 0, 0] }, { pieD: [null, 0, -22] }],
+}
+GESTOS_CIRC()
+function GESTOS_CIRC() {
+  GESTOS.cadera_circ = { n: 'Circunducción de cadera', parte: 'pierna', fin: {}, fases: ['🔄 Círculo con la pierna', ''], mus: [['gluteo', 'Glúteo'], ['aductores', 'Aductores']] }
+  GESTOS.hombro_circ = { n: 'Circunducción de hombro', parte: 'brazo', fin: {}, fases: ['🔄 Círculo con el brazo', ''], mus: [['deltoides', 'Deltoides']] }
+  GESTOS.tobillo_circ = { n: 'Circunducción de tobillo', parte: 'pierna', fin: {}, fases: ['🔄 Círculo con el pie', ''], mus: [['gemelos', 'Tobillo']] }
 }
 
 // ── MATERIAL ─────────────────────────────────────────────────────────────────
@@ -156,12 +178,19 @@ export const generico: Movimiento = {
     // Tronco con material: se sujeta con las dos manos delante del pecho.
     const baseP: Pose = g.parte === 'tronco' && mat0 !== 'ninguno' ? une(b.p, sim('brazo', [-40, 0, 14]), sim('antebrazo', [-100, 0, 0])) : b.p
     let claves: Clave[]
-    if (porLados && lado === 'alterno') {
+    const circ = CIRCULOS[p.gesto || '']
+    // Aguantar es siempre isométrico; respirar, lento.
+    const iso = p.ritmo === 'iso' || p.gesto === 'aguanta'
+    if (circ) {
+      // CIRCUNDUCCIÓN: un círculo pasando por cuatro posiciones.
+      const pts = circ.map(c => { let q = { ...baseP }; for (const l of lados) q = sobre(q, aplicaLado(c, l)); return q })
+      claves = [...pts.map((q, k) => ({ t: k / pts.length, fase: k === 0 ? '🔄 Dibuja un círculo amplio y lento' : undefined, p: q })), { t: 1, p: pts[0] }]
+    } else if (porLados && lado === 'alterno') {
       const d = poses(baseP, g, ['D']), i = poses(baseP, g, ['I'])
       claves = [{ t: 0, fase: g.fases[0], p: d.ini }, { t: .22, fase: g.fases[1], p: d.fin }, { t: .5, fase: g.fases[0] + ' (el otro)', p: i.ini }, { t: .72, fase: g.fases[1], p: i.fin }, { t: 1, p: d.ini }]
     } else {
       const { ini, fin } = poses(baseP, g, lados)
-      claves = p.ritmo === 'iso'
+      claves = iso
         ? [{ t: 0, fase: '⏸️ Aguanta', p: fin }, { t: .5, p: une(fin, { pecho: [(fin.pecho?.[0] || 0) - 2, fin.pecho?.[1] || 0, fin.pecho?.[2] || 0] }) }, { t: 1, p: fin }]
         : [{ t: 0, fase: g.fases[0], p: ini }, { t: .45, fase: g.fases[1], p: fin }, { t: .55, fase: g.fases[1], p: fin }, { t: 1, p: ini }]
     }
@@ -177,11 +206,74 @@ export const generico: Movimiento = {
     }
     const mat = p.mat || 'ninguno'
     return {
-      dur: p.ritmo === 'iso' ? 4 : lado === 'alterno' ? 5 : 3, claves, apoyo, suelo: b.suelo, cam: b.cam,
+      dur: p.gesto === 'respira' ? 6 : iso ? 4 : circ ? 4 : lado === 'alterno' ? 5 : 3, claves, apoyo, suelo: b.suelo, cam: b.cam,
       props: [...(b.props || []), ...propsDe(mat, g.parte, lado === 'alterno' ? ['D', 'I'] : lados, p.gesto || '')],
       musculos: g.mus,
     }
   },
+}
+
+// ── MASAJE CON ROLLER O PELOTA ────────────────────────────────────────────────
+// La postura según la zona, el roller (o la pelota) debajo de ella, y el cuerpo que va y
+// viene encima rodando. Para pies, de pie o sentado rodando la planta.
+const S_SUELO: Pose = une({ raiz: [-12, 0, 0], lumbar: [6, 0, 0], pecho: [6, 0, 0] }, sim('muslo', [-80, 0, 4]), sim('brazo', [28, 0, 14]))
+const RODILLAS_ARRIBA: Pose = une(sim('muslo', [-60, 0, 6]), sim('pierna', [110, 0, 0]), sim('pie', [40, 0, 0]))
+interface Zona { n: string, a: Pose, b: Pose, bajo: string, apoyo: Apoyo, suelo: boolean, cam: { alto?: number, dist?: number, y?: number }, mus: [string, string][], pared?: boolean, hueco?: number }
+const ZONAS_MASAJE: Record<string, Zona> = {
+  espalda: { n: 'Espalda', a: une({ raiz: [-80, 0, 0] }, RODILLAS_ARRIBA, sim('brazo', [-150, 0, 30]), sim('antebrazo', [-120, 0, 0])), b: une({ raiz: [-90, 0, 0] }, une(sim('muslo', [-40, 0, 6]), sim('pierna', [80, 0, 0]), sim('pie', [30, 0, 0])), sim('brazo', [-150, 0, 30]), sim('antebrazo', [-120, 0, 0])),
+    bajo: 'pecho', apoyo: { a: ['pecho'], aY: 16 }, suelo: true, cam: { alto: 18, dist: 230, y: 16 }, mus: [['erectores', 'Espalda']], hueco: 6 },
+  lumbar: { n: 'Lumbar', a: une({ raiz: [-80, 0, 0] }, RODILLAS_ARRIBA), b: une({ raiz: [-90, 0, 0] }, une(sim('muslo', [-40, 0, 6]), sim('pierna', [80, 0, 0]), sim('pie', [30, 0, 0]))),
+    bajo: 'lumbar', apoyo: { a: ['lumbar'], aY: 16 }, suelo: true, cam: { alto: 18, dist: 230, y: 16 }, mus: [['erectores', 'Lumbar']], hueco: 6 },
+  gluteo: { n: 'Glúteo', a: une(S_SUELO, { raiz: [-30, 0, 0] }, { musloD: [-70, 0, 4], piernaD: [100, 0, 0], musloI: [-90, 0, -20], piernaI: [100, 0, 0] }), b: une(S_SUELO, { raiz: [-42, 0, 0], musloD: [-80, 0, 4], piernaD: [110, 0, 0], musloI: [-100, 0, -20], piernaI: [110, 0, 0] }),
+    bajo: 'cadera', apoyo: { a: ['cadera'], aY: 16 }, suelo: true, cam: { alto: 14, dist: 220, y: 16 }, mus: [['gluteo', 'Glúteo']], hueco: 6 },
+  piernas_atras: { n: 'Isquios y gemelos', a: une(S_SUELO, sim('muslo', [-80, 0, 4]), sim('pierna', [0, 0, 0])), b: une(S_SUELO, { raiz: [-24, 0, 0] }, sim('muslo', [-70, 0, 4]), sim('pierna', [0, 0, 0])),
+    bajo: 'piernaD', apoyo: { a: ['piernaD'], aY: 15 }, suelo: true, cam: { alto: 14, dist: 220, y: 16 }, mus: [['isquios', 'Isquiotibiales'], ['gemelos', 'Gemelos']], hueco: 5 },
+  piernas_delante: { n: 'Cuádriceps y aductores', a: une({ raiz: [80, 0, 0], cabeza: [-20, 0, 0] }, sim('brazo', [-80, 0, 10]), sim('antebrazo', [-90, 0, 0])), b: une({ raiz: [90, 0, 0], cabeza: [-20, 0, 0] }, sim('brazo', [-50, 0, 10]), sim('antebrazo', [-110, 0, 0])),
+    bajo: 'musloD', apoyo: { a: ['musloD'], aY: 15 }, suelo: true, cam: { alto: 18, dist: 230, y: 14 }, mus: [['cuadriceps', 'Cuádriceps'], ['aductores', 'Aductores']], hueco: 5 },
+  pecho: { n: 'Pectoral y dorsal', a: une({ raiz: [86, 0, 0], cabeza: [-20, 0, 0] }, { brazoD: [-10, 0, 80], brazoI: [-80, 0, -10], antebrazoI: [-90, 0, 0] }), b: une({ raiz: [92, 0, 0], cabeza: [-20, 0, 0] }, { brazoD: [-10, 0, 100], brazoI: [-80, 0, -10], antebrazoI: [-90, 0, 0] }),
+    bajo: 'pecho', apoyo: { a: ['pecho'], aY: 15 }, suelo: true, cam: { alto: 18, dist: 230, y: 14 }, mus: [['pectoral', 'Pectoral'], ['dorsal', 'Dorsal']], hueco: 5 },
+  lado: { n: 'Lateral del muslo (TFL)', a: une(BASES.lateral.p, { musloD: [-40, 0, 0], piernaD: [70, 0, 0] }), b: une(BASES.lateral.p, { raiz: [0, 0, 84], musloD: [-50, 0, 0], piernaD: [80, 0, 0] }),
+    bajo: 'musloI', apoyo: { a: ['musloI'], aY: 15 }, suelo: true, cam: { alto: 22, dist: 230, y: 12 }, mus: [['gluteo', 'TFL y cintilla']], hueco: 5 },
+  cuello: { n: 'Cuello y trapecio (contra la pared)', a: sim('brazo', [0, 0, 8]), b: une(sim('muslo', [-30, 0, 4]), sim('pierna', [50, 0, 0]), sim('pie', [-20, 0, 0]), sim('brazo', [0, 0, 8])),
+    bajo: 'pecho', apoyo: { a: ['pieD', 'pieI'] }, suelo: false, cam: { alto: 8, dist: 250, y: 45 }, mus: [['trapecio', 'Trapecio']], pared: true },
+  pie: { n: 'Planta del pie', a: une(BASES.sentado.p, { musloD: [-80, 0, 10], piernaD: [70, 0, 0] }), b: une(BASES.sentado.p, { musloD: [-92, 0, 10], piernaD: [100, 0, 0] }),
+    bajo: 'pieD', apoyo: { a: ['pieI'], aY: 3.8 }, suelo: false, cam: { alto: 8, dist: 250, y: 38 }, mus: [['gemelos', 'Fascia plantar']], hueco: 4 },
+}
+export const masaje: Movimiento = {
+  id: 'masaje', nombre: 'Masaje con roller o pelota',
+  params: [
+    { id: 'zona', nombre: 'Zona', opciones: Object.entries(ZONAS_MASAJE).map(([k, z]) => [k, z.n]) },
+    { id: 'con', nombre: 'Con', opciones: [['roller', 'Roller'], ['pelota', 'Pelota']] },
+  ],
+  crear(p) {
+    const z = ZONAS_MASAJE[p.zona] || ZONAS_MASAJE.espalda
+    const tipo = p.con === 'pelota' ? 'pelota' : 'roller'
+    const props: Prop[] = z.pared
+      ? [{ tipo: 'pared', bajo: 'pecho', clave: 0, off: [0, 0, -14], rot: [0, 0, 0] }, { tipo, en: 'pecho', off: [0, 4, -9] }]
+      // De lado el muslo va a lo ancho: el roller se gira para quedar cruzado bajo él.
+      : [{ tipo, bajo: z.bajo, clave: 0, hueco: z.hueco ?? 5, ...(p.zona === 'lado' ? { rot: [0, 90, 0] as [number, number, number] } : {}) }]
+    if (z.bajo === 'pieD') props.push(BASES.sentado.props![0])
+    return {
+      dur: 3.4, claves: [{ t: 0, fase: '↔️ Rueda despacio, buscando los puntos tensos', p: z.a }, { t: .5, p: z.b }, { t: 1, p: z.a }],
+      apoyo: z.apoyo, suelo: z.suelo, cam: z.cam, props, musculos: z.mus,
+    }
+  },
+}
+/** Por el nombre: qué zona se masajea. */
+export function zonaMasaje(nombre: string): string | null {
+  const t = llano(nombre)
+  if (!/masaje|rodillo plantar|roller|liberacion/.test(t)) return null
+  if (/plantar|planta|pie/.test(t)) return 'pie'
+  if (/cervical|trapecio/.test(t)) return 'cuello'
+  if (/lumbar/.test(t)) return 'lumbar'
+  if (/romboides|espalda|dorsal ancho/.test(t) && /pelota/.test(t)) return 'espalda'
+  if (/dorsal|pectoral/.test(t)) return 'pecho'
+  if (/gluteo|piramidal/.test(t)) return 'gluteo'
+  if (/isquio|gemelo|aquiles/.test(t)) return 'piernas_atras'
+  if (/cuadriceps|aductor|tibial/.test(t)) return 'piernas_delante'
+  if (/tfl|cintilla/.test(t)) return 'lado'
+  if (/romboides|espalda/.test(t)) return 'espalda'
+  return null
 }
 
 // ── DE LAS ETIQUETAS A LOS PARÁMETROS ────────────────────────────────────────
@@ -190,6 +282,11 @@ const llano = (s: string) => (s || '').toLowerCase().normalize('NFD').replace(/[
 export function gestoDe(art: string, mov: string): string | null {
   const a = llano(art), m = llano(mov)
   const es = (re: RegExp) => re.test(m)
+  // Lo que se aguanta sin mover (antiextensión, antirrotación…): estabilidad en su postura.
+  if (es(/^anti/)) return 'aguanta'
+  if (/costal|torac/.test(a) && es(/expansion|inspir|respir/)) return 'respira'
+  if (es(/circunduc/)) return /coxofemoral|cadera/.test(a) ? 'cadera_circ' : /glenohumeral|hombro/.test(a) ? 'hombro_circ' : /tobillo/.test(a) ? 'tobillo_circ' : null
+  if (/codo|radio/.test(a) && es(/supin|pronac/)) return 'codo_supin'
   if (/codo/.test(a)) return es(/flex/) ? 'codo_flex' : es(/ext/) ? 'codo_ext' : null
   if (/glenohumeral|hombro/.test(a)) {
     if (es(/rotacion externa|rot\.? ext/)) return 'hombro_rotext'
@@ -210,8 +307,9 @@ export function gestoDe(art: string, mov: string): string | null {
     if (es(/rotacion interna/)) return 'cadera_rotint'
     return es(/^flex/) ? 'cadera_flex' : es(/^ext/) ? 'cadera_ext' : es(/^abd/) ? 'cadera_abd' : es(/^ad+uc/) ? 'cadera_aduc' : null
   }
-  if (/tobillo/.test(a)) return es(/plantar/) ? 'tobillo_plantar' : es(/dorsi/) ? 'tobillo_dorsi' : null
+  if (/tobillo/.test(a)) return es(/plantar/) ? 'tobillo_plantar' : es(/dorsi/) ? 'tobillo_dorsi' : es(/inversion/) ? 'tobillo_inv' : es(/eversion/) ? 'tobillo_ev' : null
   if (/lumbar|dorsal|columna|toracic/.test(a)) return es(/lateral/) ? 'tronco_flexlat' : es(/rotacion/) ? 'tronco_rot' : es(/^flex/) ? 'tronco_flex' : es(/^ext/) ? 'tronco_ext' : null
+  if (/cervical/.test(a) && es(/retrac|protrac/)) return 'cuello_retrac'
   if (/cervical/.test(a)) return es(/lateral/) ? 'cuello_flexlat' : es(/rotacion/) ? 'cuello_rot' : es(/^flex/) ? 'cuello_flex' : es(/^ext/) ? 'cuello_ext' : null
   return null
 }
@@ -243,7 +341,10 @@ export function matDe(nombres: string[]): string {
  * categoría de una etiqueta. El gesto es el de su anatomía marcado como principal (o
  * el primero con movimiento). null si no hay un gesto hecho para lo que tiene.
  */
-export function desdeEtiquetas(ej: any, etiqueta: (id: string) => { nombre: string, cat: string } | null): { mov: 'generico', p: Record<string, string> } | null {
+export function desdeEtiquetas(ej: any, etiqueta: (id: string) => { nombre: string, cat: string } | null): { mov: 'generico' | 'masaje', p: Record<string, string> } | null {
+  // Masaje (roller, pelota, rodillo plantar): por la zona de su nombre.
+  const zm = zonaMasaje(ej?.nombre || '')
+  if (zm && !/aquiles con crema/.test(llano(ej?.nombre || ''))) return { mov: 'masaje', p: { zona: zm, con: /pelota|rodillo plantar/.test(llano(ej?.nombre || '')) ? 'pelota' : 'roller' } }
   const acc: any[] = Array.isArray(ej?.anatomia?.acc) ? ej.anatomia.acc : []
   const orden = [...acc.filter(x => x?.p && x?.m), ...acc.filter(x => !x?.p && x?.m)]
   let gesto: string | null = null
