@@ -3,6 +3,7 @@ import { ampliarPrevios } from '@/lib/ejercicios'
 import { sesionesAFaseCiclo } from '@/lib/faseMomento'
 import ModalEditarSesion from '@/app/entrenamiento/components/ModalEditarSesion'
 import { reglasDeFase, type ReglasFase } from '@/lib/reglasFase'
+import { estiloFinal, leerPrefPaciente, type PrefPaciente } from '@/lib/estiloEntreno'
 import { apuntarHistorial, finalizarSesion } from '@/lib/sesionViva'
 import { trabajoPropio, pctConRitmo, type EleccionRitmo } from '@/lib/planCalor'
 import { useEffect, useMemo, useRef, useState } from 'react'
@@ -83,6 +84,8 @@ export default function SesionesCalorPage({ params }: { params: { id: string } }
   useEffect(() => {
     let vivo = true
     ;(async () => {
+      // Cómo le gusta entrenar (ficha): llega a la vez que lo demás, antes de montar.
+      leerPrefPaciente(pid).then(x => { if (vivo) setPref(x) })
       const [pl, p, ci, aj, et, po, ej, rg, ol, rr, sa, sl] = await Promise.all([
         supabase.from('planes_calor').select('id,datos').eq('paciente_id', pid).order('actualizado', { ascending: false }).limit(1),
         supabase.from('pacientes').select('nombre,apellidos,nombre_clinica,fecha_nacimiento,sexo').eq('id', pid).maybeSingle(),
@@ -146,6 +149,7 @@ export default function SesionesCalorPage({ params }: { params: { id: string } }
      fase y se pasa al montaje. Sin ciclo o sin nada marcado, no cambia nada. */
   const faseId = plan?.fases.tipo === 'ciclo' ? (plan.fases.l[act] as any)?.id || null : null
   const [reglas, setReglas] = useState<ReglasFase | null>(null)
+  const [pref, setPref] = useState<PrefPaciente | null>(null)
   useEffect(() => {
     if (!faseId) { setReglas(null); return }
     let vivo = true
@@ -230,7 +234,33 @@ export default function SesionesCalorPage({ params }: { params: { id: string } }
 
   // ---------------- configuración de las sesiones (se guarda en el plan) ----------------
   const ses: ConfigSes = (mesa as any)?.ses || ultima || configVacia()
-  const estDe = (L: string) => ses.E[L] || ses.E.todas
+  /* LO QUE MANDA AL MONTAR: lo del centro (Ajustes) y, si lo tiene activado, lo suyo
+     (ficha › Cómo le gusta entrenar). Lo cambiado aquí a mano en una parte manda sobre eso. */
+  const estilo = estiloFinal(cfg.estilo, pref)
+  const explicito = (k: string) => estilo.dePaciente.includes(k as any) || (cfg.estilo as any)?.[k] !== undefined
+  const conEstilo = (pp: ParteEst[]): ParteEst[] => pp.map((x, i) => {
+    const rol = pp.length >= 3 ? (i === 0 ? 'inicio' : i === pp.length - 1 ? 'final' : 'centro') : pp.length === 2 ? (i === 0 ? 'centro' : 'final') : 'centro'
+    const y = { ...x }
+    if (rol === 'centro') {
+      if (y.ritmo === undefined) y.ritmo = estilo.ritmo
+      if (y.pareja === undefined) y.pareja = estilo.pareja || undefined
+      if (!(y as any).orgMano && explicito('org')) y.org = estilo.org
+    }
+    if (rol === 'inicio' && explicito('movInicio')) {
+      if (estilo.movInicio && !y.i.includes('mov')) y.i = [...y.i, 'mov']
+      if (!estilo.movInicio && y.i.includes('mov') && y.i.length > 1) y.i = y.i.filter(z => z !== 'mov')
+    }
+    return y
+  })
+  const estDe = (L: string) => conEstilo(ses.E[L] || ses.E.todas)
+  // Variedad: si no se ha elegido aquí «Parecido a lo anterior», la de sus preferencias o del centro.
+  const igualFinal = ses.igual !== undefined ? ses.igual : estilo.variedad === 'poca' ? 75 : estilo.variedad === 'mucha' ? 0 : null
+  const novFinal = ses.nov !== undefined ? !!ses.nov : estilo.variedad === 'mucha'
+  // «Que no haga» de su ficha, sumado a lo que prohíbe la fase.
+  const reglasM: ReglasFase | null = useMemo(() => {
+    if (!estilo.no.length) return reglas
+    return { mas: reglas?.mas || [], no: Array.from(new Set([...(reglas?.no || []), ...estilo.no])) }
+  }, [reglas, JSON.stringify(estilo.no)]) // eslint-disable-line react-hooks/exhaustive-deps
   const guardaSes = (fn: (s: ConfigSes) => void, afecta: string[]) => {
     afecta.forEach(L => { const si = LETRA.indexOf(L); Object.keys(elegido.current).filter(k => k.startsWith(si + '-')).forEach(k => delete elegido.current[k]) })
     setPlan(p => {
@@ -269,12 +299,12 @@ export default function SesionesCalorPage({ params }: { params: { id: string } }
   // elegido antes no lo tenía en cuenta.
   const reglasAntes = useRef<string>('null')
   useEffect(() => {
-    const k = JSON.stringify(reglas)
+    const k = JSON.stringify(reglasM)
     if (k === reglasAntes.current) return
     // Lo que pide la fase llega al abrir: si se ha recuperado lo montado, no se rehace.
     if (restaurado.current && reglasAntes.current === 'null') { reglasAntes.current = k; restaurado.current = false; return }
     reglasAntes.current = k; elegido.current = {}; setVer(v => v + 1)
-  }, [reglas])
+  }, [reglasM])
   const mont: ParteMontada[][] = useMemo(() => {
     if (!mesa || !cat.length) return []
     // Una detrás de otra, con lo ya puesto en las anteriores: así no se repiten entre sesiones.
@@ -282,12 +312,12 @@ export default function SesionesCalorPage({ params }: { params: { id: string } }
     return Array.from({ length: mesa.nses }, (_, si) => {
       const r = montarSesion({
         m: mesa, si, partes: estDe(LETRA[si]), cat, cfg, minSes, mix: ses.MIX[LETRA[si]] || {}, elegido: elegido.current, ov, semilla,
-        yaUsados: puestos, veces, novedad: !!ses.nov, ultima: ultimaVez, previos, pctIgual: ses.igual ?? null, etiquetasLib: ets, reglas,
+        yaUsados: puestos, veces, novedad: novFinal, ultima: ultimaVez, previos, pctIgual: igualFinal, etiquetasLib: ets, reglas: reglasM,
       })
       r.forEach(x => x.ejs.forEach(e => puestos.add(e.k)))
       return r
     })
-  }, [mesa, cat, cfg, minSes, ov, ver, semilla, ses, veces, ultimaVez, previos, reglas]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [mesa, cat, cfg, minSes, ov, ver, semilla, ses, veces, ultimaVez, previos, reglasM, JSON.stringify(estilo)]) // eslint-disable-line react-hooks/exhaustive-deps
   const sesDe = (i: number) => (mesa ? i % mesa.nses : 0)
   const catDe = (k: string) => cat.find(c => c.id === k)
 
@@ -458,6 +488,9 @@ export default function SesionesCalorPage({ params }: { params: { id: string } }
         {/* Que se vea que la fase manda: lo que pide (▲ Más / ✕ No hacer). */}
         {reglas && ((reglas.mas || []).length > 0 || (reglas.no || []).length > 0) &&
           <span className="ms-chip" title="Lo que pide esta fase del ciclo (se edita en el ciclo)">Sigue lo que pide la fase{(reglas.mas || []).length ? ` · ▲ ${(reglas.mas || []).length}` : ''}{(reglas.no || []).length ? ` · ✕ ${(reglas.no || []).length}` : ''}</span>}
+        {/* SUS PREFERENCIAS (ficha › Cómo le gusta entrenar), si las tiene activadas. */}
+        {(estilo.dePaciente.length > 0 || estilo.no.length > 0) && <span className="ms-chip" style={{ background: '#fbecec', color: 'var(--red)' }}
+          title="De su ficha › Cómo le gusta entrenar">Sus preferencias{estilo.dePaciente.length ? ` · ${estilo.dePaciente.length} ajuste${estilo.dePaciente.length === 1 ? '' : 's'}` : ''}{estilo.no.length ? ` · ✕ ${estilo.no.length} que no haga` : ''}</span>}
         <span style={{ flex: 1 }} />
         <b style={{ fontSize: 15 }}>{nombre}</b>
         {/* LO NUEVO PRIMERO: prefiere lo que nunca ha hecho o lo que menos hace. Se guarda con
@@ -797,7 +830,7 @@ function Estructura({ partes, distintas, cfg, minSes, onCambia }: { partes: Part
           <button disabled={partes.length < 2} onClick={() => ed(b => { const q = b[i].p; b.splice(i, 1); b[Math.max(0, i - 1)].p += q })}>✕</button></span>
       </div>
       <div className="ms-pfila2">Organización <span className="seg2">{([['ejercicio', 'Ejercicio a ejercicio'], ['superserie', 'Superserie'], ['circuito', 'Circuito']] as const).map(([k, t]) =>
-        <button key={k} className={x.org === k ? 'on' : ''} onClick={() => ed(b => { b[i].org = k })}>{t}</button>)}</span>
+        <button key={k} className={x.org === k ? 'on' : ''} onClick={() => ed(b => { b[i].org = k; (b[i] as any).orgMano = true })}>{t}</button>)}</span>
         {x.org !== 'ejercicio' && <> de <span className="seg2"><button onClick={() => ed(b => { b[i].g = Math.max(2, (b[i].g || 3) - 1) })}>−</button><button className="on">{x.g || 3}</button><button onClick={() => ed(b => { b[i].g = Math.min(6, (b[i].g || 3) + 1) })}>+</button></span> en {x.g || 3}</>}
         {/* SERIES DE LA PARTE (vueltas en circuito), para todos sus ejercicios. «Auto» = las de cada uno. */}
         <span style={{ marginLeft: 10 }}>{x.org === 'circuito' ? 'Vueltas' : 'Series'} <span className="seg2">

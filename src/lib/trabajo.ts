@@ -51,6 +51,8 @@ export interface ConfigTrabajo {
   contarDescanso: boolean
   /** Qué va al principio, en el centro y al final de una sesión montada sola. */
   orden?: OrdenSesion
+  /** Cómo monta el centro (variedad, ritmo, descanso activo…): lib/estiloEntreno. */
+  estilo?: import('./estiloEntreno').EstiloEntreno
 }
 
 /**

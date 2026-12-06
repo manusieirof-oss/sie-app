@@ -31,6 +31,7 @@ import { sinAjustes, resumenAjustes, aplicarAjustes } from '@/lib/ajustesCita'
 import { useImagenes, imagenDe, idsDeSesiones } from '@/lib/imagenEjercicio'
 import EntrenoHistorial from './EntrenoHistorial'
 import EntrenoSistemas from './EntrenoSistemas'
+import ComoEntrena from './ComoEntrena'
 import EntrenoSesiones from './EntrenoSesiones'
 import EntrenoActivo from './EntrenoActivo'
 import { dejarBorrador, recogerBorrador, aBorrador, deBorrador } from '@/lib/borradorSesion'
@@ -600,6 +601,9 @@ export default function EntrenoTab({ pacienteId, nombrePaciente, sesiones, onRef
 
       {/* LOS SISTEMAS, debajo de sus sesiones: no cuajaron como pestaña propia. */}
       <EntrenoSistemas {...{ cargarDatos, escalones, logrados, pacienteId, seccion, setSistemasPac, setTodosSistemas, sistemasPac, todosSistemas }} />
+
+      {/* CÓMO LE GUSTA ENTRENAR: lo suyo para el creador automático (lib/estiloEntreno). */}
+      {seccion==='sesiones' && <ComoEntrena pacienteId={pacienteId} editable={editaPlan} />}
 
       {/* El conmutador del historial, discreto arriba a la derecha como en Planificación. */}
       {seccion==='historial' && (

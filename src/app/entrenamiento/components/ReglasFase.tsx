@@ -14,7 +14,9 @@ import { nombreRegla, sinReglas, esCap, esGesto, gesto, type ReglasFase as Regla
 // se guardan como «Rodilla · Flexión». Ver lib/reglasFase.
 // ---------------------------------------------------------------------------
 
-export default function ReglasFase({ reglas, etiquetas, ejercicios = [], onCambio, copiar }: { reglas?: Reglas | null, etiquetas: any[], ejercicios?: any[], onCambio: (r: Reglas) => void
+export default function ReglasFase({ reglas, etiquetas, ejercicios = [], onCambio, copiar, soloNo, titulo }: { reglas?: Reglas | null, etiquetas: any[], ejercicios?: any[], onCambio: (r: Reglas) => void
+  /** Solo la línea «✕ No hacer» (lo que un paciente no debe hacer nunca, en su ficha). */
+  soloNo?: boolean, titulo?: string
   /** Copiar lo de esta fase a otra o a todas: los nombres de las otras fases y qué hacer. */
   copiar?: { otras: { i: number, nombre: string }[], onCopiar: (destinos: number[], que: QueCopiar) => void } }) {
   // Qué se copia: todo, o solo una de las dos listas (p. ej. «no arrodillarse» a todas).
@@ -84,12 +86,12 @@ export default function ReglasFase({ reglas, etiquetas, ejercicios = [], onCambi
     <div style={{ marginTop: 8 }}>
       <button type="button" onClick={() => setAbierto(a => !a)}
         style={{ border: 0, background: 'none', padding: 0, cursor: 'pointer', fontFamily: 'inherit', fontSize: 12.5, color: 'var(--gd)', display: 'flex', gap: 6 }}>
-        {abierto ? '▾' : '▸'} Qué se trabaja en esta fase <small style={{ color: 'var(--grl)' }}>· {resumen}</small>
+        {abierto ? '▾' : '▸'} {titulo || 'Qué se trabaja en esta fase'} <small style={{ color: 'var(--grl)' }}>· {resumen}</small>
       </button>
       {abierto && <div style={{ marginTop: 8, background: '#faf8f4', borderRadius: 9, padding: '10px 12px', display: 'grid', gap: 8 }}>
-        {linea('mas')}
+        {!soloNo && linea('mas')}
         {linea('no')}
-        <div style={{ fontSize: 11, color: 'var(--grl)' }}>Sin nada, la fase lo permite todo. Para un movimiento, marca en el cuerpo la articulación y elige arriba su movimiento.</div>
+        <div style={{ fontSize: 11, color: 'var(--grl)' }}>{soloNo ? 'Lo que no debe hacer nunca: el creador automático no lo propone.' : 'Sin nada, la fase lo permite todo.'} Para un movimiento, marca en el cuerpo la articulación y elige arriba su movimiento.</div>
         {/* COPIAR A OTRA FASE (o a todas): se sustituye lo que tuvieran. */}
         {copiar && copiar.otras.length > 0 && !sinReglas(r) && <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap', fontSize: 12, color: 'var(--gr)' }}>
           Copiar

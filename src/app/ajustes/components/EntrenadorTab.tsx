@@ -1,6 +1,7 @@
 'use client'
 import { useState } from 'react'
 import { Ic } from '@/lib/icons'
+import { ESTILO_DEFECTO } from '@/lib/estiloEntreno'
 import {
   CLAVE_AJUSTE, CONFIG_DEFECTO, FAMILIAS, leerConfigTrabajo, segundosSerie, segundosPorRep, textoSegundos,
   type ConfigTrabajo, type Intensidad, type Ejecucion, ORDEN_DEFECTO, PESADAS,
@@ -162,6 +163,30 @@ export default function EntrenadorTab({ ajustes, set }: { ajustes: Record<string
             <label style={{ fontSize: 13, display: 'flex', alignItems: 'center', gap: 6 }}>
               <input type="checkbox" checked={ord.activarInicio !== false} onChange={e => poner({ ...cfg, orden: { ...ord, activarInicio: e.target.checked } })}/>
               El calentamiento activa las zonas que se trabajan en la parte principal</label>
+          </>
+        })()}
+      </div>
+
+      {/* CÓMO MONTA EL CENTRO: lo estándar. Cada paciente puede tener lo suyo en su ficha
+          (Cómo le gusta entrenar). Ver lib/estiloEntreno. */}
+      <div className="card">
+        <div className="card-title"><span className="ct-l"><Ic name="lista"/> Cómo monta el centro las sesiones</span></div>
+        <div style={{ fontSize: 12, color: 'var(--gr)', marginBottom: 10 }}>Lo estándar al crear sesiones automáticas. Si un paciente tiene activado «Cómo le gusta entrenar» en su ficha, manda lo suyo.</div>
+        {(() => {
+          const es = { ...ESTILO_DEFECTO, ...(cfg.estilo || {}) }
+          const pon = (k: string, v: any) => poner({ ...cfg, estilo: { ...es, [k]: v } })
+          const seg = (k: string, t: string, ops: [any, string][]) => (
+            <div key={k} style={{ display: 'grid', gridTemplateColumns: '220px 1fr', gap: 10, alignItems: 'center', marginBottom: 8 }}>
+              <b style={{ fontSize: 13 }}>{t}</b>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 5 }}>{ops.map(([v, n]) =>
+                <button key={String(v)} type="button" className={`chip-sel ${(es as any)[k] === v ? 'on' : ''}`} onClick={() => pon(k, v)}>{n}</button>)}</div>
+            </div>)
+          return <>
+            {seg('variedad', 'Variedad', [['poca', 'Poca'], ['media', 'Media'], ['mucha', 'Mucha']])}
+            {seg('ritmo', 'Ritmo de la parte principal', [['mezcla', 'Mezclado'], ['bloques', 'Por bloques']])}
+            {seg('pareja', 'Descanso activo', [[true, 'Sí'], [false, 'No']])}
+            {seg('movInicio', 'Movilidad en el calentamiento', [[true, 'Sí'], [false, 'No']])}
+            {seg('org', 'Organización de la parte principal', [['ejercicio', 'Ejercicio a ejercicio'], ['superserie', 'Superserie'], ['circuito', 'Circuito']])}
           </>
         })()}
       </div>
