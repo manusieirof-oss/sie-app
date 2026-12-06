@@ -8,7 +8,7 @@ import { trabajoDe, anatomiaDe } from '@/components/TrabajoEjercicio'
  *
  * ESFUERZO: si se puede cargar (fuerza, hipertrofia, máxima, explosiva), cuántas
  * articulaciones mueve (multiarticular, grande; también en fuerza-resistencia con el
- * propio cuerpo, como las planchas), barra / kettlebell / colgado, saltos, palanca larga;
+ * propio cuerpo, como las planchas), barra / colgado, saltos, palanca larga;
  * menos si es solo con goma, sin peso o asistido.
  * CONTROL: a un apoyo, superficie inestable, equilibrio o control motor, antirrotación o
  * cruzado, cuadrupedia con control, barra libre en multiarticular, explosivo, ojos cerrados.
@@ -29,8 +29,8 @@ export function proponerNivel(ej: any, etiquetas: any[]): { esf: number, ctrl: n
   // Fuerza-resistencia con el propio cuerpo en varias articulaciones (planchas) también cuesta.
   const resiste = tiene(['fres', 'res'])
   const esf = 1 + (cargable ? 1 : 0) + ((cargable || resiste) && narts >= 2 ? 1 : 0) + (cargable && narts >= 3 ? 1 : 0)
-    + (cargable && /(barra|kettlebell|dominad)/.test(t) ? 1 : 0) + (saltos ? 1 : 0) + (palanca ? 1 : 0)
-    - (/(goma|sin peso|asistid)/.test(t) && !/(barra|mancuern|kettlebell)/.test(t) ? 1 : 0)
+    + (cargable && /(barra|dominad)/.test(t) && !/asistid/.test(t) ? 1 : 0) + (saltos ? 1 : 0) + (palanca ? 1 : 0)
+    - (/asistid/.test(t) || (/(goma|sin peso)/.test(t) && !/(barra|mancuern|kettlebell)/.test(t)) ? 1 : 0)
   const ctrl = 1 + (/(unipodal|una pierna|un pie|bulgara|pistol|zancada|monopodal)/.test(t) ? 1 : 0)
     + (/(bosu|fitball|trx|cincha|deslizador|inestable|plato de equilibrio)/.test(t) ? 1 : 0)
     + (tiene(['equi', 'ctrl']) ? 1 : 0)
