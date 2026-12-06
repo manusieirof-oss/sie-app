@@ -51,13 +51,17 @@ export function nivelDe(ej: any, etiquetas: any[]): { esf: number, ctrl: number,
 /**
  * LO QUE AÑADE CÓMO SE HACE HOY (las estrellas «de más», que se ven detrás de las del
  * ejercicio). Esfuerzo: fuerza máxima, fuerza o explosiva +1; excéntrico +1.
- * Control: unilateral o alterno +1; explosivo o pliométrico +1.
+ * Control: unilateral o alterno +1 (no en estiramientos, respiración o masaje);
+ * explosivo o pliométrico +1.
  * `int` = id de la intensidad (o su nombre), `eje` = id de la ejecución (o su nombre).
  */
 export function extrasNivel(o: { int?: string | null, eje?: string | null, lado?: string | null }): { esf: number, ctrl: number } {
   const i = llano(String(o.int || '')), e = llano(String(o.eje || '')), l = llano(String(o.lado || ''))
   const esf = (/^(fmax|fuerza|expl)$|fuerza maxima|^fuerza$|explosiv/.test(i) ? 1 : 0) + (/^exc$|excentric/.test(e) ? 1 : 0)
-  const ctrl = (/unilateral|alterno/.test(l) ? 1 : 0) + (/^(expl|plio)$|explosiv|pliometric/.test(e) ? 1 : 0)
+  // En estiramientos, respiración o masaje, hacerlo de un lado no pide más control: es por
+  // centrarse en ese lado (si pide equilibrio, ya lo dice su etiqueta de apoyo).
+  const suave = /^(est|resp|lib)$|estiramiento|respiracion|liberacion|masaje/.test(i)
+  const ctrl = (!suave && /unilateral|alterno/.test(l) ? 1 : 0) + (/^(expl|plio)$|explosiv|pliometric/.test(e) ? 1 : 0)
   return { esf, ctrl }
 }
 
