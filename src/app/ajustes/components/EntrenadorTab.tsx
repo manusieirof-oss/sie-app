@@ -159,6 +159,9 @@ export default function EntrenadorTab({ ajustes, set }: { ajustes: Record<string
             <label style={{ fontSize: 13, display: 'flex', alignItems: 'center', gap: 6 }}>
               <input type="checkbox" checked={ord.estirarFinal} onChange={e => poner({ ...cfg, orden: { ...ord, estirarFinal: e.target.checked } })}/>
               La última parte lleva siempre un estiramiento de lo trabajado en la sesión</label>
+            <label style={{ fontSize: 13, display: 'flex', alignItems: 'center', gap: 6 }}>
+              <input type="checkbox" checked={ord.activarInicio !== false} onChange={e => poner({ ...cfg, orden: { ...ord, activarInicio: e.target.checked } })}/>
+              El calentamiento activa las zonas que se trabajan en la parte principal</label>
           </>
         })()}
       </div>

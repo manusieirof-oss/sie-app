@@ -27,7 +27,9 @@ export interface ParteEst { n: string, p: number, i: string[], org: Org, g: numb
       primero todo lo de una zona y luego la siguiente (la de más peso en Zonas, primero). */
   ritmo?: 'mezcla' | 'bloques'
   /** DESCANSO ACTIVO: detrás de cada ejercicio principal, uno corto de control o equilibrio. */
-  pareja?: boolean }
+  pareja?: boolean
+  /** Cuántos ejercicios de cada zona en ESTA parte (si no, los de la sesión en las principales). */
+  cuantos?: Record<string, number> }
 /** Lo que vale como descanso activo: control, equilibrio, movilidad o respiración. */
 export const LIGERAS = ['ctrl', 'equi', 'mov', 'resp']
 export const EST_DEFECTO = (): ParteEst[] => [
@@ -252,10 +254,8 @@ export function montarSesion(o: {
   const usados = new Set<string>()
   /* CUÁNTOS DE CADA ZONA (Zonas › «Por número»: 2 de pecho, 2 de pierna…). En las partes del
      centro solo entran zonas que aún no han llegado a su número; sin número, como siempre. */
-  const cuantos: Record<string, number> = (m as any).cuantos || {}
-  const conCuantos = Object.values(cuantos).some(v => v > 0)
-  const porZona: Record<string, number> = {}
-  const zonaQueCuenta = (c: EjCat) => c.zonas.find(z => (cuantos[z] || 0) > (porZona[z] || 0))
+  const cuantosSes: Record<string, number> = (m as any).cuantos || {}
+  const porZonaSes: Record<string, number> = {}
   const azar = (id: string) => { let h = semilla * 9301; for (let i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) % 233280; return h / 233280 }
   /* EL SITIO DE CADA PARTE (Ajustes › Entrenador › Orden): inicio, centro o final. */
   const ord = cfg.orden || ORDEN_DEFECTO
@@ -267,9 +267,19 @@ export function montarSesion(o: {
     if (r === 'centro') return adm(ord.centro)
     return adm(ord[r]) && !PESADAS.some(i => c.int.includes(i))
   }
-  return partes.map((p, pi) => {
+  /* SE MONTAN PRIMERO LAS PARTES PRINCIPALES: así el calentamiento sabe qué zonas se van
+     a trabajar (activa esas) y la vuelta a la calma estira lo trabajado. Se devuelven en su orden. */
+  const hacer = (p: ParteEst, pi: number) => {
     const key = `${si}-${pi}`, meta = minSes * 60 * p.p / 100
     const rol = rolDe(pi)
+    // NÚMERO POR ZONA: el de la parte si lo tiene; si no, el de la sesión (solo en las principales).
+    const propio = p.cuantos && Object.values(p.cuantos).some(v => v > 0)
+    const cuantos: Record<string, number> = propio ? p.cuantos! : rol === 'centro' ? cuantosSes : {}
+    const conCuantos = Object.values(cuantos).some(v => v > 0)
+    const porZona: Record<string, number> = propio ? {} : porZonaSes
+    const zonaQueCuenta = (c: EjCat) => c.zonas.find(z => (cuantos[z] || 0) > (porZona[z] || 0))
+    // ACTIVAR AL PRINCIPIO lo que se trabaja en las principales (ya montadas).
+    const activar = rol === 'inicio' && ord.activarInicio !== false ? new Set(yaEnSesion.flatMap(x => x.zonas)) : null
     // Con descanso activo, el ejercicio corto va con su intensidad ligera, no con la de la parte.
     const intDe = (c: EjCat) => p.i.find(i => admite(c, i, cfg)) || (p.pareja ? LIGERAS.find(i => admite(c, i, cfg)) : null) || p.i[0]
     const esLigero = (c: EjCat) => !p.i.some(i => admite(c, i, cfg)) && LIGERAS.some(i => admite(c, i, cfg))
@@ -281,6 +291,7 @@ export function montarSesion(o: {
     // En el centro, un empujón a lo que más se puede cargar (no pasa por delante de cubrir lo que falta).
     const nota = (c: EjCat) => pide.reduce((s, x) => s + (cubre(c, x.el) ? (falta.get(x.el.capa + '|' + x.el.k) || 0) : 0), 0) + azar(c.id) * 30 + extra(c)
       + (rol === 'centro' ? techoDe(c.int) * 60 : 0) + cuantosMas(c) * 300 + cuantosCuerpo(c) * 900
+      + (activar ? c.zonas.filter(z => activar.has(z)).length * 400 : 0)
     // SIN REPETIR ENTRE SESIONES: con dos días salía la misma sesión. Lo puesto en las otras
     // queda fuera; solo si así no queda nada que admita la intensidad, se repite.
     const candidatos = () => {
@@ -300,7 +311,7 @@ export function montarSesion(o: {
       const distintos = base0.filter(c => !casiIgual(c))
       const base1 = distintos.length ? distintos : base0
       // Con número por zona, en el centro solo lo que aún falta (si no queda nada, se para).
-      const base = conCuantos && rol === 'centro' ? base1.filter(c => !!zonaQueCuenta(c)) : base1
+      const base = conCuantos ? base1.filter(c => !!zonaQueCuenta(c)) : base1
       // CUÁNTO IGUAL A LO QUE YA HACÍA: si toca uno conocido para acercarse al %, de los
       // conocidos; si no, de los nuevos. Si no hay de los que tocan, de todos.
       /* «MÁS» MANDA DE VERDAD: en cada parte, al menos 7 de cada 10 ejercicios salen de lo que
@@ -383,7 +394,7 @@ export function montarSesion(o: {
         if (!c) break
         lista.push(c.id); yaEnSesion.push(c); nTot++; if (esPrevio(c.id)) nRep++
         if (p.pareja) toca = esLigero(c) ? 'principal' : 'ligero'
-        if (conCuantos && rol === 'centro' && !esLigero(c)) { const z = zonaQueCuenta(c); if (z) porZona[z] = (porZona[z] || 0) + 1 }
+        if (conCuantos && !esLigero(c)) { const z = zonaQueCuenta(c); if (z) porZona[z] = (porZona[z] || 0) + 1 }
         nParte++; if (masCuerpo.length ? cuantosCuerpo(c) > 0 : cuantosMas(c) > 0) nMasParte++
         const t = calc([c.id])[0]?.trabajo || 0
         pide.forEach(x => { if (cubre(c, x.el)) { const kk = x.el.capa + '|' + x.el.k; falta.set(kk, Math.max(0, (falta.get(kk) || 0) - t)) } })
@@ -396,13 +407,17 @@ export function montarSesion(o: {
       elegido[key] = lista
     } else {
       nTot += lista.length; nRep += lista.filter(esPrevio).length
-      if (conCuantos && rol === 'centro') lista.forEach(k => { const c = cat.find(x => x.id === k); if (c && !esLigero(c)) { const z = zonaQueCuenta(c); if (z) porZona[z] = (porZona[z] || 0) + 1 } })
+      if (conCuantos) lista.forEach(k => { const c = cat.find(x => x.id === k); if (c && !esLigero(c)) { const z = zonaQueCuenta(c); if (z) porZona[z] = (porZona[z] || 0) + 1 } })
       lista.forEach(k => { const c = cat.find(x => x.id === k); if (c) yaEnSesion.push(c) })
     }
     lista.forEach(k => usados.add(k))
     const ejs = calc(lista)
     return { p, ejs, seg: ejs.reduce((n, e) => n + e.trabajo, 0) }
-  })
+  }
+  const ordenMontaje = partes.map((_, i) => i).sort((a, b) => (rolDe(a) === 'centro' ? 0 : rolDe(a) === 'inicio' ? 1 : 2) - (rolDe(b) === 'centro' ? 0 : rolDe(b) === 'inicio' ? 1 : 2) || a - b)
+  const res: ParteMontada[] = new Array(partes.length)
+  ordenMontaje.forEach(i => { res[i] = hacer(partes[i], i) })
+  return res
 }
 
 /**

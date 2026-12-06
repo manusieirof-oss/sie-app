@@ -63,12 +63,15 @@ export interface ConfigTrabajo {
  *     respiración) no entra, y se prefiere lo que más se puede cargar;
  *   · con `estirarFinal`, la última parte lleva un estiramiento de lo trabajado.
  */
-export interface OrdenSesion { inicio: string[], centro: string[], final: string[], estirarFinal: boolean }
+export interface OrdenSesion { inicio: string[], centro: string[], final: string[], estirarFinal: boolean
+  /** El calentamiento activa las zonas que se trabajan en la parte principal. */
+  activarInicio?: boolean }
 export const ORDEN_DEFECTO: OrdenSesion = {
   inicio: ['mov', 'equi', 'resp', 'ctrl'],
   centro: ['fmax', 'fuerza', 'hiper', 'fres', 'res', 'expl'],
   final: ['mov', 'est', 'resp', 'lib'],
   estirarFinal: true,
+  activarInicio: true,
 }
 /** Lo que nunca va al inicio ni al final. */
 export const PESADAS = ['fmax', 'fuerza', 'hiper', 'expl']

@@ -780,6 +780,7 @@ function Estructura({ partes, distintas, cfg, minSes, onCambia }: { partes: Part
   const ed = (fn: (b: ParteEst[]) => void) => { const b = clonar(partes); fn(b); onCambia(b) }
   const ints = cfg.intensidades.filter((i: any) => i.id !== 'lib')
   const colI = (id: string) => cfg.intensidades.find((i: any) => i.id === id)?.color || '#A9ABA6'
+  const [zonasDe, setZonasDe] = useState<number | null>(null)
   return <div className="ms-ctl">
     {distintas && <div className="ms-nota" style={{ color: '#C9A227' }}>Las elegidas tienen estructuras distintas: al tocar algo se igualan a la primera.</div>}
     <div className="ms-lbl">Reparto del tiempo · arrastra las asas blancas</div>
@@ -810,7 +811,17 @@ function Estructura({ partes, distintas, cfg, minSes, onCambia }: { partes: Part
           onClick={() => ed(b => { b[i].ritmo = k })}>{t}</button>)}</span>
         <label style={{ marginLeft: 12, display: 'inline-flex', alignItems: 'center', gap: 5, cursor: 'pointer' }} title="Detrás de cada ejercicio principal, uno corto de control o equilibrio (descanso activo)">
           <input type="checkbox" checked={!!x.pareja} onChange={e => ed(b => { b[i].pareja = e.target.checked || undefined })}/> Descanso activo</label>
+        {/* NÚMERO POR ZONA EN ESTA PARTE (si no, vale el de Zonas para las principales). */}
+        {(() => { const n = Object.entries(x.cuantos || {}).filter(([, v]) => v > 0)
+          return <button type="button" className="chip-sel" style={{ marginLeft: 12 }} onClick={() => setZonasDe(zonasDe === i ? null : i)}>
+            {n.length ? n.map(([k, v]) => `${v} ${nombreZona(k).toLowerCase()}`).join(' · ') : 'Número por zona'} {zonasDe === i ? '▴' : '▾'}</button> })()}
       </div>
+      {zonasDe === i && <div className="ms-pfila2" style={{ flexWrap: 'wrap', gap: 10 }}>
+        {ZPLAN.map(z => { const n = x.cuantos?.[z.k] || 0
+          const pon = (v: number) => ed(b => { const c = { ...(b[i].cuantos || {}) }; if (v > 0) c[z.k] = v; else delete c[z.k]; b[i].cuantos = Object.keys(c).length ? c : undefined })
+          return <span key={z.k} style={{ display: 'inline-flex', alignItems: 'center', gap: 4, color: n ? 'var(--n)' : 'var(--grl)' }}>{z.n}
+            <span className="seg2"><button onClick={() => pon(Math.max(0, n - 1))}>−</button><button className={n ? 'on' : ''}>{n}</button><button onClick={() => pon(Math.min(8, n + 1))}>+</button></span></span> })}
+      </div>}
     </div>)}
     <button className="ms-ch" onClick={() => ed(b => { const m = b.reduce((a, x) => (x.p > a.p ? x : a), b[0]), q = Math.min(10, Math.floor(m.p / 2)); m.p -= q; b.push({ n: 'Parte nueva', p: q, i: ['hiper'], org: 'ejercicio', g: 3 }) })}>+ Añadir parte</button>
     <div className="ms-nota">Cada parte llena su % del tiempo de trabajo con ejercicios: 2 series cada uno y 4 en fuerza. La intensidad decide la dosis y qué ejercicios caben. Ejecución y lateralidad se cambian en cada ejercicio y luego en el taller.</div>
