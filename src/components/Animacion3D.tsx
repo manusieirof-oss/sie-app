@@ -13,6 +13,15 @@ import { MOVIMIENTOS } from '@/lib/anim3d/movimientos'
  *
  * El motor (three.js) se carga al montar: no entra en el primer render de la página.
  */
+/** El logo del centro, una vez por página (Ajustes › Clínica · clinica_logo). */
+let logoPedido: Promise<string | null> | null = null
+function logoCentro(): Promise<string | null> {
+  return logoPedido ||= (async () => {
+    const { supabase } = await import('@/lib/supabase')
+    const { data } = await supabase.from('ajustes').select('valor').eq('clave', 'clinica_logo').maybeSingle()
+    return (data as any)?.valor || null
+  })().catch(() => null)
+}
 const VISTAS: [Vista, string][] = [['giro', '360°'], ['lado', 'Lateral'], ['frente', 'Frontal'], ['arriba', 'Arriba']]
 const ACABADOS: [Acabado, string][] = [['corporativo', 'Verde'], ['blanco', 'Blanco'], ['cristal', 'Cristal']]
 
@@ -57,6 +66,8 @@ export default function Animacion3D({ anim, foto, alto = 420, musculos = true, l
         })
         if (!vivo) { v.destruir(); return }
         visor.current = v; setListo(true)
+        // El logo del centro (Ajustes › Clínica), en el suelo del estudio.
+        logoCentro().then(u => { if (vivo) v.logo(u) })
       } catch (e: any) { setError(e?.message || 'No se pudo cargar la animación') }
     })()
     return () => { vivo = false; visor.current?.destruir(); visor.current = null }
@@ -76,7 +87,8 @@ export default function Animacion3D({ anim, foto, alto = 420, musculos = true, l
   return (
     <div>
       <div ref={caja} style={{ position: 'relative', width: '100%', height: alto, borderRadius: 10, overflow: 'hidden', touchAction: 'none', cursor: 'grab',
-        background: 'radial-gradient(circle at 50% 35%,#fff 0%,#FAF9F6 60%,#F1EFE9 100%)', border: '1px solid var(--bd)' }}>
+        // ESTUDIO BLANCO PERLA: el fondo se funde con el suelo (ver motor · estudio).
+        background: 'radial-gradient(ellipse at 50% 42%,#FFFFFF 0%,#F8F7F3 45%,#EEECE6 80%,#E6E3DC 100%)', border: '1px solid var(--bd)' }}>
         {!listo && !error && <div style={{ position: 'absolute', inset: 0, display: 'grid', placeItems: 'center', fontSize: 12, color: 'var(--grl)' }}>Cargando animación…</div>}
         {error && <div style={{ position: 'absolute', inset: 0, display: 'grid', placeItems: 'center', fontSize: 12, color: 'var(--grl)', padding: 20, textAlign: 'center' }}>{error}</div>}
         <div style={{ position: 'absolute', right: 12, top: 10, textAlign: 'right', pointerEvents: 'none' }}>

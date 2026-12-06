@@ -62,6 +62,8 @@ export interface Visor {
   velocidad(v: number): void
   soloMusculo(id: string | null): void
   ir(u: number): void                                // se para en ese punto de la repetición (0–1)
+  /** El logo del centro pintado en el suelo del estudio (null = sin logo). */
+  logo(url: string | null): void
   destruir(): void
 }
 
@@ -162,6 +164,22 @@ export async function crearVisor(el: HTMLElement, eventos: { fase?: (t: string) 
   aro.rotation.x = sombra.rotation.x = -Math.PI / 2; escena.add(aro, sombra)
   const esterilla = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ color: 0xD9D6CC, depthWrite: false }))
   esterilla.rotation.x = -Math.PI / 2; esterilla.position.y = .05; escena.add(esterilla)
+
+  /* ── ESTUDIO BLANCO PERLA (como el taller de un juego de coches): un suelo claro que
+     se funde con el fondo, con un brillo suave bajo la figura, y el logo del centro
+     pintado en el suelo detrás. El fondo es el de la caja (CSS): blanco perla. */
+  const brilloTex = (() => {
+    const cv = document.createElement('canvas'); cv.width = cv.height = 256
+    const g = cv.getContext('2d')!, gr = g.createRadialGradient(128, 128, 0, 128, 128, 128)
+    gr.addColorStop(0, 'rgba(255,255,255,0.95)'); gr.addColorStop(.45, 'rgba(250,249,246,0.6)'); gr.addColorStop(1, 'rgba(244,243,239,0)')
+    g.fillStyle = gr; g.fillRect(0, 0, 256, 256)
+    const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; return t
+  })()
+  const brillo = new THREE.Mesh(new THREE.CircleGeometry(95, 64), new THREE.MeshBasicMaterial({ map: brilloTex, transparent: true, depthWrite: false }))
+  brillo.rotation.x = -Math.PI / 2; brillo.position.y = .01; brillo.renderOrder = -1; escena.add(brillo)
+  let logoMesh: THREE.Mesh | null = null
+  const centro = new THREE.Vector3()
+  function colocaLogo() { if (logoMesh) logoMesh.position.set(centro.x, .03, centro.z - 32) }
 
   // ── Props ── Banco, cajón, pared y esterilla en el beige de las posturas; las pesas en gris.
   const mGris = new THREE.MeshLambertMaterial({ color: 0x6E7471 }), mMadera = new THREE.MeshLambertMaterial({ color: 0xD9D6CC })
@@ -330,6 +348,7 @@ export async function crearVisor(el: HTMLElement, eventos: { fase?: (t: string) 
     aplica(poseEn(a.claves, 0).p); colocaEn(0)
     const c = media(['cadera', 'pecho'])
     esterilla.visible = !!a.suelo; esterilla.position.set(c.x, .05, c.z); esterilla.scale.set(34, 110, 1)
+    brillo.position.set(c.x, .01, c.z); centro.set(c.x, 0, c.z); colocaLogo()
     aro.visible = sombra.visible = !a.suelo
     alto = a.cam?.alto ?? 12
   }
@@ -426,6 +445,19 @@ export async function crearVisor(el: HTMLElement, eventos: { fase?: (t: string) 
     velocidad(v) { const ahora = performance.now() / 1000, u = (ahora - t0) * vel; vel = v; t0 = ahora - u / vel },
     soloMusculo(id) { solo = id },
     ir(u) { if (!anim) return; pausado = true; tPausa = t0 + u * anim.dur / vel },
+    logo(url) {
+      if (logoMesh) { escena.remove(logoMesh); logoMesh = null }
+      if (!url) return
+      const ld = new THREE.TextureLoader(); ld.setCrossOrigin('anonymous')
+      ld.load(url, tex => {
+        if (!vivo) return
+        tex.colorSpace = THREE.SRGBColorSpace
+        const img: any = tex.image, asp = img?.width && img?.height ? img.width / img.height : 1
+        const ancho = asp >= 1 ? 36 : 36 * asp, alto = ancho / asp
+        logoMesh = new THREE.Mesh(new THREE.PlaneGeometry(ancho, alto), new THREE.MeshBasicMaterial({ map: tex, transparent: true, opacity: .28, depthWrite: false }))
+        logoMesh.rotation.x = -Math.PI / 2; logoMesh.renderOrder = 0; escena.add(logoMesh); colocaLogo()
+      }, undefined, () => { /* sin logo si no se puede cargar */ })
+    },
     destruir() {
       vivo = false; cancelAnimationFrame(raf); ro.disconnect(); io.disconnect()
       el.removeEventListener('pointerdown', abajo); el.removeEventListener('pointermove', mueve)
