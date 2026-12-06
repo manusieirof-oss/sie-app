@@ -43,7 +43,10 @@ const SENTADO_CADERA = 33
 // empiezan si no es la postura de partida. `parte`: brazo, pierna, tronco o cuello
 // (dice si va por lados y qué material puede llevar).
 type Parte = 'brazo' | 'pierna' | 'tronco' | 'cuello'
-interface Gesto { n: string, parte: Parte, ini?: Pose, fin: Pose, fases: [string, string], mus: [string, string][] }
+/** En un gesto, un eje a null = se queda como en la postura de partida (abrir la pierna
+    sentado sin dejar de tenerla doblada). */
+type PoseG = Record<string, [number | null, number | null, number | null]>
+interface Gesto { n: string, parte: Parte, ini?: PoseG, fin: PoseG, fases: [string, string], mus: [string, string][] }
 export const GESTOS: Record<string, Gesto> = {
   codo_flex: { n: 'Flexión de codo', parte: 'brazo', fin: { antebrazoD: [-135, 0, 0] }, fases: ['⬆️ Dobla el codo', '⬇️ Baja despacio'], mus: [['biceps', 'Bíceps']] },
   codo_ext: { n: 'Extensión de codo', parte: 'brazo', ini: { brazoD: [-170, 0, 6], antebrazoD: [-140, 0, 0] }, fin: { brazoD: [-170, 0, 6], antebrazoD: [0, 0, 0] }, fases: ['⬆️ Estira el codo', '⬇️ Dobla despacio'], mus: [['triceps', 'Tríceps']] },
@@ -61,8 +64,8 @@ export const GESTOS: Record<string, Gesto> = {
   rodilla_flex: { n: 'Flexión de rodilla', parte: 'pierna', fin: { piernaD: [110, 0, 0] }, fases: ['⬅️ Dobla la rodilla', '➡️ Estira despacio'], mus: [['isquios', 'Isquiotibiales'], ['gemelos', 'Gemelos']] },
   cadera_flex: { n: 'Flexión de cadera', parte: 'pierna', fin: { musloD: [-95, 0, 4], piernaD: [90, 0, 0] }, fases: ['⬆️ Sube la rodilla', '⬇️ Baja despacio'], mus: [['cuadriceps', 'Psoas y recto femoral'], ['core', 'Core']] },
   cadera_ext: { n: 'Extensión de cadera', parte: 'pierna', fin: { musloD: [30, 0, 4] }, fases: ['⬅️ Lleva la pierna atrás', '➡️ Vuelve despacio'], mus: [['gluteo', 'Glúteo mayor'], ['isquios', 'Isquiotibiales']] },
-  cadera_abd: { n: 'Abducción de cadera', parte: 'pierna', fin: { musloD: [0, 0, 38] }, fases: ['⬅️ Abre la pierna', '➡️ Vuelve despacio'], mus: [['gluteo', 'Glúteo medio']] },
-  cadera_aduc: { n: 'Aducción de cadera', parte: 'pierna', ini: { musloD: [0, 0, 32] }, fin: { musloD: [0, 0, 2] }, fases: ['➡️ Junta la pierna', '⬅️ Abre despacio'], mus: [['aductores', 'Aductores']] },
+  cadera_abd: { n: 'Abducción de cadera', parte: 'pierna', fin: { musloD: [null, 0, 38] }, fases: ['⬅️ Abre la pierna', '➡️ Vuelve despacio'], mus: [['gluteo', 'Glúteo medio']] },
+  cadera_aduc: { n: 'Aducción de cadera', parte: 'pierna', ini: { musloD: [null, 0, 32] }, fin: { musloD: [null, 0, 2] }, fases: ['➡️ Junta la pierna', '⬅️ Abre despacio'], mus: [['aductores', 'Aductores']] },
   cadera_rotext: { n: 'Rotación externa de cadera', parte: 'pierna', ini: { musloD: [-60, 0, 4], piernaD: [90, 0, 0] }, fin: { musloD: [-60, -40, 4], piernaD: [90, 0, 0] }, fases: ['↪️ Gira la rodilla hacia fuera', '↩️ Vuelve despacio'], mus: [['gluteo', 'Rotadores y glúteo']] },
   cadera_rotint: { n: 'Rotación interna de cadera', parte: 'pierna', ini: { musloD: [-60, 0, 4], piernaD: [90, 0, 0] }, fin: { musloD: [-60, 35, 4], piernaD: [90, 0, 0] }, fases: ['↩️ Gira la rodilla hacia dentro', '↪️ Vuelve despacio'], mus: [['gluteo', 'Glúteo medio'], ['aductores', 'Aductores']] },
   tobillo_plantar: { n: 'Flexión plantar', parte: 'pierna', fin: { pieD: [45, 0, 0] }, fases: ['⬇️ Estira la punta del pie', '⬆️ Vuelve despacio'], mus: [['gemelos', 'Gemelos y sóleo']] },
@@ -107,18 +110,24 @@ function propsDe(mat: string, parte: Parte, lados: string[], gesto: string): Pro
 }
 
 // ── EL MOVIMIENTO ────────────────────────────────────────────────────────────
-function aplicaLado(gest: Pose, l: 'D' | 'I'): Pose {
+function aplicaLado(gest: PoseG, l: 'D' | 'I'): PoseG {
   if (l === 'D') return gest
-  const o: Pose = {}
-  for (const [h, v] of Object.entries(gest)) o[espejoH(h)] = espejoA(v)
+  const o: PoseG = {}
+  for (const [h, v] of Object.entries(gest)) o[espejoH(h)] = [v[0], v[1] == null ? null : -v[1], v[2] == null ? null : -v[2]]
+  return o
+}
+/** Pone un gesto sobre una pose: los ejes a null se quedan como estaban. */
+function sobre(base: Pose, g: PoseG): Pose {
+  const o: Pose = { ...base }
+  for (const [h, v] of Object.entries(g)) { const b = base[h] || [0, 0, 0]; o[h] = [v[0] ?? b[0], v[1] ?? b[1], v[2] ?? b[2]] }
   return o
 }
 /** Las dos posturas (inicio y final) de un gesto sobre una postura de partida, por lados. */
 function poses(base: Pose, g: Gesto, lados: ('D' | 'I')[]): { ini: Pose, fin: Pose } {
   let ini = { ...base }, fin = { ...base }
   for (const l of lados) {
-    if (g.ini) ini = une(ini, aplicaLado(g.ini, l))
-    fin = une(fin, aplicaLado(g.fin, l))
+    if (g.ini) ini = sobre(ini, aplicaLado(g.ini, l))
+    fin = sobre(fin, aplicaLado(g.fin, l))
   }
   if (g.ini) for (const l of lados) for (const h of Object.keys(aplicaLado(g.ini, l))) if (!(h in fin)) fin[h] = ini[h]
   return { ini, fin }
@@ -143,12 +152,15 @@ export const generico: Movimiento = {
     const sostiene = ['de_pie', 'cuadrupedia', 'rodillas'].includes(p.pos || 'de_pie')
     if (g.parte === 'pierna' && sostiene && lado === 'bi') lado = 'uni'
     const lados: ('D' | 'I')[] = !porLados ? ['D'] : lado === 'bi' ? ['D', 'I'] : ['D']
+    const mat0 = p.mat || 'ninguno'
+    // Tronco con material: se sujeta con las dos manos delante del pecho.
+    const baseP: Pose = g.parte === 'tronco' && mat0 !== 'ninguno' ? une(b.p, sim('brazo', [-40, 0, 14]), sim('antebrazo', [-100, 0, 0])) : b.p
     let claves: Clave[]
     if (porLados && lado === 'alterno') {
-      const d = poses(b.p, g, ['D']), i = poses(b.p, g, ['I'])
+      const d = poses(baseP, g, ['D']), i = poses(baseP, g, ['I'])
       claves = [{ t: 0, fase: g.fases[0], p: d.ini }, { t: .22, fase: g.fases[1], p: d.fin }, { t: .5, fase: g.fases[0] + ' (el otro)', p: i.ini }, { t: .72, fase: g.fases[1], p: i.fin }, { t: 1, p: d.ini }]
     } else {
-      const { ini, fin } = poses(b.p, g, lados)
+      const { ini, fin } = poses(baseP, g, lados)
       claves = p.ritmo === 'iso'
         ? [{ t: 0, fase: '⏸️ Aguanta', p: fin }, { t: .5, p: une(fin, { pecho: [(fin.pecho?.[0] || 0) - 2, fin.pecho?.[1] || 0, fin.pecho?.[2] || 0] }) }, { t: 1, p: fin }]
         : [{ t: 0, fase: g.fases[0], p: ini }, { t: .45, fase: g.fases[1], p: fin }, { t: .55, fase: g.fases[1], p: fin }, { t: 1, p: ini }]
