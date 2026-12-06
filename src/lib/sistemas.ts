@@ -498,11 +498,24 @@ export async function guardarFase(f: any): Promise<{ ok: boolean, id?: string, e
   if (f.id) {
     let { error } = await supabase.from('sistema_fases').update(conReglas).eq('id', f.id)
     if (sinCol(error)) ({ error } = await supabase.from('sistema_fases').update(fila).eq('id', f.id))
+    if (!error && f.reglas !== undefined) await reglasACopias(f.sistema_id, fila.orden, f.reglas)
     return error ? { ok: false, error: error.message } : { ok: true, id: f.id }
   }
   let { data, error } = await supabase.from('sistema_fases').insert(conReglas).select('id').single()
   if (sinCol(error)) ({ data, error } = await supabase.from('sistema_fases').insert(fila).select('id').single())
   return error ? { ok: false, error: error.message } : { ok: true, id: data!.id }
+}
+
+/**
+ * LO QUE SE TRABAJA EN LA FASE, TAMBIÉN EN LAS COPIAS. Cada paciente lleva una copia del
+ * ciclo; las hechas antes de poner las reglas se quedaban sin ellas (embarazo: los press en
+ * supino salían igual). Lo propio de cada persona va aparte (pacientes_sistemas.reglas).
+ */
+async function reglasACopias(moldeId: string, orden: number, reglas: any) {
+  if (!moldeId) return
+  const { data: copias } = await supabase.from('sistemas').select('id').eq('plantilla_id', moldeId)
+  const ids = (copias || []).map((c: any) => c.id)
+  if (ids.length) await supabase.from('sistema_fases').update({ reglas }).in('sistema_id', ids).eq('orden', orden)
 }
 
 export async function borrarFase(id: string) {
