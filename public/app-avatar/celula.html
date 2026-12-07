@@ -235,10 +235,10 @@ const cejas = [-1, 1].map(s => {
 
 // Mofletes que se encienden cuando se emociona o se enfada.
 const moflMat = new THREE.MeshBasicMaterial({ color: 0xff8a95, transparent: true, opacity: .75 })
-const mofletes = [-1, 1].map(s => { const m = new THREE.Mesh(new THREE.CircleGeometry(.14, 24), moflMat); enSuperficie(m, s * .68, -.1, .012); m.scale.set(1.3, .8, 1); cara.add(m); return m })
+const mofletes = [-1, 1].map(s => { const m = new THREE.Mesh(new THREE.CircleGeometry(.14, 24), moflMat); enSuperficie(m, s * .68, -.1, .035); m.scale.set(1.3, .8, 1); cara.add(m); return m })
 
 // Boca: varias formas, como los ojos.
-const boca = new THREE.Group(); enSuperficie(boca, 0, -.1, .012); cara.add(boca)
+const boca = new THREE.Group(); enSuperficie(boca, 0, -.1, .035); cara.add(boca)
 const bocas = {}
 bocas.sonrisa = new THREE.Mesh(arco(.13, .028), trazo); bocas.sonrisa.rotation.z = Math.PI
 const abierta = new THREE.Group()
@@ -251,6 +251,7 @@ const ondaPts = []; for (let i = 0; i <= 30; i++) ondaPts.push(new THREE.Vector3
 bocas.onda = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(ondaPts), 40, .024, 6), trazo)
 bocas.recta = new THREE.Mesh(new THREE.CapsuleGeometry(.025, .16, 4, 8), trazo); bocas.recta.rotation.z = Math.PI / 2
 Object.values(bocas).forEach(b => { b.visible = false; boca.add(b) })
+;[trazo, negro, blanco, moflMat, ab.material, lengua.material].forEach(m => { m.polygonOffset = true; m.polygonOffsetFactor = -12; m.polygonOffsetUnits = -12 })
 
 // ── BRACITOS Y PIES ──────────────────────────────────────────────────────────
 // ── BRACITOS Y PIES: salen de la propia membrana ─────────────────────────────
@@ -1531,7 +1532,7 @@ function bucle() {
   const ancho = sTele > .05 ? 3.9 : Math.max(sSofa, sCama) > .05 ? 2.9 : dilema || enFiesta ? 2.9 : 2.0
   const dObj = Math.min(19, Math.max(Math.max(sSofa, sCama) > .05 ? 8.6 : dilema || enFiesta ? 9.4 : 7.4, ancho / (Math.tan(THREE.MathUtils.degToRad(16)) * cam.aspect)))
   // En el escenario del inicio, más lejos: que quepan los brazos, la ropa y las medallas.
-  camD = lerp(camD, dObj * (ESCENA ? 1.45 : 1), suave(.04))
+  camD = lerp(camD, dObj * (ESCENA ? 1.12 : 1), suave(.04))
   cam.position.set(0, .35 + (camD - 7.4) * .06, camD); cam.lookAt(0, .1 - (camD - 7.4) * .05 + (dilema || enFiesta ? .5 : 0), 0)
   pasoDilema(t, dt, suave)
   pasoPuntual(t, dt)
