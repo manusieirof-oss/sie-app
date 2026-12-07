@@ -65,8 +65,19 @@ export function encajaEn(ej: any, k: string, int: string[], etiquetas: any[]): b
  * biblioteca no cambia para los demás.
  */
 export async function reglasDeFase(faseId: string, pacienteId?: string | null): Promise<{ nombre: string, reglas: ReglasFase | null, propias: boolean } | null> {
-  const { data: f } = await supabase.from('sistema_fases').select('nombre,reglas,sistema_id').eq('id', faseId).maybeSingle()
+  const { data: f } = await supabase.from('sistema_fases').select('nombre,reglas,sistema_id,orden').eq('id', faseId).maybeSingle()
   if (!f) return null
+  /* COPIA SIN REGLAS: las copias de cada persona hechas sin copiar las reglas (▲ más /
+     ✕ no hacer) se quedaban sin ellas y el creador no las tenía en cuenta (embarazo;
+     aviso de Sara, 7 dic). Si la fase no tiene, se cogen las de la misma fase del molde. */
+  if (!(f as any).reglas) {
+    const { data: sis } = await supabase.from('sistemas').select('plantilla_id').eq('id', (f as any).sistema_id).maybeSingle()
+    const molde = (sis as any)?.plantilla_id
+    if (molde) {
+      const { data: fm } = await supabase.from('sistema_fases').select('reglas').eq('sistema_id', molde).eq('orden', (f as any).orden).maybeSingle()
+      if ((fm as any)?.reglas) (f as any).reglas = (fm as any).reglas
+    }
+  }
   if (pacienteId) {
     const { data: a, error } = await supabase.from('pacientes_sistemas').select('reglas').eq('paciente_id', pacienteId)
       .eq('sistema_id', (f as any).sistema_id).eq('activo', true).limit(1).maybeSingle()

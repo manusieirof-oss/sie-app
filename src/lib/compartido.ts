@@ -35,7 +35,10 @@ export function olvidar(email: string) { poner(K_RECIENTES, JSON.stringify(recie
 
 /** La última vez que alguien tocó el equipo. Guardada, para que sirva aunque se recargue o la tablet duerma. */
 export function apuntarActividad() { poner(K_ACTIVIDAD, String(Date.now())) }
-export function caducada(): boolean {
+export function caducada(minutos = MINUTOS_INACTIVO): boolean {
   const t = Number(leer(K_ACTIVIDAD) || 0)
-  return !!t && Date.now() - t > MINUTOS_INACTIVO * 60_000
+  return !!t && Date.now() - t > minutos * 60_000
 }
+/** En el taller, en plena clase, se puede estar mucho rato sin tocar la pantalla (mirando,
+    corrigiendo a alguien): ahí la sesión aguanta más antes de cerrarse sola. */
+export const MINUTOS_INACTIVO_TALLER = 90

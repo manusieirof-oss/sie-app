@@ -380,8 +380,14 @@ export function montarSesion(o: {
       const r = l.map((k, j): EjMontado | null => {
         const c = cat.find(x => x.id === k); if (!c) return null
         const id = `${key}-${j}`, v = ov[id]?.k === k ? ov[id] : null, ii = intDe(c)
-        // Un estiramiento marcado unilateral sigue unilateral aunque la mezcla pida bilaterales.
-        const eje = v?.eje || ejes[j], lado = (v?.lado || (c.ladoFijo ? c.lado : lados?.[j]) || c.lado) as Lado
+        /* EL LADO ES EL DEL EJERCICIO. La mezcla de lateralidad cambiaba ejercicios
+           bilaterales a unilaterales que no se pueden hacer así (aviso de Sara, 7 dic) y no
+           respetaba lo que dice el ejercicio. Ahora solo cambia entre unilateral y alterno
+           (lo que se hace a un lado se puede alternar, y al revés); un bilateral sigue
+           bilateral, y lo marcado en el amasar (por defecto) no se toca. */
+        const quiere = lados?.[j]
+        const ladoMix = !c.ladoFijo && c.lado !== 'Bilateral' && quiere && quiere !== 'Bilateral' ? quiere : c.lado
+        const eje = v?.eje || ejes[j], lado = (v?.lado || ladoMix) as Lado
         const d = dosisSuya(cfg, c, ii, eje, lado, ultima?.[k])
         // LAS SERIES A MANO (menú del ejercicio): mandan, y su tiempo se recalcula.
         // Las de la parte (estructura) para todos; las puestas a mano en un ejercicio, por encima.

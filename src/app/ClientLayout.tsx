@@ -13,7 +13,7 @@ import { Ic } from '@/lib/icons'
 import HojaCita from './movil/components/HojaCita'
 import { PuertaConfidencialidad } from '@/components/Confidencialidad'
 import { firmaVigente } from '@/lib/confidencialidad'
-import { esCompartido, marcarCompartido, recordar, apuntarActividad, caducada, MINUTOS_INACTIVO } from '@/lib/compartido'
+import { esCompartido, marcarCompartido, recordar, apuntarActividad, caducada, MINUTOS_INACTIVO, MINUTOS_INACTIVO_TALLER } from '@/lib/compartido'
 import { pulsoActivo } from '@/lib/pulsoVivo'
 import GuiaInicio, { guiaVista } from '@/components/GuiaInicio'
 import VideoBienvenida, { VIDEOS, videoVisto } from '@/components/VideoBienvenida'
@@ -296,7 +296,9 @@ export default function ClientLayout({ children }: { children: React.ReactNode }
     const toque = () => { const n = Date.now(); if (n - ultimo > 15_000) { ultimo = n; apuntarActividad() } }
     const mirar = () => {
       if (pulsoActivo()) { apuntarActividad(); return }
-      if (caducada()) cerrar()
+      // En el taller aguanta más: en clase se pasa un buen rato sin tocar la tablet, y al
+      // cerrarse sola sacaba a quien iba a otra pestaña (aviso de Sara, 7 dic).
+      if (caducada(window.location.pathname.startsWith('/taller') ? MINUTOS_INACTIVO_TALLER : MINUTOS_INACTIVO)) cerrar()
     }
     const ev = ['pointerdown', 'keydown', 'touchstart', 'wheel']
     /* EN FASE DE CAPTURA. El taller (y otras pantallas) paran los toques para que no

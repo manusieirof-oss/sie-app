@@ -570,6 +570,9 @@ export async function duplicarSistema(plantillaId: string, pacienteId: string) {
     const { data: nf } = await supabase.from('sistema_fases').insert({
       sistema_id: copia.id, orden: f.orden, nombre: f.nombre,
       descripcion: f.descripcion, dias: f.dias, unidad: (f as any).unidad || 'dias',
+      // Las reglas de la fase (▲ más / ✕ no hacer): sin ellas, la copia de cada persona
+      // salía sin lo que pide el ciclo (embarazo con ejercicios en supino; aviso de Sara).
+      reglas: (f as any).reglas ?? null,
     }).select('id').single()
     if (nf == null) continue
     const objs = (f as any).sistema_fase_objetivos || []
