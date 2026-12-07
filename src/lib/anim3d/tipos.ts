@@ -34,7 +34,7 @@ export interface Apoyo {
 
 export type TipoProp =
   | 'banco' | 'cajon' | 'silla' | 'pared' | 'esterilla'
-  | 'mancuerna' | 'kettlebell' | 'disco' | 'barra' | 'deslizador' | 'cuna' | 'pelota' | 'banda' | 'baston' | 'camilla' | 'aro' | 'fitball' | 'balon' | 'taco' | 'roller' | 'cuerda' | 'goma' | 'polea' | 'rueda'
+  | 'mancuerna' | 'kettlebell' | 'disco' | 'barra' | 'deslizador' | 'cuna' | 'pelota' | 'banda' | 'baston' | 'camilla' | 'aro' | 'fitball' | 'balon' | 'taco' | 'roller' | 'cuerda' | 'goma' | 'polea' | 'rueda' | 'bosu'
 
 /**
  * Material y mobiliario.
@@ -70,6 +70,7 @@ export interface Animacion {
   props?: Prop[]
   ik?: { pierna: 'D' | 'I', pie?: number }[]          // piernas cuyo pie se queda clavado (pie = ángulo del pie en el mundo)
   musculos: [string, string][]                       // [id del músculo en el modelo, nombre]; los 2 primeros, principales
+  desplaza?: number                                  // se desplaza (pose 'avance'): cada cuántas repeticiones vuelve al sitio
 }
 
 export interface Parametro {

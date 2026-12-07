@@ -226,6 +226,8 @@ export async function crearVisor(el: HTMLElement, eventos: { fase?: (t: string) 
         g.add(t); break
       }
       // Rueda abdominal: la rueda (eje a lo ancho) y el mango para las dos manos.
+      // Bosu: media esfera sobre su base (la cúpula arriba), unos 24 cm de alto.
+      case 'bosu': { const cu = new THREE.Mesh(new THREE.SphereGeometry(30, 28, 14, 0, Math.PI * 2, 0, Math.PI / 2), mGrisT); cu.scale.y = .6; cu.position.y = 2; g.add(cu); const b = cil(30, 2, mGris); b.position.y = 1; g.add(b); break }
       case 'rueda': { const w = cil(8, 5, mGris); w.rotation.z = Math.PI / 2; g.add(w); const m = cil(.6, 26, mGris); m.rotation.z = Math.PI / 2; g.add(m); break }
       case 'aro': { const r = new THREE.Mesh(new THREE.TorusGeometry(9, .9, 10, 32), mGris); g.add(r); break }
       case 'baston': { const b = cil(.6, 90, mMadera); b.rotation.z = Math.PI / 2; g.add(b); break }
@@ -237,6 +239,8 @@ export async function crearVisor(el: HTMLElement, eventos: { fase?: (t: string) 
   // ── Estado ──
   let anim: Animacion | null = null
   let tabla: { pos: THREE.Vector3, rx: number, rz: number, ik?: Record<string, number> }[] = []
+  /** Lo que avanza el cuerpo en una repetición (solo si la animación se desplaza) y en cuál va. */
+  const avanceRep = new THREE.Vector3(); let vuelta = 0
   let props: { def: Prop, obj: THREE.Object3D }[] = []
   let t0 = performance.now() / 1000, pausado = false, tPausa = 0, vel = 1, vistaAct: Vista = 'giro', reps = -1, solo: string | null = null
   let angulo = 0, alto = 12, arrastre: { x: number, y: number } | null = null, ultimoArrastre = -99
@@ -267,7 +271,9 @@ export async function crearVisor(el: HTMLElement, eventos: { fase?: (t: string) 
       aplica(p)
       // 'alto' no es un hueso: sube o baja todo el cuerpo (ponerse de puntillas, saltar).
       const sube = p.alto?.[0] || 0
-      if (!A) { const q = H0.cadera.clone(); q.y += sube; tabla.push({ pos: q, rx: 0, rz: 0 }); continue }
+      // 'avance' tampoco es un hueso: desplaza todo el cuerpo (un paso, un salto al cajón).
+      const av = p.avance || [0, 0, 0]
+      if (!A) { const q = H0.cadera.clone(); q.y += sube; q.x += av[0]; q.z += av[2]; tabla.push({ pos: q, rx: 0, rz: 0 }); continue }
       const eje = A.bEje === 'z' ? 'z' : 'x'
       const base = eje === 'x' ? raiz.rotation.x : raiz.rotation.z
       const coloca = (d: number) => {
@@ -289,12 +295,21 @@ export async function crearVisor(el: HTMLElement, eventos: { fase?: (t: string) 
       }
       coloca(d)
       raiz.position.y += sube
+      raiz.position.x += av[0]; raiz.position.z += av[2]
       anclaPrev = A.a.join()
       prev = raiz.position.clone()
       tabla.push({ pos: raiz.position.clone(), rx: eje === 'x' ? d : 0, rz: eje === 'z' ? d : 0, ik: ikPierna(a, s) })
     }
     // Que el bucle cierre (en horizontal) y centrar en el origen.
     const des = tabla[N].pos.clone().sub(tabla[0].pos); des.y = 0
+    if (a.desplaza) {
+      // SE DESPLAZA (caminar, zancadas caminando…): no se cierra el bucle; cada repetición
+      // sigue donde acabó la anterior y cada `desplaza` repeticiones vuelve al principio.
+      avanceRep.copy(des)
+      const c0 = tabla[0].pos.clone(); tabla.forEach(f => { f.pos.x -= c0.x; f.pos.z -= c0.z })
+      return
+    }
+    avanceRep.set(0, 0, 0)
     tabla.forEach((f, i) => f.pos.addScaledVector(des, -i / N))
     const c = new THREE.Vector3(); tabla.forEach(f => c.add(f.pos)); c.divideScalar(tabla.length)
     tabla.forEach(f => { f.pos.x -= c.x; f.pos.z -= c.z })
@@ -330,6 +345,7 @@ export async function crearVisor(el: HTMLElement, eventos: { fase?: (t: string) 
     const f = u * (tabla.length - 1), i = Math.min(tabla.length - 2, Math.floor(f)), k = f - i
     const A = tabla[i], B = tabla[i + 1]
     raiz.position.lerpVectors(A.pos, B.pos, k)
+    if (anim?.desplaza) raiz.position.addScaledVector(avanceRep, vuelta % anim.desplaza)
     raiz.rotation.x += A.rx + (B.rx - A.rx) * k
     raiz.rotation.z += A.rz + (B.rz - A.rz) * k
     if (A.ik && B.ik) for (const n in A.ik) hueso[n].rotation.x = A.ik[n] + (B.ik[n] - A.ik[n]) * k
@@ -337,7 +353,7 @@ export async function crearVisor(el: HTMLElement, eventos: { fase?: (t: string) 
   }
 
   function poner(a: Animacion) {
-    anim = a; t0 = performance.now() / 1000; reps = -1
+    anim = a; t0 = performance.now() / 1000; reps = -1; vuelta = 0
     props.forEach(p => p.obj.parent?.remove(p.obj)); props = []
     prepara(a)
     // Props: los "bajo" se colocan una vez, mirando la pose de su clave.
@@ -349,7 +365,7 @@ export async function crearVisor(el: HTMLElement, eventos: { fase?: (t: string) 
         aplica(poseEn(a.claves, u).p); colocaEn(u)
         const w = hueso[def.bajo].getWorldPosition(new THREE.Vector3())
         const off = def.off || [0, 0, 0]
-        const y = def.tipo === 'pared' ? 0 : def.tipo === 'cuna' ? 0 : Math.max(0, w.y - (def.hueco ?? 4))
+        const y = def.tipo === 'pared' || def.tipo === 'cuna' || def.tipo === 'bosu' ? 0 : Math.max(0, w.y - (def.hueco ?? 4))
         obj.position.set(w.x + off[0], y, w.z + off[2])
         if (def.tipo === 'cajon' && !def.alto) obj.scale.y = Math.max(.1, y / 22)
         if (def.tipo === 'banco') obj.scale.y = Math.max(.3, y / 22)
@@ -441,6 +457,7 @@ export async function crearVisor(el: HTMLElement, eventos: { fase?: (t: string) 
     const tt = ((pausado ? tPausa : ahora) - t0) * vel
     const ciclo = tt / anim.dur, u = ciclo - Math.floor(ciclo)
     const { p, fase } = poseEn(anim.claves, u)
+    vuelta = Math.max(0, Math.floor(ciclo))
     aplica(p); colocaEn(u); propsEntre()
     const n = Math.floor(ciclo); if (n !== reps) { reps = n; eventos.rep?.(n) }
     eventos.fase?.(fase); eventos.progreso?.(u)
