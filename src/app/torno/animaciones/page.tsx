@@ -21,11 +21,12 @@ import { EditorAnimacion } from '@/components/MediosEjercicio'
  * editor sin salir; "Saltar" la deja para luego. Primero las que más se usan.
  */
 type Estado = 'medida' | 'borrador' | 'ninguna'
-type Grupo = 'todos' | 'pie' | 'sentado' | 'suelo' | 'masaje' | 'otros'
-const GRUPOS: [Grupo, string][] = [['todos', 'Todas'], ['pie', 'De pie'], ['sentado', 'Sentado'], ['suelo', 'Suelo'], ['masaje', 'Masajes'], ['otros', 'Otros']]
+type Grupo = 'todos' | 'pie' | 'sentado' | 'suelo' | 'core' | 'masaje' | 'otros'
+const GRUPOS: [Grupo, string][] = [['todos', 'Todas'], ['pie', 'De pie'], ['sentado', 'Sentado'], ['suelo', 'Suelo'], ['core', 'Abdominales'], ['masaje', 'Masajes'], ['otros', 'Otros']]
 function grupoDe(a: AnimEjercicio | null): Grupo {
   if (!a) return 'otros'
   if (a.mov === 'masaje') return 'masaje'
+  if (a.mov === 'core') return 'core'
   if (a.mov !== 'generico') return 'otros'
   const pos = a.p?.pos
   return pos === 'de_pie' ? 'pie' : pos === 'sentado' ? 'sentado' : 'suelo'

@@ -217,6 +217,16 @@ export async function crearVisor(el: HTMLElement, eventos: { fase?: (t: string) 
       case 'cuerda': { g.add(cil(1.5, 1, new THREE.MeshLambertMaterial({ color: 0x24282A }))); break }
       // Goma anclada a la pared: como la cuerda, se estira de la mano a su anclaje.
       case 'goma': { g.add(cil(.7, 1, mGris)); break }
+      // Polea: el cable (hijo 0, se estira de la mano al anclaje) y la torre (hijo 1, de pie
+      // en el anclaje). El grupo se queda en el origen; propsEntre coloca cada pieza.
+      case 'polea': {
+        g.add(cil(.45, 1, new THREE.MeshLambertMaterial({ color: 0x24282A })))
+        const t = new THREE.Group(); const c = caja(9, 210, 9, mGris); c.position.y = 105; t.add(c)
+        const r = cil(4, 2, mGris); r.rotation.x = Math.PI / 2; t.add(r); r.name = 'roldana'
+        g.add(t); break
+      }
+      // Rueda abdominal: la rueda (eje a lo ancho) y el mango para las dos manos.
+      case 'rueda': { const w = cil(8, 5, mGris); w.rotation.z = Math.PI / 2; g.add(w); const m = cil(.6, 26, mGris); m.rotation.z = Math.PI / 2; g.add(m); break }
       case 'aro': { const r = new THREE.Mesh(new THREE.TorusGeometry(9, .9, 10, 32), mGris); g.add(r); break }
       case 'baston': { const b = cil(.6, 90, mMadera); b.rotation.z = Math.PI / 2; g.add(b); break }
       case 'banda': { const b = cil(.5, 1, mGris); b.rotation.z = Math.PI / 2; g.add(b); g.userData.estira = true; break }
@@ -373,11 +383,26 @@ export async function crearVisor(el: HTMLElement, eventos: { fase?: (t: string) 
         obj.scale.set(1, L, 1)
         continue
       }
+      if (def.tipo === 'polea' && def.desde && hueso[def.desde]) {
+        hueso[def.desde].getWorldPosition(_a)
+        if (!obj.userData.ancla) obj.userData.ancla = _a.clone().add(new THREE.Vector3(...(def.hacia || [0, 0, 80])))
+        _b.copy(obj.userData.ancla)
+        const cable = obj.children[0], torre = obj.children[1]
+        const dir = _b.clone().sub(_a), L = dir.length(); dir.normalize()
+        cable.position.copy(_a).add(_b).multiplyScalar(.5)
+        cable.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir)
+        cable.scale.set(1, L, 1)
+        // La torre detrás del anclaje (más lejos de la persona), y la roldana a su altura.
+        const atras = new THREE.Vector3(_b.x - _a.x, 0, _b.z - _a.z); if (atras.lengthSq() < 1) atras.set(0, 0, 1); atras.normalize().multiplyScalar(5)
+        torre.position.set(_b.x + atras.x, 0, _b.z + atras.z)
+        const rd = torre.getObjectByName('roldana'); if (rd) rd.position.set(-atras.x, _b.y, -atras.z)
+        continue
+      }
       if (!def.entre) continue
       hueso[def.entre[0]].getWorldPosition(_a); hueso[def.entre[1]].getWorldPosition(_b)
       obj.position.copy(_a).add(_b).multiplyScalar(.5)
       // El bastón (pica) también se orienta de una mano a la otra: en diagonal a la espalda, o en la barra de dominadas.
-      if (def.tipo === 'barra' || def.tipo === 'banda' || def.tipo === 'baston') {
+      if (def.tipo === 'barra' || def.tipo === 'banda' || def.tipo === 'baston' || def.tipo === 'rueda') {
         // Orientada de una mano a la otra (la barra mide lo suyo; la banda, lo que haya).
         const dir = _b.clone().sub(_a), L = dir.length(); dir.normalize()
         obj.quaternion.setFromUnitVectors(new THREE.Vector3(1, 0, 0), dir)
