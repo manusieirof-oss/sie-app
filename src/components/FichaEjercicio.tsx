@@ -167,7 +167,9 @@ export default function FichaEjercicio({ ejercicio, ejercicios, etiquetas, amasa
             <div className="cr-arriba">
               <span className="cr-num">#{numero}</span>
               {principal && principal.id !== ejercicio.id
-                ? <button type="button" className="cr-fam" onClick={() => onCambiar(principal)}>{principal.nombre}</button>
+                /* Es la PORTADA de su familia (este es una variante): se decía solo el nombre y
+                   parecía que el cromo no era del ejercicio que enseña. */
+                ? <button type="button" className="cr-fam" onClick={() => onCambiar(principal)} title="Volver a la portada de la familia">Familia: {principal.nombre}</button>
                 : <span className="cr-fam">{familia.length > 1 ? `Familia · ${familia.length}` : 'Ejercicio'}</span>}
               <span className="cr-rz">{rz.t}</span>
             </div>
