@@ -47,7 +47,8 @@ const REGLAS: Regla[] = [
   [/^sentarse en talones/, () => ({ mov: 'arrodillado', p: {} })],
   [/^estiramiento (de )?gemelo$/, () => ({ mov: 'estiramiento_gemelo', p: {} })],
   [/^estiramiento de hombros?$/, () => ({ mov: 'estiramiento_hombro', p: {} })],
-  [/^estiramiento abductor - bipedestacion/, (_, v) => v ? null : ({ mov: 'estiramiento_abductor', p: {} })],
+  // «Estiramiento abductor - bipedestación» ya no va por nombre: lo hace el generador (piernas
+  // cruzadas y bajar hacia la punta de los pies; ver patron · abductor_pie).
   [/^flexion lateral de cervical/, (_, v) => v ? null : ({ mov: 'cervical', p: { tipo: 'lateral' } })],
   [/^flexo.extension cervical/, () => ({ mov: 'cervical', p: { tipo: 'flexoext' } })],
   // «oblicuos» es la variante de la familia de los crunch; «Con abducción de pierna», de la
