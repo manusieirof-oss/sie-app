@@ -118,6 +118,7 @@ export default function InicioApp() {
           {pinta(false)}
           <div className="burbujas">
             {esf && <button type="button" onClick={() => setHoja('esfuerzo')}><b>💬<sup>!</sup></b><small>¿Cuánto<br/>te costó?</small></button>}
+            {tiene(yo.activas, 'casa') && <Link href="/app/casa"><b>🏠</b><small>En casa</small></Link>}
             {opc?.molestia && <Link href="/app/estado"><b><img src="/app-avatar/celula-mini.png" alt=""/></b><small>¿Qué tal<br/>estás?</small></Link>}
             {novedades > 0 && <Link href="/app/celula"><b>🎁<sup>{novedades}</sup></b><small>Novedades</small></Link>}
           </div>

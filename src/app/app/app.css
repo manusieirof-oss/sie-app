@@ -645,3 +645,24 @@ main.capp-entra-izq{animation:capp-entra-izq .28s ease-out}
 .capp-como .c-mejor b{color:#27AE60}.capp-como .c-igual b{color:#5E6B69}.capp-como .c-peor b{color:#E67E22}.capp-como .c-curada b{color:#3E8F86}
 .capp-como .c-mejor.on{background:#27AE60;color:#fff}.capp-como .c-igual.on{background:#5E6B69;color:#fff}.capp-como .c-peor.on{background:#E67E22;color:#fff}.capp-como .c-curada.on{background:#3E8F86;color:#fff}
 .capp-como button.on b{color:#fff}
+
+/* ---- En casa (sql/app-21) ---- */
+.capp-casa-semana{display:flex;gap:5px;margin:4px 0 14px}
+.capp-casa-semana button{flex:1;border:0;border-radius:12px;background:rgba(255,255,255,.18);color:#fff;padding:6px 0;font:800 11px inherit;font-family:inherit;cursor:pointer}
+.capp-casa-semana button b{display:block;font-size:17px}.capp-casa-semana button i{display:block;font-style:normal;font-size:11px;min-height:14px}
+.capp-casa-semana button.on{background:#fff;color:var(--tinta)}
+.capp-casa-semana button.casa:not(.on){background:linear-gradient(#FFD86B,#F2B33D);color:#5A3A06}
+.capp-casa-tarj{display:flex;align-items:center;gap:8px;width:100%;border:0;background:var(--blanco);border-radius:18px;padding:14px;margin-bottom:10px;font:400 16px inherit;font-family:inherit;color:var(--tinta);text-align:left;cursor:pointer;box-shadow:0 4px 0 rgba(14,52,57,.08)}
+.capp-casa-tarj b{font-weight:800}.capp-casa-tarj span{margin-left:auto;font-weight:800;color:var(--verde);font-size:14px}
+.capp-casa-tarj.centro{cursor:default;background:#E8F1EF}
+.capp-casa-ej{padding:10px 0;border-top:1px solid var(--papel)}.capp-casa-ej:first-of-type{border-top:0}
+.capp-casa-ej .cab{display:flex;align-items:center;gap:10px}
+.capp-casa-ej .img{width:52px;height:52px;border-radius:10px;overflow:hidden;background:#fff;border:1px solid #eee;flex-shrink:0}.capp-casa-ej .img img{width:100%;height:100%;object-fit:contain}
+.capp-casa-ej .txt b{display:block;font-size:15px}.capp-casa-ej .txt small{color:var(--gris)}
+.capp-casa-ej .cab .capp-ver3d{margin-left:auto}
+.capp-casa-ej .series{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 0 62px;align-items:center}
+.capp-casa-ej .series label{display:flex;align-items:center;gap:3px;background:var(--papel);border-radius:10px;padding:4px 8px}
+.capp-casa-ej .series input{width:38px;border:0;background:none;font:800 16px inherit;font-family:inherit;color:var(--tinta);text-align:center}
+.capp-casa-ej .series small{color:var(--gris);font-size:11px}
+.capp-casa-ej .series .todo{border:0;background:none;color:var(--verde);font:700 12.5px inherit;font-family:inherit;cursor:pointer}
+.capp-casa-ok{background:var(--blanco);border-radius:20px;margin-top:10px}

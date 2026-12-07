@@ -32,6 +32,7 @@ import { useImagenes, imagenDe, idsDeSesiones } from '@/lib/imagenEjercicio'
 import EntrenoHistorial from './EntrenoHistorial'
 import EntrenoSistemas from './EntrenoSistemas'
 import ComoEntrena from './ComoEntrena'
+import EnCasaFicha from './EnCasaFicha'
 import NivelEjercicios from './NivelEjercicios'
 import EntrenoSesiones from './EntrenoSesiones'
 import EntrenoActivo from './EntrenoActivo'
@@ -606,6 +607,8 @@ export default function EntrenoTab({ pacienteId, nombrePaciente, sesiones, onRef
       {/* CÓMO LE GUSTA ENTRENAR: lo suyo para el creador automático (lib/estiloEntreno). */}
       {seccion==='sesiones' && <NivelEjercicios pacienteId={pacienteId} />}
       {seccion==='sesiones' && <ComoEntrena pacienteId={pacienteId} editable={editaPlan} />}
+      {/* EN CASA (app de clientes): sus sesiones cortas para casa y lo que tiene en casa. */}
+      {seccion==='sesiones' && <EnCasaFicha pacienteId={pacienteId} sesiones={sesionesDisp} editable={editaPlan} />}
 
       {/* El conmutador del historial, discreto arriba a la derecha como en Planificación. */}
       {seccion==='historial' && (
