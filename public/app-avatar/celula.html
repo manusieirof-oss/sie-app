@@ -117,7 +117,8 @@ const APP = Q.get('modo') === 'app'
 if (APP) document.body.classList.add('app')
 if (Q.get('panel')) document.body.classList.add('conpanel')   // en grande: vestuario, medallas y objetivos
 if (Q.get('mini')) document.body.classList.add('mini')   // la pequeña del inicio: sin letreros
-if (Q.get('escena')) document.body.classList.add('escena')   // en el escenario del inicio: sin fondo
+const ESCENA = !!Q.get('escena')
+if (ESCENA) document.body.classList.add('escena')   // en el escenario del inicio: sin fondo
 
 import * as THREE from 'three'
 const el = document.getElementById('esc'), estadoEl = document.getElementById('estado')
@@ -1529,7 +1530,8 @@ function bucle() {
   const enFiesta = (punt && punt.tipo === 'absorbe') || salida
   const ancho = sTele > .05 ? 3.9 : Math.max(sSofa, sCama) > .05 ? 2.9 : dilema || enFiesta ? 2.9 : 2.0
   const dObj = Math.min(19, Math.max(Math.max(sSofa, sCama) > .05 ? 8.6 : dilema || enFiesta ? 9.4 : 7.4, ancho / (Math.tan(THREE.MathUtils.degToRad(16)) * cam.aspect)))
-  camD = lerp(camD, dObj, suave(.04))
+  // En el escenario del inicio, más lejos: que quepan los brazos, la ropa y las medallas.
+  camD = lerp(camD, dObj * (ESCENA ? 1.45 : 1), suave(.04))
   cam.position.set(0, .35 + (camD - 7.4) * .06, camD); cam.lookAt(0, .1 - (camD - 7.4) * .05 + (dilema || enFiesta ? .5 : 0), 0)
   pasoDilema(t, dt, suave)
   pasoPuntual(t, dt)
