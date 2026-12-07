@@ -68,7 +68,17 @@ body.app{padding:0;background:transparent;overflow:hidden}
 body.app .w>h1,body.app .sub,body.app .asis,body.app .ops,body.app .ayuda{display:none}
 body.app:not(.conpanel) .panel{display:none}
 body.app.conpanel{overflow:auto}
-body.app.conpanel #esc{height:62vh;border-radius:24px}
+body.app.conpanel #esc{height:40vh;min-height:260px;border-radius:24px;background:linear-gradient(180deg,#5FB6E0,#9AD7EE 50%,#D8F1E4 68%,#9BD39B 68%,#6FB872)}
+/* En la app, el panel en tres zonas para tocar (vestuario, medallas, objetivos). */
+body.app .panel{background:none;border:0;padding:0}
+.zonas3{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:12px 0;background:#0E3439;border-radius:18px;padding:6px}
+.zonas3 button{border:0;background:transparent;border-radius:13px;padding:8px 4px;font:800 13px -apple-system,system-ui,sans-serif;color:#A8CDD1;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:1px}
+.zonas3 button i{font-style:normal;font-size:24px}.zonas3 button small{font-weight:700;font-size:11px;opacity:.85}
+.zonas3 button.on{background:#3F8F95;color:#fff}
+body.app .panel .sec,body.app .panel .ropa,body.app .panel .medallas,body.app .panel .objs{display:none}
+body.app .panel.v-ropa .ropa,body.app .panel.v-med .medallas,body.app .panel.v-obj .objs{display:flex}
+body.app .panel.v-med .medallas{display:grid}body.app .panel.v-obj .objs{display:flex}
+body.app .panel .ropa,body.app .panel .medallas,body.app .panel .objs{background:#fff;border-radius:18px;padding:12px}
 body.app.conpanel .panel{margin:12px 0 30px}
 body.app .w{max-width:none}
 body.escena #esc{background:transparent!important}
@@ -964,7 +974,23 @@ function ganaMedalla(id) {
 
 // ── PANEL ────────────────────────────────────────────────────────────────────
 const ropaEl = document.getElementById('ropa'), medEl = document.getElementById('medallas'), objEl = document.getElementById('objs')
+// En la app: tres zonas para tocar; cada una abre su parte del panel.
+const panelEl = document.querySelector('.panel'), zonas3 = document.createElement('div')
+zonas3.className = 'zonas3'; if (APP && panelEl) { panelEl.prepend(zonas3); panelEl.classList.add('v-ropa') }
+function pintaZonas() {
+  if (!APP) return
+  const ver = (panelEl.className.match(/v-(\w+)/) || [])[1] || ''
+  const puestas = Object.values(equipo).filter(Boolean).length
+  const ok = OBJETIVOS.filter(o => o.hecho).length
+  zonas3.innerHTML = `<button data-v="ropa" class="${ver === 'ropa' ? 'on' : ''}"><i>👕</i>Vestuario<small>${puestas} ${puestas === 1 ? 'puesta' : 'puestas'}</small></button>`
+    + `<button data-v="med" class="${ver === 'med' ? 'on' : ''}"><i>🏅</i>Medallas<small>${conseguidas.length} de ${MEDALLAS.length}</small></button>`
+    + `<button data-v="obj" class="${ver === 'obj' ? 'on' : ''}"><i>🎯</i>Objetivos<small>${ok} ${ok === 1 ? 'conseguido' : 'conseguidos'}</small></button>`
+  zonas3.querySelectorAll('button').forEach(b => b.onclick = () => {
+    const v = b.dataset.v; panelEl.classList.remove('v-ropa', 'v-med', 'v-obj'); panelEl.classList.add('v-' + v); pintaZonas()
+  })
+}
 function pintaPanel() {
+  pintaZonas()
   ropaEl.innerHTML = ''
   Object.entries(ROPA).forEach(([k, r]) => {
     const b = document.createElement('button'), bloq = bloqueada(k)
@@ -1546,7 +1572,7 @@ function bucle() {
   const ancho = sTele > .05 ? 3.9 : Math.max(sSofa, sCama) > .05 ? 2.9 : dilema || enFiesta ? 2.9 : 2.0
   const dObj = Math.min(19, Math.max(Math.max(sSofa, sCama) > .05 ? 8.6 : dilema || enFiesta ? 9.4 : 7.4, ancho / (Math.tan(THREE.MathUtils.degToRad(16)) * cam.aspect)))
   // En el escenario del inicio, más lejos: que quepan los brazos, la ropa y las medallas.
-  camD = lerp(camD, dObj * (ESCENA ? 1.2 : 1), suave(.04))
+  camD = lerp(camD, dObj * (ESCENA ? 1.2 : APP && Q.get('panel') ? 1.35 : 1), suave(.04))
   cam.position.set(0, .35 + (camD - 7.4) * .06, camD); cam.lookAt(0, .1 - (camD - 7.4) * .05 + (dilema || enFiesta ? .5 : 0), 0)
   pasoDilema(t, dt, suave)
   pasoPuntual(t, dt)

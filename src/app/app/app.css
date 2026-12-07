@@ -533,3 +533,43 @@
 .capp-zonas-todas{margin:4px 0 8px}.capp-zonas-todas summary{font-size:13px;color:var(--gris);cursor:pointer}
 /* La célula del inicio un poco más ancha: las mancuernas no se cortan */
 .capp-j-cel{width:min(76%,330px)}
+
+/* ---- Álbum, tu clase y tu sesión con el estilo de juego del inicio ---- */
+.capp:has(.capp-alb),.capp:has(.capp-ses){background:linear-gradient(180deg,#2C6E76 0,#3F8F95 230px,var(--papel) 230px)}
+.capp:has(.capp-cita){background:linear-gradient(180deg,#1F4A50,#2C6E76)}
+.capp-alb .capp-hola h1,.capp-ses .capp-hola h1,.capp-cita .capp-hola h1{color:#fff;text-shadow:0 2px 0 #0E3439}
+.capp-alb .capp-hola small,.capp-ses .capp-hola small,.capp-cita .capp-hola small{color:#DDF1EE;font-weight:700}
+.capp-alb .capp-progreso{height:16px;background:#0E3439;border:2px solid rgba(255,255,255,.2)}
+.capp-alb .capp-progreso span{background:linear-gradient(#FFD86B,#E9A92E)}
+.capp-alb .capp-hay-sobre{background:linear-gradient(#FFD86B,#F2B33D);color:#5A3A06;box-shadow:0 4px 0 #B8862F}
+.capp-alb .capp-proximo{color:#fff;font-weight:700}
+.capp-alb .capp-filtros{margin-top:12px}
+.capp-alb .capp-filtros button{flex:1 0 auto;border:0;border-radius:14px;font-weight:800;box-shadow:0 3px 0 rgba(14,52,57,.18)}
+.capp-alb .capp-filtros button.on{box-shadow:0 3px 0 #0E3439}
+.capp-alb .capp-pagina{background:var(--blanco);border-radius:22px;padding:14px 12px;box-shadow:0 4px 0 rgba(14,52,57,.08)}
+.capp-alb .capp-pagina h2{font-size:20px;align-items:center}
+.capp-alb .capp-pagina h2 i{font-style:normal;background:var(--papel);border-radius:10px;padding:2px 7px;font-size:18px}
+.capp-alb .capp-pagina h2 span{margin-left:auto;background:var(--oro-2);color:#7a5a12;border-radius:99px;padding:2px 10px;font-size:13px}
+/* El billete */
+.capp-billete2{background:#FFF8E7;border-radius:20px;position:relative;overflow:hidden;box-shadow:0 12px 28px rgba(0,0,0,.3)}
+.capp-billete2 .arriba{background:linear-gradient(#FFD86B,#F2B33D);padding:13px 18px;display:flex;justify-content:space-between;align-items:center;color:#5A3A06;font-weight:800;font-family:var(--f-titulo)}
+.capp-billete2 .arriba small{font-size:12px;letter-spacing:.1em}
+.capp-billete2 .datos{padding:16px 18px 12px;display:grid;grid-template-columns:1fr 1fr;gap:12px 10px}
+.capp-billete2 .datos small{display:block;font-size:11px;color:#9a8a5a;font-weight:800;letter-spacing:.08em}
+.capp-billete2 .datos b{font-family:var(--f-titulo);font-size:22px;color:var(--tinta)}.capp-billete2 .datos b.ses{font-size:16px}
+.capp-billete2 .corte{border-top:3px dashed #E8D9AE;margin:0 14px;position:relative}
+.capp-billete2 .corte::before,.capp-billete2 .corte::after{content:'';position:absolute;top:-14px;width:26px;height:26px;border-radius:50%;background:#235A61}
+.capp-billete2 .corte::before{left:-28px}.capp-billete2 .corte::after{right:-28px}
+.capp-billete2 .pie{padding:12px 18px;display:flex;align-items:center;gap:12px}
+.capp-billete2 .pie .cod{flex:1;height:36px;background:repeating-linear-gradient(90deg,#1F4A50 0 2px,transparent 2px 5px,#1F4A50 5px 6px,transparent 6px 9px)}
+.capp-billete2 .pie b{font-family:var(--f-titulo);color:var(--tinta)}
+.capp-cita-si{display:block;width:100%;margin-top:16px;border:0;border-radius:16px;padding:14px;background:linear-gradient(#7CD3C4,#3E8F86);color:#fff;font:800 18px var(--f-titulo);box-shadow:0 5px 0 #2D6E62;cursor:pointer}
+.capp-cita-si.hecho{background:linear-gradient(#FFD86B,#F2B33D);color:#5A3A06;box-shadow:0 5px 0 #B8862F}
+.capp-cita-ver{display:block;text-align:center;margin-top:18px;border-radius:16px;padding:13px;background:var(--blanco);color:var(--tinta);font-weight:800;text-decoration:none;box-shadow:0 4px 0 rgba(0,0,0,.15)}
+.capp-cita-no{display:block;margin:16px auto 0;border:0;background:none;color:#FFD0CB;font:700 15px inherit;font-family:inherit;cursor:pointer;text-decoration:underline}
+.capp-cita .capp-sec h3{color:#fff}
+/* Sesión: cada parte como tarjeta */
+.capp-ses .capp-parte{background:var(--blanco);border-radius:20px;padding:12px;box-shadow:0 4px 0 rgba(14,52,57,.08);margin-top:14px}
+.capp-ses .capp-vacio{box-shadow:0 4px 0 rgba(14,52,57,.08)}
+/* Tu célula: más pequeña */
+.capp-avatar.grande iframe{height:calc(100dvh - 170px);min-height:560px}

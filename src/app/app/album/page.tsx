@@ -13,6 +13,8 @@ import { FUERZAS, EJECUCIONES, principal, fondoDe, elegirFondo } from './cromosF
 // sello del centro. Llega con el sobre de los miércoles. Datos: app_album() (sql/app-7-…).
 
 type Filtro = 'todos' | 'favoritos' | 'brillan'
+// Un icono para cada página del álbum (por su articulación).
+const iconoZona = (z: string) => /rodilla|tobillo|pie|cadera/i.test(z) ? '🦵' : /hombro|codo|mu[ñn]eca|mano/i.test(z) ? '💪' : /columna|lumbar|cervical|tor/i.test(z) ? '🧘' : '⭐'
 
 /** Qué le falta para que brille: color, hacerlo bien las veces de su color y mejorar. */
 function brilloFalta(c: Cromo, umbral: number) {
@@ -66,7 +68,7 @@ export default function Album() {
 
   return (
     <>
-      <main className="capp-col capp-con-nav">
+      <main className="capp-col capp-con-nav capp-alb">
         <header className="capp-hola">
           <small>{tiene} {tiene === 1 ? 'cromo conseguido' : 'cromos conseguidos'}{cromos.length - tiene ? `, ${cromos.length - tiene} por conseguir` : ''}</small>
           <h1>Tu álbum</h1>
@@ -83,7 +85,7 @@ export default function Album() {
         )}
 
         <div className="capp-filtros" role="group" aria-label="Ver">
-          {([['todos', 'Todos'], ['favoritos', 'Favoritos'], ['brillan', 'Brillan']] as [Filtro, string][]).map(([k, t]) => (
+          {([['todos', '📚 Todos'], ['favoritos', '♥ Favoritos'], ['brillan', '✨ Brillan']] as [Filtro, string][]).map(([k, t]) => (
             <button key={k} type="button" className={filtro === k ? 'on' : ''} aria-pressed={filtro === k} onClick={() => setFiltro(k)}>{t}</button>
           ))}
         </div>
@@ -95,7 +97,7 @@ export default function Album() {
 
         {zonas.map(([zona, lista]) => (
           <section key={zona} className="capp-pagina">
-            <h2>{zona}<span>{lista.filter(c => c.veces > 0).length}/{lista.length}</span></h2>
+            <h2><i aria-hidden>{iconoZona(zona)}</i>{zona}<span>{lista.filter(c => c.veces > 0).length}/{lista.length}</span></h2>
             <div className="capp-rejilla">
               {lista.map(c => <Carta key={c.id} c={c} sello={sello} onAbrir={() => setAbierto(c)}/>)}
             </div>

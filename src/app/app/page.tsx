@@ -125,12 +125,11 @@ export default function InicioApp() {
         </div>
 
         {/* ACCIÓN */}
-        {prox && opc?.faltar && prox.id && <button type="button" className="capp-j-nopuedo" onClick={() => { setCitaAviso(prox); setHoja('nopuedo') }}>✕ No puedo ir a mi próxima clase</button>}
         <div className="capp-j-accion">
           {tiene(yo.activas, 'album') ? <Link href="/app/album" className="peq">🎴<small>Álbum</small>{sobre && <sup>1</sup>}</Link> : <span/>}
           {prox
-            ? <Link href={irSesion ? '/app/sesion' : '/app'} className="gran"><b>{cuando(prox.fecha)} {prox.hora}</b>
-                <span>{prox.sesion || 'Entrenamiento'}{prox.sala ? ` · sala ${prox.sala}` : ''}{irSesion && prox.sesion ? ' · ver lo que te toca' : ''}</span></Link>
+            ? <Link href="/app/cita" className="gran"><b>{cuando(prox.fecha)} {prox.hora}</b>
+                <span>{prox.sesion || 'Entrenamiento'}{prox.sala ? ` · sala ${prox.sala}` : ''}{' · ver tu entrada'}</span></Link>
             : <div className="gran"><b>Sin citas</b><span>Pídela en el centro</span></div>}
           {circ ? <Link href="/app/circuito" className="peq">🏆<small>Circuito</small></Link> : <span/>}
         </div>

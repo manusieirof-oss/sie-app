@@ -45,7 +45,7 @@ export default function MiSesion() {
   const s = datos.sesion
   return (
     <>
-      <main className="capp-col capp-con-nav">
+      <main className="capp-col capp-con-nav capp-ses">
         <header className="capp-hola">
           <small>{s ? `${dia(s.fecha).replace(/^./, (c: string) => c.toUpperCase())}, ${s.hora}` : 'Sin cita'}</small>
           <h1>{s ? s.nombre : 'Tu sesión'}</h1>
