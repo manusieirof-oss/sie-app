@@ -523,3 +523,13 @@
 .capp-estado-mol b{display:block;font-size:17px}.capp-estado-mol small{color:var(--gris);font-size:13px}
 .capp-estado-mol .ok{color:var(--verde);font-weight:700;margin:8px 0 0}
 .capp-estado-nueva{display:block;width:100%;border:2px dashed var(--verde-2);background:transparent;color:var(--tinta);border-radius:16px;padding:16px;font:700 16px inherit;font-family:inherit;cursor:pointer}
+
+/* La zona elegida en el muñeco 3D y las de alrededor */
+.capp-zona-elegida{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:10px 0 4px}
+.capp-zona-elegida b{font-size:18px;color:var(--tinta)}
+.capp-zona-elegida span{font-size:13px;color:var(--gris);display:flex;flex-wrap:wrap;gap:5px;align-items:center}
+.capp-zona-elegida span button{border:1px solid var(--verde-2);background:#fff;border-radius:99px;padding:4px 10px;font:700 13px inherit;font-family:inherit;color:var(--tinta);cursor:pointer}
+.capp-link{border:0;background:none;padding:0;color:var(--verde);font:inherit;text-decoration:underline;cursor:pointer}
+.capp-zonas-todas{margin:4px 0 8px}.capp-zonas-todas summary{font-size:13px;color:var(--gris);cursor:pointer}
+/* La célula del inicio un poco más ancha: las mancuernas no se cortan */
+.capp-j-cel{width:min(76%,330px)}

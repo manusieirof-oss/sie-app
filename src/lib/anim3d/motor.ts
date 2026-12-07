@@ -62,7 +62,7 @@ export interface Visor {
   velocidad(v: number): void
   soloMusculo(id: string | null): void
   /** Tocar el muñeco: avisa del hueso, el músculo y la altura de lo tocado (null = apagado). */
-  elegir(cb: ((h: { hueso: string, musculo: string | null, y: number }) => void) | null): void
+  elegir(cb: ((h: { hueso: string, musculo: string | null, x: number, y: number, z: number }) => void) | null): void
   /** Músculos encendidos fijos (sin parpadeo), en vez de los del ejercicio (null = los del ejercicio). */
   resaltar(ids: string[] | null): void
   ir(u: number): void                                // se para en ese punto de la repetición (0–1)
@@ -465,7 +465,7 @@ export async function crearVisor(el: HTMLElement, eventos: { fase?: (t: string) 
   }
 
   // ── Interacción: arrastrar gira la cámara ──
-  let alElegir: ((h: { hueso: string, musculo: string | null, y: number }) => void) | null = null, fijos: string[] | null = null, bajo: { x: number, y: number } | null = null
+  let alElegir: ((h: { hueso: string, musculo: string | null, x: number, y: number, z: number }) => void) | null = null, fijos: string[] | null = null, bajo: { x: number, y: number } | null = null
   const abajo = (e: PointerEvent) => { el.setPointerCapture(e.pointerId); arrastre = { x: e.clientX, y: e.clientY }; bajo = { x: e.clientX, y: e.clientY } }
   const mueve = (e: PointerEvent) => {
     if (!arrastre) return
@@ -484,7 +484,7 @@ export async function crearVisor(el: HTMLElement, eventos: { fase?: (t: string) 
     let mejor = 0, peso = -1
     for (let k = 0; k < 4; k++) { const w = sw.getComponent(v, k); if (w > peso) { peso = w; mejor = si.getComponent(v, k) } }
     const mm = geo.getAttribute('mm').getX(v), mid = Math.round(geo.getAttribute('mid').getX(v))
-    alElegir({ hueso: huesos[mejor]?.name || '', musculo: mm > .3 ? RIG.musculos[mid] || null : null, y: hit.point.y })
+    alElegir({ hueso: huesos[mejor]?.name || '', musculo: mm > .3 ? RIG.musculos[mid] || null : null, x: hit.point.x, y: hit.point.y, z: hit.point.z })
   }
   const suelta = (e?: PointerEvent) => {
     if (e && e.type === 'pointerup' && bajo && Math.hypot(e.clientX - bajo.x, e.clientY - bajo.y) < 8) toca(e)

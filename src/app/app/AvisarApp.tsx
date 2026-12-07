@@ -39,6 +39,8 @@ const DESDE = ['Desde hoy', 'Hace unos días', 'Hace semanas']
 /** MARCAR UNA ZONA en el muñeco 3D: dónde, qué lado, cuánto, desde cuándo y qué le pasa. */
 export function MeDuele({ onHecho }: { onHecho?: () => void }) {
   const [zona, setZona] = useState<string | null>(null)
+  const [cerca, setCerca] = useState<string[]>([])
+  const [todas, setTodas] = useState(false)
   const [lado, setLado] = useState('')
   const [eva, setEva] = useState<number | null>(null)
   const [desde, setDesde] = useState('')
@@ -56,13 +58,17 @@ export function MeDuele({ onHecho }: { onHecho?: () => void }) {
   if (estado === 'ok') return <section className="capp-aviso-ok"><b>✓ Enviado</b><p>Ya lo tiene tu entrenador. Lo tendremos en cuenta en tus próximas clases.</p></section>
   return (
     <section className="capp-avisar">
-      <Cuerpo3DElegir zona={zona} onElegir={r => { setZona(r.zona); if (r.lado) setLado(r.lado) }}/>
-      {z ? <p style={{ margin: '8px 0 4px', fontWeight: 700, color: 'var(--tinta)', fontSize: 17 }}>{z.nombre}</p> : <p style={{ margin: '8px 0 4px' }}>Toca en el muñeco la zona.</p>}
+      <Cuerpo3DElegir zona={zona} onElegir={r => { setZona(r.zona); setCerca(r.cerca); setLado(r.lado || '') }}/>
+      {z ? <div className="capp-zona-elegida"><b>📍 {z.nombre}</b>
+        {cerca.length > 0 && <span>¿No es aquí? {cerca.map(c => <button key={c} type="button" onClick={() => { setZona(c); setCerca(cerca.filter(x => x !== c).concat(zona!)) }}>{ZONAS_CUERPO.find(x => x.id === c)?.nombre}</button>)}</span>}
+      </div> : <p style={{ margin: '8px 0 4px' }}>Toca en el muñeco la zona (o <button type="button" className="capp-link" onClick={() => setTodas(true)}>elígela de la lista</button>).</p>}
+      {(todas || z) && <details className="capp-zonas-todas" open={todas && !z}><summary>Todas las zonas</summary>
+        <div className="capp-avisar-op">{ZONAS_CUERPO.map(x => <button key={x.id} type="button" className={zona === x.id ? 'on' : ''} onClick={() => setZona(x.id)}>{x.nombre}</button>)}</div></details>}
       <div className="capp-avisar-op">{LADOS.map(([k, t]) => <button key={k} type="button" className={lado === k ? 'on' : ''} onClick={() => setLado(lado === k ? '' : k)}>{t}</button>)}</div>
-      <p style={{ margin: '8px 0 4px' }}>¿Cuánto te molesta? (0 nada · 10 mucho)</p>
+      <p style={{ margin: '8px 0 4px' }}>¿Cuánto lo notas? (0 nada · 10 mucho)</p>
       <div className="capp-avisar-eva">{Array.from({ length: 11 }, (_, n) => <button key={n} type="button" className={eva === n ? 'on' : ''} onClick={() => setEva(n)}>{n}</button>)}</div>
       <div className="capp-avisar-op">{DESDE.map(d => <button key={d} type="button" className={desde === d ? 'on' : ''} onClick={() => setDesde(desde === d ? '' : d)}>{d}</button>)}</div>
-      <textarea className="capp-campo" rows={2} value={texto} onChange={e => setTexto(e.target.value)} placeholder="Cuéntanos qué notas (al bajar escaleras…)"/>
+      <textarea className="capp-campo" rows={2} value={texto} onChange={e => setTexto(e.target.value)} placeholder="Cuéntanos qué notas (por ejemplo, al bajar escaleras)"/>
       {error && <p style={{ color: 'var(--mora)' }}>{error}</p>}
       <button type="button" className="capp-boton" disabled={estado === 'enviando'} onClick={enviar}>{estado === 'enviando' ? 'Enviando…' : 'Enviar a mi entrenador'}</button>
     </section>

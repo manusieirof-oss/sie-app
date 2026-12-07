@@ -32,7 +32,7 @@ function Seguir({ m, onHecho }: { m: any, onHecho: () => void }) {
       {ok ? <p className="ok">✓ {ok}</p> : <>
         <div className="capp-avisar-op">{COMO.map(([k, t]) => <button key={k} type="button" className={como === k ? 'on' : ''} onClick={() => setComo(como === k ? '' : k)}>{t}</button>)}</div>
         {como && <>
-          {como !== 'curada' && <><p style={{ margin: '4px 0' }}>¿Cuánto te molesta ahora? (0-10)</p>
+          {como !== 'curada' && <><p style={{ margin: '4px 0' }}>¿Cuánto lo notas ahora? (0-10)</p>
             <div className="capp-avisar-eva">{Array.from({ length: 11 }, (_, n) => <button key={n} type="button" className={eva === n ? 'on' : ''} onClick={() => setEva(n)}>{n}</button>)}</div></>}
           <textarea className="capp-campo" rows={2} value={nota} onChange={e => setNota(e.target.value)} placeholder="Si quieres, cuéntanos algo más…"/>
           <button type="button" className="capp-boton" disabled={enviando} onClick={enviar}>{enviando ? 'Enviando…' : 'Enviar'}</button>
@@ -50,16 +50,16 @@ export default function Estado() {
   return (
     <>
       <main className="capp-col capp-con-nav">
-        <header className="capp-hola"><small><Link href="/app" style={{ color: 'inherit' }}>← Inicio</Link></small><h1>¿Cómo te encuentras?</h1></header>
-        <p style={{ color: 'var(--gris)', marginTop: -10 }}>Cuéntanos cómo vas. Lo verá tu entrenador para adaptar tus clases.</p>
+        <header className="capp-hola"><small><Link href="/app" style={{ color: 'inherit' }}>← Inicio</Link></small><h1>¿Qué tal estás?</h1></header>
+        <p style={{ color: 'var(--gris)', marginTop: -10 }}>¡Cuéntanos qué tal vas! Tu entrenador lo verá para preparar tus clases a tu medida.</p>
         {mols === null ? <div className="capp-vacio">Un momento…</div> : <>
           {mols.length > 0 && <section className="capp-sec" style={{ marginTop: 16 }}>
-            <h3>Lo que nos contaste</h3>
+            <h3>Lo último que nos contaste</h3>
             {mols.map(m => <Seguir key={m.id} m={m} onHecho={cargar}/>)}
           </section>}
           <section className="capp-sec" style={{ marginTop: 18 }}>
             {!nueva ? <button type="button" className="capp-estado-nueva" onClick={() => setNueva(true)}>
-              ＋ {mols.length ? 'Marcar otra zona' : 'Si notas algo, márcalo en el muñeco'}</button>
+              ＋ {mols.length ? 'Contarnos otra cosa' : '¿Notas algo? Márcalo en el muñeco'}</button>
               : <MeDuele onHecho={() => { cargar(); setTimeout(() => setNueva(false), 1800) }}/>}
           </section>
         </>}
