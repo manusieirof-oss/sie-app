@@ -62,6 +62,9 @@ export interface Visor {
   velocidad(v: number): void
   soloMusculo(id: string | null): void
   ir(u: number): void                                // se para en ese punto de la repetición (0–1)
+  /** Foto fija de la animación en el punto u (0–1), vista de tres cuartos. Devuelve un PNG
+      (data URL, con fondo transparente). Para las miniaturas: un solo visor saca todas. */
+  foto(anim: Animacion, u?: number): string
   /** El logo del centro pintado en el suelo del estudio (null = sin logo). */
   logo(url: string | null): void
   destruir(): void
@@ -447,6 +450,21 @@ export async function crearVisor(el: HTMLElement, eventos: { fase?: (t: string) 
     velocidad(v) { const ahora = performance.now() / 1000, u = (ahora - t0) * vel; vel = v; t0 = ahora - u / vel },
     soloMusculo(id) { solo = id },
     ir(u) { if (!anim) return; pausado = true; tPausa = t0 + u * anim.dur / vel },
+    foto(a, u = .5) {
+      poner(a)
+      aplica(poseEn(a.claves, u).p); colocaEn(u); propsEntre()
+      // Los dos músculos principales encendidos, sin parpadeo.
+      uM.value.fill(0)
+      a.musculos.forEach(([id], i) => { const k = RIG.musculos.indexOf(id); if (k >= 0 && i < 2) uM.value[k] = .9 })
+      // Cámara de tres cuartos, colocada de golpe (sin el suavizado del bucle).
+      const c = media(['cadera', 'pecho'])
+      const o = new THREE.Vector3(c.x, a.suelo ? c.y : (a.cam?.y ?? 42), c.z)
+      const ang = .6, al = rad(a.suelo ? 22 : 8), d = (a.cam?.dist ?? 245) * .95
+      cam.position.set(o.x + Math.sin(ang) * Math.cos(al) * d, o.y + Math.sin(al) * d, o.z + Math.cos(ang) * Math.cos(al) * d)
+      cam.lookAt(o)
+      r.render(escena, cam)
+      return r.domElement.toDataURL('image/png')
+    },
     logo(url) {
       if (logoMesh) { escena.remove(logoMesh); logoMesh = null }
       if (!url) return
