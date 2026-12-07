@@ -92,6 +92,7 @@ export default function InicioApp() {
           {circ && <Link href="/app/circuito" className="chip">⭐ {circ.puntos}</Link>}
           {circ && <Link href="/app/circuito" className="nivel"><span className="b"><span style={{ width: pctPremio + '%' }}/></span>
             <em>{sp ? `${circ.puntos} / ${sp.pts} · ${premio(sp.premio)?.emoji}` : '¡Todo ganado!'}</em></Link>}
+          {circ && circ.energia > 0 && <Link href="/app/circuito" className="chip" style={{ background: '#F2B33D', color: '#5A3A06' }}>⚡ {circ.energia}</Link>}
           {circ && circ.racha > 0 && <span className="chip">🔥 {circ.racha}</span>}
           <span className="chip" style={!circ ? { marginLeft: 0 } : undefined}>🏋️ {citas.hechas}</span>
         </div>

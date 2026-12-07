@@ -479,3 +479,27 @@
 .capp-fondos .f-fres{background:#E1EEF8!important}.capp-fondos .f-fres .patron{--pat-col:#BCD8EE;--pat:repeating-radial-gradient(circle at 50% 50%,#000 0 4px,transparent 4px 12px)}
 .capp-fondos .f-res{background:#E2F4E9!important}.capp-fondos .f-res .patron{--pat-col:#B9E3C9;--pat:repeating-linear-gradient(90deg,#000 0 3px,transparent 3px 12px)}
 .capp-fondos .f-aguante{background:#E9EDF1!important}.capp-fondos .f-aguante .patron{--pat-col:#C6CED6;--pat:radial-gradient(#000 1.5px,transparent 2px) 0 0/12px 12px}
+
+/* ---- Circuito: el mapa con su paisaje y la célula, y entrenar para avanzar ---- */
+.capp-circ-mapa{border-radius:22px;overflow:hidden}
+.capp-circ-energia{display:flex;align-items:center;gap:12px;background:linear-gradient(#FFD86B,#F2B33D);color:#5A3A06;border-radius:18px;padding:12px 14px;margin-top:12px;box-shadow:0 4px 0 #B8862F;border:0;width:100%;font-family:inherit;text-align:left;cursor:pointer}
+.capp-circ-energia b{font-size:28px;line-height:1}.capp-circ-energia span{flex:1;font-size:14px;font-weight:700}
+.capp-circ-energia[disabled]{opacity:.55;cursor:default;box-shadow:none}
+.capp-ent{text-align:center}
+.capp-ent h2{margin:4px 0 8px}.capp-ent>p{color:var(--gris);font-size:14.5px;margin:0 0 10px}.capp-ent small{color:var(--gris)}
+.capp-ent-gran{font-size:56px!important;font-weight:800;color:var(--verde)!important;margin:0!important}
+.capp-ent-lista{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;max-height:46vh;overflow:auto;padding:6px 2px;margin-bottom:12px}
+.capp-ent-lista button{position:relative;border:0;border-radius:12px;padding:5px;font:700 11.5px/1.2 inherit;font-family:inherit;color:var(--tinta);cursor:pointer;background:#fff}
+.capp-ent-lista button span{display:block;aspect-ratio:1;background:#fff;border-radius:8px;overflow:hidden;margin-bottom:4px}
+.capp-ent-lista button img{width:100%;height:100%;object-fit:contain}
+.capp-ent-lista .bronce{background:linear-gradient(145deg,#E8B98F,#A86B3F)}.capp-ent-lista .plata{background:linear-gradient(145deg,#EEF2F3,#9AAAB0)}
+.capp-ent-lista .oro{background:linear-gradient(145deg,#FFE7A0,#D9952B)}.capp-ent-lista .diamante{background:linear-gradient(145deg,#C9F3EF,#3E7179);color:#fff}
+.capp-ent-lista .oscuro{opacity:.6}
+.capp-ent-lista .sel{outline:3px solid var(--tinta)}
+.capp-ent-lista em{position:absolute;top:-6px;right:-4px;font-style:normal;background:#27AE60;color:#fff;border-radius:99px;padding:1px 7px;font-size:11.5px;font-weight:800}
+.capp-ent-cel{display:block;width:100%;height:min(38vh,300px);border:0;border-radius:20px;background:linear-gradient(180deg,#5AAED6,#96D2E6 45%,#CFEBD8 62%,#7DBE7A 62%,#4E9A56)}
+.capp-ent-barra{height:16px;border-radius:9px;background:#d6e3e0;overflow:hidden;margin:12px 0 4px}.capp-ent-barra span{display:block;height:100%;background:linear-gradient(#FFD86B,#E9A92E);transition:width .2s}
+.capp-ent-info{display:flex;justify-content:space-between;font-size:13px;font-weight:700}
+.capp-ent-toca{display:grid;place-items:center;width:132px;height:132px;margin:14px auto 0;border-radius:50%;border:0;background:radial-gradient(circle at 40% 35%,#7CD3C4,#3E8F86);color:#fff;font:800 24px var(--f-titulo,inherit);box-shadow:0 8px 0 #2D6E62,0 14px 24px rgba(0,0,0,.2);cursor:pointer;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+.capp-ent-toca:active{transform:translateY(6px);box-shadow:0 2px 0 #2D6E62}
+.capp-ent-salir{margin-top:12px;border:0;background:none;color:var(--gris);font-size:15px;font-family:inherit;cursor:pointer;padding:8px}

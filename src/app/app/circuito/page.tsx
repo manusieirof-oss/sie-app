@@ -3,7 +3,8 @@ import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { supabase } from '@/lib/supabase'
 import Navegacion from '../Navegacion'
-import { TRAMOS, PREMIOS, premio, dondeEstoy, enClases, decorQuitado, guardarDecorQuitado, type DatosCircuito } from '../circuito'
+import { TRAMOS, PREMIOS, premio, dondeEstoy, enClases, decorQuitado, guardarDecorQuitado, CIELOS, type DatosCircuito } from '../circuito'
+import Entrenar from './Entrenar'
 import IconoPremio from '../IconoPremio'
 
 // TU CIRCUITO: el camino de casillas del tramo en el que está, sus puntos, cómo se suman y
@@ -21,7 +22,8 @@ export default function Circuito() {
   const [nuevo, setNuevo] = useState<string[]>([])
   const [quitado, setQuitado] = useState<string[]>([])
   useEffect(() => setQuitado(decorQuitado()), [])
-  useEffect(() => {
+  const [entrenando, setEntrenando] = useState(false)
+  const cargar = () => {
     supabase.rpc('app_circuito').then(({ data }) => {
       if (!data) { setD('no'); return }
       const c = data as DatosCircuito
@@ -31,7 +33,8 @@ export default function Circuito() {
       setNuevo(ganados.filter(p => !vistos.includes(p)))
       guardar('capp_premios_vistos', ganados)
     })
-  }, [])
+  }
+  useEffect(cargar, [])
 
   if (d === null) return <div className="capp-centro"><h1>Un momento…</h1></div>
   if (d === 'no') return <div className="capp-centro"><h1>El circuito aún no está abierto</h1><p><Link href="/app">Volver</Link></p></div>
@@ -53,8 +56,8 @@ export default function Circuito() {
             <em>{sp ? <>Faltan {sp.pts - d.puntos} para {premio(sp.premio)?.emoji} {premio(sp.premio)?.nombre.toLowerCase()}</> : '¡Tienes todos los regalos!'}</em></div>
         </div>
 
-        <svg className="capp-circ-mapa" viewBox="0 0 304 460" role="img" aria-label="El camino del tramo">
-          <path d={camino} fill="none" stroke="#A8CDD1" strokeWidth="10" strokeLinecap="round" strokeLinejoin="round" strokeDasharray="2 16"/>
+        <svg className="capp-circ-mapa" viewBox="0 0 304 460" role="img" aria-label="El camino del tramo" style={{ background: CIELOS[Math.min(w.ti, CIELOS.length - 1)] }}>
+          <path d={camino} fill="none" stroke="#fff" strokeOpacity=".85" strokeWidth="10" strokeLinecap="round" strokeLinejoin="round" strokeDasharray="2 16"/>
           <text x={SALIDA[0]} y={SALIDA[1] + 4} textAnchor="middle" fontSize="11" fontWeight="800" fill="#5E6B69">{w.ti ? '' : 'Salida'}</text>
           {w.tramo.casillas.map((c, i) => {
             const [x, y] = SITIOS[i], hecha = d.puntos >= c.pts, meta = i === w.tramo.casillas.length - 1
@@ -68,11 +71,15 @@ export default function Circuito() {
             </g>
           })}
           <g transform={`translate(${yo[0]} ${yo[1] - 34})`} className="capp-circ-yo">
-            <circle r="21" fill="#5A969E" stroke="#fff" strokeWidth="3"/>
-            <text y="7" textAnchor="middle" fontSize="20">🙂</text>
-            <text y="36" textAnchor="middle" fontSize="11" fontWeight="800" fill="#1F4A50">Tú</text>
+            {/* Su célula (en vez de la carita) */}
+            <image href="/app-avatar/celula-mini.png" x="-30" y="-36" width="60" height="57"/>
+            <text y="34" textAnchor="middle" fontSize="11" fontWeight="800" fill="#fff" stroke="#1F4A50" strokeWidth="3" paintOrder="stroke">Tú</text>
           </g>
         </svg>
+
+        {/* ENERGÍA: lo ganado en clase se gasta entrenando para avanzar (sql/app-16). */}
+        {d.energia != null && <button type="button" className="capp-circ-energia" disabled={!d.energia} onClick={() => setEntrenando(true)}>
+          <b>⚡ {d.energia}</b><span>{d.energia ? 'Entrenar para avanzar' : 'Ven a clase para ganar energía'}</span></button>}
 
         {d.racha > 0 && <div className="capp-circ-racha">🔥 Llevas <b>{d.racha} {d.racha === 1 ? 'semana' : 'semanas'}</b> seguidas
           <small>{d.vino_semana ? 'Esta semana ya cuenta. ' : 'Si vienes esta semana: +20. '}Si un día fallas, no pierdes puntos: solo empieza otra racha.</small></div>}
@@ -87,6 +94,8 @@ export default function Circuito() {
             <li>💬 Decir cuánto te costó<b>+3</b></li>
             <li>🔥 Cada semana que vienes<b>+20</b></li>
             <li>🔥🔥 4 semanas seguidas<b>+60</b></li>
+            <li>⚡ Lo ganado es energía: gástala entrenando aquí con tus ejercicios<b>⚡</b></li>
+            <li>🥇 Extra de tu cromo (1 vez al día)<b>+1 a +5</b></li>
           </ul>
         </section>
 
@@ -120,6 +129,9 @@ export default function Circuito() {
           <button type="button" onClick={() => setNuevo(nuevo.slice(1))}>Luego</button>
         </div>
       </div>}
+      {entrenando && d.energia ? <div className="capp-j-velo">
+        <div className="capp-j-hoja"><Entrenar energia={d.energia} extraHoy={!!d.extra_hoy} onFin={() => { setEntrenando(false); cargar() }}/></div>
+      </div> : null}
       <Navegacion/>
     </>
   )

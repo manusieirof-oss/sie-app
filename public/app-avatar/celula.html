@@ -1068,10 +1068,15 @@ const ACT = {
   comer: { emo: 'come', txt: '' }, cama: { emo: 'dormida', txt: '🛏️ no hay quien la saque de la cama' },
 }
 const COMIDAS = [['kebab', '🥙 comiéndose un kebab'], ['pasta', '🍝 platazo de pasta en el sofá'], ['burger', '🍔 hamburguesa con queso']]
+// EN EL JUEGO DEL CIRCUITO (?juego=pesas|saltos): siempre ese ejercicio, y cada toque de
+// la app (mensaje 'sie-rep') es una repetición; sin toques se queda quieta.
+const JUEGO = ['pesas', 'saltos'].includes(Q.get('juego')) ? Q.get('juego') : null
+let kJuego = 0, kObjetivo = 0
+if (JUEGO) window.addEventListener('message', e => { if (e.origin === location.origin && e.data?.tipo === 'sie-rep') { kObjetivo += JUEGO === 'saltos' ? 1 / 1.7 : Math.PI / 3.2; ultimoToque = reloj.getElapsedTime() } })
 let pct = Q.has('pct') ? Math.max(0, Math.min(100, +Q.get('pct') || 0)) : 85, nivel = '', act = null, actDur = 0, actT0 = 0, actI = -1, comidaI = 0, comida = 'kebab', mordiscos = 0, ultMordisco = -1, repMostrada = 0
 const nivelDe = (p) => p >= 70 ? 'activo' : p >= 40 ? 'normal' : 'vago'
 function siguienteAct(t) {
-  const lista = RUTINAS[nivel]
+  const lista = JUEGO ? [[JUEGO, 1e9]] : RUTINAS[nivel]
   // La voltereta acaba en 360°: se deja en 0 para que no "desgire" al cambiar.
   truco.rotation.set(0, truco.rotation.y % (Math.PI * 2), 0)
   if (!lista) { act = null; return }
@@ -1233,7 +1238,8 @@ function bucle() {
   if (txt !== emoMostrada) { estadoEl.textContent = txt; emoMostrada = txt }
 
   // Lo que hace ahora mismo: datos que usan la cara y la postura más abajo.
-  const k = actPose ? t - actT0 : 0
+  if (JUEGO) kJuego += (kObjetivo - kJuego) * .18
+  const k = actPose ? (JUEGO ? kJuego : t - actT0) : 0
   let lift = 0      // al comer: 0 con la comida abajo, 1 en la boca
   if (actPose === 'comer') {
     const p = (k % 2.6) / 2.6, ez = x => x * x * (3 - 2 * x)

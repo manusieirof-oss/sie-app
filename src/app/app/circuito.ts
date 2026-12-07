@@ -93,7 +93,21 @@ export const enClases = (pts: number) => Math.max(1, Math.ceil(pts / 13))
 export const decorQuitado = (): string[] => { try { return JSON.parse(localStorage.getItem('capp_decor_quitado') || '[]') } catch { return [] } }
 export const guardarDecorQuitado = (v: string[]) => { try { localStorage.setItem('capp_decor_quitado', JSON.stringify(v)) } catch {} }
 
+// El extra del cromo al entrenar en el circuito (una vez al día), por su color.
+export const BONO: Record<string, number> = { bronce: 1, plata: 2, oro: 3, diamante: 5 }
+// El cielo y la hierba de cada tramo (como el escenario del inicio).
+export const CIELOS = [
+  'linear-gradient(180deg,#5FB6E0,#9AD7EE 40%,#D8F1E4 52%,#9BD39B 52%,#6FB872)',
+  'linear-gradient(180deg,#5AAED6,#96D2E6 40%,#CFEBD8 52%,#7DBE7A 52%,#4E9A56)',
+  'linear-gradient(180deg,#7FB9E6,#B5D8F2 40%,#E6F0F5 52%,#C4CFD4 52%,#98A9B1)',
+  'linear-gradient(180deg,#4FC3EA,#9BE0F2 40%,#E8F7F7 52%,#F2DFA6 52%,#E2C47E)',
+  'linear-gradient(180deg,#8EAEE3,#BACDEF 40%,#E9EEF7 52%,#BFC3CC 52%,#9DA2AE)',
+  'linear-gradient(180deg,#F08F6A,#F6B992 40%,#FBE3CC 52%,#9C7B68 52%,#7A5C4C)',
+]
+
 export interface DatosCircuito {
+  /** puntos = dónde está en el camino; ganados = todo lo ganado; energia = lo que le queda por gastar (sql/app-16). */
+  ganados?: number, energia?: number, extra_hoy?: boolean,
   puntos: number, clases: number, racha: number, vino_semana: boolean,
   ultima: null | { fecha: string, clase: number, esfuerzo: number, racha: number, cuatro: number }
 }

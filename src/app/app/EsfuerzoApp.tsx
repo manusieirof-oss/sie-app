@@ -44,8 +44,10 @@ export default function EsfuerzoApp() {
 /** AL ACABAR LA CLASE: los puntos que ha sumado y lo que le falta para el siguiente regalo. */
 function AvisoPuntos({ c }: { c: DatosCircuito }) {
   const u = c.ultima!, suma = u.clase + u.esfuerzo + u.racha + u.cuatro
-  const w = dondeEstoy(c.puntos), sp = w.sigPremio
-  const pct = sp ? Math.min(100, Math.round(100 * c.puntos / sp.pts)) : 100
+  // Con la energía que tiene por gastar, ¿a qué regalo llega?
+  const llega = c.puntos + (c.energia || 0)
+  const w = dondeEstoy(llega), sp = w.sigPremio
+  const pct = sp ? Math.min(100, Math.round(100 * llega / sp.pts)) : 100
   const partes = [['🏋️ Clase', u.clase], ['💬 Esfuerzo', u.esfuerzo], ['🔥 Racha', u.racha], ['🔥🔥 4 semanas', u.cuatro]].filter(p => p[1])
   return (
     <section className="capp-sec" aria-label="Puntos de tu clase">
@@ -54,9 +56,9 @@ function AvisoPuntos({ c }: { c: DatosCircuito }) {
         <div className="g">+{suma}</div>
         <div style={{ fontSize: 13, color: 'var(--gris)' }}>{partes.map(p => `${p[0]} +${p[1]}`).join(' · ')}</div>
         {sp && <><div className="bar"><span style={{ width: pct + '%' }}/></div>
-          <div style={{ fontSize: 15 }}><b>Te {enClases(sp.pts - c.puntos) === 1 ? 'falta 1 clase' : `faltan ${enClases(sp.pts - c.puntos)} clases`}</b> para <IconoPremio id={sp.premio}/> {premio(sp.premio)?.nombre.toLowerCase()}</div></>}
+          <div style={{ fontSize: 15 }}><b>Te {enClases(sp.pts - llega) === 1 ? 'falta 1 clase' : `faltan ${enClases(sp.pts - llega)} clases`}</b> para <IconoPremio id={sp.premio}/> {premio(sp.premio)?.nombre.toLowerCase()}</div></>}
         {c.racha > 0 ? <div style={{ fontSize: 13, color: '#C0601A', marginTop: 8 }}>🔥 Llevas {c.racha} {c.racha === 1 ? 'semana' : 'semanas'} seguidas. La semana que viene: +20</div> : null}
-        <Link className="capp-boton" href="/app/circuito" style={{ display: 'block', textDecoration: 'none', marginTop: 14 }}>Ver mi circuito</Link>
+        <Link className="capp-boton" href="/app/circuito" style={{ display: 'block', textDecoration: 'none', marginTop: 14 }}>{c.energia ? `⚡ Gastar tu energía (${c.energia})` : 'Ver mi circuito'}</Link>
       </div>
     </section>
   )
