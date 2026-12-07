@@ -10,7 +10,7 @@ import Hoja3D from '../Hoja3D'
 // segundos (como se le puso) y marca «Sesión hecha». Y «Mi casa»: su material, su tiempo
 // y cuántas veces a la semana, para que le preparéis lo que le venga bien.
 
-export const MATERIAL_CASA = ['Esterilla', 'Silla', 'Gomas', 'Mancuernas', 'Kettlebell', 'Fitball', 'Escaleras', 'Step', 'Bici estática', 'Barra de dominadas', 'Rodillo', 'Banco']
+const MATERIAL_CASA = ['Esterilla', 'Silla', 'Gomas', 'Mancuernas', 'Kettlebell', 'Fitball', 'Escaleras', 'Step', 'Bici estática', 'Barra de dominadas', 'Rodillo', 'Banco']
 const DIAS = ['L', 'M', 'X', 'J', 'V', 'S', 'D']
 const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 const ll = (x: any) => x !== '' && x != null
