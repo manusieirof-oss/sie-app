@@ -38,6 +38,29 @@ export default function RecuperacionesTab({ ajustes, set }: any) {
         <input className="input" type="number" min={7} value={ajustes.sesion_aviso_dias||'90'} onChange={e=>set('sesion_aviso_dias',e.target.value)} style={{maxWidth:120}}/>
         <div style={{fontSize:9,color:'var(--grl)',marginTop:3}}>En la ficha sale «⏱ N días» en la sesión. Solo avisa: finalizarla lo decides tú.</div>
       </div>
+      {/* APP DE CLIENTES (sql/app-17): avisar de que no viene y de molestias. */}
+      {([['app_falta_activa', 'App: pueden avisar de que no vienen', 'Desde su app. Su cita pasa a Cancelada (con aviso), como si llamaran al centro.'],
+         ['app_molestia_activa', 'App: pueden avisar de molestias', 'Marcan la zona, cuánto les duele y qué les pasa. Os llega a su ficha (Salud · Actualmente).']] as const).map(([k, t, d]) => (
+        <div key={k} style={{marginBottom:12}}>
+          <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:12,padding:'10px 12px',background:'var(--bl)',borderRadius:'var(--rl)',border:'1px solid var(--bd)'}}>
+            <div>
+              <div style={{fontSize:11,fontWeight:400,color:'var(--n)'}}>{t}</div>
+              <div style={{fontSize:9,color:'var(--grl)',fontWeight:300,lineHeight:1.5}}>{d}</div>
+            </div>
+            <button onClick={()=>set(k,ajustes[k]==='false'?'true':'false')}
+              style={{flexShrink:0,width:40,height:22,borderRadius:99,background:ajustes[k]!=='false'?'var(--g)':'var(--bm)',border:'none',cursor:'pointer',transition:'background .2s',position:'relative'}}>
+              <div style={{width:16,height:16,borderRadius:'50%',background:'#fff',position:'absolute',top:3,transition:'left .2s',left:ajustes[k]!=='false'?'21px':'3px',boxShadow:'0 1px 3px rgba(0,0,0,.2)'}}/>
+            </button>
+          </div>
+        </div>
+      ))}
+      {ajustes.app_falta_activa!=='false'&&(
+        <div className="field" style={{marginBottom:12}}>
+          <label>App: hasta cuántas horas antes de la clase pueden avisar</label>
+          <input className="input" type="number" min={0} value={ajustes.app_falta_horas??'2'} onChange={e=>set('app_falta_horas',e.target.value)} style={{maxWidth:120}}/>
+          <div style={{fontSize:9,color:'var(--grl)',marginTop:3}}>0 = hasta la hora de la clase. Más tarde, la app les dice que llamen al centro.</div>
+        </div>
+      )}
       {ajustes.recuperaciones_activas==='true'&&(
         <div className="g2">
           <div className="field">

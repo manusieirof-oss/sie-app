@@ -6,6 +6,7 @@ import { useRouter, usePathname } from 'next/navigation'
 import Link from 'next/link'
 import AvisoRenovacion from './AvisoRenovacion'
 import { renovarCuotas } from '@/lib/bonos'
+import { procesarAvisosApp } from '@/lib/avisosApp'
 import { borrarBorradores } from '@/lib/borradores'
 import { aplicarEstadosProgramados } from '@/lib/estadosPaciente'
 import { finalizarProgramadas } from '@/lib/sesionViva'
@@ -216,6 +217,15 @@ export default function ClientLayout({ children }: { children: React.ReactNode }
     supabase.from('bonos').select('estado_pago').eq('activo', true).in('estado_pago', ['pendiente', 'impago'])
       .then(({ data }) => setPorCobrar((data || []).length))
   }, [user, pathname])
+
+  /* «NO PUEDO IR» DE LA APP DE CLIENTES (lib/avisosApp): sus citas pasan a canceladas con
+     las reglas de siempre. Lo hace cualquier SIE abierto del equipo, al entrar y cada minuto. */
+  useEffect(() => {
+    if (!perfil || enModoPractica() || pathname.startsWith('/app')) return
+    procesarAvisosApp()
+    const t = setInterval(() => { procesarAvisosApp() }, 60000)
+    return () => clearInterval(t)
+  }, [perfil]) // eslint-disable-line react-hooks/exhaustive-deps
 
   /* USO DEL EQUIPO: cada pantalla que abre cada uno, una vez al día (pantalla /uso de
      dirección). Si la tabla aún no existe, falla en silencio. */

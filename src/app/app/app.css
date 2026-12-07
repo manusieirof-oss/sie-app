@@ -503,3 +503,15 @@
 .capp-ent-toca{display:grid;place-items:center;width:132px;height:132px;margin:14px auto 0;border-radius:50%;border:0;background:radial-gradient(circle at 40% 35%,#7CD3C4,#3E8F86);color:#fff;font:800 24px var(--f-titulo,inherit);box-shadow:0 8px 0 #2D6E62,0 14px 24px rgba(0,0,0,.2);cursor:pointer;touch-action:manipulation;user-select:none;-webkit-user-select:none}
 .capp-ent-toca:active{transform:translateY(6px);box-shadow:0 2px 0 #2D6E62}
 .capp-ent-salir{margin-top:12px;border:0;background:none;color:var(--gris);font-size:15px;font-family:inherit;cursor:pointer;padding:8px}
+
+/* ---- Avisar desde la app: no puedo ir y me duele (sql/app-17) ---- */
+.capp-j-nopuedo{display:block;margin:10px auto 0;border:0;background:rgba(255,255,255,.92);color:#B5372D;font:700 13.5px inherit;font-family:inherit;border-radius:99px;padding:7px 14px;cursor:pointer;box-shadow:0 2px 0 rgba(14,52,57,.2)}
+.capp-avisar h3{font-size:22px;margin:0 0 6px}.capp-avisar p{color:var(--gris);font-size:14.5px;margin:0 0 10px}
+.capp-avisar-op{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 10px}
+.capp-avisar-op button{border:0;background:var(--blanco);color:var(--tinta);border-radius:99px;padding:8px 13px;font:700 14px inherit;font-family:inherit;cursor:pointer}
+.capp-avisar-op button.on{background:var(--tinta);color:#fff}
+.capp-avisar-eva{display:grid;grid-template-columns:repeat(11,1fr);gap:3px;margin-bottom:8px}
+.capp-avisar-eva button{aspect-ratio:1;border:0;border-radius:8px;background:var(--blanco);font:700 13px inherit;font-family:inherit;color:var(--tinta);cursor:pointer;padding:0}
+.capp-avisar-eva button.on{background:#E2574C;color:#fff}
+.capp-avisar textarea{width:100%;resize:none;margin-bottom:10px}
+.capp-aviso-ok{text-align:center;padding:10px 4px}.capp-aviso-ok b{font-size:22px;color:var(--verde)}.capp-aviso-ok p{color:var(--gris)}

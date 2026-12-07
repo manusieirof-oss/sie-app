@@ -7,6 +7,7 @@ import { tiene } from './activas'
 import Avisos from './Avisos'
 import Avatar from './Avatar'
 import EsfuerzoApp from './EsfuerzoApp'
+import { NoPuedoIr, MeDuele } from './AvisarApp'
 import { dondeEstoy, premio, PREMIOS, decorQuitado } from './circuito'
 
 // INICIO DE LA APP DE CLIENTES, COMO UN JUEGO: arriba sus marcadores (puntos del circuito,
@@ -38,7 +39,9 @@ export default function InicioApp() {
   const [ava, setAva] = useState<any>(null)
   const [esf, setEsf] = useState(false)
   const [sobre, setSobre] = useState(false)
-  const [hoja, setHoja] = useState<null | 'avisos' | 'menu' | 'esfuerzo'>(null)
+  const [opc, setOpc] = useState<any>(null)
+  const [citaAviso, setCitaAviso] = useState<any>(null)
+  const [hoja, setHoja] = useState<null | 'avisos' | 'menu' | 'esfuerzo' | 'nopuedo' | 'duele'>(null)
 
   useEffect(() => {
     supabase.auth.getSession().then(async ({ data }) => {
@@ -53,6 +56,7 @@ export default function InicioApp() {
       if (tiene(y.activas, 'circuito')) supabase.rpc('app_circuito').then(({ data: k }) => setCirc(k || null))
       if (tiene(y.activas, 'avatar')) supabase.rpc('app_avatar').then(({ data: a }) => setAva(a || null))
       if (tiene(y.activas, 'esfuerzo')) supabase.rpc('app_mi_esfuerzo').then(({ data: e }) => setEsf(!!e && (e as any).esfuerzo == null))
+      supabase.rpc('app_opciones').then(({ data: o }) => setOpc(o || null))
       if (tiene(y.activas, 'album')) supabase.rpc('app_album').then(({ data: al }) => setSobre((al as any)?.sobre === true))
     })
   }, [])
@@ -67,7 +71,8 @@ export default function InicioApp() {
     </div>
   )
 
-  const prox = citas.proximas[0]
+  // Las clases de las que ya avisó que no viene no salen (SIE las pasa a canceladas).
+  const prox = citas.proximas.find((c: any) => !(opc?.avisadas || []).includes(c.id))
   const w = circ ? dondeEstoy(circ.puntos) : null
   const sp = w?.sigPremio
   const pctPremio = sp && circ ? Math.min(100, Math.round(100 * circ.puntos / sp.pts)) : 100
@@ -113,12 +118,14 @@ export default function InicioApp() {
           {pinta(false)}
           <div className="burbujas">
             {esf && <button type="button" onClick={() => setHoja('esfuerzo')}><b>💬<sup>!</sup></b><small>¿Cuánto<br/>te costó?</small></button>}
+            {opc?.molestia && <button type="button" onClick={() => setHoja('duele')}><b>🩹</b><small>¿Te duele<br/>algo?</small></button>}
             {novedades > 0 && <Link href="/app/celula"><b>🎁<sup>{novedades}</sup></b><small>Novedades</small></Link>}
           </div>
           {ava && <Link href="/app/celula" className="cartel">🏃 Asistencia del mes: {ava.pct}%<span className="b"><span style={{ width: ava.pct + '%' }}/></span></Link>}
         </div>
 
         {/* ACCIÓN */}
+        {prox && opc?.faltar && prox.id && <button type="button" className="capp-j-nopuedo" onClick={() => { setCitaAviso(prox); setHoja('nopuedo') }}>✕ No puedo ir a mi próxima clase</button>}
         <div className="capp-j-accion">
           {tiene(yo.activas, 'album') ? <Link href="/app/album" className="peq">🎴<small>Álbum</small>{sobre && <sup>1</sup>}</Link> : <span/>}
           {prox
@@ -134,6 +141,8 @@ export default function InicioApp() {
         <div className="capp-j-hoja" onClick={e => e.stopPropagation()}>
           {hoja === 'avisos' && <Avisos/>}
           {hoja === 'esfuerzo' && <EsfuerzoApp/>}
+          {hoja === 'nopuedo' && citaAviso && <NoPuedoIr cita={citaAviso} horas={opc?.horas || 0} onHecho={() => setOpc((o: any) => ({ ...o, avisadas: [...(o?.avisadas || []), citaAviso.id] }))}/>}
+          {hoja === 'duele' && <MeDuele/>}
           {hoja === 'menu' && <section className="capp-sec" style={{ marginTop: 0 }}>
             <h3>Tu cuenta</h3>
             <button type="button" className="capp-boton" onClick={async () => { await supabase.auth.signOut(); window.location.href = '/app' }}>Cerrar sesión</button>
