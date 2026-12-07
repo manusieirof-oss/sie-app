@@ -61,6 +61,10 @@ export interface Visor {
   pausa(on: boolean): void
   velocidad(v: number): void
   soloMusculo(id: string | null): void
+  /** Tocar el muñeco: avisa del hueso, el músculo y la altura de lo tocado (null = apagado). */
+  elegir(cb: ((h: { hueso: string, musculo: string | null, y: number }) => void) | null): void
+  /** Músculos encendidos fijos (sin parpadeo), en vez de los del ejercicio (null = los del ejercicio). */
+  resaltar(ids: string[] | null): void
   ir(u: number): void                                // se para en ese punto de la repetición (0–1)
   /** Foto fija de la animación en el punto u (0–1), vista de tres cuartos. Devuelve un PNG
       (data URL, con fondo transparente). Para las miniaturas: un solo visor saca todas. */
@@ -461,13 +465,31 @@ export async function crearVisor(el: HTMLElement, eventos: { fase?: (t: string) 
   }
 
   // ── Interacción: arrastrar gira la cámara ──
-  const abajo = (e: PointerEvent) => { el.setPointerCapture(e.pointerId); arrastre = { x: e.clientX, y: e.clientY } }
+  let alElegir: ((h: { hueso: string, musculo: string | null, y: number }) => void) | null = null, fijos: string[] | null = null, bajo: { x: number, y: number } | null = null
+  const abajo = (e: PointerEvent) => { el.setPointerCapture(e.pointerId); arrastre = { x: e.clientX, y: e.clientY }; bajo = { x: e.clientX, y: e.clientY } }
   const mueve = (e: PointerEvent) => {
     if (!arrastre) return
     angulo -= (e.clientX - arrastre.x) * .008; alto = Math.max(-5, Math.min(80, alto + (e.clientY - arrastre.y) * .25))
     arrastre = { x: e.clientX, y: e.clientY }; ultimoArrastre = performance.now() / 1000; vistaAct = 'giro'
   }
-  const suelta = () => { arrastre = null }
+  // TOCAR (sin arrastrar): qué hueso y qué músculo hay bajo el dedo.
+  const ray = new THREE.Raycaster()
+  const toca = (e: PointerEvent) => {
+    if (!alElegir) return
+    const rc = el.getBoundingClientRect()
+    ray.setFromCamera(new THREE.Vector2((e.clientX - rc.left) / rc.width * 2 - 1, -(e.clientY - rc.top) / rc.height * 2 + 1), cam)
+    const hit = ray.intersectObject(fuera, false)[0]
+    if (!hit?.face) return
+    const si = geo.getAttribute('skinIndex'), sw = geo.getAttribute('skinWeight'), v = hit.face.a
+    let mejor = 0, peso = -1
+    for (let k = 0; k < 4; k++) { const w = sw.getComponent(v, k); if (w > peso) { peso = w; mejor = si.getComponent(v, k) } }
+    const mm = geo.getAttribute('mm').getX(v), mid = Math.round(geo.getAttribute('mid').getX(v))
+    alElegir({ hueso: huesos[mejor]?.name || '', musculo: mm > .3 ? RIG.musculos[mid] || null : null, y: hit.point.y })
+  }
+  const suelta = (e?: PointerEvent) => {
+    if (e && e.type === 'pointerup' && bajo && Math.hypot(e.clientX - bajo.x, e.clientY - bajo.y) < 8) toca(e)
+    arrastre = null; bajo = null
+  }
   el.addEventListener('pointerdown', abajo); el.addEventListener('pointermove', mueve)
   el.addEventListener('pointerup', suelta); el.addEventListener('pointercancel', suelta)
   const ro = new ResizeObserver(() => { if (!W() || !H()) return; r.setSize(W(), H(), false); cam.aspect = W() / H(); cam.updateProjectionMatrix() })
@@ -501,6 +523,7 @@ export async function crearVisor(el: HTMLElement, eventos: { fase?: (t: string) 
     const pulso = .55 + .45 * Math.sin(ahora * 6)
     uM.value.fill(0)
     anim.musculos.forEach(([id], i) => { const k = RIG.musculos.indexOf(id); if (k >= 0 && (!solo || solo === id)) uM.value[k] = (solo ? 1 : i < 2 ? 1 : .55) * pulso })
+    if (fijos) { uM.value.fill(0); fijos.forEach(id => { const k = RIG.musculos.indexOf(id); if (k >= 0) uM.value[k] = .95 }) }
     // Cámara
     const c = media(['cadera', 'pecho'])
     objetivo.lerp(new THREE.Vector3(c.x, anim.suelo ? c.y : (anim.cam?.y ?? 42), c.z), .08)
@@ -527,6 +550,8 @@ export async function crearVisor(el: HTMLElement, eventos: { fase?: (t: string) 
     pausa(on) { if (on === pausado) return; if (on) tPausa = performance.now() / 1000; else t0 += performance.now() / 1000 - tPausa; pausado = on },
     velocidad(v) { const ahora = performance.now() / 1000, u = (ahora - t0) * vel; vel = v; t0 = ahora - u / vel },
     soloMusculo(id) { solo = id },
+    elegir(cb) { alElegir = cb },
+    resaltar(ids) { fijos = ids },
     ir(u) { if (!anim) return; pausado = true; tPausa = t0 + u * anim.dur / vel },
     foto(a, u = .5) {
       poner(a)

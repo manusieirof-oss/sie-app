@@ -72,6 +72,7 @@ body.app.conpanel #esc{height:62vh;border-radius:24px}
 body.app.conpanel .panel{margin:12px 0 30px}
 body.app .w{max-width:none}
 body.escena #esc{background:transparent!important}
+body.pena .bocadillo{display:block!important}
 body.mini #estado,body.mini .bocadillo,body.mini .eleccion,body.mini .aviso{display:none!important}
 body.app #esc{height:100vh;border-radius:0;background:radial-gradient(circle at 50% 42%,#fff 0%,#EEF5F3 70%)}
 </style></head><body><div class="w">
@@ -118,6 +119,8 @@ if (APP) document.body.classList.add('app')
 if (Q.get('panel')) document.body.classList.add('conpanel')   // en grande: vestuario, medallas y objetivos
 if (Q.get('mini')) document.body.classList.add('mini')   // la pequeña del inicio: sin letreros
 const ESCENA = !!Q.get('escena')
+const PENA = !!Q.get('pena')   // «¿seguro que no vas?»: llora y el demonio le habla al oído
+if (PENA) document.body.classList.add('pena')
 if (ESCENA) document.body.classList.add('escena')   // en el escenario del inicio: sin fondo
 
 import * as THREE from 'three'
@@ -499,6 +502,7 @@ const bultos = [...extremidades, ...brotes]
 const humo = sprite('💨', '#9AA', 80), lagrima = sprite('💧', '#5AA7D6', 60), risaD = sprite('😈', '#E2574C', 70)
 const FRASES = {
   angel: ['¡Venga, que en un rato tienes clase!', 'Luego te vas a sentir genial 💪', 'Tu espalda te lo va a agradecer', '¡Solo es una hora, tú puedes!', 'Piensa en lo bien que duermes después'],
+  pena: ['Total, por una clase no pasa nada… 😏', 'Quédate en casita, con tu mantita…', 'Ya irás otro día, ¿no?', 'Mira qué sofá más blandito…'],
   demonio: ['Uff… con lo bien que se está en el sofá 😏', 'Mañana vas, hoy descansa', 'Seguro que llueve… ni mires', 'Total, por un día no pasa nada', 'Hay pizza en la nevera…'],
 }
 let dilema = null
@@ -1034,6 +1038,7 @@ const EMO = {
   sorpresa:  { ojos: 'sorpresa', boca: 'o', rubor: .5,      txt: '😮 ¡oh!' },
   mareada:   { ojos: 'mareo', boca: 'onda', rubor: .4,      txt: '😵‍💫 mareada' },
   preocupada:{ ojos: 'sorpresa', boca: 'triste', rubor: .5, cejas: 'pena', txt: '😟 ¿y mi…?' },
+  llora:     { ojos: 'medio', boca: 'triste', rubor: .8, txt: '😢 snif…' },
   aburrida:  { ojos: 'cerrado', boca: 'recta', rubor: .3,   txt: '😑 aburrida' },
   dormida:   { ojos: 'cerrado', boca: 'o', rubor: .5,       txt: '😴 dormida' },
   risa:      { ojos: 'apretado', boca: 'abierta', rubor: 1, txt: '😆 ¡jaja!' },
@@ -1559,6 +1564,7 @@ function empiezaDilema() {
   dilema = { fase: 'brota', t0: reloj.getElapsedTime(), habla: 'angel', linea: -1, tLinea: 0, hora: 'Clase a las ' + h.toTimeString().slice(0, 5), usadas: { angel: 0, demonio: 0 } }
   document.getElementById('eleTxt').textContent = '⏰ ' + dilema.hora
   minis.forEach(m => { m.visible = true; m.scale.setScalar(.01); m.userData.triste.visible = false; m.userData.boca.visible = true })
+  if (PENA) { angel.visible = false; dilema.pena = true; ponEmo('llora', 9999) }
 }
 function elegir(r) {
   if (!dilema || dilema.fase !== 'habla') return
@@ -1572,6 +1578,7 @@ function elegir(r) {
 document.getElementById('cita').onclick = () => { modo = 'flota'; pintaOps(); empiezaDilema() }
 document.getElementById('eleSi').onclick = () => elegir('voy')
 document.getElementById('eleNo').onclick = () => elegir('no')
+if (PENA) setTimeout(empiezaDilema, 400)
 if (Q.get('cita')) setTimeout(() => {
   empiezaDilema()
   if (dilema) { dilema.hora = 'Clase a las ' + Q.get('cita'); document.getElementById('eleTxt').textContent = '⏰ ' + dilema.hora }
@@ -1591,6 +1598,8 @@ function pasoDilema(t, dt, suave) {
   if (!dilema) { brotes.forEach(b => b.L = lerp(b.L, 0, suave(.2))); return }
   const d = dilema, k = t - d.t0
   escena.updateMatrixWorld()
+  // Llorando: una lágrima que cae de un ojo, una y otra vez.
+  if (d.pena) { ojos[0].getWorldPosition(_v); const f = (t * .9) % 1; lagrima.visible = true; lagrima.position.copy(_v).add(new THREE.Vector3(0, -.12 - f * .8, .25)); lagrima.material.opacity = 1 - f; lagrima.scale.setScalar(.42) }
   // Movimiento de cada célulita: flota, parpadea, el ángel aletea y el demonio menea la cola.
   minis.forEach((m, i) => {
     const u = m.userData, habla = d.fase === 'habla' && d.habla === u.tipo
@@ -1605,6 +1614,7 @@ function pasoDilema(t, dt, suave) {
     // 0–0,9 s: el hombro se hincha como un brazo; 0,9–1,5 s: la célulita sale disparada y el bulto vuelve.
     brotes.forEach((b, i) => {
       const m = minis[i]
+      if (!m.visible) return
       if (k < .9) { b.L = ezz(k / .9) * .45; m.position.copy(puntaBrote(b)); m.scale.setScalar(.15 + ezz(k / .9) * .45) }
       else {
         const p = Math.min(1, (k - .9) / .6)
@@ -1624,11 +1634,11 @@ function pasoDilema(t, dt, suave) {
     // Se turnan cada 2,8 s. A la segunda frase sale la pregunta.
     if (t - d.tLinea > 2.8) {
       d.tLinea = t; d.linea++
-      d.habla = d.linea % 2 ? 'demonio' : 'angel'
-      const lista = FRASES[d.habla], b = d.habla === 'angel' ? bocA : bocD
+      d.habla = d.pena ? 'demonio' : d.linea % 2 ? 'demonio' : 'angel'
+      const lista = d.pena ? FRASES.pena : FRASES[d.habla], b = d.habla === 'angel' ? bocA : bocD
       b.textContent = lista[d.usadas[d.habla]++ % lista.length]
       bocA.classList.toggle('on', d.habla === 'angel'); bocD.classList.toggle('on', d.habla === 'demonio')
-      if (d.linea >= 1) eleccion.classList.add('on')
+      if (d.linea >= 1 && !d.pena) eleccion.classList.add('on')
     }
   } else if (d.fase === 'gana') {
     const g = d.gana, pz = d.pierde

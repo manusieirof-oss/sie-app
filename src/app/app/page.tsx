@@ -7,7 +7,7 @@ import { tiene } from './activas'
 import Avisos from './Avisos'
 import Avatar from './Avatar'
 import EsfuerzoApp from './EsfuerzoApp'
-import { NoPuedoIr, MeDuele } from './AvisarApp'
+import { NoPuedoIr } from './AvisarApp'
 import { dondeEstoy, premio, PREMIOS, decorQuitado } from './circuito'
 
 // INICIO DE LA APP DE CLIENTES, COMO UN JUEGO: arriba sus marcadores (puntos del circuito,
@@ -118,7 +118,6 @@ export default function InicioApp() {
           {pinta(false)}
           <div className="burbujas">
             {esf && <button type="button" onClick={() => setHoja('esfuerzo')}><b>💬<sup>!</sup></b><small>¿Cuánto<br/>te costó?</small></button>}
-            {opc?.molestia && <button type="button" onClick={() => setHoja('duele')}><b>🩹</b><small>¿Te duele<br/>algo?</small></button>}
             {novedades > 0 && <Link href="/app/celula"><b>🎁<sup>{novedades}</sup></b><small>Novedades</small></Link>}
           </div>
           {ava && <Link href="/app/celula" className="cartel">🏃 Asistencia del mes: {ava.pct}%<span className="b"><span style={{ width: ava.pct + '%' }}/></span></Link>}
@@ -141,13 +140,13 @@ export default function InicioApp() {
         <div className="capp-j-hoja" onClick={e => e.stopPropagation()}>
           {hoja === 'avisos' && <Avisos/>}
           {hoja === 'esfuerzo' && <EsfuerzoApp/>}
-          {hoja === 'nopuedo' && citaAviso && <NoPuedoIr cita={citaAviso} horas={opc?.horas || 0} onHecho={() => setOpc((o: any) => ({ ...o, avisadas: [...(o?.avisadas || []), citaAviso.id] }))}/>}
-          {hoja === 'duele' && <MeDuele/>}
+          {hoja === 'nopuedo' && citaAviso && <NoPuedoIr cita={citaAviso} horas={opc?.horas || 0} onCerrar={() => setHoja(null)} onHecho={() => setOpc((o: any) => ({ ...o, avisadas: [...(o?.avisadas || []), citaAviso.id] }))}/>}
           {hoja === 'menu' && <section className="capp-sec" style={{ marginTop: 0 }}>
+            {opc?.molestia && <Link href="/app/estado" className="capp-boton" style={{ display: 'block', textDecoration: 'none', marginBottom: 10 }}>💬 Cuéntanos cómo estás</Link>}
             <h3>Tu cuenta</h3>
             <button type="button" className="capp-boton" onClick={async () => { await supabase.auth.signOut(); window.location.href = '/app' }}>Cerrar sesión</button>
           </section>}
-          <button type="button" className="cerrar" onClick={cerrarHoja}>Cerrar</button>
+          {hoja !== 'nopuedo' && <button type="button" className="cerrar" onClick={cerrarHoja}>Cerrar</button>}
         </div>
       </div>}
     </>

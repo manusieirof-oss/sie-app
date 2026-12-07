@@ -515,3 +515,11 @@
 .capp-avisar-eva button.on{background:#E2574C;color:#fff}
 .capp-avisar textarea{width:100%;resize:none;margin-bottom:10px}
 .capp-aviso-ok{text-align:center;padding:10px 4px}.capp-aviso-ok b{font-size:22px;color:var(--verde)}.capp-aviso-ok p{color:var(--gris)}
+
+/* ---- Cuéntanos cómo estás y «¿seguro?» al no poder ir (sql/app-18) ---- */
+.capp-avisar-cel{display:block;width:100%;height:220px;border:0;border-radius:20px;background:radial-gradient(circle at 50% 40%,#fff,#EEF5F3 70%);margin-bottom:8px}
+.capp-avisar-voy{display:block;width:100%;margin-top:8px;border:0;background:#E2F4E9;color:#1E7A45;border-radius:14px;padding:12px;font:800 16px inherit;font-family:inherit;cursor:pointer}
+.capp-estado-mol{background:var(--blanco);border-radius:18px;padding:14px;margin-bottom:10px}
+.capp-estado-mol b{display:block;font-size:17px}.capp-estado-mol small{color:var(--gris);font-size:13px}
+.capp-estado-mol .ok{color:var(--verde);font-weight:700;margin:8px 0 0}
+.capp-estado-nueva{display:block;width:100%;border:2px dashed var(--verde-2);background:transparent;color:var(--tinta);border-radius:16px;padding:16px;font:700 16px inherit;font-family:inherit;cursor:pointer}
