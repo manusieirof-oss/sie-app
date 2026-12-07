@@ -297,3 +297,19 @@
 .capp-avatar-mini em{display:block;font-style:normal;font-weight:700;color:var(--verde);margin-top:4px}
 .capp-avatar p{margin:8px 4px 0;font-size:15px;color:var(--gris)}
 .capp-avatar p b{color:var(--tinta)}
+
+/* EL 3D EN TU SESIÓN: botón en cada ejercicio y la hoja que sube desde abajo (Hoja3D). */
+.capp-ver3d{margin-left:auto;align-self:center;flex:none;border:0;background:var(--tinta);color:#fff;border-radius:99px;font-size:13px;font-weight:700;padding:7px 12px;cursor:pointer}
+.capp-hoja3d{position:fixed;inset:0;z-index:60;background:rgba(15,30,32,.45);display:flex;align-items:flex-end;justify-content:center;animation:capp-velo .2s ease}
+.capp-hoja3d .hoja{width:100%;max-width:520px;max-height:94dvh;overflow:auto;background:#fff;border-radius:26px 26px 0 0;padding:10px 16px calc(18px + env(safe-area-inset-bottom));animation:capp-sube .25s ease}
+.capp-hoja3d .asa{display:block;width:44px;height:5px;border-radius:9px;background:#d5dcdb;border:0;margin:0 auto 10px;padding:0;cursor:pointer}
+.capp-hoja3d .foto{height:340px;border-radius:14px;overflow:hidden;background:var(--papel);display:grid;place-items:center;color:var(--gris)}
+.capp-hoja3d .foto img{width:100%;height:100%;object-fit:contain}
+.capp-hoja3d .tabs{display:flex;gap:6px;margin:10px 0 6px}
+.capp-hoja3d .tabs button{border:0;border-radius:99px;padding:7px 14px;font-size:14px;background:var(--papel);color:var(--tinta);cursor:pointer}
+.capp-hoja3d .tabs button.on{background:var(--tinta);color:#fff}
+.capp-hoja3d h3{font-size:21px;margin:6px 0 2px}
+.capp-hoja3d p{margin:0;color:var(--gris);font-size:15px}
+.capp-hoja3d .cerrar{width:100%;margin-top:14px;border:0;border-radius:14px;padding:12px;font-size:16px;font-weight:700;background:var(--papel);color:var(--tinta);cursor:pointer}
+@keyframes capp-sube{from{transform:translateY(40px);opacity:.4}to{transform:none;opacity:1}}
+@keyframes capp-velo{from{opacity:0}to{opacity:1}}

@@ -1,5 +1,7 @@
 'use client'
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
+import { animacionDe, resolverEtiquetas } from '@/lib/anim3d/asignar'
+import Hoja3D from '../Hoja3D'
 import { supabase } from '@/lib/supabase'
 import Navegacion from '../Navegacion'
 
@@ -27,6 +29,10 @@ const diaCorto = (f: string) => new Date(f + 'T12:00:00').toLocaleDateString('es
 
 export default function MiSesion() {
   const [datos, setDatos] = useState<any>(undefined)
+  // El ejercicio abierto en 3D (hoja desde abajo). Las etiquetas vienen con la sesión (sql/app-13).
+  const [abierto, setAbierto] = useState<any>(null)
+  const res = useMemo(() => resolverEtiquetas(datos?.etiquetas || []), [datos])
+  const animDe = (e: any) => { try { return e?.anim ? animacionDe(e.anim, res) : null } catch { return null } }
   useEffect(() => {
     supabase.rpc('app_mi_sesion').then(({ data }) => setDatos(data ?? null))
   }, [])
@@ -54,6 +60,7 @@ export default function MiSesion() {
                     {pauta(e) && <span className="pauta">{pauta(e)}</span>}
                     {e.ultima && hizo(e.ultima.series) && <span className="ultima">La última vez ({diaCorto(e.ultima.fecha)}): {hizo(e.ultima.series)}</span>}
                   </span>
+                  {animDe(e) && <button type="button" className="capp-ver3d" onClick={() => setAbierto(e)}>▶ Ver</button>}
                 </li>
               ))}
             </ul>
@@ -61,6 +68,8 @@ export default function MiSesion() {
         ))}
       </main>
       <Navegacion/>
+      {abierto && animDe(abierto) && <Hoja3D nombre={abierto.nombre} pauta={pauta(abierto)} imagen={abierto.imagen} anim={animDe(abierto)!}
+        prescripcion={{ lado: abierto.lado, regimen: abierto.regimen, agarre: abierto.agarre }} logo={datos?.logo ?? null} onCerrar={() => setAbierto(null)}/>}
     </>
   )
 }

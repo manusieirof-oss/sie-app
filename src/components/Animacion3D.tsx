@@ -23,13 +23,32 @@ function logoCentro(): Promise<string | null> {
     return (data as any)?.valor || null
   })().catch(() => null)
 }
+/** Lo programado, en palabras cortas para las chapas: solo lo que se aparta de lo normal y la ejecución. */
+function textosPrescripcion(p?: Prescripcion | null): string[] {
+  if (!p) return []
+  const n = (x?: string | null) => (x || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+  const out: string[] = []
+  const l = n(p.lado)
+  if (/altern/.test(l)) out.push('↔️ Alterno: un lado y luego el otro')
+  else if (/unilateral/.test(l)) out.push('☝️ Con un lado')
+  const r = n(p.regimen)
+  if (/isometric/.test(r)) out.push('⏸️ Isométrico: llega y aguanta')
+  else if (/excentric/.test(r)) out.push('🐢 Excéntrico: baja en 7 s')
+  else if (/explosiv/.test(r)) out.push('⚡ Explosivo: sube con fuerza')
+  else if (/pliometric/.test(r)) out.push('⚡ Pliométrico: rápido')
+  else if (/concentric/.test(r)) out.push('⏱ Baja en 3 s, sube en 1 s')
+  if (p.agarre) out.push('✋ Agarre ' + String(p.agarre).toLowerCase())
+  return out
+}
 const VISTAS: [Vista, string][] = [['giro', '360°'], ['lado', 'Lateral'], ['frente', 'Frontal'], ['arriba', 'Arriba']]
 const ACABADOS: [Acabado, string][] = [['corporativo', 'Verde'], ['blanco', 'Blanco'], ['cristal', 'Cristal']]
 
-export default function Animacion3D({ anim, foto, alto = 420, musculos = true, limpio = false, prescripcion }: {
+export default function Animacion3D({ anim, foto, alto = 420, musculos = true, limpio = false, prescripcion, logoUrl }: {
   anim: AnimEjercicio
   /** Lado, ejecución y agarre prescritos: el muñeco lo hace así (ver lib/anim3d/adaptar). */
   prescripcion?: Prescripcion | null
+  /** El logo del centro ya conocido (la app de clientes no puede leer Ajustes): sin él, se busca. */
+  logoUrl?: string | null
   foto?: string | null
   alto?: number
   musculos?: boolean
@@ -51,6 +70,7 @@ export default function Animacion3D({ anim, foto, alto = 420, musculos = true, l
   const [fotoGrande, setFotoGrande] = useState(false)
   const [logo, setLogo] = useState<string | null>(null)
 
+  const chipsPresc = textosPrescripcion(prescripcion)
   const def = MOVIMIENTOS[anim.mov]
   const animacion = def ? adaptarAnimacion(def.crear(anim.p || {}), prescripcion) : null
   const clave = JSON.stringify([anim, prescripcion || null])
@@ -71,7 +91,7 @@ export default function Animacion3D({ anim, foto, alto = 420, musculos = true, l
         if (!vivo) { v.destruir(); return }
         visor.current = v; setListo(true)
         // El logo del centro (Ajustes › Clínica), en el suelo del estudio.
-        logoCentro().then(u => { if (vivo) setLogo(u) })
+        if (logoUrl !== undefined) setLogo(logoUrl); else logoCentro().then(u => { if (vivo) setLogo(u) })
       } catch (e: any) { setError(e?.message || 'No se pudo cargar la animación') }
     })()
     return () => { vivo = false; visor.current?.destruir(); visor.current = null }
@@ -112,7 +132,12 @@ export default function Animacion3D({ anim, foto, alto = 420, musculos = true, l
         )}
         <div ref={faseEl} style={{ position: 'absolute', left: '50%', bottom: 48, transform: 'translateX(-50%)', marginBottom: limpio ? -34 : 0, background: 'rgba(255,255,255,.9)', padding: '5px 12px',
           borderRadius: 99, fontSize: 13, fontWeight: 600, color: 'var(--gd)', pointerEvents: 'none', whiteSpace: 'nowrap' }} />
-        {limpio && <div style={{ position: 'absolute', left: 12, top: 12, fontSize: 11, color: 'var(--grl)', pointerEvents: 'none' }}>↔ Arrastra para girar</div>}
+        {/* CÓMO SE HACE HOY, arriba a la izquierda (zona libre): lado, ejecución con su ritmo y
+            agarre, según lo programado. El muñeco ya lo hace así (lib/anim3d/adaptar). */}
+        {chipsPresc.length > 0 && <div style={{ position: 'absolute', left: 10, top: 10, display: 'grid', gap: 4, justifyItems: 'start', pointerEvents: 'none', zIndex: 1 }}>
+          {chipsPresc.map((c, i) => <span key={i} style={{ fontSize: 11.5, fontWeight: 600, padding: '3px 9px', borderRadius: 99, background: 'rgba(255,255,255,.92)', color: 'var(--gd)', boxShadow: '0 1px 4px rgba(0,0,0,.08)' }}>{c}</span>)}
+        </div>}
+        {limpio && <div style={{ position: 'absolute', left: 12, ...(chipsPresc.length ? { bottom: 12 } : { top: 12 }), fontSize: 11, color: 'var(--grl)', pointerEvents: 'none' }}>↔ Arrastra para girar</div>}
         {!limpio && <div onPointerDown={e => e.stopPropagation()} style={{ position: 'absolute', left: 8, right: 8, bottom: 10, display: 'flex', gap: 5, flexWrap: 'wrap', justifyContent: 'center' }}>
           {VISTAS.map(([k, l]) => <button key={k} type="button" style={btn(vista === k)} onClick={() => { setVista(k); visor.current?.vista(k) }}>{l}</button>)}
           <span style={{ width: 6 }} />
