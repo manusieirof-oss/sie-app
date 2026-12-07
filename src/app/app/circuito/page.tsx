@@ -79,7 +79,7 @@ export default function Circuito() {
 
         {/* ENERGÍA: lo ganado en clase se gasta entrenando para avanzar (sql/app-16). */}
         {d.energia != null && <button type="button" className="capp-circ-energia" disabled={!d.energia} onClick={() => setEntrenando(true)}>
-          <b>⚡ {d.energia}</b><span>{d.energia ? 'Entrenar para avanzar' : 'Ven a clase para ganar energía'}</span></button>}
+          <b>⚡ {d.energia}</b><span>{d.energia ? 'Usar la energía del entreno' : 'Ven a clase para ganar energía'}</span></button>}
 
         {d.racha > 0 && <div className="capp-circ-racha">🔥 Llevas <b>{d.racha} {d.racha === 1 ? 'semana' : 'semanas'}</b> seguidas
           <small>{d.vino_semana ? 'Esta semana ya cuenta. ' : 'Si vienes esta semana: +20. '}Si un día fallas, no pierdes puntos: solo empieza otra racha.</small></div>}
@@ -94,8 +94,8 @@ export default function Circuito() {
             <li>💬 Decir cuánto te costó<b>+3</b></li>
             <li>🔥 Cada semana que vienes<b>+20</b></li>
             <li>🔥🔥 4 semanas seguidas<b>+60</b></li>
-            <li>⚡ Lo ganado es energía: gástala entrenando aquí con tus ejercicios<b>⚡</b></li>
-            <li>🥇 Extra de tu cromo (1 vez al día)<b>+1 a +5</b></li>
+            <li>⚡ Lo ganado es energía: úsala aquí entrenando con tu célula<b>⚡</b></li>
+            <li>🔥 Extra por tu ritmo (1 vez al día)<b>hasta +5</b></li>
           </ul>
         </section>
 
@@ -137,7 +137,7 @@ export default function Circuito() {
         </div>
       </div>}
       {entrenando && d.energia ? <div className="capp-j-velo">
-        <div className="capp-j-hoja"><Entrenar energia={d.energia} extraHoy={!!d.extra_hoy} onFin={() => { setEntrenando(false); cargar() }}/></div>
+        <div className="capp-j-hoja"><Entrenar energia={d.energia} extraHoy={!!d.extra_hoy} tema={w.ti} onFin={() => { setEntrenando(false); cargar() }}/></div>
       </div> : null}
       <Navegacion/>
     </>

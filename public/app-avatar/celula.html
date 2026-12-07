@@ -326,6 +326,24 @@ const enfado = sprite('💢', '#B05A5A', 80), exclam = sprite('!', '#B05A5A', 96
 const estrellas = [sprite('★', '#E8C35A'), sprite('★', '#E8C35A', 48), sprite('★', '#E8C35A', 56)]
 const sudor = [sprite('💦', '#5AA7D6', 70), sprite('💦', '#5AA7D6', 56)]
 const brillos = [sprite('✨', '#E8C35A', 70), sprite('✨', '#E8C35A', 70)]
+// EL JUEGO DEL CIRCUITO: el saco de boxeo y las chispasJ de cada toque.
+const saco = new THREE.Group(); saco.position.set(2.6, 2.2, 0); saco.visible = false; escena.add(saco)
+{
+  const cuerda = new THREE.Mesh(new THREE.CylinderGeometry(.03, .03, 1, 8), new THREE.MeshStandardMaterial({ color: 0x3A3F44, roughness: .6 })); cuerda.position.y = -.5; saco.add(cuerda)
+  const cuerpoS = new THREE.Mesh(new THREE.CapsuleGeometry(.55, 1.5, 8, 24), new THREE.MeshStandardMaterial({ color: 0xC0392B, roughness: .55 })); cuerpoS.position.y = -2; saco.add(cuerpoS)
+  const banda = new THREE.Mesh(new THREE.CylinderGeometry(.57, .57, .18, 24), new THREE.MeshStandardMaterial({ color: 0x2B2F33, roughness: .6 })); banda.position.y = -1.35; saco.add(banda)
+  const banda2 = banda.clone(); banda2.position.y = -2.65; saco.add(banda2)
+}
+const chispasJ = Array.from({ length: 14 }, (_, i) => { const s = sprite(['💥', '✨', '🔥'][i % 3], '#F2C14E', 80); s.userData.t0 = -9; s.userData.v = new THREE.Vector3(); s.userData.o = new THREE.Vector3(); return s })
+let chispaJ = 0
+function chispazo(t, n, fiesta = false) {
+  for (let k = 0; k < n; k++) {
+    const s = chispasJ[chispaJ++ % chispasJ.length]
+    s.userData.t0 = t
+    s.userData.o.copy(JUEGO === 'saco' && !fiesta ? new THREE.Vector3(2.2, .1 + Math.random() * .6, .5) : new THREE.Vector3((Math.random() - .5) * 2.4, 1.2 + Math.random() * .8, .6))
+    s.userData.v.set((Math.random() - .5) * 2.4, 1 + Math.random() * 1.6, .3)
+  }
+}
 const corazones = [sprite('❤️', '#E25C6A', 64), sprite('👍', '#E8C35A', 64), sprite('❤️', '#E25C6A', 52)]
 const migas = [0, 1, 2, 3, 4].map(() => { const s = sprite('●', '#B9824A', 40); s.scale.setScalar(.16); s.userData.v = new THREE.Vector3(); s.userData.t0 = -9; return s })
 const contador = sprite('1', '#3E7179', 84)
@@ -1173,15 +1191,26 @@ const ACT = {
   musculo: { emo: 'chulo', txt: '💪 ¡mira qué bíceps!' }, trompo: { emo: 'risa', txt: '🌀 ¡giro!' },
   saluda: { emo: 'feliz', txt: '👋 ¡hola!' }, comba: { emo: 'deporte', txt: '🪢 saltando a la comba' }, estira: { emo: 'estira', txt: '🙆 estirando' },
   consola: { emo: 'juega', txt: '🎮 enganchada a la consola' },
+  saco: { emo: 'entrena', txt: '🥊 dándole al saco' },
   movil: { emo: 'pocho', txt: '📱 en el sofá con el móvil' }, tele: { emo: 'tele', txt: '📺 tirada viendo la tele' },
   comer: { emo: 'come', txt: '' }, cama: { emo: 'dormida', txt: '🛏️ no hay quien la saque de la cama' },
 }
 const COMIDAS = [['kebab', '🥙 comiéndose un kebab'], ['pasta', '🍝 platazo de pasta en el sofá'], ['burger', '🍔 hamburguesa con queso']]
 // EN EL JUEGO DEL CIRCUITO (?juego=pesas|saltos): siempre ese ejercicio, y cada toque de
 // la app (mensaje 'sie-rep') es una repetición; sin toques se queda quieta.
-const JUEGO = ['pesas', 'saltos'].includes(Q.get('juego')) ? Q.get('juego') : null
+const JUEGO = ['pesas', 'saltos', 'saco'].includes(Q.get('juego')) ? Q.get('juego') : null
+let golpeT = -9, golpeLado = 1, sacoVel = 0, sacoAng = 0
 let kJuego = 0, kObjetivo = 0
-if (JUEGO) window.addEventListener('message', e => { if (e.origin === location.origin && e.data?.tipo === 'sie-rep') { kObjetivo += JUEGO === 'saltos' ? 1 / 1.7 : Math.PI / 3.2; ultimoToque = reloj.getElapsedTime() } })
+if (JUEGO) window.addEventListener('message', e => {
+  if (e.origin !== location.origin) return
+  const t = reloj.getElapsedTime()
+  if (e.data?.tipo === 'sie-rep') {
+    kObjetivo += JUEGO === 'saltos' ? 1 / 1.7 : Math.PI / 3.2; ultimoToque = t
+    if (JUEGO === 'saco') { golpeT = t; golpeLado = -golpeLado; sacoVel += .16 }
+    chispazo(t, JUEGO === 'saco' ? 2 : 1)
+  }
+  if (e.data?.tipo === 'sie-final') { ponEmo('feliz', 5); for (let i = 0; i < 4; i++) setTimeout(() => chispazo(reloj.getElapsedTime(), 3, true), i * 120) }
+})
 let pct = Q.has('pct') ? Math.max(0, Math.min(100, +Q.get('pct') || 0)) : 85, nivel = '', act = null, actDur = 0, actT0 = 0, actI = -1, comidaI = 0, comida = 'kebab', mordiscos = 0, ultMordisco = -1, repMostrada = 0
 const nivelDe = (p) => p >= 70 ? 'activo' : p >= 40 ? 'normal' : 'vago'
 function siguienteAct(t) {
@@ -1350,6 +1379,17 @@ function bucle() {
 
   // Lo que hace ahora mismo: datos que usan la cara y la postura más abajo.
   if (JUEGO) kJuego += (kObjetivo - kJuego) * .18
+  if (JUEGO === 'saco') {
+    saco.visible = true
+    sacoVel += -sacoAng * .12; sacoVel *= .88; sacoAng = Math.max(-.35, Math.min(.45, sacoAng + sacoVel * .25)); saco.rotation.z = sacoAng
+  }
+  chispasJ.forEach(s => {
+    const a = t - s.userData.t0
+    s.visible = a >= 0 && a < .7
+    if (!s.visible) return
+    s.position.copy(s.userData.o).addScaledVector(s.userData.v, a); s.position.y -= a * a * 2
+    s.material.opacity = 1 - a / .7; s.scale.setScalar(.3 + a * .6)
+  })
   const k = actPose ? (JUEGO ? kJuego : t - actT0) : 0
   let lift = 0      // al comer: 0 con la comida abajo, 1 en la boca
   if (actPose === 'comer') {
@@ -1545,6 +1585,14 @@ function bucle() {
     y = -.18; sx = 1.05; sy = .94; rz = .05; elev = () => -.85
     agarra = 1; objetivo = new THREE.Vector3(.85, -.3, .5)
   }
+  else if (actPose === 'saco') {
+    // Puñetazos al saco, uno con cada brazo: el brazo sale disparado hacia el saco y vuelve.
+    const f = Math.max(0, 1 - (t - golpeT) / .28), g = Math.sin(f * Math.PI)
+    y = Math.abs(Math.sin(t * 6)) * .05; rz = -.08 * g
+    if (golpeLado > 0) { agarra = g; objetivo = new THREE.Vector3(1, .15, .15) }
+    else { agarraIzq = g; objetivoIzq = new THREE.Vector3(.75, .1, .65) }
+    elev = () => -.2
+  }
   else if (actPose === 'tele') {
     y = -.2; sx = 1.05; sy = .94; rz = -.04; giroY = .22; elev = () => -.9
   }
@@ -1652,7 +1700,7 @@ function bucle() {
   const ancho = sTele > .05 ? 3.9 : Math.max(sSofa, sCama) > .05 ? 2.9 : dilema || enFiesta ? 2.9 : 2.0
   const dObj = Math.min(19, Math.max(Math.max(sSofa, sCama) > .05 ? 8.6 : dilema || enFiesta ? 9.4 : 7.4, ancho / (Math.tan(THREE.MathUtils.degToRad(16)) * cam.aspect)))
   // En el escenario del inicio, más lejos: que quepan los brazos, la ropa y las medallas.
-  camD = lerp(camD, dObj * (ESCENA ? 1.2 : APP && Q.get('panel') ? 1.55 : 1), suave(.04))
+  camD = lerp(camD, dObj * (JUEGO === 'saco' ? 1.7 : ESCENA ? 1.2 : APP && Q.get('panel') ? 1.55 : 1), suave(.04))
   cam.position.set(0, .35 + (camD - 7.4) * .06, camD); cam.lookAt(0, .1 - (camD - 7.4) * .05 + (dilema || enFiesta ? .5 : 0), 0)
   pasoDilema(t, dt, suave)
   pasoPuntual(t, dt)

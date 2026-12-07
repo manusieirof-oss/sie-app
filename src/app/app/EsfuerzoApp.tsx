@@ -58,7 +58,7 @@ function AvisoPuntos({ c }: { c: DatosCircuito }) {
         {sp && <><div className="bar"><span style={{ width: pct + '%' }}/></div>
           <div style={{ fontSize: 15 }}><b>Te {enClases(sp.pts - llega) === 1 ? 'falta 1 clase' : `faltan ${enClases(sp.pts - llega)} clases`}</b> para <IconoPremio id={sp.premio}/> {premio(sp.premio)?.nombre.toLowerCase()}</div></>}
         {c.racha > 0 ? <div style={{ fontSize: 13, color: '#C0601A', marginTop: 8 }}>🔥 Llevas {c.racha} {c.racha === 1 ? 'semana' : 'semanas'} seguidas. La semana que viene: +20</div> : null}
-        <Link className="capp-boton" href="/app/circuito" style={{ display: 'block', textDecoration: 'none', marginTop: 14 }}>{c.energia ? `⚡ Gastar tu energía (${c.energia})` : 'Ver mi circuito'}</Link>
+        <Link className="capp-boton" href="/app/circuito" style={{ display: 'block', textDecoration: 'none', marginTop: 14 }}>{c.energia ? `⚡ Usar tu energía (${c.energia})` : 'Ver mi circuito'}</Link>
       </div>
     </section>
   )

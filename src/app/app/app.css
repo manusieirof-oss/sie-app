@@ -625,3 +625,12 @@ main.capp-entra-izq{animation:capp-entra-izq .28s ease-out}
 .capp-j-accion .peq{background:none!important;box-shadow:none!important;color:#fff;min-height:0;font-size:38px}
 .capp-j-accion .peq small{color:#DDF1EE}
 .capp-j-escena .burbujas img{width:40px;height:auto}
+
+/* ---- Usar la energía del entreno: la célula en grande y 5 segundos a tope ---- */
+.capp-ent-cel.grande{height:min(46vh,360px)}
+.capp-ent-marco{position:relative}.capp-ent-marco.f0{animation:capp-flash0 .18s ease-out}.capp-ent-marco.f1{animation:capp-flash1 .18s ease-out}
+@keyframes capp-flash0{0%{filter:brightness(1.35) saturate(1.3)}100%{filter:none}}@keyframes capp-flash1{0%{filter:brightness(1.35) saturate(1.3)}100%{filter:none}}
+.capp-ent-barra.llena span{background:linear-gradient(90deg,#FFD86B,#FF7A3D,#FFD86B);background-size:200% 100%;animation:capp-fuego .5s linear infinite}
+@keyframes capp-fuego{to{background-position:200% 0}}
+.capp-ent-toca{width:150px;height:150px;font-size:26px;background:radial-gradient(circle at 40% 35%,#FF9A6B,#E2574C)!important;box-shadow:0 8px 0 #A8322A,0 14px 24px rgba(0,0,0,.2)!important}
+.capp-ent-toca:active{box-shadow:0 2px 0 #A8322A!important}
