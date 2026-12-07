@@ -107,6 +107,13 @@ export default function Circuito() {
         </section>
 
         <section className="capp-sec">
+          <h3>Para tu álbum</h3>
+          <div className="capp-circ-ropa">
+            {PREMIOS.filter(p => p.tipo === 'album').map(p => { const ok = w.ganados.includes(p.id); return <Link key={p.id} href="/app/album" className={ok ? '' : 'lock'}><i>{p.emoji}</i>{p.nombre}{ok ? ' ✓' : ''}</Link> })}
+          </div>
+        </section>
+
+        <section className="capp-sec">
           <h3>Decora tu escenario</h3>
           <p style={{ margin: '-4px 0 10px', fontSize: 13.5, color: 'var(--gris)' }}>Lo que ganas sale en el inicio, alrededor de tu célula. Toca lo ganado para quitarlo o ponerlo.</p>
           <div className="capp-circ-ropa">
@@ -124,8 +131,8 @@ export default function Circuito() {
         <div className="capp-circ-regalo" onClick={e => e.stopPropagation()}>
           <span><IconoPremio id={nuevo[0]} alto="64px"/></span>
           <h2>¡Regalo nuevo!</h2>
-          <p>Has ganado {premio(nuevo[0])?.nombre.toLowerCase()} para tu {premio(nuevo[0])?.tipo === 'decor' ? 'escenario' : 'célula'}.</p>
-          <Link className="capp-boton" href={premio(nuevo[0])?.tipo === 'decor' ? '/app' : '/app/celula'}>{premio(nuevo[0])?.tipo === 'decor' ? 'Verlo' : 'Ponérsela'}</Link>
+          <p>Has ganado {premio(nuevo[0])?.nombre.toLowerCase()} para tu {premio(nuevo[0])?.tipo === 'decor' ? 'escenario' : premio(nuevo[0])?.tipo === 'album' ? 'álbum' : 'célula'}.</p>
+          <Link className="capp-boton" href={premio(nuevo[0])?.tipo === 'decor' ? '/app' : premio(nuevo[0])?.tipo === 'album' ? '/app/album' : '/app/celula'}>{premio(nuevo[0])?.tipo === 'decor' ? 'Verlo' : 'Ponérsela'}</Link>
           <button type="button" onClick={() => setNuevo(nuevo.slice(1))}>Luego</button>
         </div>
       </div>}

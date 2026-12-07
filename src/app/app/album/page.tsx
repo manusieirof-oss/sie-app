@@ -5,6 +5,8 @@ import Navegacion from '../Navegacion'
 import { Cromo, Sello, nivelDe, siguienteDe, tiempo, fecha, mejoras } from './cromos'
 import Carta from './Carta'
 import SobreAnimado from './SobreAnimado'
+import Decorar, { aplicarDecorado } from './Decorar'
+import { dondeEstoy } from '../circuito'
 import { FUERZAS, EJECUCIONES, principal, fondoDe, elegirFondo } from './cromosFondo'
 
 // EL ÁLBUM DE CROMOS. Una página por zona del cuerpo con los ejercicios que ha hecho en
@@ -36,6 +38,14 @@ export default function Album() {
   const [abriendo, setAbriendo] = useState(false)
   const [sello, setSello] = useState<Sello | undefined>()
   const [fondoSel, setFondoSel] = useState<string | null>(null)
+  // Tapas y sobres ganados en el circuito, y la hoja para elegirlos.
+  const [ganados, setGanados] = useState<string[] | null>(null)
+  const [decorando, setDecorando] = useState(false)
+  const [, setVer] = useState(0)
+  useEffect(() => {
+    supabase.rpc('app_circuito').then(({ data }) => { const g = data ? dondeEstoy((data as any).puntos).ganados : []; setGanados(g); aplicarDecorado(g) })
+    return () => { try { document.body.dataset.tapa = ''; document.body.dataset.sobre = '' } catch {} }
+  }, [])
 
   async function cargar() {
     const { data: a } = await supabase.rpc('app_album')
@@ -69,6 +79,7 @@ export default function Album() {
   return (
     <>
       <main className="capp-col capp-con-nav capp-alb">
+        {ganados && <button type="button" className="capp-alb-decorar" onClick={() => setDecorando(true)}>🎨 Decorar</button>}
         <header className="capp-hola">
           <small>{tiene} {tiene === 1 ? 'cromo conseguido' : 'cromos conseguidos'}{cromos.length - tiene ? `, ${cromos.length - tiene} por conseguir` : ''}</small>
           <h1>Tu álbum</h1>
@@ -157,6 +168,12 @@ export default function Album() {
           </div>
         )
       })()}
+      {decorando && ganados && <div className="capp-velo" onClick={e => { if (e.target === e.currentTarget) setDecorando(false) }}>
+        <div className="capp-hoja" role="dialog" aria-label="Decora tu álbum">
+          <button type="button" className="cerrar" onClick={() => setDecorando(false)} aria-label="Cerrar">✕</button>
+          <Decorar ganados={ganados} onCambio={() => setVer(v => v + 1)}/>
+        </div>
+      </div>}
       {abriendo && <SobreAnimado sello={sello} onFin={() => { setAbriendo(false); cargar() }}/>}
       <Navegacion/>
     </>

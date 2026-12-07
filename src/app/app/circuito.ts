@@ -8,7 +8,7 @@ import { imgDecor } from './dibujosDecor'
 export interface Casilla { pts: number, premio?: string }
 export interface Tramo { nombre: string, casillas: Casilla[] }
 /** sitio: dónde va en el escenario (en % del escenario); fondo = detrás de la célula. */
-export interface Premio { id: string, nombre: string, emoji: string, tipo: 'ropa' | 'decor', img?: string | null,
+export interface Premio { id: string, nombre: string, emoji: string, tipo: 'ropa' | 'decor' | 'album', img?: string | null,
   sitio?: { left?: string, right?: string, top?: string, bottom?: string, alto: string, fondo?: boolean } }
 
 const d = (id: string, nombre: string, emoji: string, sitio: Premio['sitio']): Premio => ({ id, nombre, emoji, tipo: 'decor', img: imgDecor(id), sitio })
@@ -42,6 +42,15 @@ export const PREMIOS: Premio[] = [
   d('banco', 'Banco', '🪑', { right: '22%', bottom: '32%', alto: '12%', fondo: true }),
   d('polea', 'Polea', '⚙️', { left: '20%', bottom: '32%', alto: '30%', fondo: true }),
   d('comba', 'Comba', '🪢', { right: '12%', bottom: '12%', alto: '9%' }),
+  // Para su álbum: tapas y sobres decorados (album/Decorar.tsx)
+  { id: 'tapa_madera', nombre: 'Tapa de madera', emoji: '📔', tipo: 'album' },
+  { id: 'tapa_oro', nombre: 'Tapa dorada', emoji: '📒', tipo: 'album' },
+  { id: 'tapa_galaxia', nombre: 'Tapa galaxia', emoji: '🌌', tipo: 'album' },
+  { id: 'tapa_neon', nombre: 'Tapa neón', emoji: '💡', tipo: 'album' },
+  { id: 'sobre_rayos', nombre: 'Sobres de rayos', emoji: '⚡', tipo: 'album' },
+  { id: 'sobre_estrellas', nombre: 'Sobres de estrellas', emoji: '✨', tipo: 'album' },
+  { id: 'sobre_holo', nombre: 'Sobres holográficos', emoji: '🌈', tipo: 'album' },
+  { id: 'sobre_oro', nombre: 'Sobres de oro', emoji: '🥇', tipo: 'album' },
 ]
 export const premio = (id?: string) => PREMIOS.find(p => p.id === id)
 
@@ -50,11 +59,11 @@ const CASILLAS = 12
 // Los regalos de cada tramo: casilla (de 0 a 11) → premio. Alternan ropa y decorado.
 const REGALOS: Record<number, string>[] = [
   { 2: 'gorra', 4: 'flores', 6: 'bufanda', 8: 'mancuernas', 9: 'camiseta', 11: 'arcoiris' },
-  { 1: 'esterilla', 3: 'sol', 5: 'nubes', 7: 'kettlebell', 8: 'lana', 11: 'mariposas' },
-  { 2: 'fitball', 5: 'plantas', 8: 'espaldera', 11: 'pajaros' },
-  { 2: 'banco', 5: 'perro', 8: 'cielo_sol', 11: 'rack' },
-  { 2: 'gato', 5: 'comba', 8: 'polea', 11: 'lluvia' },
-  { 4: 'conejo' },
+  { 1: 'esterilla', 3: 'sol', 5: 'nubes', 7: 'kettlebell', 8: 'lana', 10: 'tapa_madera', 11: 'mariposas' },
+  { 1: 'sobre_rayos', 2: 'fitball', 5: 'plantas', 8: 'espaldera', 10: 'tapa_oro', 11: 'pajaros' },
+  { 1: 'sobre_estrellas', 2: 'banco', 5: 'perro', 8: 'cielo_sol', 10: 'tapa_galaxia', 11: 'rack' },
+  { 2: 'gato', 5: 'comba', 8: 'polea', 10: 'sobre_holo', 11: 'lluvia' },
+  { 4: 'conejo', 7: 'tapa_neon', 11: 'sobre_oro' },
 ]
 function hazTramos(): Tramo[] {
   const tramos: Tramo[] = []
