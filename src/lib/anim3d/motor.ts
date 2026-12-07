@@ -239,6 +239,8 @@ export async function crearVisor(el: HTMLElement, eventos: { fase?: (t: string) 
   // ── Estado ──
   let anim: Animacion | null = null
   let tabla: { pos: THREE.Vector3, rx: number, rz: number, ik?: Record<string, number> }[] = []
+  /** Hueso y cuánto sobresale el cuerpo por debajo de su articulación (para no atravesar el suelo). */
+  const RADIOS: [string, number][] = [['cabeza', 9], ['manoD', 1.5], ['manoI', 1.5], ['antebrazoD', 3], ['antebrazoI', 3], ['piernaD', 3], ['piernaI', 3], ['pieD', 3.2], ['pieI', 3.2], ['cadera', 6], ['pecho', 7]]
   /** Lo que avanza el cuerpo en una repetición (solo si la animación se desplaza) y en cuál va. */
   const avanceRep = new THREE.Vector3(); let vuelta = 0
   let props: { def: Prop, obj: THREE.Object3D }[] = []
@@ -296,6 +298,12 @@ export async function crearVisor(el: HTMLElement, eventos: { fase?: (t: string) 
       coloca(d)
       raiz.position.y += sube
       raiz.position.x += av[0]; raiz.position.z += av[2]
+      // NADA ATRAVIESA EL SUELO: si algún punto del cuerpo (cabeza, manos, codos, rodillas,
+      // tobillos) queda por debajo, se sube el cuerpo lo justo. Nunca baja.
+      esq.updateMatrixWorld(true)
+      let bajo = 0
+      for (const [n, r] of RADIOS) { const y = hueso[n].getWorldPosition(_v).y - r; if (y < bajo) bajo = y }
+      raiz.position.y -= bajo
       anclaPrev = A.a.join()
       prev = raiz.position.clone()
       tabla.push({ pos: raiz.position.clone(), rx: eje === 'x' ? d : 0, rz: eje === 'z' ? d : 0, ik: ikPierna(a, s) })
@@ -385,8 +393,25 @@ export async function crearVisor(el: HTMLElement, eventos: { fase?: (t: string) 
   }
   // Los props "entre" (barra con las dos manos, banda entre rodillas) se recolocan cada fotograma.
   const _a = new THREE.Vector3(), _b = new THREE.Vector3()
-  function propsEntre() {
+  function propsEntre(u = 0) {
     for (const { def, obj } of props) {
+      /* RUTA: el material va de un punto a otro a lo largo de la repetición (una pelota que
+         sale de las manos, rebota en la pared o el suelo y vuelve). Cada punto es un hueso,
+         el medio entre dos, o un punto fijo (respecto al centro del cuerpo al empezar). */
+      if (def.ruta?.length) {
+        const r = def.ruta
+        let i = 0; while (i < r.length - 2 && u >= r[i + 1].t) i++
+        const A = r[i], B = r[i + 1] || A, k = Math.min(1, Math.max(0, (u - A.t) / ((B.t - A.t) || 1)))
+        const punto = (q: typeof A, out: THREE.Vector3) => {
+          if (q.en && hueso[q.en]) hueso[q.en].getWorldPosition(out)
+          else if (q.entre) { hueso[q.entre[0]].getWorldPosition(out); out.add(hueso[q.entre[1]].getWorldPosition(_v)).multiplyScalar(.5) }
+          else out.set(...(q.pos || [0, 0, 0]))
+          if (q.off) out.add(new THREE.Vector3(...q.off))
+          return out
+        }
+        punto(A, _a); punto(B, _b); obj.position.lerpVectors(_a, _b, k)
+        continue
+      }
       /* CUERDA DE COMBATE: de la mano a un punto fijo del suelo, delante (+z). El punto
          se fija la primera vez, a la altura de esa mano; luego se estira cada fotograma. */
       if ((def.tipo === 'cuerda' || def.tipo === 'goma') && def.desde && hueso[def.desde]) {
@@ -458,7 +483,7 @@ export async function crearVisor(el: HTMLElement, eventos: { fase?: (t: string) 
     const ciclo = tt / anim.dur, u = ciclo - Math.floor(ciclo)
     const { p, fase } = poseEn(anim.claves, u)
     vuelta = Math.max(0, Math.floor(ciclo))
-    aplica(p); colocaEn(u); propsEntre()
+    aplica(p); colocaEn(u); propsEntre(u)
     const n = Math.floor(ciclo); if (n !== reps) { reps = n; eventos.rep?.(n) }
     eventos.fase?.(fase); eventos.progreso?.(u)
     // Parpadeo de los músculos que trabaja: los dos principales, más fuerte.
@@ -494,7 +519,7 @@ export async function crearVisor(el: HTMLElement, eventos: { fase?: (t: string) 
     ir(u) { if (!anim) return; pausado = true; tPausa = t0 + u * anim.dur / vel },
     foto(a, u = .5) {
       poner(a)
-      aplica(poseEn(a.claves, u).p); colocaEn(u); propsEntre()
+      aplica(poseEn(a.claves, u).p); colocaEn(u); propsEntre(u)
       // Los dos músculos principales encendidos, sin parpadeo.
       uM.value.fill(0)
       a.musculos.forEach(([id], i) => { const k = RIG.musculos.indexOf(id); if (k >= 0 && i < 2) uM.value[k] = .9 })

@@ -1,5 +1,5 @@
 import type { Angulos, Apoyo, Clave, Movimiento, Pose, Prop } from './tipos'
-import { generico, masaje, core, flexionBrazos, varios } from './generador'
+import { generico, masaje, core, flexionBrazos, varios, patron } from './generador'
 
 /**
  * LOS MOVIMIENTOS: cada uno sabe construir su animación según los parámetros del
@@ -388,7 +388,8 @@ const inclinado = (inc: number): Pose => une({ raiz: [inc, 0, 0], cabeza: [-inc 
 /** Tumbado boca arriba en un banco plano, pies en el suelo. */
 const EN_BANCO: Pose = une({ raiz: [-90, 0, 0] }, sim('muslo', [30, 0, 10]), sim('pierna', [60, 0, 0]))
 const APOYO_BANCO: Apoyo = { a: ['pieD', 'pieI'], aY: 4, b: ['pecho'], bY: 32 }
-const BANCO_ESPALDA: Prop = { tipo: 'banco', bajo: 'pecho', clave: 0, hueco: 9, off: [0, 0, -8], rot: [0, 90, 0] }
+// A lo largo del cuerpo (antes iba cruzado y la espalda quedaba en el aire).
+const BANCO_ESPALDA: Prop = { tipo: 'banco', bajo: 'pecho', clave: 0, hueco: 9, off: [0, 0, 12] }
 /** A cuatro patas: rodillas bajo la cadera, manos bajo los hombros. */
 const CUATRO: Pose = une({ raiz: [90, 0, 0] }, sim('muslo', [-90, 0, 0]), sim('pierna', [90, 0, 0]), sim('pie', [80, 0, 0]), sim('brazo', [-90, 0, 0]), sim('mano', [-90, 0, 0]))
 /** Plancha: el cuerpo recto boca abajo. */
@@ -1777,7 +1778,7 @@ function conLadoProps(props: Prop[], p: Record<string, string>): Prop[] {
 }
 
 export const MOVIMIENTOS: Record<string, Movimiento> = Object.fromEntries(
-  [sentadilla, zancada, pesoMuerto, pressHombros, puente, birdDog, ...MOVIMIENTOS_MAS, generico, masaje, core, flexionBrazos, varios].map(m => [m.id, m]))
+  [sentadilla, zancada, pesoMuerto, pressHombros, puente, birdDog, ...MOVIMIENTOS_MAS, generico, masaje, core, flexionBrazos, varios, patron].map(m => [m.id, m]))
 
 /** Valores por defecto de los parámetros de un movimiento (la primera opción de cada uno). */
 export function paramsPorDefecto(mov: string): Record<string, string> {

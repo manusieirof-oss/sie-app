@@ -59,6 +59,8 @@ export interface Prop {
   hueco?: number                                     // para "bajo": cuánto queda entre el hueso y la superficie
   alto?: number                                      // altura del cajón/escalón (por defecto, la de un cajón)
   ancho?: number
+  /** Recorrido a lo largo de la repetición (t 0–1): en un hueso, entre dos, o en un punto fijo. */
+  ruta?: { t: number, en?: string, entre?: [string, string], pos?: [number, number, number], off?: [number, number, number] }[]
 }
 
 export interface Animacion {
