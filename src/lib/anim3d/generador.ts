@@ -177,6 +177,7 @@ export const generico: Movimiento = {
     { id: 'lado', nombre: 'Lado', opciones: [['bi', 'Los dos'], ['uni', 'Uno'], ['alterno', 'Alterno']] },
     { id: 'mat', nombre: 'Material', opciones: MATERIALES },
     { id: 'ritmo', nombre: 'Ritmo', opciones: [['dinamico', 'Subir y bajar'], ['iso', 'Aguantar']] },
+    { id: 'agarre', nombre: 'Agarre', opciones: [['normal', 'Normal'], ['supino', 'Palma arriba (supino)'], ['prono', 'Palma abajo (prono)']] },
   ],
   crear(p) {
     const g = GESTOS[p.gesto] || GESTOS.codo_flex
@@ -207,6 +208,17 @@ export const generico: Movimiento = {
       claves = iso
         ? [{ t: 0, fase: '⏸️ Aguanta', p: fin }, { t: .5, p: une(fin, { pecho: [(fin.pecho?.[0] || 0) - 2, fin.pecho?.[1] || 0, fin.pecho?.[2] || 0] }) }, { t: 1, p: fin }]
         : [{ t: 0, fase: g.fases[0], p: ini }, { t: .45, fase: g.fases[1], p: fin }, { t: .55, fase: g.fases[1], p: fin }, { t: 1, p: ini }]
+    }
+    // AGARRE supino/prono: es la mano (palma arriba o abajo), no el cuerpo. Se gira el
+    // antebrazo en todas las claves, dejando su flexión como esté.
+    if (g.parte === 'brazo' && (p.agarre === 'supino' || p.agarre === 'prono') && p.gesto !== 'codo_supin') {
+      const giro = p.agarre === 'supino' ? 70 : -70
+      const ls = lado === 'alterno' ? ['D', 'I'] : lados
+      claves = claves.map(c => {
+        const q = { ...c.p }
+        for (const l of ls) { const v = q['antebrazo' + l] || [0, 0, 0]; q['antebrazo' + l] = [v[0], l === 'D' ? giro : -giro, v[2]] }
+        return { ...c, p: q }
+      })
     }
     // De pie con una pierna en el aire: se apoya solo en la otra.
     let apoyo: Apoyo = b.apoyo
@@ -515,6 +527,58 @@ export function coreDe(nombre: string, pos: string[], mat: string[]): Record<str
   return null
 }
 
+// ── FLEXIONES DE BRAZOS (variantes) ──────────────────────────────────────────
+// «Flexiones con rodillas apoyadas», «con pies elevados», «en pared» y «en suspensión»
+// son nombres propios (no variantes de «Flexiones»), así que el generador las cogía como
+// codo + prono: tumbado moviendo un brazo. Aquí, el empuje entero. En suspensión, muy
+// inclinado = más horizontal = más difícil.
+const FLEX_ARRIBA: Pose = une(sim('brazo', [-86, 0, 12]), sim('mano', [-86, 0, 0]))
+const FLEX_ABAJO: Pose = une(sim('brazo', [-10, 0, 50]), sim('antebrazo', [-84, 0, 0]), sim('mano', [-86, 0, 0]))
+export const flexionBrazos: Movimiento = {
+  id: 'flexion_brazos', nombre: 'Flexiones de brazos (variantes)',
+  params: [{ id: 'variante', nombre: 'Variante', opciones: [['suelo', 'En el suelo'], ['rodillas', 'Con las rodillas apoyadas'], ['pies_elevados', 'Con los pies elevados en cajón'],
+    ['pared', 'En la pared'], ['susp_poco', 'En suspensión, poco inclinado'], ['susp', 'En suspensión'], ['susp_muy', 'En suspensión, muy inclinado']] }],
+  crear(p) {
+    const v = p.variante || 'suelo'
+    const mus: [string, string][] = [['pectoral', 'Pectoral'], ['triceps', 'Tríceps'], ['deltoides', 'Deltoides anterior'], ['core', 'Core']]
+    const fases: [string, string] = ['⬇️ Baja el pecho, cuerpo recto', '⬆️ Empuja']
+    if (v === 'pared' || v.startsWith('susp')) {
+      // De pie inclinado hacia delante, el cuerpo recto: la raíz inclina y los pies
+      // compensan para quedar planos. Los brazos, horizontales respecto al suelo (con el tronco
+      // inclinado hacia delante, el brazo sube lo que se inclina: −90 − inc).
+      const inc = v === 'pared' ? 22 : v === 'susp_poco' ? 28 : v === 'susp' ? 42 : 56
+      const cuerpo = (k: number): Pose => une({ raiz: [k, 0, 0], cabeza: [-k * .3, 0, 0] }, sim('pie', [-k, 0, 0]))
+      const ar = une(cuerpo(inc), sim('brazo', [-90 - inc, 0, 10]))
+      const ab = une(cuerpo(inc + 10), sim('brazo', [-20 - inc, 0, 46]), sim('antebrazo', [-100, 0, 0]))
+      const props: Prop[] = v === 'pared'
+        ? [{ tipo: 'pared', bajo: 'manoD', clave: 0, off: [-8, 0, 3], rot: [0, 0, 0] }]
+        : [{ tipo: 'goma', desde: 'manoD', hacia: [-2, 170, 10] }, { tipo: 'goma', desde: 'manoI', hacia: [2, 170, 10] }]
+      return { dur: 3, claves: [{ t: 0, fase: fases[0], p: ar }, { t: .45, fase: fases[1], p: ab }, { t: .55, fase: fases[1], p: ab }, { t: 1, p: ar }],
+        apoyo: { a: ['pieD', 'pieI'] }, cam: { alto: 8, dist: 260, y: 40 }, props, musculos: mus }
+    }
+    const rod = v === 'rodillas'
+    const piernas: Pose = rod ? sim('pierna', [90, 0, 0]) : {}
+    const ar = une({ raiz: [90, 0, 0], cabeza: [-10, 0, 0] }, piernas, FLEX_ARRIBA)
+    const ab = une({ raiz: [90, 0, 0], cabeza: [-10, 0, 0] }, piernas, FLEX_ABAJO)
+    const elev = v === 'pies_elevados'
+    return {
+      dur: 3, claves: [{ t: 0, fase: fases[0], p: ar }, { t: .45, fase: fases[1], p: ab }, { t: .55, fase: fases[1], p: ab }, { t: 1, p: ar }], suelo: true, cam: { alto: 18, dist: 240, y: 18 },
+      apoyo: { a: rod ? ['piernaD', 'piernaI'] : ['pieD', 'pieI'], aY: rod ? 3 : elev ? 42 : 9, b: ['manoD', 'manoI'], bY: 2.2 },
+      props: elev ? [{ tipo: 'cajon', bajo: 'pieD', clave: 0, hueco: 5, off: [-8, 0, -4] }] : [], musculos: mus,
+    }
+  },
+}
+/** Flexiones de brazos por el nombre (o null). */
+export function flexionDe(nombre: string): Record<string, string> | null {
+  const n = llano(nombre)
+  if (!/^flexiones\b/.test(n)) return null
+  if (/suspension/.test(n)) return { variante: /muy inclinad/.test(n) ? 'susp_muy' : /poco inclinad/.test(n) ? 'susp_poco' : 'susp' }
+  if (/pared/.test(n)) return { variante: 'pared' }
+  if (/pies elevados/.test(n)) return { variante: 'pies_elevados' }
+  if (/rodillas/.test(n)) return { variante: 'rodillas' }
+  return { variante: 'suelo' }
+}
+
 // ── DE LAS ETIQUETAS A LOS PARÁMETROS ────────────────────────────────────────
 const llano = (s: string) => (s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').trim()
 /** Articulación + movimiento (nombres de la biblioteca) → gesto. null si no hay uno hecho. */
@@ -585,7 +649,7 @@ export function matDe(nombres: string[]): string {
  * categoría de una etiqueta. El gesto es el de su anatomía marcado como principal (o
  * el primero con movimiento). null si no hay un gesto hecho para lo que tiene.
  */
-export function desdeEtiquetas(ej: any, etiqueta: (id: string) => { nombre: string, cat: string } | null): { mov: 'generico' | 'masaje' | 'core', p: Record<string, string> } | null {
+export function desdeEtiquetas(ej: any, etiqueta: (id: string) => { nombre: string, cat: string } | null): { mov: 'generico' | 'masaje' | 'core' | 'flexion_brazos', p: Record<string, string> } | null {
   // Masaje (roller, pelota, rodillo plantar): por la zona de su nombre.
   const zm = zonaMasaje(ej?.nombre || '')
   if (zm && !/aquiles con crema/.test(llano(ej?.nombre || ''))) return { mov: 'masaje', p: { zona: zm, con: /pelota|rodillo plantar/.test(llano(ej?.nombre || '')) ? 'pelota' : 'roller' } }
@@ -593,6 +657,8 @@ export function desdeEtiquetas(ej: any, etiqueta: (id: string) => { nombre: stri
   const etsC = (Array.isArray(ej?.etiquetas) ? ej.etiquetas : []).map((id: string) => etiqueta(String(id))).filter(Boolean) as { nombre: string, cat: string }[]
   const pc = coreDe(ej?.nombre || '', etsC.filter(e => e.cat === 'posicion').map(e => e.nombre), etsC.filter(e => e.cat === 'material').map(e => e.nombre))
   if (pc) return { mov: 'core', p: pc }
+  const pf = flexionDe(ej?.nombre || '')
+  if (pf) return { mov: 'flexion_brazos', p: pf }
   const acc: any[] = Array.isArray(ej?.anatomia?.acc) ? ej.anatomia.acc : []
   const orden = [...acc.filter(x => x?.p && x?.m), ...acc.filter(x => !x?.p && x?.m)]
   let gesto: string | null = null
@@ -603,8 +669,18 @@ export function desdeEtiquetas(ej: any, etiqueta: (id: string) => { nombre: stri
   const todo = [ej?.nombre || '', ...ets.map(e => e.nombre)]
   const lado = String(ej?.por_defecto?.lado || '')
   const iso = /isometric/i.test(llano(String(ej?.por_defecto?.regimen || '')))
+  // En los de muñeca (y con «agarre supino/prono» en el nombre), supino y prono hablan de
+  // la MANO, no de estar tumbado: se quitan de la postura y pasan al agarre.
+  const nom = llano(ej?.nombre || '')
+  const deMano = /^muneca|^codo_supin/.test(gesto)
+  const esAgarre = (t: string) => /^(supino|prono|supinacion|pronacion)$/.test(llano(t))
+  const posN = deMano ? nombres('posicion').filter(t => !esAgarre(t)) : nombres('posicion')
+  const nomPos = deMano ? nom.replace(/\b(agarre )?(supino|prono|supinacion|pronacion)\b/g, '') : nom.replace(/\bagarre (supino|prono|neutro)\b/g, '')
+  // Si el nombre lo dice, manda el nombre; si no, la etiqueta.
+  const tAg = deMano ? (/supin|pron/.test(nom) ? nom : llano(nombres('posicion').join(' '))) : (nom.match(/agarre (supino|prono)/)?.[0] || '')
+  const agarre = /supin/.test(tAg) ? 'supino' : /pron/.test(tAg) ? 'prono' : 'normal'
   return { mov: 'generico', p: {
-    gesto, pos: posDe([...nombres('posicion'), ej?.nombre || '']), mat: matDe([...nombres('material'), ej?.nombre || '']),
+    gesto, pos: posDe([...posN, nomPos]), mat: matDe([...nombres('material'), ej?.nombre || '']), agarre,
     lado: /alterno/i.test(lado) || /altern/i.test(llano(todo.join(' '))) ? 'alterno' : /unilateral/i.test(lado) ? 'uni' : 'bi',
     ritmo: iso ? 'iso' : 'dinamico',
   } }
