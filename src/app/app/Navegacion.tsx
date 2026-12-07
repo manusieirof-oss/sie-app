@@ -1,39 +1,86 @@
 'use client'
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import { useActivas, tiene } from './activas'
 
-// La barra de abajo de la app de clientes, como en un juego: Álbum, Sesión, Inicio (en el
-// centro), Circuito y Célula (cada una si la tiene).
+// La barra de abajo de la app de clientes, como en un juego: Álbum, Clase, Inicio (en el
+// centro), Circuito y Célula (cada una si la tiene). Además se pasa de una a otra
+// DESLIZANDO EL DEDO: la pantalla sigue al dedo y, al soltar, se va hacia el lado y entra la
+// siguiente desde el otro (sin salto). Las de al lado se cargan antes, para que no espere.
+const ORDEN_TODAS = ['/app/album', '/app/cita', '/app', '/app/circuito', '/app/celula']
+
 export default function Navegacion() {
   const p = usePathname()
   const activas = useActivas()
   const router = useRouter()
-  // Las pantallas en el orden de la barra.
-  const orden = [tiene(activas, 'album') && '/app/album', '/app/cita', '/app', tiene(activas, 'circuito') && '/app/circuito', tiene(activas, 'avatar') && '/app/celula'].filter(Boolean) as string[]
-  /* DESLIZAR A LOS LADOS: a la pantalla de al lado, sin tener que tocar el icono. No cuenta
-     si empieza en algo que ya se arrastra (la célula, un cromo, una lista que se desliza,
-     un campo de texto o una hoja abierta) ni si el gesto es más vertical que horizontal. */
+  const orden = ORDEN_TODAS.filter(h => h === '/app/album' ? tiene(activas, 'album') : h === '/app/circuito' ? tiene(activas, 'circuito') : h === '/app/celula' ? tiene(activas, 'avatar') : true)
+  const actual = orden.findIndex(h => h === '/app' ? p === h : (p || '').startsWith(h) || (h === '/app/cita' && (p || '').startsWith('/app/sesion')))
+  const vecinos = useRef<{ izq?: string, der?: string }>({})
+  vecinos.current = { izq: actual > 0 ? orden[actual - 1] : undefined, der: actual >= 0 ? orden[actual + 1] : undefined }
+
+  // Las de al lado, ya cargadas.
+  useEffect(() => { Object.values(vecinos.current).forEach(h => h && router.prefetch(h)) }, [p, orden.join()]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Al llegar deslizando: la pantalla entra desde el lado.
   useEffect(() => {
-    let x0 = 0, y0 = 0, t0 = 0, vale = false
-    const empieza = (e: TouchEvent) => {
-      const el = e.target as HTMLElement
-      vale = e.touches.length === 1 && !el.closest('iframe,canvas,input,textarea,.capp-filtros,.capp-j-velo,.capp-velo,.cromo.grande,[data-sin-deslizar]')
-      x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; t0 = Date.now()
-    }
-    const acaba = (e: TouchEvent) => {
+    let dir = ''
+    try { dir = sessionStorage.getItem('capp_entra') || ''; sessionStorage.removeItem('capp_entra') } catch {}
+    const main = document.querySelector('main') as HTMLElement | null
+    if (!dir || !main) return
+    main.classList.add(dir === 'der' ? 'capp-entra-der' : 'capp-entra-izq')
+    const t = setTimeout(() => main.classList.remove('capp-entra-der', 'capp-entra-izq'), 400)
+    return () => clearTimeout(t)
+  }, [p])
+
+  useEffect(() => {
+    let x0 = 0, y0 = 0, vale = false, horizontal: boolean | null = null
+    const main = () => document.querySelector('main') as HTMLElement | null
+    const empieza = (x: number, y: number) => { x0 = x; y0 = y; vale = true; horizontal = null }
+    const mueve = (x: number, y: number) => {
       if (!vale) return
-      const dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0
-      if (Math.abs(dx) < 70 || Math.abs(dy) > Math.abs(dx) * .6 || Date.now() - t0 > 700) return
-      const actual = orden.findIndex(h => h === '/app' ? p === h : (p || '').startsWith(h) || (h === '/app/cita' && (p || '').startsWith('/app/sesion')))
-      if (actual < 0) return
-      const sig = orden[actual + (dx < 0 ? 1 : -1)]
-      if (sig) router.push(sig)
+      const dx = x - x0, dy = y - y0
+      if (horizontal === null && Math.hypot(dx, dy) > 10) horizontal = Math.abs(dx) > Math.abs(dy) * 1.2
+      if (!horizontal) return
+      const m = main(); if (!m) return
+      const hay = dx < 0 ? vecinos.current.der : vecinos.current.izq
+      m.style.transition = 'none'; m.style.transform = `translateX(${hay ? dx : dx * .25}px)`
     }
-    document.addEventListener('touchstart', empieza, { passive: true }); document.addEventListener('touchend', acaba, { passive: true })
-    return () => { document.removeEventListener('touchstart', empieza); document.removeEventListener('touchend', acaba) }
-  }, [p, orden.join()]) // eslint-disable-line react-hooks/exhaustive-deps
+    const acaba = (x: number) => {
+      if (!vale) return
+      vale = false
+      const m = main(); if (!m || !horizontal) return
+      const dx = x - x0, sig = dx < 0 ? vecinos.current.der : vecinos.current.izq
+      m.style.transition = 'transform .2s ease-out'
+      if (sig && Math.abs(dx) > 60) {
+        m.style.transform = `translateX(${dx < 0 ? -105 : 105}vw)`
+        try { sessionStorage.setItem('capp_entra', dx < 0 ? 'der' : 'izq') } catch {}
+        setTimeout(() => router.push(sig), 150)
+      } else m.style.transform = ''
+    }
+    const tStart = (e: TouchEvent) => {
+      const el = e.target as HTMLElement
+      if (e.touches.length !== 1 || el.closest('iframe,canvas,input,textarea,.capp-filtros,.capp-decorar,.capp-j-velo,.capp-velo,.capp-sobre-velo,.cromo.grande,[data-sin-deslizar]')) { vale = false; return }
+      empieza(e.touches[0].clientX, e.touches[0].clientY)
+    }
+    const tMove = (e: TouchEvent) => mueve(e.touches[0].clientX, e.touches[0].clientY)
+    const tEnd = (e: TouchEvent) => acaba(e.changedTouches[0].clientX)
+    // La célula del inicio (dentro de su marco) avisa cuando se arrastra el fondo.
+    let bx = 0
+    const msg = (e: MessageEvent) => {
+      if (e.origin !== location.origin || e.data?.tipo !== 'sie-arrastre') return
+      if (e.data.fase === 'inicio') { bx = 0; empieza(0, 0) }
+      else if (e.data.fase === 'mueve') { bx = e.data.dx; mueve(e.data.dx, e.data.dy) }
+      else acaba(bx)
+    }
+    document.addEventListener('touchstart', tStart, { passive: true }); document.addEventListener('touchmove', tMove, { passive: true })
+    document.addEventListener('touchend', tEnd, { passive: true }); window.addEventListener('message', msg)
+    return () => {
+      document.removeEventListener('touchstart', tStart); document.removeEventListener('touchmove', tMove)
+      document.removeEventListener('touchend', tEnd); window.removeEventListener('message', msg)
+    }
+  }, [router])
+
   const it = (href: string, txt: string, icono: string) => {
     const on = href === '/app' ? p === href : (p || '').startsWith(href) || (href === '/app/cita' && (p || '').startsWith('/app/sesion'))
     return <Link href={href} className={on ? 'on' : ''} aria-current={on ? 'page' : undefined}><i aria-hidden>{icono}</i><span>{txt}</span></Link>

@@ -609,3 +609,19 @@ body[data-sobre=sobre_oro] .capp-sobre .cuerpo{background:linear-gradient(160deg
 body[data-sobre=sobre_rayos] .capp-hay-sobre .mini-sobre{background:linear-gradient(160deg,#E2574C,#A8322A)}
 body[data-sobre=sobre_estrellas] .capp-hay-sobre .mini-sobre{background:radial-gradient(circle,#FFE29A 0 1.5px,transparent 2px) 0 0/10px 10px,linear-gradient(160deg,#1F3B73,#0E1F45)}
 body[data-sobre=sobre_holo] .capp-hay-sobre .mini-sobre{background:linear-gradient(135deg,#ff9ad5,#ffd36b,#8ef0c8,#8ec8ff,#c79bff)}
+
+/* ---- Deslizar entre pantallas: entra desde el lado ---- */
+@keyframes capp-entra-der{from{transform:translateX(60vw);opacity:.3}to{transform:none;opacity:1}}
+@keyframes capp-entra-izq{from{transform:translateX(-60vw);opacity:.3}to{transform:none;opacity:1}}
+main.capp-entra-der{animation:capp-entra-der .28s ease-out}
+main.capp-entra-izq{animation:capp-entra-izq .28s ease-out}
+.capp{overflow-x:hidden}
+/* Álbum: los filtros, solo el icono */
+.capp-alb .capp-filtros{justify-content:center;gap:18px}
+.capp-alb .capp-filtros button{flex:0 0 auto;background:none!important;box-shadow:none!important;font-size:28px;padding:4px 6px;opacity:.45;border-radius:12px}
+.capp-alb .capp-filtros button.on{opacity:1;background:rgba(255,255,255,.85)!important}
+/* Inicio: álbum, clase y circuito en una franja, con iconos grandes */
+.capp-j-accion{background:rgba(14,52,57,.78);border-radius:22px;padding:8px;align-items:center}
+.capp-j-accion .peq{background:none!important;box-shadow:none!important;color:#fff;min-height:0;font-size:38px}
+.capp-j-accion .peq small{color:#DDF1EE}
+.capp-j-escena .burbujas img{width:40px;height:auto}

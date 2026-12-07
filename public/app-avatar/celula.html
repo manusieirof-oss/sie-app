@@ -68,10 +68,12 @@ body.app{padding:0;background:transparent;overflow:hidden}
 body.app .w>h1,body.app .sub,body.app .asis,body.app .ops,body.app .ayuda{display:none}
 body.app:not(.conpanel) .panel{display:none}
 body.app.conpanel{overflow:auto}
-body.app.conpanel #esc{height:40vh;min-height:260px;border-radius:24px;background:linear-gradient(180deg,#5FB6E0,#9AD7EE 50%,#D8F1E4 68%,#9BD39B 68%,#6FB872)}
+body.app.conpanel{background-color:#EEF5F3;background-repeat:no-repeat;background-image:linear-gradient(180deg,#5FB6E0 0,#9AD7EE 24vh,#D8F1E4 33vh,#9BD39B 33vh,#6FB872 44vh,#EEF5F3 44vh)}
+body.app.conpanel #esc{height:42vh;min-height:270px;border-radius:0;background:transparent!important;overflow:visible}
+body.app.conpanel #esc::after{content:'';position:absolute;left:50%;bottom:4%;width:min(64%,260px);aspect-ratio:2.4;transform:translateX(-50%);border-radius:50%;background:radial-gradient(ellipse at 50% 40%,#F4E3B5,#E2C47E 60%,#C9A55A);box-shadow:0 10px 0 #9C7B3A;z-index:0}
 /* En la app, el panel en tres zonas para tocar (vestuario, medallas, objetivos). */
 body.app .panel{background:none;border:0;padding:0}
-.zonas3{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:12px 0;background:#0E3439;border-radius:18px;padding:6px}
+.zonas3{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:12px 0;background:#0E3439;border-radius:18px;padding:6px}
 .zonas3 button{border:0;background:transparent;border-radius:13px;padding:8px 4px;font:800 13px -apple-system,system-ui,sans-serif;color:#A8CDD1;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:1px}
 .zonas3 button i{font-style:normal;font-size:24px}.zonas3 button small{font-weight:700;font-size:11px;opacity:.85}
 .zonas3 button.on{background:#3F8F95;color:#fff}
@@ -79,6 +81,20 @@ body.app .panel .sec,body.app .panel .ropa,body.app .panel .medallas,body.app .p
 body.app .panel.v-ropa .ropa,body.app .panel.v-med .medallas,body.app .panel.v-obj .objs{display:flex}
 body.app .panel.v-med .medallas{display:grid}body.app .panel.v-obj .objs{display:flex}
 body.app .panel .ropa,body.app .panel .medallas,body.app .panel .objs{background:#fff;border-radius:18px;padding:12px}
+body.app .panel.v-ropa .ropa{display:block}
+.deco{display:none;background:#fff;border-radius:18px;padding:12px}body.app .panel.v-deco .deco{display:block}
+.deco .grupo{margin-bottom:12px}.deco .grupo small{display:block;font-size:11.5px;font-weight:700;color:#6B6D6A;text-transform:uppercase;letter-spacing:.05em;margin:0 0 6px 2px}
+.deco .iconos{display:flex;flex-wrap:wrap;gap:10px}
+.deco .ico{position:relative;width:56px;height:56px;border-radius:50%;border:0;background:#EEF5F3;cursor:pointer;display:grid;place-items:center;box-shadow:inset 0 0 0 3px #DCE6E3;overflow:hidden;padding:0}
+.deco .ico i{font-style:normal;font-size:26px}.deco .ico img{width:70%;height:70%;object-fit:contain}
+.deco .ico.mues{border-radius:12px}.deco .ico.on{box-shadow:inset 0 0 0 3px #3E7179,0 0 0 3px #3E7179}
+.deco .ico.lock{filter:grayscale(1);opacity:.45}.deco .ico em{position:absolute;right:2px;bottom:0;font-style:normal;font-size:13px;filter:none}
+.deco .vacio{color:#6B6D6A;font-size:14px;padding:4px}
+.ropa .grupo{margin-bottom:10px}.ropa .grupo small{display:block;font-size:11.5px;font-weight:700;color:#6B6D6A;text-transform:uppercase;letter-spacing:.05em;margin:0 0 6px 2px}
+.ropa .iconos{display:flex;flex-wrap:wrap;gap:10px}
+.ropa .ico{position:relative;width:56px;height:56px;border-radius:50%;border:0;background:#EEF5F3;cursor:pointer;display:grid;place-items:center;box-shadow:inset 0 0 0 3px #DCE6E3}
+.ropa .ico i{font-style:normal;font-size:28px}.ropa .ico.on{background:#E2F4E9;box-shadow:inset 0 0 0 3px #3E7179}
+.ropa .ico.lock i{filter:grayscale(1);opacity:.45}.ropa .ico em{position:absolute;right:-2px;bottom:-2px;font-style:normal;font-size:14px}
 body.app.conpanel .panel{margin:12px 0 30px}
 body.app .w{max-width:none}
 body.escena #esc{background:transparent!important}
@@ -977,6 +993,34 @@ const ropaEl = document.getElementById('ropa'), medEl = document.getElementById(
 // En la app: tres zonas para tocar; cada una abre su parte del panel.
 const panelEl = document.querySelector('.panel'), zonas3 = document.createElement('div')
 zonas3.className = 'zonas3'; if (APP && panelEl) { panelEl.prepend(zonas3); panelEl.classList.add('v-ropa') }
+// DECORACIÓN: la tapa del álbum, los sobres y lo que sale en el escenario del inicio. La app
+// manda qué tiene (mensaje 'sie-decor-datos') y aquí solo se pinta; al tocar, se le avisa.
+const decoEl = document.createElement('div'); decoEl.className = 'deco'; if (APP && panelEl) panelEl.appendChild(decoEl)
+let DECO = null
+function pintaDeco() {
+  if (!DECO) { decoEl.innerHTML = '<div class="vacio">Un momento…</div>'; return }
+  decoEl.innerHTML = ''
+  DECO.forEach((g, gi) => {
+    const d = document.createElement('div'); d.className = 'grupo'; d.innerHTML = `<small>${g.titulo}</small>`
+    const fila = document.createElement('div'); fila.className = 'iconos'
+    if (!g.items.length) fila.innerHTML = '<div class="vacio">Se ganan en tu circuito.</div>'
+    g.items.forEach(x => {
+      const b = document.createElement('button')
+      b.className = 'ico' + (x.muestra ? ' mues' : '') + (x.puesto ? ' on' : '') + (x.ganado ? '' : ' lock')
+      b.title = x.nombre; b.setAttribute('aria-label', x.nombre)
+      if (x.muestra) b.style.background = x.muestra
+      b.innerHTML = (x.muestra ? '' : x.img ? `<img src="${x.img}" alt="">` : `<i>${x.emoji || ''}</i>`) + (x.ganado ? '' : '<em>🔒</em>')
+      b.onclick = () => {
+        if (!x.ganado) { avisa('🔒 ' + x.nombre + ': se gana en tu circuito'); return }
+        avisa(x.nombre + (g.uno ? ' puesto' : x.puesto ? ': lo quitas' : ': lo pones'))
+        try { parent.postMessage({ tipo: 'sie-decor', grupo: gi, id: x.id }, location.origin) } catch {}
+      }
+      fila.appendChild(b)
+    })
+    d.appendChild(fila); decoEl.appendChild(d)
+  })
+}
+if (APP) window.addEventListener('message', e => { if (e.origin === location.origin && e.data?.tipo === 'sie-decor-datos') { DECO = e.data.grupos; pintaDeco() } })
 function pintaZonas() {
   if (!APP) return
   const ver = (panelEl.className.match(/v-(\w+)/) || [])[1] || ''
@@ -984,13 +1028,43 @@ function pintaZonas() {
   const ok = OBJETIVOS.filter(o => o.hecho).length
   zonas3.innerHTML = `<button data-v="ropa" class="${ver === 'ropa' ? 'on' : ''}"><i>👕</i>Vestuario<small>${puestas} ${puestas === 1 ? 'puesta' : 'puestas'}</small></button>`
     + `<button data-v="med" class="${ver === 'med' ? 'on' : ''}"><i>🏅</i>Medallas<small>${conseguidas.length} de ${MEDALLAS.length}</small></button>`
-    + `<button data-v="obj" class="${ver === 'obj' ? 'on' : ''}"><i>🎯</i>Objetivos<small>${ok} ${ok === 1 ? 'conseguido' : 'conseguidos'}</small></button>`
+    + `<button data-v="obj" class="${ver === 'obj' ? 'on' : ''}"><i>🎯</i>Objetivos<small>${ok} ${ok === 1 ? 'logrado' : 'logrados'}</small></button>`
+    + `<button data-v="deco" class="${ver === 'deco' ? 'on' : ''}"><i>🎨</i>Decoración<small>álbum y fondo</small></button>`
   zonas3.querySelectorAll('button').forEach(b => b.onclick = () => {
-    const v = b.dataset.v; panelEl.classList.remove('v-ropa', 'v-med', 'v-obj'); panelEl.classList.add('v-' + v); pintaZonas()
+    const v = b.dataset.v; panelEl.classList.remove('v-ropa', 'v-med', 'v-obj', 'v-deco'); panelEl.classList.add('v-' + v); pintaZonas()
+  })
+}
+const HUECOS = [['cabeza', 'Cabeza'], ['ojos', 'Ojos'], ['cuello', 'Cuello'], ['tronco', 'Cuerpo'], ['espalda', 'Espalda']]
+function pintaRopaApp() {
+  ropaEl.innerHTML = ''
+  HUECOS.forEach(([h, nombre]) => {
+    const prendas = Object.entries(ROPA).filter(([, r]) => r.hueco === h)
+    if (!prendas.length) return
+    const g = document.createElement('div'); g.className = 'grupo'
+    g.innerHTML = `<small>${nombre}</small>`
+    const fila = document.createElement('div'); fila.className = 'iconos'
+    prendas.forEach(([k, r]) => {
+      const b = document.createElement('button'), bloq = bloqueada(k)
+      b.className = 'ico' + (equipo[h] === k ? ' on' : '') + (bloq ? ' lock' : '')
+      b.title = r.nombre; b.setAttribute('aria-label', r.nombre)
+      b.innerHTML = `<i>${r.emoji}</i>` + (bloq ? '<em>🔒</em>' : '')
+      b.onclick = () => {
+        if (bloq) { avisa(r.premio ? '🔒 ' + r.nombre + ': se gana en tu circuito' : '🔒 ' + r.nombre + ': medalla «' + MEDALLAS.find(m => m.id === r.medalla).nombre + '»'); return }
+        const quitar = equipo[h] === k
+        equipo[h] = quitar ? null : k
+        try { parent.postMessage({ tipo: 'sie-ropa', equipo: { ...equipo } }, location.origin) } catch {}
+        if (!quitar) { modo = 'flota'; pintaOps(); encola('presume') }
+        avisa((quitar ? 'Te quitas ' : 'Te pones ') + r.nombre.toLowerCase())
+        pintaPanel()
+      }
+      fila.appendChild(b)
+    })
+    g.appendChild(fila); ropaEl.appendChild(g)
   })
 }
 function pintaPanel() {
   pintaZonas()
+  if (APP) { pintaRopaApp(); pintaMedObj(); return }
   ropaEl.innerHTML = ''
   Object.entries(ROPA).forEach(([k, r]) => {
     const b = document.createElement('button'), bloq = bloqueada(k)
@@ -1006,6 +1080,9 @@ function pintaPanel() {
     }
     ropaEl.appendChild(b)
   })
+  pintaMedObj()
+}
+function pintaMedObj() {
   medEl.innerHTML = ''
   MEDALLAS.forEach(m => {
     const b = document.createElement('button'), ok = conseguidas.includes(m.id)
@@ -1023,6 +1100,7 @@ function pintaPanel() {
     const bt = d.querySelector('button'); if (bt) bt.onclick = () => { if (o.hecho || o.yendo) return; o.yendo = true; modo = 'flota'; pintaOps(); encola('absorbe', { obj: o }); pintaPanel() }
     objEl.appendChild(d)
   })
+  if (APP && !OBJETIVOS.length) objEl.innerHTML = '<div style="color:#6B6D6A;font-size:14px;padding:6px">Aún no tienes objetivos. Cuando tu entrenador te ponga uno y lo consigas, tu célula se lo «absorbe».</div>'
 }
 pintaPanel()
 
@@ -1179,7 +1257,8 @@ cv.addEventListener('pointerdown', e => {
   // se escaparía del dedo y no habría forma de darle tres veces.
   if (parteExt) parteExt.quieta = reloj.getElapsedTime() + 1.6
   if (!hit && parteExt) hit = { object: membrana, point: membrana.localToWorld(parteExt.dir.clone().multiplyScalar(1.6 * (1 + parteExt.L * .6))) }
-  gesto = { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, tipo: hit ? 'pica' : 'gira', hoyo: null }
+  gesto = { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, tipo: hit ? 'pica' : ESCENA ? 'pasa' : 'gira', hoyo: null }
+  if (gesto.tipo === 'pasa') try { parent.postMessage({ tipo: 'sie-arrastre', fase: 'inicio' }, location.origin) } catch {}
   if (!hit) return
   const t = reloj.getElapsedTime()
   const parte = hit.object.userData.parte || parteExt || null
@@ -1204,10 +1283,11 @@ cv.addEventListener('pointermove', e => {
   if (!gesto) return
   const dx = e.clientX - gesto.x, dy = e.clientY - gesto.y; gesto.x = e.clientX; gesto.y = e.clientY
   if (gesto.tipo === 'pica' && Math.hypot(e.clientX - gesto.x0, e.clientY - gesto.y0) > 14) { if (gesto.hoyo) gesto.hoyo.pulsado = false; gesto.tipo = 'gira' }
+  if (gesto.tipo === 'pasa') { try { parent.postMessage({ tipo: 'sie-arrastre', fase: 'mueve', dx: e.clientX - gesto.x0, dy: e.clientY - gesto.y0 }, location.origin) } catch {}; return }
   if (gesto.tipo === 'gira') { velX = dx * .01; velY = dy * .01; girar(velX, velY); ultimoToque = reloj.getElapsedTime() }
 })
 cv.addEventListener('pointerleave', () => raton.set(9, 9))
-const soltar = () => { if (gesto?.hoyo) gesto.hoyo.pulsado = false; gesto = null }
+const soltar = () => { if (gesto?.tipo === 'pasa') try { parent.postMessage({ tipo: 'sie-arrastre', fase: 'fin' }, location.origin) } catch {}; if (gesto?.hoyo) gesto.hoyo.pulsado = false; gesto = null }
 cv.addEventListener('pointerup', soltar); cv.addEventListener('pointercancel', soltar)
 new ResizeObserver(() => { r.setSize(W(), H()); cam.aspect = W() / H(); cam.updateProjectionMatrix() }).observe(el)
 
@@ -1572,7 +1652,7 @@ function bucle() {
   const ancho = sTele > .05 ? 3.9 : Math.max(sSofa, sCama) > .05 ? 2.9 : dilema || enFiesta ? 2.9 : 2.0
   const dObj = Math.min(19, Math.max(Math.max(sSofa, sCama) > .05 ? 8.6 : dilema || enFiesta ? 9.4 : 7.4, ancho / (Math.tan(THREE.MathUtils.degToRad(16)) * cam.aspect)))
   // En el escenario del inicio, más lejos: que quepan los brazos, la ropa y las medallas.
-  camD = lerp(camD, dObj * (ESCENA ? 1.2 : APP && Q.get('panel') ? 1.35 : 1), suave(.04))
+  camD = lerp(camD, dObj * (ESCENA ? 1.2 : APP && Q.get('panel') ? 1.55 : 1), suave(.04))
   cam.position.set(0, .35 + (camD - 7.4) * .06, camD); cam.lookAt(0, .1 - (camD - 7.4) * .05 + (dilema || enFiesta ? .5 : 0), 0)
   pasoDilema(t, dt, suave)
   pasoPuntual(t, dt)
@@ -1605,6 +1685,14 @@ document.getElementById('cita').onclick = () => { modo = 'flota'; pintaOps(); em
 document.getElementById('eleSi').onclick = () => elegir('voy')
 document.getElementById('eleNo').onclick = () => elegir('no')
 if (PENA) setTimeout(empiezaDilema, 400)
+window.addEventListener('message', e => {
+  if (e.origin !== location.origin || e.data?.tipo !== 'sie-mejorvoy' || !dilema) return
+  // Llega el ángel, echa al demonio (se esfuma en humo) y la célula se alegra.
+  dilema.pena = false; lagrima.visible = false
+  angel.visible = true; angel.scale.setScalar(1); angel.position.copy(posHombro(angel))
+  dilema.fase = 'habla'; elegir('voy'); bocA.textContent = '¡Fuera de aquí, demonio! 💪'
+  ponEmo('feliz', 3)
+})
 if (Q.get('cita')) setTimeout(() => {
   empiezaDilema()
   if (dilema) { dilema.hora = 'Clase a las ' + Q.get('cita'); document.getElementById('eleTxt').textContent = '⏰ ' + dilema.hora }

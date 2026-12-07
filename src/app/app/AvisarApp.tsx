@@ -1,5 +1,5 @@
 'use client'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { supabase } from '@/lib/supabase'
 import { ZONAS_CUERPO } from '@/lib/zonasCuerpo'
 import Cuerpo3DElegir from './Cuerpo3DElegir'
@@ -14,6 +14,9 @@ export function NoPuedoIr({ cita, horas, onHecho, onCerrar }: { cita: { id: stri
   const [texto, setTexto] = useState('')
   const [estado, setEstado] = useState<'' | 'enviando' | 'ok'>('')
   const [error, setError] = useState('')
+  const [voy, setVoy] = useState(false)
+  const marco = useRef<HTMLIFrameElement>(null)
+  const mejorVoy = () => { setVoy(true); marco.current?.contentWindow?.postMessage({ tipo: 'sie-mejorvoy' }, location.origin); setTimeout(onCerrar, 2600) }
   async function avisar() {
     setEstado('enviando'); setError('')
     const { data, error } = await supabase.rpc('app_no_voy', { cid: cita.id, motivo: texto.trim() })
@@ -23,13 +26,13 @@ export function NoPuedoIr({ cita, horas, onHecho, onCerrar }: { cita: { id: stri
   if (estado === 'ok') return <section className="capp-aviso-ok"><b>✓ Avisado</b><p>Tu clase del {fechaLarga(cita.fecha)} a las {cita.hora} queda cancelada. ¡Te esperamos en la siguiente!</p></section>
   return (
     <section className="capp-avisar">
-      <iframe className="capp-avisar-cel" title="Tu célula" src="/app-avatar/celula.html?modo=app&mini=1&escena=1&pena=1&pct=60"/>
+      <iframe ref={marco} className="capp-avisar-cel" title="Tu célula" src="/app-avatar/celula.html?modo=app&mini=1&escena=1&pena=1&pct=60"/>
       <h3>¿Seguro que no puedes venir?</h3>
       <p>Tu clase del <b>{fechaLarga(cita.fecha)} a las {cita.hora}</b> quedará cancelada con aviso, como si llamaras al centro.{horas > 0 ? ` Se puede avisar hasta ${horas} h antes.` : ''}</p>
       <textarea className="capp-campo" rows={2} value={texto} onChange={e => setTexto(e.target.value)} placeholder="Si quieres, déjanos una nota…"/>
       {error && <p style={{ color: 'var(--mora)' }}>{error}</p>}
       <button type="button" className="capp-boton" disabled={estado === 'enviando'} onClick={avisar}>{estado === 'enviando' ? 'Avisando…' : 'Sí, no puedo ir'}</button>
-      <button type="button" className="capp-avisar-voy" onClick={onCerrar}>¡Mejor voy! 💪</button>
+      <button type="button" className="capp-avisar-voy" disabled={voy} onClick={mejorVoy}>{voy ? '¡Así me gusta! 💪' : '¡Mejor voy! 💪'}</button>
     </section>
   )
 }

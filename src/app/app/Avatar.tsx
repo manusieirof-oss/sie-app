@@ -1,7 +1,8 @@
 'use client'
 import { useEffect, useRef, useState } from 'react'
 import { supabase } from '@/lib/supabase'
-import { dondeEstoy } from './circuito'
+import { dondeEstoy, PREMIOS, decorQuitado, guardarDecorQuitado } from './circuito'
+import { TAPAS, SOBRES } from './album/Decorar'
 
 // EL AVATAR: la célula SIE en 3D (public/app-avatar/celula.html), dentro de la app. Se le
 // pasa su asistencia del último mes (su ánimo) y, en grande, sus medallas, sus objetivos y
@@ -32,12 +33,30 @@ export default function Avatar({ grande = false, escena = false }: { grande?: bo
     })
   }, [grande, escena])
 
+  // DECORACIÓN (en grande): tapa del álbum, sobres y lo del escenario del inicio.
+  const leerTxt = (k: string) => { try { return localStorage.getItem(k) || '' } catch { return '' } }
+  const decoGrupos = () => {
+    const g = premios || [], quitado = decorQuitado()
+    return [
+      { titulo: 'Tapa del álbum', uno: 'capp_tapa', items: TAPAS.map(t => ({ id: t.id, nombre: t.nombre, muestra: t.color, ganado: !t.id || g.includes(t.id), puesto: leerTxt('capp_tapa') === t.id })) },
+      { titulo: 'Tus sobres', uno: 'capp_sobre', items: SOBRES.map(t => ({ id: t.id, nombre: t.nombre, muestra: t.color, ganado: !t.id || g.includes(t.id), puesto: leerTxt('capp_sobre') === t.id })) },
+      { titulo: 'Tu escenario del inicio', items: PREMIOS.filter(p => p.tipo === 'decor').map(p => ({ id: p.id, nombre: p.nombre, emoji: p.emoji, img: p.img || null, ganado: g.includes(p.id), puesto: g.includes(p.id) && !quitado.includes(p.id) })) },
+    ]
+  }
+  const mandaDeco = () => marco.current?.contentWindow?.postMessage({ tipo: 'sie-decor-datos', grupos: decoGrupos() }, location.origin)
+
   // La célula avisa cuando está lista: entonces se le mandan sus cosas. Y guarda la ropa.
   useEffect(() => {
     if (!datos) return
     const oir = (e: MessageEvent) => {
       if (e.origin !== location.origin || e.source !== marco.current?.contentWindow) return
       if (e.data?.tipo === 'sie-ropa') guardar('capp_ropa', e.data.equipo)
+      if (e.data?.tipo === 'sie-decor') {
+        const gr = decoGrupos()[e.data.grupo], id = String(e.data.id ?? '')
+        if (gr?.uno) { try { localStorage.setItem(gr.uno, id) } catch {} }
+        else if (gr) { const q = decorQuitado(); guardarDecorQuitado(q.includes(id) ? q.filter(x => x !== id) : [...q, id]) }
+        mandaDeco(); return
+      }
       if (e.data?.tipo !== 'sie-listo') return
       const vistasMed: string[] = leer('capp_med_vistas') || [], vistosObj: string[] = leer('capp_obj_vistos') || []
       const meds: string[] = datos.medallas || [], logrados = (datos.objetivos || []).filter((o: any) => o.hecho).map((o: any) => o.nombre)
@@ -47,7 +66,7 @@ export default function Avatar({ grande = false, escena = false }: { grande?: bo
         nuevasMed: grande ? meds.filter(m => !vistasMed.includes(m)) : [],
         nuevosObj: grande ? logrados.filter((n: string) => !vistosObj.includes(n)) : [],
       }, location.origin)
-      if (grande) { guardar('capp_med_vistas', meds); guardar('capp_obj_vistos', logrados) }
+      if (grande) { guardar('capp_med_vistas', meds); guardar('capp_obj_vistos', logrados); mandaDeco() }
     }
     window.addEventListener('message', oir)
     return () => window.removeEventListener('message', oir)

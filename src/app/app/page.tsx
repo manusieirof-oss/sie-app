@@ -118,7 +118,7 @@ export default function InicioApp() {
           {pinta(false)}
           <div className="burbujas">
             {esf && <button type="button" onClick={() => setHoja('esfuerzo')}><b>💬<sup>!</sup></b><small>¿Cuánto<br/>te costó?</small></button>}
-            {opc?.molestia && <Link href="/app/estado"><b>😊</b><small>¿Qué tal<br/>estás?</small></Link>}
+            {opc?.molestia && <Link href="/app/estado"><b><img src="/app-avatar/celula-mini.png" alt=""/></b><small>¿Qué tal<br/>estás?</small></Link>}
             {novedades > 0 && <Link href="/app/celula"><b>🎁<sup>{novedades}</sup></b><small>Novedades</small></Link>}
           </div>
           {ava && <Link href="/app/celula" className="cartel">🏃 Asistencia del mes: {ava.pct}%<span className="b"><span style={{ width: ava.pct + '%' }}/></span></Link>}
@@ -142,7 +142,7 @@ export default function InicioApp() {
           {hoja === 'esfuerzo' && <EsfuerzoApp/>}
           {hoja === 'nopuedo' && citaAviso && <NoPuedoIr cita={citaAviso} horas={opc?.horas || 0} onCerrar={() => setHoja(null)} onHecho={() => setOpc((o: any) => ({ ...o, avisadas: [...(o?.avisadas || []), citaAviso.id] }))}/>}
           {hoja === 'menu' && <section className="capp-sec" style={{ marginTop: 0 }}>
-            {opc?.molestia && <Link href="/app/estado" className="capp-boton" style={{ display: 'block', textDecoration: 'none', marginBottom: 10 }}>😊 ¿Qué tal estás?</Link>}
+            {opc?.molestia && <Link href="/app/estado" className="capp-boton" style={{ display: 'block', textDecoration: 'none', marginBottom: 10 }}>💬 ¿Qué tal estás?</Link>}
             <h3>Tu cuenta</h3>
             <button type="button" className="capp-boton" onClick={async () => { await supabase.auth.signOut(); window.location.href = '/app' }}>Cerrar sesión</button>
           </section>}

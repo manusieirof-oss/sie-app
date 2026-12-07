@@ -16,7 +16,7 @@ import { FUERZAS, EJECUCIONES, principal, fondoDe, elegirFondo } from './cromosF
 
 type Filtro = 'todos' | 'favoritos' | 'brillan'
 // Un icono para cada página del álbum (por su articulación).
-const iconoZona = (z: string) => /rodilla|tobillo|pie|cadera/i.test(z) ? '🦵' : /hombro|codo|mu[ñn]eca|mano/i.test(z) ? '💪' : /columna|lumbar|cervical|tor/i.test(z) ? '🧘' : '⭐'
+const iconoZona = (z: string) => /tobillo|pie/i.test(z) ? '🦶' : /rodilla/i.test(z) ? '🦵' : /cadera|pelvis/i.test(z) ? '🕺' : /hombro/i.test(z) ? '🏋️' : /codo/i.test(z) ? '💪' : /mu[ñn]eca|mano|dedo/i.test(z) ? '✋' : /cervical|cuello/i.test(z) ? '🙆' : /columna|lumbar|dorsal|tor/i.test(z) ? '🧘' : '⭐'
 
 /** Qué le falta para que brille: color, hacerlo bien las veces de su color y mejorar. */
 function brilloFalta(c: Cromo, umbral: number) {
@@ -96,8 +96,8 @@ export default function Album() {
         )}
 
         <div className="capp-filtros" role="group" aria-label="Ver">
-          {([['todos', '📚 Todos'], ['favoritos', '♥ Favoritos'], ['brillan', '✨ Brillan']] as [Filtro, string][]).map(([k, t]) => (
-            <button key={k} type="button" className={filtro === k ? 'on' : ''} aria-pressed={filtro === k} onClick={() => setFiltro(k)}>{t}</button>
+          {([['todos', '📚'], ['favoritos', '❤️'], ['brillan', '✨']] as [Filtro, string][]).map(([k, t]) => (
+            <button key={k} type="button" className={filtro === k ? 'on' : ''} aria-pressed={filtro === k} aria-label={k === 'todos' ? 'Todos' : k === 'favoritos' ? 'Favoritos' : 'Los que brillan'} onClick={() => setFiltro(k)}>{t}</button>
           ))}
         </div>
 
