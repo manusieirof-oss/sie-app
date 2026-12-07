@@ -7,7 +7,7 @@ import { supabase } from '@/lib/supabase'
 import { Ic } from '@/lib/icons'
 import { traerTodo } from '@/lib/paginar'
 import { normalizar, contiene } from '@/lib/texto'
-import { CATEGORIAS_ETIQUETA, categoriaDe, nivelDe, nombreConRama } from '@/lib/etiquetas'
+import { CATEGORIAS_ETIQUETA, categoriaDe, nivelDe, nombreConRama, agarresDe } from '@/lib/etiquetas'
 import { TIPOS_MEDIDA, subirImagenEjercicio, leerDeCola, moverAFamilia, sacarDeFamilia, crearVariante, hacerPortada, eliminarEjercicio, usosDeEjercicio, similaresA, leerCola, leerGrupo, ponerEnComun, guardarCola, faltasAmasar, FALTAS_AMASAR } from '@/lib/ejercicios'
 import ImagenEjercicio, { fotoCambiada } from '@/components/ImagenEjercicio'
 import IconoEtiqueta from '@/components/IconoEtiqueta'
@@ -20,7 +20,7 @@ import { proponerNivel } from '@/lib/nivelEjercicio'
 import dynamic from 'next/dynamic'
 import { EditorAnimacion } from '@/components/MediosEjercicio'
 import { animacionDe, resolverEtiquetas } from '@/lib/anim3d/asignar'
-const Animacion3D = dynamic(() => import('@/components/Animacion3D'), { ssr: false })
+const AnimacionPrescrita = dynamic(() => import('@/components/AnimacionPrescrita'), { ssr: false })
 import { C, R0, R1, HUECO, polar, quesito } from './geometria'
 import { ejecucionesPara } from '@/lib/usarTrabajo'
 import { colorEjecucion } from '@/lib/trabajo'
@@ -760,7 +760,8 @@ export default function AmasarRosco({ params }: { params: { id: string } }) {
           <div className="et-mini" style={{ margin: '14px 0 6px' }}>Animación 3D</div>
           {(() => { const a = animacionDe({ ...d, nombre: d.nombre }, resolverEtiquetas(ets))
             return <>
-              {a ? <div style={{ maxWidth: 360 }}><Animacion3D anim={a} alto={300} limpio /></div>
+              {/* Con lado, ejecución y agarre para probar cómo lo haría según lo prescrito. */}
+              {a ? <div style={{ maxWidth: 360 }}><AnimacionPrescrita key={JSON.stringify(a)} anim={a} alto={300} base={{ lado: p.lado, regimen: p.regimen }} agarres={agarresDe(ets, d.etiquetas || [])} /></div>
                 : <div style={{ fontSize: 12, color: 'var(--grl)' }}>Sin animación: le falta la posición o la articulación · movimiento principal en su anatomía.</div>}
               <div style={{ marginTop: 8 }}><EditorAnimacion nombre={d.nombre} valor={d.animacion ?? null} onChange={v => setD(x => ({ ...x, animacion: v }))} ej={d} etiquetas={ets} /></div>
             </> })()}

@@ -937,7 +937,7 @@ const TIPOS_PATRON: [string, string][] = [
   ['jalon', 'Jalón al pecho en polea'], ['extension_dorsal_fitball', 'Extensión dorsal con los brazos en el fitball'], ['dorsal_fitball', 'Movilidad dorsal sentado en el fitball'], ['talones_sentado_disco', 'Elevación de talones sentado con disco'],
   ['pull_apart', 'Separar los brazos con la goma (retracción)'], ['piernas_pared', 'Subir las piernas a la pared'], ['noventa', 'Rotación de cadera 90/90 sentado'],
   ['toracica_talones', 'Movilidad torácica sentado sobre los talones'], ['dorsal_pared', 'Estiramiento de dorsal contra la pared'], ['cinchas_estira', 'Estiramiento en cinchas'], ['ciatico', 'Movilidad del ciático'], ['cervical_triceps', 'Rotación cervical con estiramiento de tríceps'],
-  ['coord_pierna', 'Coordinación: mano a la rodilla contraria'], ['coord_palmas', 'Coordinación: palmas y muslos'], ['pectoral_cuadrupedia', 'Estiramiento de pectoral a cuatro patas'],
+  ['biceps_est', 'Estiramiento de bíceps (brazos atrás)'], ['coord_pierna', 'Coordinación: mano a la rodilla contraria'], ['coord_palmas', 'Coordinación: palmas y muslos'], ['pectoral_cuadrupedia', 'Estiramiento de pectoral a cuatro patas'],
   ['isquio_suelo', 'Estiramiento de isquios sentado en el suelo'], ['triceps_est', 'Estiramiento de tríceps'], ['esfinge', 'Esfinge y sentarse en los talones'], ['psoas_est', 'Estiramiento de psoas en caballero'], ['nino', 'Descompresión: de cuatro patas a los talones'],
   ['espaldera', 'Estiramiento de espalda en la espaldera'], ['swing_lunge', 'Zancadas pasando la kettlebell por debajo de la pierna'], ['antirrotacion_rodillas', 'Antirrotación de rodillas sacudiendo la goma'],
 ]
@@ -1581,6 +1581,12 @@ export const patron: Movimiento = {
         apoyo = BASES.sentado.apoyo; cam = BASES.sentado.cam; props = [...(BASES.sentado.props || [])]
         mus = [['triceps', 'Tríceps (se estira)'], ['trapecio', 'Cuello (movilidad)']]; break
       }
+      case 'biceps_est': {
+        // Brazos estirados por detrás, palmas hacia abajo y manos juntas: se suben un poco y se abre el pecho.
+        const b = une(sim('brazo', [30, 0, 8]), sim('antebrazo', [0, 0, 0]), { antebrazoD: [0, -70, 0], antebrazoI: [0, 70, 0] })
+        claves = R2(b, une(b, sim('brazo', [52, 0, 6]), { pecho: [-8, 0, 0] }), '⬆️ Sube los brazos por detrás, codos estirados', '⏸️ Aguanta abriendo el pecho', .4); dur = 4.4
+        mus = [['biceps', 'Bíceps (se estira)'], ['pectoral', 'Pectoral']]; break
+      }
       case 'coord_pierna': {
         // Sube una rodilla y la mano contraria la toca (y al revés).
         const d: Pose = { musloD: [-90, 0, 4], piernaD: [90, 0, 0], brazoI: [-50, 0, 20], antebrazoI: [-30, 0, 0], lumbar: [6, 12, 0] }
@@ -1675,6 +1681,7 @@ export function patronDe(nombre: string, pos: string[], mat: string[]): { mov: s
   if (/^estiramiento (de |del )?aductores? en (la )?pared/.test(n)) return P('piernas_pared', 'abiertas')
   if (/^rotacion de cadera pies en (el )?suelo/.test(n)) return { mov: 'core', p: { tipo: 'limpiaparabrisas', piernas: 'dobladas', con: 'goma' } }
   if (/^estiramiento (de )?triceps/.test(n)) return P('triceps_est')
+  if (/^estiramiento (de |del )?biceps/.test(n)) return P('biceps_est')
   if (/esfinge/.test(n)) return P('esfinge')
   if (/^estiramiento (de |del )?psoas$/.test(n)) return P('psoas_est')
   if (/^estiramiento (de |del )?isquio.*aro/.test(n)) return P('isquio_banda', 'aro')

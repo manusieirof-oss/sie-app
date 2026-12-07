@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import type { AnimEjercicio } from '@/lib/anim3d/tipos'
 import type { Visor, Vista, Acabado } from '@/lib/anim3d/motor'
 import { MOVIMIENTOS } from '@/lib/anim3d/movimientos'
+import { adaptarAnimacion, type Prescripcion } from '@/lib/anim3d/adaptar'
 
 /**
  * Visor 3D de un ejercicio: el cuerpo lo hace en bucle mientras la cámara da la
@@ -25,8 +26,10 @@ function logoCentro(): Promise<string | null> {
 const VISTAS: [Vista, string][] = [['giro', '360°'], ['lado', 'Lateral'], ['frente', 'Frontal'], ['arriba', 'Arriba']]
 const ACABADOS: [Acabado, string][] = [['corporativo', 'Verde'], ['blanco', 'Blanco'], ['cristal', 'Cristal']]
 
-export default function Animacion3D({ anim, foto, alto = 420, musculos = true, limpio = false }: {
+export default function Animacion3D({ anim, foto, alto = 420, musculos = true, limpio = false, prescripcion }: {
   anim: AnimEjercicio
+  /** Lado, ejecución y agarre prescritos: el muñeco lo hace así (ver lib/anim3d/adaptar). */
+  prescripcion?: Prescripcion | null
   foto?: string | null
   alto?: number
   musculos?: boolean
@@ -49,8 +52,8 @@ export default function Animacion3D({ anim, foto, alto = 420, musculos = true, l
   const [logo, setLogo] = useState<string | null>(null)
 
   const def = MOVIMIENTOS[anim.mov]
-  const animacion = def ? def.crear(anim.p || {}) : null
-  const clave = JSON.stringify(anim)
+  const animacion = def ? adaptarAnimacion(def.crear(anim.p || {}), prescripcion) : null
+  const clave = JSON.stringify([anim, prescripcion || null])
 
   // Montar el visor una vez.
   useEffect(() => {
