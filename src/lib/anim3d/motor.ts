@@ -230,6 +230,8 @@ export async function crearVisor(el: HTMLElement, eventos: { fase?: (t: string) 
       case 'bosu': { const cu = new THREE.Mesh(new THREE.SphereGeometry(30, 28, 14, 0, Math.PI * 2, 0, Math.PI / 2), mGrisT); cu.scale.y = .6; cu.position.y = 2; g.add(cu); const b = cil(30, 2, mGris); b.position.y = 1; g.add(b); break }
       // Espaldera: dos largueros y barrotes cada 15 cm, de pie en el suelo (y = 0).
       case 'espaldera': { [-1, 1].forEach(x => { const l = caja(3, 230, 3, mMadera); l.position.set(x * 40, 115, 0); g.add(l) }); for (let y = 15; y <= 225; y += 15) { const b = cil(1.4, 80, mMadera); b.rotation.z = Math.PI / 2; b.position.y = y; g.add(b) } break }
+      // Saco de agua: un cilindro gordo a lo ancho, cogido por los dos extremos.
+      case 'saco': { const c = cil(11, 60, mGrisT); c.rotation.z = Math.PI / 2; g.add(c); break }
       case 'rueda': { const w = cil(8, 5, mGris); w.rotation.z = Math.PI / 2; g.add(w); const m = cil(.6, 26, mGris); m.rotation.z = Math.PI / 2; g.add(m); break }
       case 'aro': { const r = new THREE.Mesh(new THREE.TorusGeometry(9, .9, 10, 32), mGris); g.add(r); break }
       case 'baston': { const b = cil(.6, 90, mMadera); b.rotation.z = Math.PI / 2; g.add(b); break }
@@ -445,7 +447,7 @@ export async function crearVisor(el: HTMLElement, eventos: { fase?: (t: string) 
       hueso[def.entre[0]].getWorldPosition(_a); hueso[def.entre[1]].getWorldPosition(_b)
       obj.position.copy(_a).add(_b).multiplyScalar(.5)
       // El bastón (pica) también se orienta de una mano a la otra: en diagonal a la espalda, o en la barra de dominadas.
-      if (def.tipo === 'barra' || def.tipo === 'banda' || def.tipo === 'baston' || def.tipo === 'rueda') {
+      if (def.tipo === 'barra' || def.tipo === 'banda' || def.tipo === 'baston' || def.tipo === 'rueda' || def.tipo === 'saco') {
         // Orientada de una mano a la otra (la barra mide lo suyo; la banda, lo que haya).
         const dir = _b.clone().sub(_a), L = dir.length(); dir.normalize()
         obj.quaternion.setFromUnitVectors(new THREE.Vector3(1, 0, 0), dir)

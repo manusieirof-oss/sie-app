@@ -60,6 +60,8 @@ export const BASES: Record<string, Base> = {
 const SENTADO_CADERA = 33
 /** Sentido de la flexo-extensión de la mano con el antebrazo girado (ver generico · agarre). */
 const SIGNO_MUNECA = 1
+/** Hacia dónde gira el tronco en la apertura en libro (el lado de arriba se abre hacia atrás). */
+const SIGNO_LIBRO = 1
 
 // ── GESTOS ───────────────────────────────────────────────────────────────────
 // `h`: huesos del lado D que se mueven, con dónde acaban (absoluto). `ini`: dónde
@@ -925,6 +927,8 @@ const TIPOS_PATRON: [string, string][] = [
   ['fitball_rodilla_goma', 'Flexión de rodilla sentado en fitball con goma'], ['fitball_prono_rodilla', 'Flexión de rodilla boca abajo sobre el fitball'], ['muneca_pasiva', 'Flexo-extensión de muñeca pasiva'],
   ['muneca_roller', 'Enrollar el peso con la pica (muñecas)'], ['muneca_cadera', 'Muñecas con la pica detrás de la cadera'], ['lanzamiento_muneca', 'Lanzamiento de muñeca (como un dardo)'],
   ['pm_rodilla_cajon', 'Peso muerto con la rodilla en el cajón'], ['sumo_kb', 'Sentadilla sumo con kettlebell'], ['letras', 'Y, T, W boca abajo'], ['pectoral_cajon', 'Estiramiento de pectoral con cajón'],
+  ['gluteo_sentado', 'Estiramiento de glúteo sentado (tobillo sobre la rodilla)'], ['pectoral_aro', 'Apretar el aro delante del pecho'], ['rotacion_pierna_estirada', 'Rotación de cadera con la pierna estirada (tumbado)'],
+  ['jalon', 'Jalón al pecho en polea'], ['extension_dorsal_fitball', 'Extensión dorsal con los brazos en el fitball'], ['dorsal_fitball', 'Movilidad dorsal sentado en el fitball'], ['talones_sentado_disco', 'Elevación de talones sentado con disco'],
   ['espaldera', 'Estiramiento de espalda en la espaldera'], ['swing_lunge', 'Zancadas pasando la kettlebell por debajo de la pierna'], ['antirrotacion_rodillas', 'Antirrotación de rodillas sacudiendo la goma'],
 ]
 export const patron: Movimiento = {
@@ -934,7 +938,7 @@ export const patron: Movimiento = {
     { id: 'var', nombre: 'Variante', opciones: [['normal', 'Normal'], ['de_pie', 'De pie'], ['caballero', 'En caballero'], ['rodillas', 'De rodillas'], ['sentado', 'Sentado'], ['sentadilla', 'En sentadilla'],
       ['roller', 'Con roller'], ['lados', 'A los lados y en diagonal'], ['empuja', 'Empujando con la otra mano'], ['lateral_cab', 'Lateral'], ['posterior', 'Por detrás'],
       ['mesa', 'Palma en la mesa'], ['mano', 'La otra mano tira'], ['flexion_mano', 'La otra mano empuja (flexión)'], ['rezo', 'Palma con palma'], ['dorso', 'Dorso con dorso'], ['cajon', 'En el cajón'],
-      ['supino', 'Palmas arriba'], ['t', 'T'], ['y', 'Y'], ['w', 'W'], ['ytw', 'Y, T y W'],
+      ['supino', 'Palmas arriba'], ['saco', 'Con saco de agua'], ['unipodal', 'A una pierna'], ['t', 'T'], ['y', 'Y'], ['w', 'W'], ['ytw', 'Y, T y W'],
       ['pared', 'Contra la pared'], ['supino', 'Tumbado boca arriba'], ['prono', 'Boca abajo'], ['lateral', 'De lado'], ['respira', 'Respirando en sentadilla profunda'],
       ['extendidas', 'Piernas extendidas'], ['pies_elevados', 'Pies elevados'], ['rodilla', 'Rodilla apoyada'], ['mano', 'Sobre la mano'], ['barra', 'Con barra'], ['cruzado', 'Cruzado en el banco'], ['tobillos', 'Banda en los tobillos'], ['banda', 'Con banda']] },
   ],
@@ -1007,7 +1011,9 @@ export const patron: Movimiento = {
           props = [{ tipo: 'pared', pos: [0, 0, 160] }, { tipo: 'balon', ruta: [{ t: 0, entre: ['manoD', 'manoI'] }, { t: .2, entre: ['manoD', 'manoI'] }, { t: .42, pos: [0, 150, 152] }, { t: .75, entre: ['manoD', 'manoI'] }, { t: 1, entre: ['manoD', 'manoI'] }] }]
           mus = [['deltoides', 'Hombros'], ['triceps', 'Tríceps'], ['core', 'Core']]
         } else {
-          claves = R2({ brazoD: [-40, 0, 8], antebrazoD: [-60, 0, 0] }, { brazoD: [-30, 0, 8], antebrazoD: [-20, 0, 0], manoD: [-30, 0, 0] }, '⬇️ Bota la pelota', '⬆️ Recíbela')
+          const pie: Pose = v === 'unipodal' ? { musloI: [-30, 0, -4], piernaI: [50, 0, 0] } : {}
+          claves = R2(une(pie, { brazoD: [-40, 0, 8], antebrazoD: [-60, 0, 0] }), une(pie, { brazoD: [-30, 0, 8], antebrazoD: [-20, 0, 0], manoD: [-30, 0, 0] }), '⬇️ Bota la pelota', '⬆️ Recíbela')
+          if (v === 'unipodal') apoyo = { a: ['pieD'] }
           props = [{ tipo: 'balon', ruta: [{ t: 0, en: 'manoD', off: [0, -4, 0] }, { t: .45, pos: [8, 5, 30] }, { t: .55, pos: [8, 5, 30] }, { t: 1, en: 'manoD', off: [0, -4, 0] }] }]
           mus = [['deltoides', 'Hombro'], ['biceps', 'Antebrazo']]; dur = 1.4
         }
@@ -1266,7 +1272,7 @@ export const patron: Movimiento = {
         // De lado con caderas y rodillas a 90°, brazos delante juntos: el de arriba se abre
         // hacia atrás girando el tronco, como abrir un libro.
         const b = une(BASES.lateral.p, sim('muslo', [-90, 0, 0]), sim('pierna', [90, 0, 0]), sim('brazo', [-90, 0, 0]), sim('antebrazo', [0, 0, 0]))
-        claves = R2(b, une(b, { pecho: [0, -40, 0], lumbar: [0, -18, 0], brazoD: [-80, 0, 95], cabeza: [0, -30, 0] }), '↩️ Abre el brazo de arriba girando el tronco', '↪️ Cierra despacio', .25); dur = 4
+        claves = R2(b, une(b, { pecho: [0, SIGNO_LIBRO * 45, 0], lumbar: [0, SIGNO_LIBRO * 20, 0], brazoD: [-10, 0, 100], cabeza: [0, SIGNO_LIBRO * 35, 0] }), '↩️ Abre el brazo de arriba girando el tronco hasta el otro lado', '↪️ Cierra despacio', .25); dur = 4
         apoyo = BASES.lateral.apoyo; suelo = true; cam = { alto: 30, dist: 220, y: 14 }
         if (v === 'roller') props = [{ tipo: 'roller', entre: ['piernaD', 'piernaI'], rot: [0, 90, 0] }]
         mus = [['erectores', 'Rotación torácica'], ['pectoral', 'Pectoral (se estira)']]; break
@@ -1422,12 +1428,68 @@ export const patron: Movimiento = {
         apoyo = { a: ['pieD', 'pieI'], aY: 7 }; dur = 4; mus = [['gluteo', 'Glúteo'], ['cuadriceps', 'Cuádriceps'], ['core', 'Core']]; break
       }
       case 'antirrotacion_rodillas': {
-        // De rodillas, brazos estirados delante con la goma anclada al lado: se sacude de lado a lado sin girar el tronco.
-        const b = une(ARRODILLADO, sim('brazo', [-88, 0, 4]), sim('antebrazo', [-4, 0, 0]))
+        // De frente a la goma (anclada delante), brazos estirados: se sacude de lado a lado sin girar
+        // el tronco. Con el saco de agua, igual pero de pie y con el saco entre las manos.
+        const saco = v === 'saco'
+        const b = une(saco ? une(sim('muslo', [-10, 0, 8]), sim('pierna', [14, 0, 0])) : ARRODILLADO, sim('brazo', [saco ? -60 : -88, 0, saco ? 14 : 4]), sim('antebrazo', [-4, 0, 0]))
         claves = [{ t: 0, fase: '↔️ Sacude la goma de lado a lado sin girar el tronco', p: une(b, { brazoD: [-88, 0, -6], brazoI: [-88, 0, -14] }) }, { t: .5, p: une(b, { brazoD: [-88, 0, 14], brazoI: [-88, 0, 6] }) }, { t: 1, p: une(b, { brazoD: [-88, 0, -6], brazoI: [-88, 0, -14] }) }]
-        apoyo = { a: ['piernaD', 'piernaI'], aY: 3 }; suelo = true; cam = { alto: 10, dist: 240, y: 30 }; dur = .8
-        props = [{ tipo: 'goma', desde: 'manoD', hacia: [-90, 0, 0] }]
+        apoyo = saco ? PIES : { a: ['piernaD', 'piernaI'], aY: 3 }; suelo = !saco; cam = saco ? CAM_DE_PIE : { alto: 10, dist: 240, y: 30 }; dur = .8
+        props = saco ? [{ tipo: 'saco', entre: ['manoD', 'manoI'] }] : [{ tipo: 'goma', desde: 'manoD', hacia: [-8, 0, 90] }]
         mus = [['core', 'Oblicuos (antirrotación)'], ['deltoides', 'Hombros']]; break
+      }
+      case 'gluteo_sentado': {
+        // Sentado: el tobillo de una pierna sobre la rodilla contraria y el peso sobre la rodilla doblada.
+        const b = une(BASES.sentado.p, { musloD: [-80, 60, 10], piernaD: [105, 0, 0], pieD: [0, 0, -20], brazoD: [-40, 0, 10], antebrazoD: [-40, 0, 0], brazoI: [-40, 0, -10], antebrazoI: [-40, 0, 0] })
+        claves = R2(b, une(b, { lumbar: [14, 0, 0], pecho: [8, 0, 0] }), '⬇️ Inclínate adelante con la espalda recta', '⬆️ Suelta', .3); dur = 4.4
+        apoyo = BASES.sentado.apoyo; cam = BASES.sentado.cam
+        props = [...(BASES.sentado.props || []), { tipo: 'disco', ruta: [{ t: 0, en: 'piernaD', off: [0, 7, 0] }, { t: 1, en: 'piernaD', off: [0, 7, 0] }] }]
+        mus = [['gluteo', 'Glúteo y piramidal (se estiran)']]; break
+      }
+      case 'pectoral_aro': {
+        // Brazos delante a la altura del pecho, el aro entre las manos: se aprieta hacia dentro.
+        const b = une(sim('brazo', [-85, 0, 16]), sim('antebrazo', [-20, 0, 0]))
+        claves = R2(b, une(b, sim('brazo', [-85, 0, 8])), '➡️⬅️ Aprieta el aro con las manos', '↔️ Suelta un poco', .25)
+        props = [{ tipo: 'aro', entre: ['manoD', 'manoI'], rot: [0, 90, 0] }]
+        mus = [['pectoral', 'Pectoral'], ['deltoides', 'Deltoides anterior']]; break
+      }
+      case 'rotacion_pierna_estirada': {
+        // Tumbado, la cadera neutra y la pierna estirada: la punta del pie va hacia dentro y hacia fuera (casi 180°).
+        const b = une(SUP, BR_SUELO)
+        claves = R2(une(b, { musloD: [0, -80, 4] }), une(b, { musloD: [0, 80, 4] }), '↪️ Gira la pierna llevando la punta hacia fuera', '↩️ Y hacia dentro', .1); dur = 3.2
+        apoyo = { a: ['cadera'], aY: 8 }; suelo = true; cam = { alto: 24, dist: 220, y: 14 }
+        mus = [['gluteo', 'Rotadores de cadera']]; break
+      }
+      case 'jalon': {
+        // Sentado, la barra arriba colgando de la polea: tira hacia abajo llevando los codos al costado.
+        const b = BASES.sentado.p
+        claves = R2(une(b, sim('brazo', [-160, 0, 28]), sim('antebrazo', [-5, 0, 0])), une(b, { pecho: [-6, 0, 0] }, sim('brazo', [-30, 0, 55]), sim('antebrazo', [-120, 0, 0])), '⬇️ Baja la barra al pecho, codos al costado', '⬆️ Sube despacio estirando')
+        apoyo = BASES.sentado.apoyo; cam = { alto: 8, dist: 270, y: 70 }
+        props = [...(BASES.sentado.props || []), { tipo: 'baston', entre: ['manoD', 'manoI'] }, { tipo: 'polea', desde: 'manoD', hacia: [-8, 70, -4] }]
+        mus = [['dorsal', 'Dorsal'], ['biceps', 'Bíceps'], ['trapecio', 'Romboides']]; break
+      }
+      case 'extension_dorsal_fitball': {
+        // De rodillas con las manos en el fitball: se deja caer adelante estirando los brazos y rodando el fitball.
+        const b = une(ARRODILLADO, { raiz: [30, 0, 0], musloD: [-30, 0, 4], musloI: [-30, 0, -4] }, sim('brazo', [-60, 0, 10]), sim('antebrazo', [-10, 0, 0]))
+        const fuera = une(ARRODILLADO, { raiz: [70, 0, 0], musloD: [-40, 0, 4], musloI: [-40, 0, -4], pecho: [-12, 0, 0], cabeza: [-10, 0, 0] }, sim('brazo', [-160, 0, 10]), sim('antebrazo', [-5, 0, 0]))
+        claves = R2(b, fuera, '➡️ Déjate caer adelante empujando el fitball con los brazos', '⬅️ Vuelve', .3); dur = 4.4
+        apoyo = { a: ['piernaD', 'piernaI'], aY: 3, b: ['manoD', 'manoI'], bY: 26 }; suelo = true; cam = { alto: 12, dist: 240, y: 30 }
+        props = [{ tipo: 'fitball', entre: ['manoD', 'manoI'], off: [0, -13, 2] }]
+        mus = [['dorsal', 'Dorsal y espalda alta (se estiran)']]; break
+      }
+      case 'dorsal_fitball': {
+        // Sentado en el fitball: saca el pecho (extensión) y lo hunde (flexión) moviendo la espalda alta.
+        const b = une(BASES.sentado.p, sim('brazo', [-30, 0, 10]), sim('antebrazo', [-60, 0, 0]))
+        claves = R2(une(b, { pecho: [-14, 0, 0], lumbar: [-4, 0, 0], cabeza: [-6, 0, 0] }), une(b, { pecho: [20, 0, 0], lumbar: [8, 0, 0], cabeza: [12, 0, 0] }), '⬆️ Saca el pecho', '⬇️ Húndelo redondeando la espalda', .2); dur = 4
+        apoyo = BASES.sentado.apoyo; cam = BASES.sentado.cam; props = [{ tipo: 'fitball', bajo: 'cadera', clave: 0, hueco: 19 }]
+        mus = [['erectores', 'Espalda alta (movilidad)']]; break
+      }
+      case 'talones_sentado_disco': {
+        // Sentado en un cajón con el disco en el regazo: sube los talones (la rodilla sube con ellos).
+        const b = BASES.sentado.p
+        claves = R2(b, une(b, sim('muslo', [-96, 0, 10]), sim('pie', [32, 0, 0])), '⬆️ Sube los talones', '⬇️ Baja despacio')
+        apoyo = { a: ['cadera'], aY: SENTADO_CADERA }; cam = BASES.sentado.cam
+        props = [{ tipo: 'cajon', bajo: 'cadera', clave: 0, hueco: 8, off: [0, 0, 3] }, { tipo: 'disco', entre: ['piernaD', 'piernaI'], off: [0, 5, -14], rot: [90, 0, 0] }]
+        mus = [['gemelos', 'Sóleo y gemelos']]; break
       }
       case 'talones_sentadilla': {
         claves = R2(SEMI, une(SEMI, sim('pie', [24, 0, 0]), { alto: [7, 0, 0] }), '⬆️ Sube los talones sin subir la cadera', '⬇️ Baja despacio')
@@ -1455,6 +1517,15 @@ export function patronDe(nombre: string, pos: string[], mat: string[]): { mov: s
   if (/psoas.*rotacion/.test(n)) return P('psoas_rotacion')
   if (/^flexo.?extension de rodilla con aro/.test(n)) return P('rodilla_aro')
   if (/^abrazo al bebe/.test(n)) return P('abrazo_bebe')
+  if (/^estiramiento (de )?gluteo (en )?sedestacion/.test(n)) return P('gluteo_sentado')
+  if (/^flexion de rodilla sobre fitball/.test(n)) return { mov: 'fitball_supino', p: { tipo: 'flexo_rodilla' } }
+  if (/^pectoral con aro|^apretar (el )?aro.*pecho/.test(n)) return P('pectoral_aro')
+  if (/^rotacion de cadera con pierna estirada/.test(n)) return P('rotacion_pierna_estirada')
+  if (/^jalon al pecho/.test(n)) return P('jalon')
+  if (/^equilibrio unipodal botando/.test(n)) return P('botar', 'unipodal')
+  if (/^extension dorsal con brazos sobre fitball/.test(n)) return P('extension_dorsal_fitball')
+  if (/^movilidad dorsal en fitball/.test(n)) return P('dorsal_fitball')
+  if (/^elevacion de talones (en )?sedestacion con disco/.test(n)) return P('talones_sentado_disco')
   if (/^apertura en libro/.test(n)) return P('libro', /rodillo|roller/.test(n + ' ' + ms) ? 'roller' : 'normal')
   if (/^caida de talones/.test(n)) return P('caida_talones')
   if (/mano sobre la mesa|manos? por la mesa/.test(n)) return P('mesa', /lados|diagonal/.test(n) ? 'lados' : /otra mano/.test(n) ? 'empuja' : 'normal')
@@ -1482,6 +1553,7 @@ export function patronDe(nombre: string, pos: string[], mat: string[]): { mov: s
   if (/espaldera/.test(n)) return P('espaldera')
   if (/^balanceo de kettlebell cruzando/.test(n)) return P('swing_lunge')
   if (/^antirrotacion de rodillas/.test(n)) return P('antirrotacion_rodillas')
+  if (/^antirrotacion sacudiendo saco/.test(n)) return P('antirrotacion_rodillas', 'saco')
   if (/^burpee/.test(n)) return P('burpee')
   if (/^sentadilla con press de hombro/.test(n)) return P('thruster')
   if (/^arrancada/.test(n)) return P('arrancada')

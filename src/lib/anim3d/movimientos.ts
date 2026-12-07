@@ -943,8 +943,9 @@ const rotacionCaderaSentado: Movimiento = {
     const gira = une(base, sim('muslo', [-86, int ? -34 : 26, 8]))
     return {
       dur: 3, claves: rep(base, gira, int ? '↔️ Abre los pies, rodillas quietas' : '↔️ Cruza los pies, rodillas quietas', '⬅️ Vuelve despacio', .12),
-      apoyo: { a: ['cadera'], aY: 52 }, cam: { alto: 10, dist: 270, y: 58 },
-      props: [{ tipo: 'cajon', bajo: 'cadera', clave: 0, hueco: 9, alto: 43, ancho: 50 }, ...(p.pelota === 'no' ? [] : [{ tipo: 'pelota', entre: ['piernaD', 'piernaI'], off: [0, 1, 4] } as Prop])],
+      // Banco a la altura de una silla (antes muy alto: los pies colgaban).
+      apoyo: { a: ['cadera'], aY: 46 }, cam: { alto: 10, dist: 270, y: 52 },
+      props: [{ tipo: 'cajon', bajo: 'cadera', clave: 0, hueco: 9, alto: 37, ancho: 50 }, ...(p.pelota === 'no' ? [] : [{ tipo: 'pelota', entre: ['piernaD', 'piernaI'], off: [0, 1, 4] } as Prop])],
       musculos: [['gluteo', 'Rotadores de cadera'], ['aductores', 'Aductores']],
     }
   },
