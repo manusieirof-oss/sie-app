@@ -5,6 +5,7 @@ import Navegacion from '../Navegacion'
 import { Cromo, Sello, nivelDe, siguienteDe, tiempo, fecha, mejoras } from './cromos'
 import Carta from './Carta'
 import SobreAnimado from './SobreAnimado'
+import { FUERZAS, EJECUCIONES, principal, fondoDe, elegirFondo } from './cromosFondo'
 
 // EL ÁLBUM DE CROMOS. Una página por zona del cuerpo con los ejercicios que ha hecho en
 // clase. Oscuro si nunca lo ha hecho bien; cromo cuando sí, con el color según las veces
@@ -32,6 +33,7 @@ export default function Album() {
   const [proximo, setProximo] = useState('')
   const [abriendo, setAbriendo] = useState(false)
   const [sello, setSello] = useState<Sello | undefined>()
+  const [fondoSel, setFondoSel] = useState<string | null>(null)
 
   async function cargar() {
     const { data: a } = await supabase.rpc('app_album')
@@ -111,10 +113,25 @@ export default function Album() {
           abierto.metros_max != null && ['Distancia máxima', `${abierto.metros_max} m`],
         ].filter(Boolean) as [string, string][]
         return (
-          <div className="capp-velo" onClick={e => { if (e.target === e.currentTarget) setAbierto(null) }}>
+          <div className="capp-velo" onClick={e => { if (e.target === e.currentTarget) { setAbierto(null); setFondoSel(null) } }}>
             <div className="capp-hoja" role="dialog" aria-label={abierto.nombre}>
-              <button type="button" className="cerrar" onClick={() => setAbierto(null)} aria-label="Cerrar">✕</button>
-              <Carta c={abierto} grande sello={sello}/>
+              <button type="button" className="cerrar" onClick={() => { setAbierto(null); setFondoSel(null) }} aria-label="Cerrar">✕</button>
+              <Carta c={abierto} grande sello={sello} fondo={fondoSel}/>
+              {abierto.veces > 0 && Object.keys(abierto.fuerzas || {}).length > 0 && (() => {
+                const tot = Math.max(...Object.values(abierto.fuerzas || {})), actual = fondoSel || fondoDe(abierto)
+                const ej = principal(abierto.ejecuciones)
+                return <div className="capp-reparto">
+                  <p className="sub" style={{ marginBottom: 4 }}><b>Cómo lo has trabajado</b> (series de cada tipo{ej ? ` · sobre todo ${EJECUCIONES[ej].toLowerCase()}` : ''})</p>
+                  {FUERZAS.filter(f => abierto.fuerzas?.[f.id]).map(f => <div key={f.id} className="fila">
+                    <span style={{ width: `${Math.max(4, 60 * (abierto.fuerzas![f.id] / tot))}%`, background: f.color }}/>{f.emoji} {f.nombre} · {abierto.fuerzas![f.id]}</div>)}
+                  {Object.keys(abierto.fuerzas || {}).length > 1 && <>
+                    <p className="sub" style={{ margin: '8px 0 0' }}>Elige el fondo de tu cromo:</p>
+                    <div className="capp-fondos">{FUERZAS.filter(f => abierto.fuerzas?.[f.id]).map(f =>
+                      <button key={f.id} type="button" title={f.nombre} className={`f-${f.id}${actual === f.id ? ' on' : ''}`}
+                        onClick={() => { elegirFondo(abierto.id, f.id); setFondoSel(f.id) }}><i className="patron"/></button>)}</div>
+                  </>}
+                </div>
+              })()}
               <h2>{abierto.nombre}</h2>
               <p className="sub">
                 {abierto.veces === 0

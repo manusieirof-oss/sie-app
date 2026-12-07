@@ -20,6 +20,8 @@ export interface Cromo {
   peso_max: number | null, reps_max: number | null, seg_max: number | null, metros_max: number | null
   brilla: boolean, mejorado?: boolean, favorito: boolean, verificado?: boolean, numero?: number
   inicio?: { peso: number | null, reps: number | null, seg: number | null, metros: number | null }
+  /** Series de cada tipo de fuerza y días de cada ejecución (sql/app-15): el fondo y el filo. */
+  fuerzas?: Record<string, number>, ejecuciones?: Record<string, number>
 }
 export interface Sello { nombre: string | null, logo: string | null }
 

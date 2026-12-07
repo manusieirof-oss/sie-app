@@ -441,3 +441,41 @@
 
 /* Sin zoom con dos toques. */
 .capp{touch-action:manipulation}
+
+/* ---- Cromos: FONDO según el tipo de fuerza y FILO según la ejecución (sql/app-15) ---- */
+.cromo .foto .patron{position:absolute;inset:0;z-index:0;background:var(--pat-col,transparent);-webkit-mask:var(--pat);mask:var(--pat);pointer-events:none;overflow:hidden}
+.cromo[class*=' f-'] .foto img{position:relative;z-index:1;mix-blend-mode:multiply}
+.cromo.f-fmax{--f-col:#C0392B}.cromo.f-fmax .foto{background:#FBE3DF}.cromo.f-fmax .foto .patron{--pat-col:#F3BDB4;--pat:repeating-linear-gradient(135deg,#000 0 10px,transparent 10px 22px)}
+.cromo.f-fuerza{--f-col:#D9822B}.cromo.f-fuerza .foto{background:#FCEBD9}.cromo.f-fuerza .foto .patron{--pat-col:#F5CFA6;--pat:radial-gradient(circle at 20% 20%,#000 0 14%,transparent 15%) 0 0/28px 28px}
+.cromo.f-hiper{--f-col:#8E44AD}.cromo.f-hiper .foto{background:#F1E4F7}.cromo.f-hiper .foto .patron{--pat-col:#DDBFEA;--pat:radial-gradient(circle at 50% 120%,#000 0 30%,transparent 31%) 0 0/36px 24px}
+.cromo.f-fres{--f-col:#2E86C1}.cromo.f-fres .foto{background:#E1EEF8}.cromo.f-fres .foto .patron{--pat-col:#BCD8EE;--pat:repeating-radial-gradient(circle at 50% 50%,#000 0 4px,transparent 4px 12px)}
+.cromo.f-res{--f-col:#27AE60}.cromo.f-res .foto{background:#E2F4E9}.cromo.f-res .foto .patron{--pat-col:#B9E3C9;--pat:repeating-linear-gradient(90deg,#000 0 3px,transparent 3px 12px)}
+.cromo.f-aguante{--f-col:#5D6D7E}.cromo.f-aguante .foto{background:#E9EDF1}.cromo.f-aguante .foto .patron{--pat-col:#C6CED6;--pat:radial-gradient(#000 1.5px,transparent 2px) 0 0/12px 12px}
+/* Brillante: el dibujo del fondo con colores que cambian y un barrido de luz. */
+.cromo.brilla .foto .patron{background:none}
+.cromo.brilla .foto .patron::before{content:'';position:absolute;inset:-60%;background:conic-gradient(from 0deg,#ff9ad5,#ffd36b,#8ef0c8,#8ec8ff,#c79bff,#ff9ad5);animation:capp-gira 6s linear infinite}
+.cromo.brilla[class*=' f-'] .foto::before{content:'';position:absolute;inset:0;z-index:2;pointer-events:none;background:linear-gradient(115deg,transparent 30%,rgba(255,255,255,.7) 45%,transparent 60%);background-size:250% 100%;animation:capp-barre 2.8s ease-in-out infinite}
+@keyframes capp-gira{to{transform:rotate(1turn)}}@keyframes capp-barre{0%{background-position:130% 0}100%{background-position:-60% 0}}
+.cromo .tipo-f{position:absolute;top:8px;right:9px;z-index:3;font-size:10px;font-weight:800;color:#fff;background:var(--f-col);border-radius:99px;padding:0 6px;line-height:17px;white-space:nowrap;max-width:62%;overflow:hidden;text-overflow:ellipsis}
+.cromo .fav{z-index:4}.cromo:has(.tipo-f) .fav{top:28px}
+.cromo.grande .tipo-f{font-size:12px;line-height:20px}
+/* El filo de la foto */
+.cromo.e-con .foto{border-radius:16px}
+.cromo.e-exc .foto{border-radius:3px;clip-path:polygon(0.0% 0%,14.3% 0%,14.3% 6%,28.6% 6%,28.6% 0%,42.9% 0%,42.9% 6%,57.1% 6%,57.1% 0%,71.4% 0%,71.4% 6%,85.7% 6%,85.7% 0%,100.0% 0%,100% 100%,0% 100%)}
+.cromo.e-explosivo .foto{border-radius:0;clip-path:polygon(0.0% 0%,7.1% 3.5%,14.3% 0%,21.4% 3.5%,28.6% 0%,35.7% 3.5%,42.9% 0%,50.0% 3.5%,57.1% 0%,64.3% 3.5%,71.4% 0%,78.6% 3.5%,85.7% 0%,92.9% 3.5%,100.0% 0%,100.0% 0.0%,97.4% 7.1%,100.0% 14.3%,97.4% 21.4%,100.0% 28.6%,97.4% 35.7%,100.0% 42.9%,97.4% 50.0%,100.0% 57.1%,97.4% 64.3%,100.0% 71.4%,97.4% 78.6%,100.0% 85.7%,97.4% 92.9%,100.0% 100.0%,100.0% 100%,92.9% 96.5%,85.7% 100%,78.6% 96.5%,71.4% 100%,64.3% 96.5%,57.1% 100%,50.0% 96.5%,42.9% 100%,35.7% 96.5%,28.6% 100%,21.4% 96.5%,14.3% 100%,7.1% 96.5%,0.0% 100%,0.0% 100.0%,2.6% 92.9%,0.0% 85.7%,2.6% 78.6%,0.0% 71.4%,2.6% 64.3%,0.0% 57.1%,2.6% 50.0%,0.0% 42.9%,2.6% 35.7%,0.0% 28.6%,2.6% 21.4%,0.0% 14.3%,2.6% 7.1%,0.0% 0.0%)}
+.cromo.e-iso .foto{border-radius:3px}.cromo.e-iso .foto .filo{position:absolute;inset:4px;z-index:2;border:2px solid var(--f-col,#5A969E);border-radius:2px;pointer-events:none;box-shadow:0 0 0 2px #fff}
+.cromo.e-plio .foto{border-radius:3px;-webkit-mask:radial-gradient(circle 14px at 0 0,#0000 98%,#000) top left,radial-gradient(circle 14px at 100% 0,#0000 98%,#000) top right,radial-gradient(circle 14px at 0 100%,#0000 98%,#000) bottom left,radial-gradient(circle 14px at 100% 100%,#0000 98%,#000) bottom right;-webkit-mask-size:51% 51%;-webkit-mask-repeat:no-repeat;mask:radial-gradient(circle 14px at 0 0,#0000 98%,#000) top left,radial-gradient(circle 14px at 100% 0,#0000 98%,#000) top right,radial-gradient(circle 14px at 0 100%,#0000 98%,#000) bottom left,radial-gradient(circle 14px at 100% 100%,#0000 98%,#000) bottom right;mask-size:51% 51%;mask-repeat:no-repeat}
+/* En grande: el reparto y elegir el fondo */
+.capp-reparto{margin:12px 0 4px}
+.capp-reparto .fila{display:flex;align-items:center;gap:8px;margin:6px 0;font-size:13.5px;font-weight:700}
+.capp-reparto .fila span{height:12px;border-radius:6px;min-width:6px}
+.capp-fondos{display:flex;gap:8px;margin:8px 0 4px;flex-wrap:wrap}
+.capp-fondos button{width:38px;height:50px;border-radius:8px;border:0;cursor:pointer;position:relative;overflow:hidden;padding:0}
+.capp-fondos button.on{outline:3px solid var(--tinta)}
+.capp-fondos button .patron{position:absolute;inset:0;background:var(--pat-col);-webkit-mask:var(--pat);mask:var(--pat)}
+.capp-fondos .f-fmax{background:#FBE3DF!important}.capp-fondos .f-fmax .patron{--pat-col:#F3BDB4;--pat:repeating-linear-gradient(135deg,#000 0 10px,transparent 10px 22px)}
+.capp-fondos .f-fuerza{background:#FCEBD9!important}.capp-fondos .f-fuerza .patron{--pat-col:#F5CFA6;--pat:radial-gradient(circle at 20% 20%,#000 0 14%,transparent 15%) 0 0/28px 28px}
+.capp-fondos .f-hiper{background:#F1E4F7!important}.capp-fondos .f-hiper .patron{--pat-col:#DDBFEA;--pat:radial-gradient(circle at 50% 120%,#000 0 30%,transparent 31%) 0 0/36px 24px}
+.capp-fondos .f-fres{background:#E1EEF8!important}.capp-fondos .f-fres .patron{--pat-col:#BCD8EE;--pat:repeating-radial-gradient(circle at 50% 50%,#000 0 4px,transparent 4px 12px)}
+.capp-fondos .f-res{background:#E2F4E9!important}.capp-fondos .f-res .patron{--pat-col:#B9E3C9;--pat:repeating-linear-gradient(90deg,#000 0 3px,transparent 3px 12px)}
+.capp-fondos .f-aguante{background:#E9EDF1!important}.capp-fondos .f-aguante .patron{--pat-col:#C6CED6;--pat:radial-gradient(#000 1.5px,transparent 2px) 0 0/12px 12px}

@@ -1,6 +1,7 @@
 'use client'
 import { useEffect, useRef } from 'react'
 import { Cromo, Sello, nivelDe } from './cromos'
+import { fondoDe, principal, fuerza } from './cromosFondo'
 
 // UN CROMO del álbum: oscuro si aún no lo ha hecho bien; si lo tiene, el marco de su
 // color (según las veces bien hecho), el brillo si ha mejorado y el SELLO del centro:
@@ -16,7 +17,7 @@ function Sello_({ sello }: { sello?: Sello }) {
   )
 }
 
-export default function Carta({ c, onAbrir, grande = false, sello }: { c: Cromo, onAbrir?: () => void, grande?: boolean, sello?: Sello }) {
+export default function Carta({ c, onAbrir, grande = false, sello, fondo }: { c: Cromo, onAbrir?: () => void, grande?: boolean, sello?: Sello, fondo?: string | null }) {
   const ref = useRef<HTMLButtonElement>(null)
 
   // INCLINAR: con el dedo (o el ratón) y, si el móvil lo permite, al moverlo.
@@ -60,13 +61,16 @@ export default function Carta({ c, onAbrir, grande = false, sello }: { c: Cromo,
       <span className="pie">Por conseguir</span>
     </button>
   )
+  // EL FONDO (tipo de fuerza) y EL FILO de la foto (ejecución): el que más ha hecho.
+  const f = fondo || fondoDe(c), e = principal(c.ejecuciones), fz = fuerza(f)
   return (
-    <button ref={ref} type="button" className={`cromo ${n.clase}${c.brilla ? ' brilla' : ''}${grande ? ' grande' : ''}`}
+    <button ref={ref} type="button" className={`cromo ${n.clase}${c.brilla ? ' brilla' : ''}${grande ? ' grande' : ''}${f ? ' f-' + f : ''}${e ? ' e-' + e : ''}`}
       onClick={() => { pedirMovimiento(); onAbrir?.() }}
       aria-label={`${c.nombre}, ${n.nombre}${c.brilla ? ', ha mejorado' : ''}${sello?.nombre ? `, sello de ${sello.nombre}` : ''}`}>
       <span className="num">{c.numero}</span>
       {c.favorito && <span className="fav" aria-hidden>♥</span>}
-      <span className="foto">{c.imagen ? <img src={c.imagen} alt="" loading="lazy"/> : <span className="sin"/>}<Sello_ sello={sello}/></span>
+      {fz && <span className="tipo-f">{fz.emoji} {fz.nombre}</span>}
+      <span className="foto">{f && <i className="patron" aria-hidden/>}{e === 'iso' && <i className="filo" aria-hidden/>}{c.imagen ? <img src={c.imagen} alt="" loading="lazy"/> : <span className="sin"/>}<Sello_ sello={sello}/></span>
       <span className="nom">{c.nombre}</span>
       <span className="pie">{n.nombre}{c.vistas > 1 && ` · ×${c.vistas}`}</span>
     </button>

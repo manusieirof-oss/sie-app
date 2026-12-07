@@ -3,12 +3,13 @@ import { useState } from 'react'
 import { supabase } from '@/lib/supabase'
 import Carta from './Carta'
 import { Cromo, Sello, nivelDe } from './cromos'
+import { FUERZAS } from './cromosFondo'
 
 // ABRIR EL SOBRE DE LA SEMANA. Tres momentos: el sobre cerrado (se toca y se rasga),
 // las cartas saliendo una a una con lo que ha pasado («¡Nuevo!», «¡Sube a Plata!»,
 // «¡Ahora brilla!»), y el resumen para pegarlas en el álbum. Ver app_abrir_sobre().
 
-interface Carta_ { cromo: Cromo, veces_antes: number, vistas_antes: number, brillaba: boolean }
+interface Carta_ { cromo: Cromo, veces_antes: number, vistas_antes: number, brillaba: boolean, fuerzas_antes?: Record<string, number> }
 
 /** Lo que le ha pasado a este cromo con el sobre. */
 function queHaPasado(c: Carta_) {
@@ -16,6 +17,9 @@ function queHaPasado(c: Carta_) {
   if (!antes) return { titulo: '¡Nuevo cromo!', fuerte: true }
   if (ahora && ahora.clase !== antes.clase) return { titulo: `¡Sube a ${ahora.nombre}!`, fuerte: true }
   if (c.cromo.brilla && !c.brillaba) return { titulo: '¡Ahora brilla!', fuerte: true }
+  // Un tipo de fuerza que no había hecho nunca con este ejercicio: fondo nuevo.
+  const nuevoF = FUERZAS.find(f => c.cromo.fuerzas?.[f.id] && !c.fuerzas_antes?.[f.id])
+  if (nuevoF && c.fuerzas_antes) return { titulo: `¡Nuevo fondo: ${nuevoF.nombre}!`, fuerte: true }
   const mas = c.cromo.vistas - c.vistas_antes
   return { titulo: mas > 0 ? `+${mas} ${mas === 1 ? 'vez' : 'veces'}` : 'Repetido', fuerte: false }
 }
