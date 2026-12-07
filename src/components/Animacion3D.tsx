@@ -24,13 +24,24 @@ function logoCentro(): Promise<string | null> {
   })().catch(() => null)
 }
 /** Lo programado, en palabras cortas para las chapas: solo lo que se aparta de lo normal y la ejecución. */
-function textosPrescripcion(p?: Prescripcion | null): string[] {
+// EL LADO CON SU DIBUJO (dos brazos): bilateral, los dos a la vez; unilateral, uno solo;
+// alterno, uno y luego el otro. Antes eran emojis que según el móvil salían distintos.
+function IconoLado({ tipo }: { tipo: 'bi' | 'uni' | 'alt' }) {
+  const lleno = '#1F4A50', vacio = '#C9D6D4'
+  return <svg viewBox="0 0 24 16" width="22" height="15" aria-hidden style={{ verticalAlign: -3, marginRight: 5 }}>
+    <rect x="3" y="2" width="6" height="12" rx="3" fill={tipo === 'uni' ? vacio : lleno}/>
+    <rect x="15" y="2" width="6" height="12" rx="3" fill={lleno}/>
+    {tipo === 'alt' && <path d="M8 8h8M13.5 5.5 16 8l-2.5 2.5M10.5 5.5 8 8l2.5 2.5" stroke="#fff" strokeWidth="1.6" fill="none" strokeLinecap="round"/>}
+  </svg>
+}
+function textosPrescripcion(p?: Prescripcion | null): React.ReactNode[] {
   if (!p) return []
   const n = (x?: string | null) => (x || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
-  const out: string[] = []
+  const out: React.ReactNode[] = []
   const l = n(p.lado)
-  if (/altern/.test(l)) out.push('↔️ Alterno: un lado y luego el otro')
-  else if (/unilateral/.test(l)) out.push('☝️ Con un lado')
+  if (/altern/.test(l)) out.push(<><IconoLado tipo="alt"/>Alterno: un lado y luego el otro</>)
+  else if (/unilateral/.test(l)) out.push(<><IconoLado tipo="uni"/>Unilateral: con un lado</>)
+  else if (/bilateral/.test(l)) out.push(<><IconoLado tipo="bi"/>Bilateral: los dos a la vez</>)
   const r = n(p.regimen)
   if (/isometric/.test(r)) out.push('⏸️ Isométrico: llega y aguanta')
   else if (/excentric/.test(r)) out.push('🐢 Excéntrico: baja en 7 s')
