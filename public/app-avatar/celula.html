@@ -153,11 +153,11 @@ const base = geoMem.attributes.position.array.slice()
 geoMem.computeBoundingSphere(); geoMem.boundingSphere.radius = 2.6
 // Opaca y de color vivo, como un muñeco de videojuego (antes era gelatina transparente y
 // se veía por dentro: el núcleo, los orgánulos y el arranque de los brazos).
-const memMat = new THREE.MeshPhysicalMaterial({ color: MENTA, roughness: .42, clearcoat: .55, clearcoatRoughness: .3,
-  sheen: .3, sheenRoughness: .5, sheenColor: new THREE.Color(0xd8fff8), emissive: 0x0f5c54, emissiveIntensity: .1 })
+// Mate, tipo peluche (elegido por Manu): sin brillo de plástico y con un velo suave.
+const memMat = new THREE.MeshPhysicalMaterial({ color: MENTA, roughness: .75, sheen: 1, sheenRoughness: .8, sheenColor: new THREE.Color(0xbfffee), emissive: 0x0f5c54, emissiveIntensity: .1 })
 const membrana = new THREE.Mesh(geoMem, memMat); membrana.scale.set(1, .94, .9); cuerpo.add(membrana)
 const borde = new THREE.Mesh(geoMem, new THREE.MeshBasicMaterial({ color: 0x174f4a, side: THREE.BackSide }))
-borde.scale.set(1.035, .975, .935); cuerpo.add(borde)
+borde.scale.set(1.035, .975, .935); cuerpo.add(borde); borde.visible = false   // sin la línea oscura del contorno
 
 const nucleo = new THREE.Mesh(new THREE.SphereGeometry(.78, 64, 48),
   new THREE.MeshPhysicalMaterial({ color: 0x6cc2b6, roughness: .25, clearcoat: .8, emissive: 0x2f7f75, emissiveIntensity: .25 }))
@@ -273,7 +273,7 @@ const dirBrazo = (b) => {
 const puntaDe = (x) => x.dir.clone().multiplyScalar(1.6 * (1 + x.L * .7)).multiply(membrana.scale)
 brazos.forEach(dirBrazo)
 // Cuando una extremidad se mete dentro, lo que flota es una gotita de su misma gelatina.
-const gotaMat = new THREE.MeshPhysicalMaterial({ color: MENTA, roughness: .42, clearcoat: .55, sheen: .6, sheenColor: new THREE.Color(0xd8fff8), emissive: 0x0f5c54, emissiveIntensity: .1 })
+const gotaMat = new THREE.MeshPhysicalMaterial({ color: MENTA, roughness: .75, sheen: 1, sheenRoughness: .8, sheenColor: new THREE.Color(0xd8fff8), emissive: 0x0f5c54, emissiveIntensity: .1 })
 extremidades.forEach(x => { const g = new THREE.Mesh(new THREE.SphereGeometry(.2, 24, 18), gotaMat); g.visible = false; cuerpo.add(g); x.gota = g })
 const sombra = new THREE.Mesh(new THREE.CircleGeometry(1.5, 48), new THREE.MeshBasicMaterial({ color: 0x3e7179, transparent: true, opacity: .14 }))
 sombra.rotation.x = -Math.PI / 2; sombra.position.y = -1.85; escena.add(sombra)
@@ -1264,7 +1264,7 @@ function bucle() {
     c.visible = !!E.cejas && !fuera.has(ojos[c.userData.lado < 0 ? 0 : 1])
     c.quaternion.copy(c.userData.q0); c.rotateZ(c.userData.lado * (E.cejas === 'enfado' ? -.45 : .35))
   })
-  moflMat.opacity = lerp(moflMat.opacity, E.rubor * .85, .08)
+  moflMat.opacity = lerp(moflMat.opacity, Math.min(.95, .5 + E.rubor * .5), .08)   // siempre algo rosados
   mofletes.forEach(m => m.scale.set(1.3 + E.rubor * .35, .8 + E.rubor * .2, 1))
 
   // Membrana viva + hundimientos.
