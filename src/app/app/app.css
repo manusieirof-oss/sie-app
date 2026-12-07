@@ -393,3 +393,31 @@
 .capp-nav.juego a.on{color:#fff;background:none}
 .capp-nav.juego a.on i{font-size:30px;margin-top:-16px;background:#3F8F95;border-radius:16px;padding:3px 12px;box-shadow:0 0 0 3px #0E3439}
 .capp-proximas{margin-top:30px}
+
+/* Inicio de juego más compacto (en móviles pequeños se veía todo muy grande y lo de
+   arriba pegado al borde). */
+.capp-juego{padding:calc(env(safe-area-inset-top) + 12px) 10px 92px}
+.capp-j-top{gap:5px}
+.capp-j-top .chip{font-size:12.5px;padding:4px 7px;border-radius:10px;border-width:1.5px;gap:3px}
+.capp-j-top .nivel .b{height:15px}
+.capp-j-top .nivel em{font-size:10.5px}
+.capp-j-yo{padding-top:8px}
+.capp-j-yo h1{font-size:21px}
+.capp-j-yo small{font-size:12px}
+.capp-j-yo .btns button{width:38px;height:38px;border-radius:11px;font-size:17px}
+.capp-j-escena{min-height:280px}
+.capp-j-escena .deco{font-size:36px}.capp-j-escena .d2{font-size:28px}.capp-j-escena .d3{font-size:24px}
+.capp-j-escena .burbujas b{width:46px;height:46px;font-size:21px;border-width:2.5px}
+.capp-j-escena .burbujas small{font-size:10px}
+.capp-j-escena .cartel{font-size:12px;padding:4px 11px;border-width:2.5px}
+.capp-j-accion{grid-template-columns:68px 1fr 68px;gap:7px;margin-top:10px}
+.capp-j-accion .peq{min-height:74px;font-size:24px;border-radius:15px}
+.capp-j-accion .peq small{font-size:10.5px}
+.capp-j-accion .gran{padding:9px 6px;border-radius:17px}
+.capp-j-accion .gran b{font-size:19px}
+.capp-j-accion .gran span{font-size:12px}
+.capp-nav.juego{padding:6px 4px calc(6px + env(safe-area-inset-bottom))}
+.capp-nav.juego a{font-size:10.5px}
+.capp-nav.juego a i{font-size:21px}
+.capp-nav.juego a.on i{font-size:25px;margin-top:-12px;padding:2px 10px}
+@media (max-width:360px){.capp-j-top .chip{font-size:11.5px;padding:3px 5px}.capp-j-yo h1{font-size:19px}}
