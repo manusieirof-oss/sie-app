@@ -1,6 +1,7 @@
 'use client'
 import { useEffect, useRef, useState } from 'react'
 import { supabase } from '@/lib/supabase'
+import { dondeEstoy } from './circuito'
 
 // EL AVATAR: la célula SIE en 3D (public/app-avatar/celula.html), dentro de la app. Se le
 // pasa su asistencia del último mes (su ánimo) y, en grande, sus medallas, sus objetivos y
@@ -14,11 +15,15 @@ const guardar = (k: string, v: any) => { try { localStorage.setItem(k, JSON.stri
 export default function Avatar({ grande = false }: { grande?: boolean }) {
   const [src, setSrc] = useState('')
   const [datos, setDatos] = useState<any>(null)
+  // Prendas ganadas en el circuito (null = el circuito no está abierto para él: todo libre).
+  const [premios, setPremios] = useState<string[] | null>(null)
   const marco = useRef<HTMLIFrameElement>(null)
 
   useEffect(() => {
-    supabase.rpc('app_avatar').then(({ data }) => {
+    supabase.rpc('app_avatar').then(async ({ data }) => {
       if (!data) return
+      const { data: c } = await supabase.rpc('app_circuito')
+      setPremios(c ? dondeEstoy((c as any).puntos).ganados : null)
       setDatos(data)
       // El ángel y el demonio solo en grande, y una vez por cita (no cada vez que la abre).
       let cita = grande ? (data.cita || '') : ''
@@ -37,7 +42,7 @@ export default function Avatar({ grande = false }: { grande?: boolean }) {
       const vistasMed: string[] = leer('capp_med_vistas') || [], vistosObj: string[] = leer('capp_obj_vistos') || []
       const meds: string[] = datos.medallas || [], logrados = (datos.objetivos || []).filter((o: any) => o.hecho).map((o: any) => o.nombre)
       marco.current?.contentWindow?.postMessage({
-        tipo: 'sie-datos', medallas: meds, objetivos: datos.objetivos || [], ropa: leer('capp_ropa'),
+        tipo: 'sie-datos', medallas: meds, objetivos: datos.objetivos || [], ropa: leer('capp_ropa'), premios,
         // Lo nuevo solo se celebra en grande; en la pequeña todo sale ya puesto.
         nuevasMed: grande ? meds.filter(m => !vistasMed.includes(m)) : [],
         nuevosObj: grande ? logrados.filter((n: string) => !vistosObj.includes(n)) : [],
@@ -46,7 +51,7 @@ export default function Avatar({ grande = false }: { grande?: boolean }) {
     }
     window.addEventListener('message', oir)
     return () => window.removeEventListener('message', oir)
-  }, [datos, grande])
+  }, [datos, grande, premios])
 
   if (!src) return null
   const pct = datos?.pct

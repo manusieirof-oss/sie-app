@@ -7,6 +7,7 @@ import { tiene } from './activas'
 import Avisos from './Avisos'
 import Avatar from './Avatar'
 import EsfuerzoApp from './EsfuerzoApp'
+import { dondeEstoy, premio } from './circuito'
 
 // INICIO DE LA APP DE CLIENTES: su próxima cita, lo que lleva hecho y el álbum que viene.
 // Todo llega por funciones app_… (sql/app-3-clientes.sql): el cliente no lee tablas.
@@ -25,6 +26,7 @@ export default function InicioApp() {
   const [estado, setEstado] = useState<'cargando' | 'fuera' | 'equipo' | 'dentro'>('cargando')
   const [yo, setYo] = useState<any>(null)
   const [citas, setCitas] = useState<any>(null)
+  const [circ, setCirc] = useState<any>(null)
 
   useEffect(() => {
     supabase.auth.getSession().then(async ({ data }) => {
@@ -34,6 +36,7 @@ export default function InicioApp() {
       setYo(y)
       const { data: c } = await supabase.rpc('app_mis_citas')
       setCitas(c || { proximas: [], ultimas: [], hechas: 0 })
+      if (tiene(y.activas, 'circuito')) { const { data: k } = await supabase.rpc('app_circuito'); setCirc(k || null) }
       setEstado('dentro')
     })
   }, [])
@@ -79,6 +82,15 @@ export default function InicioApp() {
       {tiene(yo.activas, 'esfuerzo') && <EsfuerzoApp/>}
 
       {tiene(yo.activas, 'avisos') && <Avisos/>}
+
+      {/* EL CIRCUITO: sus puntos y lo que le falta para el siguiente regalo. */}
+      {circ && (() => { const sp = dondeEstoy(circ.puntos).sigPremio; return (
+        <section className="capp-sec">
+          <Link href="/app/circuito" className="capp-circ-ini">
+            <b>{circ.puntos}</b>
+            <span><strong>Tu circuito</strong><small>{sp ? `Faltan ${sp.pts - circ.puntos} puntos para ${premio(sp.premio)?.emoji} ${premio(sp.premio)?.nombre.toLowerCase()}` : '¡Tienes todos los regalos!'}</small></span>
+          </Link>
+        </section>) })()}
 
       {tiene(yo.activas, 'album') && <section className="capp-sec">
         <Link href="/app/album" className="capp-album" style={{ color: 'inherit', textDecoration: 'none' }}>

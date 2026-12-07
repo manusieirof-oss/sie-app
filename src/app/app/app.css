@@ -313,3 +313,35 @@
 .capp-hoja3d .cerrar{width:100%;margin-top:14px;border:0;border-radius:14px;padding:12px;font-size:16px;font-weight:700;background:var(--papel);color:var(--tinta);cursor:pointer}
 @keyframes capp-sube{from{transform:translateY(40px);opacity:.4}to{transform:none;opacity:1}}
 @keyframes capp-velo{from{opacity:0}to{opacity:1}}
+
+/* ---- Circuito de puntos ---- */
+.capp-circ-pts{display:flex;align-items:center;gap:14px;background:var(--tinta);color:#fff;border-radius:20px;padding:14px 16px}
+.capp-circ-pts b{font-size:34px;line-height:1;display:block}.capp-circ-pts small{opacity:.8;font-size:13px}
+.capp-circ-pts .barra{flex:1}.capp-circ-pts .barra i{display:block;height:10px;border-radius:10px;background:#ffffff33;overflow:hidden;margin-bottom:6px}
+.capp-circ-pts .barra i span{display:block;height:100%;background:var(--oro);border-radius:10px;transition:width .8s}
+.capp-circ-pts em{font-style:normal;font-size:13.5px}
+.capp-circ-mapa{display:block;width:100%;max-width:420px;margin:14px auto 0}
+.capp-circ-yo{animation:capp-salta 1.6s ease-in-out infinite}
+@keyframes capp-salta{0%,100%{translate:0 0}50%{translate:0 -5px}}
+.capp-circ-racha{background:#FFF7E8;border-radius:18px;padding:12px 16px;margin-top:12px;font-size:16px}
+.capp-circ-racha b{color:#C0601A}.capp-circ-racha small{display:block;color:var(--gris);font-size:13px;margin-top:4px}
+.capp-circ-prox{display:flex;gap:12px;align-items:center;background:var(--oro-2);border-radius:18px;padding:12px 16px;margin-top:12px}
+.capp-circ-prox>span{font-size:36px}.capp-circ-prox small{display:block;color:#7a5a12;font-size:13px}
+.capp-circ-como{list-style:none;margin:0;padding:4px 16px;background:var(--blanco);border-radius:18px}
+.capp-circ-como li{display:flex;gap:10px;padding:11px 0;border-top:1px solid var(--papel);font-size:16px}.capp-circ-como li:first-child{border-top:0}
+.capp-circ-como b{margin-left:auto;color:var(--verde)}
+.capp-circ-ropa{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.capp-circ-ropa a{background:var(--blanco);border-radius:16px;padding:12px 4px;text-align:center;font-size:13px;color:var(--tinta);text-decoration:none}
+.capp-circ-ropa a i{display:block;font-size:28px;font-style:normal}.capp-circ-ropa a.lock{opacity:.45}
+.capp-circ-velo{position:fixed;inset:0;background:rgba(31,74,80,.45);display:grid;place-items:center;z-index:40;padding:16px}
+.capp-circ-regalo{background:#fff;border-radius:26px;padding:26px 22px 18px;text-align:center;width:min(340px,100%);animation:capp-boing .5s cubic-bezier(.3,1.6,.5,1)}
+.capp-circ-regalo>span{font-size:64px;display:block}.capp-circ-regalo h2{margin:6px 0}.capp-circ-regalo p{color:var(--gris);margin:0 0 16px}
+.capp-circ-regalo .capp-boton{display:block;text-decoration:none}
+.capp-circ-regalo>button{margin-top:8px;border:0;background:none;color:var(--gris);font-size:15px;padding:8px;cursor:pointer;font-family:inherit}
+@keyframes capp-boing{from{transform:scale(.6);opacity:0}to{transform:scale(1);opacity:1}}
+.capp-circ-aviso{background:var(--blanco);border-radius:20px;padding:18px;text-align:center}
+.capp-circ-aviso .g{font-size:44px;font-weight:800;color:var(--verde);line-height:1.1}
+.capp-circ-aviso .bar{height:11px;border-radius:11px;background:var(--papel);overflow:hidden;margin:12px 0 6px}
+.capp-circ-aviso .bar span{display:block;height:100%;background:var(--oro)}
+.capp-circ-ini{display:flex;align-items:center;gap:14px;background:var(--blanco);border-radius:18px;padding:14px 16px;color:var(--tinta);text-decoration:none}
+.capp-circ-ini b{font-size:26px;color:var(--verde)}.capp-circ-ini small{display:block;color:var(--gris);font-size:13.5px}

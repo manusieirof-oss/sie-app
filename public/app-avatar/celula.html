@@ -127,11 +127,12 @@ el.appendChild(r.domElement)
 const escena = new THREE.Scene()
 const cam = new THREE.PerspectiveCamera(32, W() / H(), .1, 100)
 cam.position.set(0, .35, 7.4); cam.lookAt(0, .1, 0)
-escena.add(new THREE.HemisphereLight(0xffffff, 0xd9e6e4, 1.4))
+escena.add(new THREE.HemisphereLight(0xffffff, 0xcfe0dc, 1.15))
 const sol = new THREE.DirectionalLight(0xffffff, 2.2); sol.position.set(-3, 4, 5); escena.add(sol)
 const contra = new THREE.DirectionalLight(0xbfe7e3, 1.6); contra.position.set(3, 2, -4); escena.add(contra)
+const borde2 = new THREE.DirectionalLight(0xfff1d6, 1.3); borde2.position.set(-2, 5, -3); escena.add(borde2)
 
-const MENTA = 0x8fd6cb
+const MENTA = 0x3fc6b1
 const lerp = (a, b, k) => a + (b - a) * k
 const reloj = new THREE.Clock()
 
@@ -147,23 +148,24 @@ const geoMem = new THREE.SphereGeometry(1.6, 96, 72)
 const base = geoMem.attributes.position.array.slice()
 // Los brazos y pies salen fuera de la esfera: se agranda la esfera de colisión para poder tocarlos.
 geoMem.computeBoundingSphere(); geoMem.boundingSphere.radius = 2.6
-const memMat = new THREE.MeshPhysicalMaterial({ color: MENTA, roughness: .15, transmission: .35, thickness: .8, ior: 1.25,
-  emissive: 0x3f9c90, emissiveIntensity: .35, clearcoat: 1, clearcoatRoughness: .12, transparent: true, opacity: .78,
-  attenuationColor: new THREE.Color(0x6fc0b5), attenuationDistance: 6 })
+// Opaca y de color vivo, como un muñeco de videojuego (antes era gelatina transparente y
+// se veía por dentro: el núcleo, los orgánulos y el arranque de los brazos).
+const memMat = new THREE.MeshPhysicalMaterial({ color: MENTA, roughness: .42, clearcoat: .55, clearcoatRoughness: .3,
+  sheen: .3, sheenRoughness: .5, sheenColor: new THREE.Color(0xd8fff8), emissive: 0x0f5c54, emissiveIntensity: .1 })
 const membrana = new THREE.Mesh(geoMem, memMat); membrana.scale.set(1, .94, .9); cuerpo.add(membrana)
-const borde = new THREE.Mesh(geoMem, new THREE.MeshBasicMaterial({ color: 0x2f6f6a, side: THREE.BackSide }))
+const borde = new THREE.Mesh(geoMem, new THREE.MeshBasicMaterial({ color: 0x174f4a, side: THREE.BackSide }))
 borde.scale.set(1.035, .975, .935); cuerpo.add(borde)
 
 const nucleo = new THREE.Mesh(new THREE.SphereGeometry(.78, 64, 48),
   new THREE.MeshPhysicalMaterial({ color: 0x6cc2b6, roughness: .25, clearcoat: .8, emissive: 0x2f7f75, emissiveIntensity: .25 }))
-nucleo.position.set(0, .02, .55); nucleo.scale.set(1, 1, .75); cuerpo.add(nucleo)
+nucleo.position.set(0, .02, .55); nucleo.scale.set(1, 1, .75); cuerpo.add(nucleo); nucleo.visible = false   // ya no se ve por dentro
 
 const orgMat = new THREE.MeshStandardMaterial({ color: 0x4f9e95, roughness: .5, transparent: true, opacity: .8 })
 const organulos = []
 ;[[-.95, .55, .55, .5], [1.0, .75, .4, -.4], [-.85, -.6, .5, .9], [.9, -.55, .55, 1.6], [.2, -1.05, .35, .2], [-.3, 1.05, .3, -.8]].forEach(([x, y, z, rot], i) => {
   const g = i % 2 ? new THREE.CapsuleGeometry(.09, .22, 6, 12) : new THREE.SphereGeometry(.09, 16, 12)
   const m = new THREE.Mesh(g, orgMat); m.position.set(x, y, z); m.rotation.z = rot; m.userData = { y0: y, f: .6 + i * .17 }
-  cuerpo.add(m); organulos.push(m)
+  cuerpo.add(m); organulos.push(m); m.visible = false
 })
 
 // ── CARA ─────────────────────────────────────────────────────────────────────
@@ -220,7 +222,7 @@ function hazOjo(lado) {
   toque.userData.parte = o; o.add(toque); o.userData.toque = toque
   return o
 }
-const ojos = [-1, 1].map(s => { const o = hazOjo(s); enSuperficie(o, s * .48, .14, .03); cara.add(o); return o })
+const ojos = [-1, 1].map(s => { const o = hazOjo(s); enSuperficie(o, s * .48, .14, .03); o.scale.setScalar(1.15); cara.add(o); return o })
 
 // Cejas: aparecen para enfadarse o preocuparse.
 const cejas = [-1, 1].map(s => {
@@ -229,7 +231,7 @@ const cejas = [-1, 1].map(s => {
 })
 
 // Mofletes que se encienden cuando se emociona o se enfada.
-const moflMat = new THREE.MeshBasicMaterial({ color: 0xf58f86, transparent: true, opacity: .6 })
+const moflMat = new THREE.MeshBasicMaterial({ color: 0xff8a95, transparent: true, opacity: .75 })
 const mofletes = [-1, 1].map(s => { const m = new THREE.Mesh(new THREE.CircleGeometry(.14, 24), moflMat); enSuperficie(m, s * .68, -.1, .012); m.scale.set(1.3, .8, 1); cara.add(m); return m })
 
 // Boca: varias formas, como los ojos.
@@ -267,7 +269,7 @@ const dirBrazo = (b) => {
 const puntaDe = (x) => x.dir.clone().multiplyScalar(1.6 * (1 + x.L * .7)).multiply(membrana.scale)
 brazos.forEach(dirBrazo)
 // Cuando una extremidad se mete dentro, lo que flota es una gotita de su misma gelatina.
-const gotaMat = new THREE.MeshPhysicalMaterial({ color: MENTA, roughness: .2, clearcoat: 1, emissive: 0x3f9c90, emissiveIntensity: .3 })
+const gotaMat = new THREE.MeshPhysicalMaterial({ color: MENTA, roughness: .42, clearcoat: .55, sheen: .6, sheenColor: new THREE.Color(0xd8fff8), emissive: 0x0f5c54, emissiveIntensity: .1 })
 extremidades.forEach(x => { const g = new THREE.Mesh(new THREE.SphereGeometry(.2, 24, 18), gotaMat); g.visible = false; cuerpo.add(g); x.gota = g })
 const sombra = new THREE.Mesh(new THREE.CircleGeometry(1.5, 48), new THREE.MeshBasicMaterial({ color: 0x3e7179, transparent: true, opacity: .14 }))
 sombra.rotation.x = -Math.PI / 2; sombra.position.y = -1.85; escena.add(sombra)
@@ -430,8 +432,8 @@ const ver = (o, si, vel = .12) => {
 // Son de la misma gelatina (mismo brillo y contorno), en pequeño.
 function hazMini(tipo) {
   const ang = tipo === 'angel', ent = tipo === 'entrenador', g = new THREE.Group()
-  const m = new THREE.MeshPhysicalMaterial({ color: ang ? 0xEFFAF7 : ent ? 0x7FD3C6 : 0xF0796A, roughness: .15, clearcoat: 1, transmission: .2, thickness: .5,
-    emissive: ang ? 0x9fd8cf : ent ? 0x2F7F75 : 0xB8443A, emissiveIntensity: .28, transparent: true, opacity: .92 })
+  const m = new THREE.MeshPhysicalMaterial({ color: ang ? 0xF4FBF9 : ent ? 0x3fc6b1 : 0xF0645A, roughness: .42, clearcoat: .55, sheen: .5, sheenColor: new THREE.Color(0xffffff),
+    emissive: ang ? 0x9fd8cf : ent ? 0x0f5c54 : 0x8a2a22, emissiveIntensity: ang ? .2 : .1 })
   const geo = new THREE.SphereGeometry(.42, 40, 30)
   const cuerpoM = new THREE.Mesh(geo, m); cuerpoM.scale.set(1, .95, .9); cuerpoM.userData.mini = tipo; g.add(cuerpoM)
   const bordeM = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: ang ? 0x6FB3A8 : ent ? 0x2F6F6A : 0x9A3127, side: THREE.BackSide })); bordeM.scale.set(1.06, 1.01, .95); g.add(bordeM)
@@ -497,19 +499,23 @@ const bocA = document.getElementById('bocA'), bocD = document.getElementById('bo
 
 // ── VESTUARIO ────────────────────────────────────────────────────────────────
 // Prendas por hueco (cabeza, ojos, cuello, espalda): sólo una por hueco.
-// Algunas se desbloquean con medallas.
+// Algunas se desbloquean con medallas y otras se ganan en el circuito de puntos (premio).
 const ROPA = {
-  gorra: { hueco: 'cabeza', nombre: 'Gorra SIE', emoji: '🧢' },
-  lana: { hueco: 'cabeza', nombre: 'Gorro de lana', emoji: '🧶' },
+  gorra: { hueco: 'cabeza', nombre: 'Gorra SIE', emoji: '🧢', premio: true },
+  lana: { hueco: 'cabeza', nombre: 'Gorro de lana', emoji: '🧶', premio: true },
   auriculares: { hueco: 'cabeza', nombre: 'Auriculares', emoji: '🎧', medalla: 'diez' },
   corona: { hueco: 'cabeza', nombre: 'Corona', emoji: '👑', medalla: 'tres' },
-  sol: { hueco: 'ojos', nombre: 'Gafas de sol', emoji: '🕶️' },
+  sol: { hueco: 'ojos', nombre: 'Gafas de sol', emoji: '🕶️', premio: true },
   redondas: { hueco: 'ojos', nombre: 'Gafas redondas', emoji: '👓' },
   pajarita: { hueco: 'cuello', nombre: 'Pajarita', emoji: '🎀' },
-  bufanda: { hueco: 'cuello', nombre: 'Bufanda', emoji: '🧣' },
+  bufanda: { hueco: 'cuello', nombre: 'Bufanda', emoji: '🧣', premio: true },
+  camiseta: { hueco: 'tronco', nombre: 'Camiseta SIE', emoji: '👕', premio: true },
   capa: { hueco: 'espalda', nombre: 'Capa de héroe', emoji: '🦸', medalla: 'racha' },
 }
-const equipo = { cabeza: null, ojos: null, cuello: null, espalda: null }
+const equipo = { cabeza: null, ojos: null, cuello: null, espalda: null, tronco: null }
+// Las prendas ganadas en el circuito (las manda la app). null = sin circuito: todas libres.
+let premiosCirc = null
+const bloqueada = (k) => { const r = ROPA[k]; return (r.medalla && !conseguidas.includes(r.medalla)) || (r.premio && premiosCirc && !premiosCirc.includes(k)) }
 // Un punto de la superficie del cuerpo (sin deformar) y su normal, para pegar cosas.
 const superficie = (x, y, off = .02) => {
   const z = C * Math.sqrt(Math.max(0, 1 - (x / A) ** 2 - (y / B) ** 2))
@@ -588,6 +594,14 @@ const piezasRopa = {}
   tela.position.set(0, -.25, -.1); tela.scale.z = .92; capa.add(tela); capa.userData.tela = tela
   ;[-1, 1].forEach(s => { const b = new THREE.Mesh(new THREE.SphereGeometry(.09, 12, 10), oro); const q = superficie(s * 1.1, .85, .04).p; b.position.copy(q); capa.add(b) })
   piezasRopa.capa = capa
+  // Camiseta SIE: media cáscara por la tripa (la cara queda fuera), con cuello y el logo.
+  const cami = new THREE.Group(), camiM = mat(0x3B7FA8, { roughness: .75 })
+  const tronco = new THREE.Mesh(new THREE.SphereGeometry(1.6, 64, 32, 0, Math.PI * 2, 1.8, 1.05), camiM); tronco.scale.set(1.03, .97, .935); cami.add(tronco)
+  const cuelloC = new THREE.Mesh(new THREE.TorusGeometry(1.6 * Math.sin(1.8), .06, 8, 64), mat(0xF2C14E, { roughness: .6 }))
+  cuelloC.rotation.x = Math.PI / 2; cuelloC.position.y = 1.6 * Math.cos(1.8) * .97; cuelloC.scale.set(1.03, .935 / 1.03 * 1.03, 1); cami.add(cuelloC)
+  const logoC = new THREE.Mesh(new THREE.PlaneGeometry(.5, .25), new THREE.MeshBasicMaterial({ map: textura((x, w, h) => { x.fillStyle = '#fff'; x.font = '800 116px -apple-system, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('sie', w / 2, h / 2 + 4) }, 256, 128), transparent: true }))
+  const lg = new THREE.Group(); pegar(lg, .0, -.86, .1, cami); lg.add(logoC)
+  piezasRopa.camiseta = cami
   Object.entries(piezasRopa).forEach(([k, g]) => { if (!g.parent) cuerpo.add(g); g.userData.s = 0; g.visible = false; (g.userData.partes || []).forEach(p => p.visible = false) })
 }
 // Comba y mando de consola (para las animaciones nuevas)
@@ -942,11 +956,11 @@ const ropaEl = document.getElementById('ropa'), medEl = document.getElementById(
 function pintaPanel() {
   ropaEl.innerHTML = ''
   Object.entries(ROPA).forEach(([k, r]) => {
-    const b = document.createElement('button'), bloq = r.medalla && !conseguidas.includes(r.medalla)
+    const b = document.createElement('button'), bloq = bloqueada(k)
     b.className = 'prenda' + (equipo[r.hueco] === k ? ' on' : '') + (bloq ? ' lock' : '')
-    b.innerHTML = `${r.emoji} ${r.nombre}` + (bloq ? ` <small>🔒 ${MEDALLAS.find(m => m.id === r.medalla).nombre}</small>` : '')
+    b.innerHTML = `${r.emoji} ${r.nombre}` + (bloq ? ` <small>🔒 ${r.premio ? 'Circuito' : MEDALLAS.find(m => m.id === r.medalla).nombre}</small>` : '')
     b.onclick = () => {
-      if (bloq) { avisa('🔒 Se desbloquea con la medalla «' + MEDALLAS.find(m => m.id === r.medalla).nombre + '»'); return }
+      if (bloq) { avisa(r.premio ? '🔒 Se gana en tu circuito de puntos' : '🔒 Se desbloquea con la medalla «' + MEDALLAS.find(m => m.id === r.medalla).nombre + '»'); return }
       const quitar = equipo[r.hueco] === k
       equipo[r.hueco] = quitar ? null : k
       try { parent.postMessage({ tipo: 'sie-ropa', equipo: { ...equipo } }, location.origin) } catch {}
@@ -981,7 +995,8 @@ if (APP) {
   window.addEventListener('message', e => {
     if (e.origin !== location.origin || !e.data || e.data.tipo !== 'sie-datos') return
     const d = e.data
-    if (d.ropa) Object.keys(equipo).forEach(h => { equipo[h] = d.ropa[h] && ROPA[d.ropa[h]] ? d.ropa[h] : null })
+    premiosCirc = Array.isArray(d.premios) ? d.premios : null
+    if (d.ropa) Object.keys(equipo).forEach(h => { equipo[h] = d.ropa[h] && ROPA[d.ropa[h]] && !(ROPA[d.ropa[h]].premio && premiosCirc && !premiosCirc.includes(d.ropa[h])) ? d.ropa[h] : null })
     ;(d.medallas || []).forEach(id => {
       const m = MEDALLAS.find(x => x.id === id)
       if (!m || conseguidas.includes(id)) return
@@ -1165,7 +1180,7 @@ document.getElementById('sig').onclick = () => { modo = 'flota'; emoHasta = 0; p
 const pos = geoMem.attributes.position, v = new THREE.Vector3()
 const ARRIBA = new THREE.Vector3(0, 1, 0)
 let emoMostrada = '', tPrev = 0, camD = 7.4
-const COLORES = { activo: new THREE.Color(0x86e2d2), normal: new THREE.Color(MENTA), vago: new THREE.Color(0xa7c3bd) }
+const COLORES = { activo: new THREE.Color(0x36d4bb), normal: new THREE.Color(MENTA), vago: new THREE.Color(0x86ada6) }
 // Un bocado: unas miguitas saltan de la boca.
 function muerde() {
   const boca0 = cuerpo.localToWorld(new THREE.Vector3(.1, -.15, 1.5))
@@ -1467,7 +1482,7 @@ function bucle() {
   pasoRopa(t, actEsc)
   // Color: más vivo cuando está en forma, más apagado cuando no se mueve del sofá.
   memMat.color.lerp(COLORES[nivel] || COLORES.normal, suave(.03))
-  const emiBase = nivel === 'vago' ? .2 : nivel === 'activo' ? .42 : .35
+  const emiBase = nivel === 'vago' ? .03 : nivel === 'activo' ? .16 : .1
   memMat.emissiveIntensity = Math.max(lerp(memMat.emissiveIntensity, emiBase, suave(.03)), emiBase + brillo * 1.4); brillo *= Math.pow(.96, dt * 60)
   const der = brazos.find(b => b.lado > 0)
   // Mancuernas en las puntas de los bracitos.
