@@ -392,7 +392,8 @@ export async function crearVisor(el: HTMLElement, eventos: { fase?: (t: string) 
     const c = media(['cadera', 'pecho'])
     esterilla.visible = !!a.suelo; esterilla.position.set(c.x, .05, c.z); esterilla.scale.set(34, 110, 1)
     brillo.position.set(c.x, .01, c.z); centro.set(c.x, 0, c.z); colocaLogo()
-    aro.visible = sombra.visible = !a.suelo
+    // Sin el circulito ni la sombra bajo los pies (se veían como una peana): solo el brillo del estudio.
+    aro.visible = sombra.visible = false
     alto = a.cam?.alto ?? 12
   }
   // Los props "entre" (barra con las dos manos, banda entre rodillas) se recolocan cada fotograma.
