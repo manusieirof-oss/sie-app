@@ -228,6 +228,8 @@ export async function crearVisor(el: HTMLElement, eventos: { fase?: (t: string) 
       // Rueda abdominal: la rueda (eje a lo ancho) y el mango para las dos manos.
       // Bosu: media esfera sobre su base (la cúpula arriba), unos 24 cm de alto.
       case 'bosu': { const cu = new THREE.Mesh(new THREE.SphereGeometry(30, 28, 14, 0, Math.PI * 2, 0, Math.PI / 2), mGrisT); cu.scale.y = .6; cu.position.y = 2; g.add(cu); const b = cil(30, 2, mGris); b.position.y = 1; g.add(b); break }
+      // Espaldera: dos largueros y barrotes cada 15 cm, de pie en el suelo (y = 0).
+      case 'espaldera': { [-1, 1].forEach(x => { const l = caja(3, 230, 3, mMadera); l.position.set(x * 40, 115, 0); g.add(l) }); for (let y = 15; y <= 225; y += 15) { const b = cil(1.4, 80, mMadera); b.rotation.z = Math.PI / 2; b.position.y = y; g.add(b) } break }
       case 'rueda': { const w = cil(8, 5, mGris); w.rotation.z = Math.PI / 2; g.add(w); const m = cil(.6, 26, mGris); m.rotation.z = Math.PI / 2; g.add(m); break }
       case 'aro': { const r = new THREE.Mesh(new THREE.TorusGeometry(9, .9, 10, 32), mGris); g.add(r); break }
       case 'baston': { const b = cil(.6, 90, mMadera); b.rotation.z = Math.PI / 2; g.add(b); break }
@@ -373,7 +375,7 @@ export async function crearVisor(el: HTMLElement, eventos: { fase?: (t: string) 
         aplica(poseEn(a.claves, u).p); colocaEn(u)
         const w = hueso[def.bajo].getWorldPosition(new THREE.Vector3())
         const off = def.off || [0, 0, 0]
-        const y = def.tipo === 'pared' || def.tipo === 'cuna' || def.tipo === 'bosu' ? 0 : Math.max(0, w.y - (def.hueco ?? 4))
+        const y = def.tipo === 'pared' || def.tipo === 'cuna' || def.tipo === 'bosu' || def.tipo === 'espaldera' ? 0 : Math.max(0, w.y - (def.hueco ?? 4))
         obj.position.set(w.x + off[0], y, w.z + off[2])
         if (def.tipo === 'cajon' && !def.alto) obj.scale.y = Math.max(.1, y / 22)
         if (def.tipo === 'banco') obj.scale.y = Math.max(.3, y / 22)
