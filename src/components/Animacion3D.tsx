@@ -93,10 +93,10 @@ export default function Animacion3D({ anim, foto, alto = 420, musculos = true, l
       <div ref={caja} style={{ position: 'relative', width: '100%', height: alto, borderRadius: 10, overflow: 'hidden', touchAction: 'none', cursor: 'grab',
         // ESTUDIO BLANCO PERLA: el fondo se funde con el suelo (ver motor · estudio).
         background: 'radial-gradient(ellipse at 50% 42%,#FFFFFF 0%,#F8F7F3 45%,#EEECE6 80%,#E6E3DC 100%)', border: '1px solid var(--bd)', isolation: 'isolate' }}>
-        {/* EL LOGO DEL CENTRO EN LA PARED DEL ESTUDIO: grande y muy suave detrás de la figura
-            (en el suelo apenas se veía), y pequeño abajo a la izquierda, como una firma. */}
-        {logo && <img src={logo} alt="" aria-hidden style={{ position: 'absolute', left: '50%', top: '38%', transform: 'translate(-50%,-50%)', width: '52%', maxHeight: '46%', objectFit: 'contain', opacity: .09, zIndex: -1, pointerEvents: 'none', filter: 'grayscale(1)' }} />}
-        {logo && <img src={logo} alt="" aria-hidden style={{ position: 'absolute', left: 12, bottom: limpio ? 12 : 52, height: 22, maxWidth: 90, objectFit: 'contain', opacity: .55, pointerEvents: 'none' }} />}
+        {/* EL LOGO DEL CENTRO COMO RÓTULO DE NEÓN en la pared, arriba a la derecha y en el verde
+            del centro: el logo en blanco con su resplandor. Detrás del muñeco (el lienzo es transparente). */}
+        {logo && <img src={logo} alt="" aria-hidden style={{ position: 'absolute', right: '6%', top: limpio ? '6%' : '9%', width: '26%', maxHeight: '20%', objectFit: 'contain', zIndex: -1, pointerEvents: 'none',
+          filter: 'brightness(0) invert(1) drop-shadow(0 0 1.5px #fff) drop-shadow(0 0 5px #5A969E) drop-shadow(0 0 12px #5A969E) drop-shadow(0 0 26px #3E7179)' }} />}
         {!listo && !error && <div style={{ position: 'absolute', inset: 0, display: 'grid', placeItems: 'center', fontSize: 12, color: 'var(--grl)' }}>Cargando animación…</div>}
         {error && <div style={{ position: 'absolute', inset: 0, display: 'grid', placeItems: 'center', fontSize: 12, color: 'var(--grl)', padding: 20, textAlign: 'center' }}>{error}</div>}
         <div style={{ position: 'absolute', right: 12, top: 10, textAlign: 'right', pointerEvents: 'none' }}>

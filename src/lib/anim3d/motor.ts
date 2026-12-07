@@ -488,7 +488,13 @@ export async function crearVisor(el: HTMLElement, eventos: { fase?: (t: string) 
     const ciclo = tt / anim.dur, u = ciclo - Math.floor(ciclo)
     const { p, fase } = poseEn(anim.claves, u)
     vuelta = Math.max(0, Math.floor(ciclo))
-    aplica(p); colocaEn(u); propsEntre(u)
+    aplica(p); colocaEn(u)
+    // CUERPO VIVO: una respiración suave (el pecho sube y baja, la cabeza acompaña) encima
+    // de cualquier movimiento, para que el muñeco no parezca una estatua. No toca los apoyos.
+    const resp = Math.sin(ahora * 1.7)
+    hueso.pecho.rotation.x -= rad(1.1 * resp); hueso.cabeza.rotation.x += rad(.5 * resp)
+    esq.updateMatrixWorld(true)
+    propsEntre(u)
     const n = Math.floor(ciclo); if (n !== reps) { reps = n; eventos.rep?.(n) }
     eventos.fase?.(fase); eventos.progreso?.(u)
     // Parpadeo de los músculos que trabaja: los dos principales, más fuerte.
