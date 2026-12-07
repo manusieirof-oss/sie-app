@@ -9,6 +9,7 @@ import { animacionDe, resolverEtiquetas } from '@/lib/anim3d/asignar'
 import { videosDe } from '@/lib/videos'
 import { figuraDe } from '@/lib/cuerpo'
 import { MediosEjercicio } from '@/components/MediosEjercicio'
+import type { Prescripcion } from '@/lib/anim3d/adaptar'
 import FiguraMusculos from '@/components/FiguraMusculos'
 import { rareza, trozosCapacidad } from '@/lib/cromo'
 import { intensidadesPorEjercicio } from '@/lib/mapaTrabajo'
@@ -34,7 +35,8 @@ let resumenCache: Record<string, any> | null = null
 const fecha = (f?: string) => f ? new Date(String(f).length === 10 ? f + 'T12:00:00' : f)
   .toLocaleDateString('es-ES', { day: 'numeric', month: 'short', year: '2-digit' }) : '—'
 
-export default function FichaEjercicio({ ejercicio, ejercicios, etiquetas, amasar = false, paciente, usoPaciente, intensidades, onUsar, cambiable = false, onCambiar, onCerrar }: {
+export default function FichaEjercicio({ ejercicio, ejercicios, etiquetas, amasar = false, paciente, usoPaciente, intensidades, onUsar, cambiable = false, onCambiar, onCerrar, prescripcion }: {
+  prescripcion?: Prescripcion | null
   ejercicio: any, ejercicios: any[], etiquetas: any[], amasar?: boolean,
   /** Cliente elegido en la Biblioteca: las cifras, el rosco y los objetivos pasan a ser
       los suyos. El color del marco sigue siendo el de la clínica (lo que es el ejercicio). */
@@ -174,7 +176,7 @@ export default function FichaEjercicio({ ejercicio, ejercicios, etiquetas, amasa
               <span className="cr-rz">{rz.t}</span>
             </div>
             <div className="cr-escena">
-              <MediosEjercicio key={ejercicio.id + ':' + varSel} anim={anim} foto={foto} videos={videos} vacio={vacio} alto={alto} limpio/>
+              <MediosEjercicio key={ejercicio.id + ':' + varSel} anim={anim} foto={foto} videos={videos} vacio={vacio} alto={alto} limpio prescripcion={prescripcion}/>
             </div>
             <div className="cr-nombre">
               <h2>{ejercicio.nombre}{v && <small> · {v.nombre}</small>}</h2>
@@ -300,7 +302,9 @@ function Rosco({ caps }: { caps: { nombre: string, n: number, color?: string }[]
  * familia, las etiquetas y, si hay paciente, lo que ese paciente lleva hecho. Así en sala
  * se le puede enseñar al paciente cómo se hace y cuánto lo ha trabajado él.
  */
-export function CromoDeId({ id, paciente, onCerrar, onUsar }: { id: string, paciente?: { id: string, nombre: string } | null, onCerrar: () => void,
+export function CromoDeId({ id, paciente, onCerrar, onUsar, prescripcion }: { id: string, paciente?: { id: string, nombre: string } | null, onCerrar: () => void,
+  /** Lado, ejecución y agarre de hoy: el 3D lo hace así (lib/anim3d/adaptar). */
+  prescripcion?: Prescripcion | null,
   /** Taller: cambiar el ejercicio de hoy por el que se está viendo (otro de su familia). */
   onUsar?: (ej: any) => void }) {
   const [ej, setEj] = useState<any>(null)
@@ -336,7 +340,7 @@ export function CromoDeId({ id, paciente, onCerrar, onUsar }: { id: string, paci
     })
   }, [paciente?.id, ej?.id]) // eslint-disable-line react-hooks/exhaustive-deps
   if (!ej) return null
-  return <FichaEjercicio ejercicio={ej} ejercicios={fam} etiquetas={ets} paciente={paciente} usoPaciente={uso}
+  return <FichaEjercicio ejercicio={ej} ejercicios={fam} etiquetas={ets} paciente={paciente} usoPaciente={uso} prescripcion={prescripcion}
     onCambiar={x => setEj(x)} onCerrar={onCerrar}
     // Solo cuando se está viendo OTRO de la familia: el de hoy ya es el que se hace.
     onUsar={onUsar && ej.id !== id ? () => onUsar(ej) : undefined} cambiable={!!onUsar}/>

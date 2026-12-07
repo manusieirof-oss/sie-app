@@ -401,7 +401,7 @@ export default function SesionesCalorPage({ params }: { params: { id: string } }
   // Cambiar cuántas sesiones distintas: lo elegido se vuelve a montar con el nuevo número.
   const cambiaNses = (n: number) => {
     elegido.current = {}
-    setPlan(p => { const q = clonar(p!); const m = q.porFase[q.faseAct]; if (m) { m.nses = Math.max(1, Math.min(n, LETRA.length, Math.max(1, GI.length))); m.rep = Math.max(1, Math.min(m.rep, m.nses)) } return q })
+    setPlan(p => { const q = clonar(p!); const m = q.porFase[q.faseAct]; if (m) { m.nses = Math.max(1, Math.min(n, LETRA.length, GI.length || LETRA.length)); m.rep = Math.max(1, Math.min(m.rep, m.nses)) } return q })
   }
   const cerrarZonas = () => { setVelo(null); if (zonasTocadas.current) { zonasTocadas.current = false; setTimeout(() => rehacer(), 0) } }
   // Cambiar (ei ≥ 0) o AÑADIR (ei = -1) un ejercicio de una parte. `busca`: cualquiera de la biblioteca.
@@ -486,7 +486,9 @@ export default function SesionesCalorPage({ params }: { params: { id: string } }
       const rc = await sesionesAFaseCiclo(faseCiclo, ids)
       if (rc.ok === false) { setError('Las sesiones están creadas, pero no se pudieron meter en la fase del ciclo: ' + rc.error); setCreando(false); return false }
     }
-    const q = clonar(plan); q.estadoF[act] = 'creada'; (q.porFase[act] as any).creadas = ids
+    /* SIN CITAS TODAVÍA: se crean igual y quedan LISTAS en la fase; desde el ciclo se
+       activan cuando tenga citas (aviso de Sara: preparar el ciclo antes de dar las citas). */
+    const q = clonar(plan); q.estadoF[act] = GI.length ? 'creada' : 'lista'; (q.porFase[act] as any).creadas = ids
     if (planId.current) await supabase.from('planes_calor').update({ datos: q, actualizado: new Date().toISOString() }).eq('id', planId.current)
     // Creadas y puestas en sus citas: si se vino del planificador de citas, se vuelve allí a verlas.
     router.push(desde === 'citas' ? `/torno/${pid}/citas` : `/torno/${pid}/calor${desde ? '?desde=' + desde : ''}`)
@@ -592,7 +594,7 @@ export default function SesionesCalorPage({ params }: { params: { id: string } }
           <span style={{ display: 'inline-flex', gap: 4, marginLeft: 8, verticalAlign: 'middle' }}>
             <button type="button" className="btn btn-t btn-sm" style={{ padding: '0 9px' }} disabled={mesa.nses <= 1} title="Una sesión menos"
               onClick={() => cambiaNses(mesa.nses - 1)}>−</button>
-            <button type="button" className="btn btn-t btn-sm" style={{ padding: '0 9px' }} disabled={mesa.nses >= Math.min(LETRA.length, Math.max(1, GI.length))} title="Una sesión más"
+            <button type="button" className="btn btn-t btn-sm" style={{ padding: '0 9px' }} disabled={mesa.nses >= Math.min(LETRA.length, GI.length || LETRA.length)} title="Una sesión más"
               onClick={() => cambiaNses(mesa.nses + 1)}>+</button>
           </span>{mesa.rep > 1 && <span className="g"> · reparte todo cada {mesa.rep}: {bloques(mesa).map(b => b.join('+')).join(' · ')}</span>}</div>
         <div><div className="k">Trabajo por sesión</div><b>{segTxt(minSes)}</b> <span className="g">de {dur} min</span>
@@ -794,7 +796,7 @@ export default function SesionesCalorPage({ params }: { params: { id: string } }
         grupo={enHoja} faseId={faseId} ejercicios={ejs} etiquetas={ets} paraPaciente={pid}
         onGuardado={() => {}} onCerrar={() => setEnHoja(null)}
         alGuardarGrupo={l => crear(l)} volver={{ texto: 'Automático', onVolver: l => { deHoja(l); setEnHoja(null) } }}/>}
-      {velo === 'crear' && <Velo titulo="Dar por buenas" sub={`${mesa.nses} sesiones en ${GI.length} citas de ${nombreFase}`} onCerrar={() => setVelo(null)} pie={false}>
+      {velo === 'crear' && <Velo titulo="Dar por buenas" sub={GI.length ? `${mesa.nses} sesiones en ${GI.length} citas de ${nombreFase}` : `${mesa.nses} sesiones de ${nombreFase}, sin citas todavía: quedan listas y se activan desde el ciclo`} onCerrar={() => setVelo(null)} pie={false}>
         <div className="ms-ctl">
           <div className="ms-sescrear">{Array.from({ length: mesa.nses }, (_, si) => <div key={si} style={{ borderTopColor: colSes(si) }}>
             <b style={{ color: colSes(si) }}>{nombreFase} · Sesión {LETRA[si]}</b>

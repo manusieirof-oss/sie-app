@@ -349,6 +349,30 @@ export default function CalorPage({ params }: { params: { id: string } }) {
   /* CREAR LAS SESIONES DE UNA FASE, desde el bloque Ciclo: se va directo al creador de esa
      fase (con sus reglas y sus citas). Si la fase aún no tiene nada preparado, parte de lo
      de la fase en la que está, o de todo el cuerpo. */
+  /** ACTIVAR UNA FASE PREPARADA: sus sesiones (creadas sin citas) se ponen en las citas de
+      la fase, por turnos (A, B, C…). Si aún no tiene citas, se abre la agenda para dárselas;
+      al volver, se activa con el mismo botón. Las citas que ya llevan otra sesión se preguntan. */
+  async function activarFase(k: number) {
+    if (!plan) return
+    const idx = citasDeFase(plan, dias, k)
+    if (!idx.length) { setCitasAbiertas(true); return }
+    const ids: string[] = (plan.porFase[k] as any)?.creadas || []
+    if (!ids.length) { alert('No se encuentran las sesiones preparadas de esta fase: créalas otra vez.'); return }
+    const { data: llevan } = await supabase.from('citas').select('id,sesion_id').in('id', idx.map(i => citas![i].id))
+    const conOtra = (llevan || []).filter((c: any) => c.sesion_id && !ids.includes(c.sesion_id)).length
+    const pisar = conOtra ? window.confirm(`${conOtra} de las ${idx.length} citas de esta fase ya tienen otra sesión. ¿Poner también ahí las nuevas? (Cancelar = solo en las libres)`) : false
+    const libre = new Set((llevan || []).filter((c: any) => !c.sesion_id || pisar || ids.includes(c.sesion_id)).map((c: any) => c.id))
+    for (let si = 0; si < ids.length; si++) {
+      const en = idx.filter((_, j) => j % ids.length === si).map(i => citas![i].id).filter(id => libre.has(id))
+      if (en.length) {
+        const { error } = await supabase.from('citas').update({ sesion_id: ids[si] }).in('id', en)
+        if (error) { alert('No se pudieron poner en sus citas: ' + error.message); return }
+      }
+    }
+    const q = clonar(plan); q.estadoF[k] = 'creada'
+    if (planId.current) await supabase.from('planes_calor').update({ datos: q, actualizado: new Date().toISOString() }).eq('id', planId.current)
+    setPlan(q)
+  }
   async function crearDeFase(k: number) {
     if (!plan) return
     const q = clonar(plan); q.faseAct = k
@@ -467,17 +491,22 @@ export default function CalorPage({ params }: { params: { id: string } }) {
           <CicloMesa pid={pid} onCambio={async () => { const fc = await fasesDelCiclo(pid).catch(() => null); setPlan(p => p ? aplicarCiclo(p, fc) : p) }}
             faseExtra={hayCiclo && hayFases ? (k, blanco) => {
               if (!plan.fases.l[k]) return null
-              const idx = citasDeFase(plan, dias, k), ff = idx.map(i => citas![i].fecha), creada = plan.estadoF[k] === 'creada'
+              const idx = citasDeFase(plan, dias, k), ff = idx.map(i => citas![i].fecha), creada = plan.estadoF[k] === 'creada', listaF = plan.estadoF[k] === 'lista'
               return <div style={{ marginTop: 5, display: 'grid', gap: 4 }}>
-                <div style={{ fontSize: 10.5, opacity: .9 }}>{idx.length} citas{ff.length ? ` · ${fechaCorta(ff[0])} → ${fechaCorta(ff[ff.length - 1])}` : ''}{creada ? ' · ✓ creadas' : ''}</div>
-                {creada && <button type="button" onClick={e => { e.stopPropagation(); verSesionesDe(k) }} title="Ver y retocar las sesiones de esta fase"
+                <div style={{ fontSize: 10.5, opacity: .9 }}>{idx.length} citas{ff.length ? ` · ${fechaCorta(ff[0])} → ${fechaCorta(ff[ff.length - 1])}` : ''}{creada ? ' · ✓ creadas' : listaF ? ' · sesiones listas, sin activar' : ''}</div>
+                {(creada || listaF) && <button type="button" onClick={e => { e.stopPropagation(); verSesionesDe(k) }} title="Ver y retocar las sesiones de esta fase"
                   style={{ justifySelf: 'start', fontFamily: 'inherit', fontSize: 11, padding: '3px 10px', borderRadius: 99, cursor: 'pointer',
                     border: `1px solid ${blanco ? 'var(--g)' : '#fff'}`, background: blanco ? 'var(--g)' : '#fff', color: blanco ? '#fff' : 'var(--gd)' }}>Ver sesiones</button>}
-                <button type="button" disabled={!idx.length} onClick={e => { e.stopPropagation(); crearDeFase(k) }}
-                  title={idx.length ? 'Crear las sesiones de esta fase, con lo que pide' : 'Esta fase no tiene citas'}
-                  style={{ justifySelf: 'start', fontFamily: 'inherit', fontSize: 11, padding: '3px 10px', borderRadius: 99, cursor: idx.length ? 'pointer' : 'default',
-                    border: `1px solid ${blanco ? 'var(--gm)' : 'rgba(255,255,255,.7)'}`, background: blanco ? 'var(--gl)' : 'rgba(255,255,255,.15)', color: 'inherit', opacity: idx.length ? 1 : .5 }}>
-                  {creada ? 'Rehacer sesiones' : 'Crear sesiones'}</button>
+                {/* LISTAS SIN CITAS: «Activar» las pone en las citas de la fase; si aún no tiene,
+                    abre la agenda para darle citas (propone según lo suyo, o a mano) y luego se activa. */}
+                {listaF && <button type="button" onClick={e => { e.stopPropagation(); activarFase(k) }} title={idx.length ? 'Poner estas sesiones en las citas de la fase' : 'Aún no tiene citas: dárselas y luego activar'}
+                  style={{ justifySelf: 'start', fontFamily: 'inherit', fontSize: 11, padding: '3px 10px', borderRadius: 99, cursor: 'pointer', fontWeight: 600,
+                    border: `1px solid ${blanco ? 'var(--g)' : '#fff'}`, background: blanco ? 'var(--g)' : '#fff', color: blanco ? '#fff' : 'var(--gd)' }}>{idx.length ? '▶ Activar' : '▶ Activar: darle citas'}</button>}
+                <button type="button" onClick={e => { e.stopPropagation(); crearDeFase(k) }}
+                  title={idx.length ? 'Crear las sesiones de esta fase, con lo que pide' : 'Sin citas todavía: se crean y quedan listas para activar'}
+                  style={{ justifySelf: 'start', fontFamily: 'inherit', fontSize: 11, padding: '3px 10px', borderRadius: 99, cursor: 'pointer',
+                    border: `1px solid ${blanco ? 'var(--gm)' : 'rgba(255,255,255,.7)'}`, background: blanco ? 'var(--gl)' : 'rgba(255,255,255,.15)', color: 'inherit' }}>
+                  {creada || listaF ? 'Rehacer sesiones' : idx.length ? 'Crear sesiones' : 'Preparar sesiones'}</button>
               </div>
             } : undefined}/>
         </Bloque>
@@ -517,7 +546,7 @@ export default function CalorPage({ params }: { params: { id: string } }) {
       <div className="mc-top" style={{ borderBottom: 0, padding: '10px 0' }}>
         {hayFases && <div className="mc-fbar">{plan.fases.l.map((f, k) => {
           const c = COLF[k % COLF.length], n = citasDeFase(plan, dias, k).length
-          const e = plan.estadoF[k] === 'creada' ? ['sesiones creadas', 'var(--gd)'] : plan.porFase[k] && lista(plan.porFase[k]).length ? ['preparada', '#C9A227'] : ['sin preparar', 'var(--grl)']
+          const e = plan.estadoF[k] === 'creada' ? ['sesiones creadas', 'var(--gd)'] : plan.estadoF[k] === 'lista' ? ['listas, sin activar', '#C9A227'] : plan.porFase[k] && lista(plan.porFase[k]).length ? ['preparada', '#C9A227'] : ['sin preparar', 'var(--grl)']
           return <button key={k} className={'mc-fch' + (k === act ? ' on' : '')} style={{ color: c }} onClick={() => cambiaFase(k)}>
             <i style={{ background: c }} /><span><b>{f.n}</b><small>{n} citas · <span style={{ color: e[1] }}>{e[0]}</span></small></span></button>
         })}</div>}

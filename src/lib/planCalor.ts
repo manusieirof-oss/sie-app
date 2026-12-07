@@ -35,11 +35,13 @@ export interface PlanCalor {
   inicio?: string
   fases: { tipo: TipoFases, l: Fase[], ciclo?: { sistemaId: string, nombre: string, color?: string } }
   /** Las fases propias que tenía antes de seguir las de su ciclo (por si se vuelve). */
-  fasesPropias?: { fases: { tipo: TipoFases, l: Fase[] }, porFase: Record<string, Mesa>, estadoF: Record<string, 'creada'>, faseAct: number }
+  fasesPropias?: { fases: { tipo: TipoFases, l: Fase[] }, porFase: Record<string, Mesa>, estadoF: Record<string, EstadoFase>, faseAct: number }
   faseAct: number
   porFase: Record<string, Mesa>
-  estadoF: Record<string, 'creada'>
+  estadoF: Record<string, EstadoFase>
 }
+/** creada = sesiones hechas y puestas en sus citas; lista = hechas sin citas todavía (se activan después). */
+export type EstadoFase = 'creada' | 'lista'
 
 export const mesaVacia = (): Mesa => ({
   z: [], t: [], m: [], o: [], extra: [],

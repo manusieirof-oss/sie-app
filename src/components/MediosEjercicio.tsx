@@ -7,12 +7,14 @@ import { animacionSugerida, animacionAuto, resolverEtiquetas } from '@/lib/anim3
 import { comoReproducir, type VideoEj } from '@/lib/videos'
 
 const Animacion3D = dynamic(() => import('./Animacion3D'), { ssr: false })
+import type { Prescripcion } from '@/lib/anim3d/adaptar'
 
 /**
  * Lo que se ve de un ejercicio: pestañas con la animación 3D (si su movimiento está
  * hecho), la foto y cada vídeo. Si no hay nada, `vacio` (la figura de músculos).
  */
-export function MediosEjercicio({ anim, foto, videos, vacio, alto = 420, limpio = false }: {
+export function MediosEjercicio({ anim, foto, videos, vacio, alto = 420, limpio = false, prescripcion }: {
+  prescripcion?: Prescripcion | null
   anim: AnimEjercicio | null, foto?: string | null, videos: VideoEj[], vacio?: React.ReactNode, alto?: number,
   /** La animación sin botonera (ver Animacion3D). */
   limpio?: boolean
@@ -38,7 +40,7 @@ export function MediosEjercicio({ anim, foto, videos, vacio, alto = 420, limpio 
           ))}
         </div>
       )}
-      {sel === 'anim' && anim && <Animacion3D anim={anim} foto={foto} alto={alto} limpio={limpio} />}
+      {sel === 'anim' && anim && <Animacion3D anim={anim} foto={foto} alto={alto} limpio={limpio} prescripcion={prescripcion} />}
       {sel === 'foto' && foto && <img src={foto} alt="" style={{ width: '100%', aspectRatio: '1', objectFit: 'cover', background: 'var(--bm)', borderRadius: 8, border: '1px solid var(--bd)', display: 'block' }} />}
       {v && <Reproductor url={v.url} alto={alto} />}
     </div>
