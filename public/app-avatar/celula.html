@@ -71,6 +71,7 @@ body.app.conpanel{overflow:auto}
 body.app.conpanel #esc{height:62vh;border-radius:24px}
 body.app.conpanel .panel{margin:12px 0 30px}
 body.app .w{max-width:none}
+body.escena #esc{background:transparent!important}
 body.mini #estado,body.mini .bocadillo,body.mini .eleccion,body.mini .aviso{display:none!important}
 body.app #esc{height:100vh;border-radius:0;background:radial-gradient(circle at 50% 42%,#fff 0%,#EEF5F3 70%)}
 </style></head><body><div class="w">
@@ -116,6 +117,7 @@ const APP = Q.get('modo') === 'app'
 if (APP) document.body.classList.add('app')
 if (Q.get('panel')) document.body.classList.add('conpanel')   // en grande: vestuario, medallas y objetivos
 if (Q.get('mini')) document.body.classList.add('mini')   // la pequeña del inicio: sin letreros
+if (Q.get('escena')) document.body.classList.add('escena')   // en el escenario del inicio: sin fondo
 
 import * as THREE from 'three'
 const el = document.getElementById('esc'), estadoEl = document.getElementById('estado')

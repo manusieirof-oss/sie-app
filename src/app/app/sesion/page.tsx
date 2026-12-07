@@ -25,16 +25,19 @@ function hizo(series: any[]) {
   }).filter(Boolean).join(', ')
 }
 const dia = (f: string) => new Date(f + 'T12:00:00').toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' })
+const fechaLarga = (f: string) => new Date(f + 'T12:00:00').toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric', month: 'short' }).replace(/\./g, '')
 const diaCorto = (f: string) => new Date(f + 'T12:00:00').toLocaleDateString('es-ES', { day: 'numeric', month: 'short' }).replace('.', '')
 
 export default function MiSesion() {
   const [datos, setDatos] = useState<any>(undefined)
   // El ejercicio abierto en 3D (hoja desde abajo). Las etiquetas vienen con la sesión (sql/app-13).
   const [abierto, setAbierto] = useState<any>(null)
+  const [citas, setCitas] = useState<any>(null)
   const res = useMemo(() => resolverEtiquetas(datos?.etiquetas || []), [datos])
   const animDe = (e: any) => { try { return e?.anim ? animacionDe(e.anim, res) : null } catch { return null } }
   useEffect(() => {
     supabase.rpc('app_mi_sesion').then(({ data }) => setDatos(data ?? null))
+    supabase.rpc('app_mis_citas').then(({ data }) => setCitas(data || null))
   }, [])
 
   if (datos === undefined) return <div className="capp-centro"><h1>Un momento…</h1></div>
@@ -66,6 +69,22 @@ export default function MiSesion() {
             </ul>
           </section>
         ))}
+        {citas?.proximas?.length > 1 && (
+          <section className="capp-sec">
+            <h3>Tus próximas citas</h3>
+            <ul className="capp-lista">
+              {citas.proximas.slice(1).map((c: any, i: number) => <li key={i}><b>{fechaLarga(c.fecha)}</b>{c.hora}<span>{c.sesion || ''}</span></li>)}
+            </ul>
+          </section>
+        )}
+        {citas?.ultimas?.length > 0 && (
+          <section className="capp-sec">
+            <h3>Lo último que hiciste</h3>
+            <ul className="capp-lista">
+              {citas.ultimas.map((c: any, i: number) => <li key={i}><b>{fechaLarga(c.fecha)}</b><span>{c.sesion || 'Entrenamiento'}</span></li>)}
+            </ul>
+          </section>
+        )}
       </main>
       <Navegacion/>
       {abierto && animDe(abierto) && <Hoja3D nombre={abierto.nombre} pauta={pauta(abierto)} imagen={abierto.imagen} anim={animDe(abierto)!}

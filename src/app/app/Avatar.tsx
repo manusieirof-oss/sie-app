@@ -12,7 +12,7 @@ import { dondeEstoy } from './circuito'
 const leer = (k: string) => { try { return JSON.parse(localStorage.getItem(k) || 'null') } catch { return null } }
 const guardar = (k: string, v: any) => { try { localStorage.setItem(k, JSON.stringify(v)) } catch {} }
 
-export default function Avatar({ grande = false }: { grande?: boolean }) {
+export default function Avatar({ grande = false, escena = false }: { grande?: boolean, escena?: boolean }) {
   const [src, setSrc] = useState('')
   const [datos, setDatos] = useState<any>(null)
   // Prendas ganadas en el circuito (null = el circuito no está abierto para él: todo libre).
@@ -28,9 +28,9 @@ export default function Avatar({ grande = false }: { grande?: boolean }) {
       // El ángel y el demonio solo en grande, y una vez por cita (no cada vez que la abre).
       let cita = grande ? (data.cita || '') : ''
       try { const k = 'capp_dilema_' + new Date().toDateString() + cita; if (cita && localStorage.getItem(k)) cita = ''; else if (cita) localStorage.setItem(k, '1') } catch {}
-      setSrc(`/app-avatar/celula.html?modo=app&pct=${data.pct}${grande ? '&panel=1' : '&mini=1'}${cita ? `&cita=${encodeURIComponent(cita)}` : ''}`)
+      setSrc(`/app-avatar/celula.html?modo=app&pct=${data.pct}${grande ? '&panel=1' : escena ? '&mini=1&escena=1' : '&mini=1'}${cita ? `&cita=${encodeURIComponent(cita)}` : ''}`)
     })
-  }, [grande])
+  }, [grande, escena])
 
   // La célula avisa cuando está lista: entonces se le mandan sus cosas. Y guarda la ropa.
   useEffect(() => {
@@ -64,6 +64,8 @@ export default function Avatar({ grande = false }: { grande?: boolean }) {
       <p><b>{pct}%</b> de asistencia este mes. {animo}</p>
     </section>
   )
+  // En el escenario del inicio: solo la célula, sin fondo (se puede tocar y girar).
+  if (escena) return <iframe ref={marco} src={src} title="Tu célula SIE" className="capp-j-cel"/>
   // En el inicio, pequeña y al final: se toca para verla en grande.
   return (
     <a href="/app/celula" className="capp-avatar-mini" aria-label="Ver tu célula">
