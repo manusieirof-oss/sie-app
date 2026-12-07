@@ -7,7 +7,7 @@ import { tiene } from './activas'
 import Avisos from './Avisos'
 import Avatar from './Avatar'
 import EsfuerzoApp from './EsfuerzoApp'
-import { dondeEstoy, premio } from './circuito'
+import { dondeEstoy, premio, PREMIOS, decorQuitado } from './circuito'
 
 // INICIO DE LA APP DE CLIENTES, COMO UN JUEGO: arriba sus marcadores (puntos del circuito,
 // racha, clases hechas), su célula en el centro en un escenario que cambia con el tramo
@@ -71,6 +71,13 @@ export default function InicioApp() {
   const w = circ ? dondeEstoy(circ.puntos) : null
   const sp = w?.sigPremio
   const pctPremio = sp && circ ? Math.min(100, Math.round(100 * circ.puntos / sp.pts)) : 100
+  const quitado = typeof window === 'undefined' ? [] : decorQuitado()
+  const decor = w ? PREMIOS.filter(p => p.tipo === 'decor' && w.ganados.includes(p.id) && !quitado.includes(p.id)) : []
+  const pinta = (fondo: boolean) => decor.filter(p => !!p.sitio?.fondo === fondo).map(p => {
+    const { alto, fondo, ...pos } = p.sitio!; void fondo
+    return p.img ? <img key={p.id} src={p.img} alt="" className="decor" style={{ ...pos, height: alto }}/>
+      : <span key={p.id} className="decor" style={{ ...pos, fontSize: alto.replace('%', 'cqh') }} aria-hidden>{p.emoji}</span>
+  })
   const pais = PAISAJES[Math.min(w?.ti ?? 0, PAISAJES.length - 1)]
   const novedades = ava ? (ava.medallas || []).filter((m: string) => !(leer('capp_med_vistas') || []).includes(m)).length
     + (ava.objetivos || []).filter((o: any) => o.hecho && !(leer('capp_obj_vistos') || []).includes(o.nombre)).length : 0
@@ -99,8 +106,10 @@ export default function InicioApp() {
         {/* LA CÉLULA EN SU ESCENARIO */}
         <div className="capp-j-escena">
           <span className="deco d1" aria-hidden>{pais.deco[0]}</span><span className="deco d2" aria-hidden>{pais.deco[1]}</span><span className="deco d3" aria-hidden>{pais.deco[2]}</span>
+          {pinta(true)}
           <div className="suelo" aria-hidden/>
           {tiene(yo.activas, 'avatar') ? <Avatar escena/> : null}
+          {pinta(false)}
           <div className="burbujas">
             {esf && <button type="button" onClick={() => setHoja('esfuerzo')}><b>💬<sup>!</sup></b><small>¿Cuánto<br/>te costó?</small></button>}
             {novedades > 0 && <Link href="/app/celula"><b>🎁<sup>{novedades}</sup></b><small>Novedades</small></Link>}

@@ -11,6 +11,13 @@ export default function Instalar() {
   const [aviso, setAviso] = useState<null | 'android' | 'iphone'>(null)
   const [evento, setEvento] = useState<any>(null)
 
+  // Sin zoom en la app (en iPhone, Safari no siempre respeta el viewport): ni pellizcando ni con dos toques.
+  useEffect(() => {
+    const no = (e: Event) => e.preventDefault()
+    document.addEventListener('gesturestart', no); document.addEventListener('dblclick', no)
+    return () => { document.removeEventListener('gesturestart', no); document.removeEventListener('dblclick', no) }
+  }, [])
+
   useEffect(() => {
     if ('serviceWorker' in navigator) navigator.serviceWorker.register('/app-sw.js', { scope: '/app' }).catch(() => {})
     const instalada = window.matchMedia?.('(display-mode: standalone)').matches || (navigator as any).standalone

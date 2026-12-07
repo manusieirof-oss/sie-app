@@ -15,7 +15,7 @@ export const metadata: Metadata = {
   appleWebApp: { capable: true, title: 'Mi entreno', statusBarStyle: 'default' },
   icons: { apple: '/app-icono-192.png' },
 }
-export const viewport: Viewport = { themeColor: '#1F4A50', width: 'device-width', initialScale: 1, viewportFit: 'cover' }
+export const viewport: Viewport = { themeColor: '#1F4A50', width: 'device-width', initialScale: 1, maximumScale: 1, userScalable: false, viewportFit: 'cover' }
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   return <div className={`capp ${titulo.variable} ${texto.variable}`}>{children}<Instalar/></div>

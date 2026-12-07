@@ -3,7 +3,8 @@ import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { supabase } from '@/lib/supabase'
 import Navegacion from '../Navegacion'
-import { TRAMOS, PREMIOS, premio, dondeEstoy, enClases, type DatosCircuito } from '../circuito'
+import { TRAMOS, PREMIOS, premio, dondeEstoy, enClases, decorQuitado, guardarDecorQuitado, type DatosCircuito } from '../circuito'
+import IconoPremio from '../IconoPremio'
 
 // TU CIRCUITO: el camino de casillas del tramo en el que está, sus puntos, cómo se suman y
 // la ropa que gana para su célula. Un regalo nuevo sale con su aviso la primera vez.
@@ -18,6 +19,8 @@ const SALIDA: [number, number] = [26, 440]
 export default function Circuito() {
   const [d, setD] = useState<DatosCircuito | null | 'no'>(null)
   const [nuevo, setNuevo] = useState<string[]>([])
+  const [quitado, setQuitado] = useState<string[]>([])
+  useEffect(() => setQuitado(decorQuitado()), [])
   useEffect(() => {
     supabase.rpc('app_circuito').then(({ data }) => {
       if (!data) { setD('no'); return }
@@ -59,8 +62,9 @@ export default function Circuito() {
             return <g key={i}>
               <circle cx={x} cy={y} r={grande ? 25 : 19} fill={pr || meta ? (hecha ? '#F2C14E' : '#FFF3D1') : hecha ? '#5A969E' : '#fff'}
                 stroke={pr || meta ? '#F2C14E' : hecha ? '#5A969E' : '#A8CDD1'} strokeWidth="3"/>
-              <text x={x} y={y + (grande ? 8 : 4)} textAnchor="middle" fontSize={grande ? 22 : 12} fontWeight="800" fill={hecha ? '#fff' : '#5E6B69'}>
-                {pr ? pr.emoji : meta ? '🏁' : i + 1}</text>
+              {pr?.img ? <image href={pr.img} x={x - 15} y={y - 15} width="30" height="30"/>
+                : <text x={x} y={y + (grande ? 8 : 4)} textAnchor="middle" fontSize={grande ? 22 : 12} fontWeight="800" fill={hecha ? '#fff' : '#5E6B69'}>
+                {pr ? pr.emoji : meta ? '🏁' : i + 1}</text>}
             </g>
           })}
           <g transform={`translate(${yo[0]} ${yo[1] - 34})`} className="capp-circ-yo">
@@ -73,7 +77,7 @@ export default function Circuito() {
         {d.racha > 0 && <div className="capp-circ-racha">🔥 Llevas <b>{d.racha} {d.racha === 1 ? 'semana' : 'semanas'}</b> seguidas
           <small>{d.vino_semana ? 'Esta semana ya cuenta. ' : 'Si vienes esta semana: +20. '}Si un día fallas, no pierdes puntos: solo empieza otra racha.</small></div>}
 
-        {sp && <div className="capp-circ-prox"><span>{premio(sp.premio)?.emoji}</span><div><b>Siguiente regalo: {premio(sp.premio)?.nombre.toLowerCase()}</b>
+        {sp && <div className="capp-circ-prox"><span><IconoPremio id={sp.premio} alto="36px"/></span><div><b>Siguiente regalo: {premio(sp.premio)?.nombre.toLowerCase()}</b>
           <small>Faltan {sp.pts - d.puntos} puntos (unas {enClases(sp.pts - d.puntos)} clases)</small></div></div>}
 
         <section className="capp-sec">
@@ -89,17 +93,30 @@ export default function Circuito() {
         <section className="capp-sec">
           <h3>Ropa para tu célula</h3>
           <div className="capp-circ-ropa">
-            {PREMIOS.map(p => { const ok = w.ganados.includes(p.id); return <Link key={p.id} href="/app/celula" className={ok ? '' : 'lock'}><i>{p.emoji}</i>{p.nombre}{ok ? ' ✓' : ''}</Link> })}
+            {PREMIOS.filter(p => p.tipo === 'ropa').map(p => { const ok = w.ganados.includes(p.id); return <Link key={p.id} href="/app/celula" className={ok ? '' : 'lock'}><i>{p.emoji}</i>{p.nombre}{ok ? ' ✓' : ''}</Link> })}
+          </div>
+        </section>
+
+        <section className="capp-sec">
+          <h3>Decora tu escenario</h3>
+          <p style={{ margin: '-4px 0 10px', fontSize: 13.5, color: 'var(--gris)' }}>Lo que ganas sale en el inicio, alrededor de tu célula. Toca lo ganado para quitarlo o ponerlo.</p>
+          <div className="capp-circ-ropa">
+            {PREMIOS.filter(p => p.tipo === 'decor').map(p => {
+              const ok = w.ganados.includes(p.id), fuera = quitado.includes(p.id)
+              return <button key={p.id} type="button" className={!ok ? 'lock' : fuera ? 'fuera' : ''} disabled={!ok}
+                onClick={() => { const v = fuera ? quitado.filter(x => x !== p.id) : [...quitado, p.id]; setQuitado(v); guardarDecorQuitado(v) }}>
+                <i><IconoPremio id={p.id} alto="28px"/></i>{p.nombre}{ok ? (fuera ? ' · quitado' : ' ✓') : ''}</button>
+            })}
           </div>
         </section>
       </main>
 
       {nuevo.length > 0 && <div className="capp-circ-velo" onClick={() => setNuevo([])}>
         <div className="capp-circ-regalo" onClick={e => e.stopPropagation()}>
-          <span>{premio(nuevo[0])?.emoji}</span>
+          <span><IconoPremio id={nuevo[0]} alto="64px"/></span>
           <h2>¡Regalo nuevo!</h2>
-          <p>Has ganado {premio(nuevo[0])?.nombre.toLowerCase()} para tu célula.</p>
-          <Link className="capp-boton" href="/app/celula">Ponérsela</Link>
+          <p>Has ganado {premio(nuevo[0])?.nombre.toLowerCase()} para tu {premio(nuevo[0])?.tipo === 'decor' ? 'escenario' : 'célula'}.</p>
+          <Link className="capp-boton" href={premio(nuevo[0])?.tipo === 'decor' ? '/app' : '/app/celula'}>{premio(nuevo[0])?.tipo === 'decor' ? 'Verlo' : 'Ponérsela'}</Link>
           <button type="button" onClick={() => setNuevo(nuevo.slice(1))}>Luego</button>
         </div>
       </div>}

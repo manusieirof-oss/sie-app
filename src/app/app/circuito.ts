@@ -1,36 +1,71 @@
 // EL CIRCUITO: un camino de casillas por tramos. Cada casilla pide unos puntos; en las
-// doradas hay un regalo (una prenda para su célula). El primer regalo llega pronto (unas
-// 3 clases) para enganchar; los siguientes, más espaciados. Los puntos: app_circuito().
+// doradas hay un regalo: ROPA para su célula o DECORADO para su escenario (material del
+// centro, cosas del cielo, plantas, animales). Los regalos alternan ropa y decorado. El
+// primer regalo llega pronto (unas 3 clases) para enganchar; los siguientes, más
+// espaciados. Los puntos: app_circuito().
+import { imgDecor } from './dibujosDecor'
 
 export interface Casilla { pts: number, premio?: string }
 export interface Tramo { nombre: string, casillas: Casilla[] }
-export interface Premio { id: string, nombre: string, emoji: string }
+/** sitio: dónde va en el escenario (en % del escenario); fondo = detrás de la célula. */
+export interface Premio { id: string, nombre: string, emoji: string, tipo: 'ropa' | 'decor', img?: string | null,
+  sitio?: { left?: string, right?: string, top?: string, bottom?: string, alto: string, fondo?: boolean } }
 
-// Las prendas que se ganan en el circuito (el resto de la ropa es libre o va con medallas).
+const d = (id: string, nombre: string, emoji: string, sitio: Premio['sitio']): Premio => ({ id, nombre, emoji, tipo: 'decor', img: imgDecor(id), sitio })
 export const PREMIOS: Premio[] = [
-  { id: 'gorra', nombre: 'Gorra SIE', emoji: '🧢' },
-  { id: 'bufanda', nombre: 'Bufanda', emoji: '🧣' },
-  { id: 'camiseta', nombre: 'Camiseta SIE', emoji: '👕' },
-  { id: 'sol', nombre: 'Gafas de sol', emoji: '🕶️' },
-  { id: 'lana', nombre: 'Gorro de lana', emoji: '🧶' },
+  // Ropa (el resto de la ropa de la célula es libre o va con medallas)
+  { id: 'gorra', nombre: 'Gorra SIE', emoji: '🧢', tipo: 'ropa' },
+  { id: 'bufanda', nombre: 'Bufanda', emoji: '🧣', tipo: 'ropa' },
+  { id: 'camiseta', nombre: 'Camiseta SIE', emoji: '👕', tipo: 'ropa' },
+  { id: 'sol', nombre: 'Gafas de sol', emoji: '🕶️', tipo: 'ropa' },
+  { id: 'lana', nombre: 'Gorro de lana', emoji: '🧶', tipo: 'ropa' },
+  // Decorado: en el cielo
+  d('cielo_sol', 'Sol', '☀️', { left: '3%', top: '0%', alto: '15%' }),
+  d('arcoiris', 'Arcoíris', '🌈', { right: '2%', top: '2%', alto: '17%', fondo: true }),
+  d('nubes', 'Nubes', '☁️', { left: '40%', top: '3%', alto: '11%', fondo: true }),
+  d('lluvia', 'Nube de lluvia', '🌧️', { right: '30%', top: '12%', alto: '11%', fondo: true }),
+  d('pajaros', 'Pájaros', '🐦', { left: '20%', top: '17%', alto: '8%' }),
+  d('mariposas', 'Mariposas', '🦋', { right: '6%', top: '34%', alto: '8%' }),
+  // Decorado: plantas y animales, en la hierba
+  d('flores', 'Flores', '🌷', { left: '13%', bottom: '24%', alto: '10%' }),
+  d('plantas', 'Plantas', '🪴', { right: '14%', bottom: '25%', alto: '11%' }),
+  d('perro', 'Perro', '🐕', { left: '2%', bottom: '16%', alto: '11%' }),
+  d('gato', 'Gato', '🐈', { right: '3%', bottom: '17%', alto: '10%' }),
+  d('conejo', 'Conejo', '🐇', { left: '24%', bottom: '4%', alto: '8%' }),
+  // Decorado: material del centro
+  d('mancuernas', 'Mancuernas', '🏋️', { left: '3%', bottom: '4%', alto: '8%' }),
+  d('esterilla', 'Esterilla', '🧘', { left: '19%', bottom: '14%', alto: '8%' }),
+  d('kettlebell', 'Kettlebell', '🔘', { right: '24%', bottom: '5%', alto: '10%' }),
+  d('fitball', 'Fitball', '🔴', { right: '3%', bottom: '3%', alto: '14%' }),
+  d('espaldera', 'Espaldera', '🪜', { left: '1%', bottom: '30%', alto: '36%', fondo: true }),
+  d('rack', 'Rack', '🏗️', { right: '1%', bottom: '30%', alto: '34%', fondo: true }),
+  d('banco', 'Banco', '🪑', { right: '22%', bottom: '32%', alto: '12%', fondo: true }),
+  d('polea', 'Polea', '⚙️', { left: '20%', bottom: '32%', alto: '30%', fondo: true }),
+  d('comba', 'Comba', '🪢', { right: '12%', bottom: '12%', alto: '9%' }),
 ]
 export const premio = (id?: string) => PREMIOS.find(p => p.id === id)
 
 const NOMBRES = ['El parque', 'El bosque', 'La montaña', 'La playa', 'La ciudad', 'El volcán']
 const CASILLAS = 12
+// Los regalos de cada tramo: casilla (de 0 a 11) → premio. Alternan ropa y decorado.
+const REGALOS: Record<number, string>[] = [
+  { 2: 'gorra', 4: 'flores', 6: 'bufanda', 8: 'mancuernas', 9: 'camiseta', 11: 'arcoiris' },
+  { 1: 'esterilla', 3: 'sol', 5: 'nubes', 7: 'kettlebell', 8: 'lana', 11: 'mariposas' },
+  { 2: 'fitball', 5: 'plantas', 8: 'espaldera', 11: 'pajaros' },
+  { 2: 'banco', 5: 'perro', 8: 'cielo_sol', 11: 'rack' },
+  { 2: 'gato', 5: 'comba', 8: 'polea', 11: 'lluvia' },
+  { 4: 'conejo' },
+]
 function hazTramos(): Tramo[] {
   const tramos: Tramo[] = []
-  // Tramo 1: arranque rápido.
+  // Tramo 1: arranque rápido. Luego, cada tramo pide algo más por casilla.
   const t1 = [15, 30, 60, 90, 120, 155, 190, 230, 275, 320, 375, 430]
-  tramos.push({ nombre: NOMBRES[0], casillas: t1.map((pts, i) => ({ pts, premio: i === 2 ? 'gorra' : i === 6 ? 'bufanda' : i === 9 ? 'camiseta' : undefined })) })
-  // Tramo 2: dos regalos más. Luego, tramos sin prenda (solo la meta).
-  let base = 430
-  for (let k = 1; k < NOMBRES.length; k++) {
+  let base = 0
+  for (let k = 0; k < NOMBRES.length; k++) {
     const paso = 50 + k * 10
-    const cas: Casilla[] = Array.from({ length: CASILLAS }, (_, i) => ({ pts: base + paso * (i + 1) }))
-    if (k === 1) { cas[3].premio = 'sol'; cas[8].premio = 'lana' }
-    tramos.push({ nombre: NOMBRES[k], casillas: cas })
-    base = cas[CASILLAS - 1].pts
+    const pts = k === 0 ? t1 : Array.from({ length: CASILLAS }, (_, i) => base + paso * (i + 1))
+    tramos.push({ nombre: NOMBRES[k], casillas: pts.map((p, i) => ({ pts: p, premio: REGALOS[k]?.[i] })) })
+    base = pts[CASILLAS - 1]
   }
   return tramos
 }
@@ -53,6 +88,10 @@ export function dondeEstoy(puntos: number) {
 
 /** Una pista de cuánto falta en clases (cada clase suele dar 13: clase + esfuerzo). */
 export const enClases = (pts: number) => Math.max(1, Math.ceil(pts / 13))
+
+// El decorado que ha quitado (se recuerda en este móvil).
+export const decorQuitado = (): string[] => { try { return JSON.parse(localStorage.getItem('capp_decor_quitado') || '[]') } catch { return [] } }
+export const guardarDecorQuitado = (v: string[]) => { try { localStorage.setItem('capp_decor_quitado', JSON.stringify(v)) } catch {} }
 
 export interface DatosCircuito {
   puntos: number, clases: number, racha: number, vino_semana: boolean,

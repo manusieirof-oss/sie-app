@@ -121,6 +121,9 @@ const ESCENA = !!Q.get('escena')
 if (ESCENA) document.body.classList.add('escena')   // en el escenario del inicio: sin fondo
 
 import * as THREE from 'three'
+// Sin zoom de la página al tocar seguido o pellizcar (en la app descolocaba todo).
+;['gesturestart', 'gesturechange', 'dblclick'].forEach(t => document.addEventListener(t, e => e.preventDefault(), { passive: false }))
+document.documentElement.style.touchAction = 'manipulation'
 const el = document.getElementById('esc'), estadoEl = document.getElementById('estado')
 const W = () => el.clientWidth, H = () => el.clientHeight
 const r = new THREE.WebGLRenderer({ antialias: true, alpha: true })

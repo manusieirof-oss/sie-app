@@ -431,3 +431,13 @@
 .capp-juego{height:100dvh;min-height:0;overscroll-behavior:none}
 .capp-j-escena{min-height:0}
 .capp-j-cel{left:50%;right:auto;transform:translateX(-50%);width:min(62%,280px)}
+
+/* El decorado ganado en el circuito, alrededor de la célula. */
+.capp-j-escena{container-type:size}
+.capp-j-escena .decor{position:absolute;pointer-events:none;width:auto;line-height:1;filter:drop-shadow(0 3px 2px rgba(0,0,0,.12))}
+.capp-circ-ropa button{background:var(--blanco);border-radius:16px;padding:12px 4px;text-align:center;font-size:13px;color:var(--tinta);border:0;font-family:inherit;cursor:pointer}
+.capp-circ-ropa button i{display:block;font-style:normal;height:32px;display:grid;place-items:center;margin-bottom:2px}
+.capp-circ-ropa button.lock{opacity:.45;cursor:default}.capp-circ-ropa button.fuera{opacity:.7;outline:2px dashed var(--verde-2)}
+
+/* Sin zoom con dos toques. */
+.capp{touch-action:manipulation}
