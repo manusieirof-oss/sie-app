@@ -634,3 +634,14 @@ main.capp-entra-izq{animation:capp-entra-izq .28s ease-out}
 @keyframes capp-fuego{to{background-position:200% 0}}
 .capp-ent-toca{width:150px;height:150px;font-size:26px;background:radial-gradient(circle at 40% 35%,#FF9A6B,#E2574C)!important;box-shadow:0 8px 0 #A8322A,0 14px 24px rgba(0,0,0,.2)!important}
 .capp-ent-toca:active{box-shadow:0 2px 0 #A8322A!important}
+
+/* Cargando: sin textos que salen y se van (la pantalla espera en blanco, con su color) */
+.capp-cargando{min-height:100dvh;background:var(--papel)}
+.capp-cargando.juego{background:linear-gradient(180deg,#5FB6E0,#9AD7EE 45%,#D8F1E4 62%,#9BD39B 62%,#6FB872)}
+/* ¿Qué tal estás?: mejor, igual, peor, ya estoy bien */
+.capp-como{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:10px 0}
+.capp-como button{border:0;border-radius:14px;padding:8px 2px;background:var(--papel);font:700 12px inherit;font-family:inherit;color:var(--tinta);cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px}
+.capp-como button b{font-size:22px;line-height:1}
+.capp-como .c-mejor b{color:#27AE60}.capp-como .c-igual b{color:#5E6B69}.capp-como .c-peor b{color:#E67E22}.capp-como .c-curada b{color:#3E8F86}
+.capp-como .c-mejor.on{background:#27AE60;color:#fff}.capp-como .c-igual.on{background:#5E6B69;color:#fff}.capp-como .c-peor.on{background:#E67E22;color:#fff}.capp-como .c-curada.on{background:#3E8F86;color:#fff}
+.capp-como button.on b{color:#fff}

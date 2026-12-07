@@ -1,6 +1,5 @@
 'use client'
 import { useEffect, useState } from 'react'
-import Link from 'next/link'
 import { supabase } from '@/lib/supabase'
 import Navegacion from '../Navegacion'
 import { MeDuele } from '../AvisarApp'
@@ -9,7 +8,7 @@ import { MeDuele } from '../AvisarApp'
 // para decir si va mejor, igual o peor (con cuánto y una nota) o que ya no le molesta, y
 // marcar una zona nueva en el muñeco 3D. Todo llega a su ficha (Salud · Actualmente).
 
-const COMO: [string, string][] = [['mejor', '😊 Mejor'], ['igual', '😐 Igual'], ['peor', '😣 Peor'], ['curada', '✅ Ya no me molesta']]
+const COMO: [string, string, string][] = [['mejor', '↑', 'Mejor'], ['igual', '=', 'Igual'], ['peor', '↓', 'Peor'], ['curada', '✓', 'Ya estoy bien']]
 const fecha = (f: string) => new Date(f.slice(0, 10) + 'T12:00:00').toLocaleDateString('es-ES', { day: 'numeric', month: 'short' }).replace('.', '')
 const ladoTxt = (l?: string | null) => l === 'izquierdo' ? ' izquierda' : l === 'derecho' ? ' derecha' : l === 'bilateral' ? ' (las dos)' : ''
 
@@ -30,7 +29,7 @@ function Seguir({ m, onHecho }: { m: any, onHecho: () => void }) {
       <b>{m.zona}{ladoTxt(m.lado)}</b>
       <small>Desde el {fecha(m.desde || new Date().toISOString())}{m.eva != null ? ` · la última vez ${m.eva}/10` : ''}</small>
       {ok ? <p className="ok">✓ {ok}</p> : <>
-        <div className="capp-avisar-op">{COMO.map(([k, t]) => <button key={k} type="button" className={como === k ? 'on' : ''} onClick={() => setComo(como === k ? '' : k)}>{t}</button>)}</div>
+        <div className="capp-como">{COMO.map(([k, s, t]) => <button key={k} type="button" className={`c-${k}${como === k ? ' on' : ''}`} onClick={() => setComo(como === k ? '' : k)}><b>{s}</b>{t}</button>)}</div>
         {como && <>
           {como !== 'curada' && <><p style={{ margin: '4px 0' }}>¿Cuánto lo notas ahora? (0-10)</p>
             <div className="capp-avisar-eva">{Array.from({ length: 11 }, (_, n) => <button key={n} type="button" className={eva === n ? 'on' : ''} onClick={() => setEva(n)}>{n}</button>)}</div></>}
@@ -50,18 +49,18 @@ export default function Estado() {
   return (
     <>
       <main className="capp-col capp-con-nav">
-        <header className="capp-hola"><small><Link href="/app" style={{ color: 'inherit' }}>← Inicio</Link></small><h1>¿Qué tal estás?</h1></header>
+        <header className="capp-hola"><h1>¿Qué tal estás?</h1></header>
         <p style={{ color: 'var(--gris)', marginTop: -10 }}>¡Cuéntanos qué tal vas! Tu entrenador lo verá para preparar tus clases a tu medida.</p>
         {mols === null ? <div className="capp-vacio">Un momento…</div> : <>
+          <section className="capp-sec" style={{ marginTop: 12 }}>
+            {!nueva ? <button type="button" className="capp-estado-nueva" onClick={() => setNueva(true)}>
+              ＋ Contarnos algo nuevo</button>
+              : <MeDuele onHecho={() => { cargar(); setTimeout(() => setNueva(false), 1800) }}/>}
+          </section>
           {mols.length > 0 && <section className="capp-sec" style={{ marginTop: 16 }}>
             <h3>Lo último que nos contaste</h3>
             {mols.map(m => <Seguir key={m.id} m={m} onHecho={cargar}/>)}
           </section>}
-          <section className="capp-sec" style={{ marginTop: 18 }}>
-            {!nueva ? <button type="button" className="capp-estado-nueva" onClick={() => setNueva(true)}>
-              ＋ {mols.length ? 'Contarnos otra cosa' : '¿Notas algo? Márcalo en el muñeco'}</button>
-              : <MeDuele onHecho={() => { cargar(); setTimeout(() => setNueva(false), 1800) }}/>}
-          </section>
         </>}
       </main>
       <Navegacion/>

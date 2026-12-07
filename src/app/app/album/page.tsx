@@ -72,14 +72,13 @@ export default function Album() {
   }, [cromos, filtro])
 
   if (fuera) return <div className="capp-centro"><h1>Tu álbum</h1><p>Muy pronto podrás coleccionar tus ejercicios aquí.</p><p><a href="/app" style={{ color: 'var(--tinta)', fontWeight: 700 }}>Volver al inicio</a></p></div>
-  if (!cromos) return <div className="capp-centro"><h1>Abriendo el álbum…</h1></div>
+  if (!cromos) return <div className="capp-cargando" aria-busy="true"/>
 
   const tiene = cromos.filter(c => c.veces > 0).length
 
   return (
     <>
       <main className="capp-col capp-con-nav capp-alb">
-        {ganados && <button type="button" className="capp-alb-decorar" onClick={() => setDecorando(true)}>🎨 Decorar</button>}
         <header className="capp-hola">
           <small>{tiene} {tiene === 1 ? 'cromo conseguido' : 'cromos conseguidos'}{cromos.length - tiene ? `, ${cromos.length - tiene} por conseguir` : ''}</small>
           <h1>Tu álbum</h1>

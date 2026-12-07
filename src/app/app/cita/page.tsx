@@ -32,7 +32,7 @@ export default function Cita() {
     <>
       <main className="capp-col capp-con-nav capp-cita">
         <header className="capp-hola"><small>Tu clase</small><h1>Tu próxima clase</h1></header>
-        {citas === null ? <div className="capp-vacio">Un momento…</div> : !prox ? <div className="capp-vacio">No tienes clases próximas. Pídela en el centro.</div> : <>
+        {citas === null ? null : !prox ? <div className="capp-vacio">No tienes clases próximas. Pídela en el centro.</div> : <>
           <div className="capp-billete2">
             <div className="arriba"><span>🎟️ SIE · ENTRADA</span><small>Nº {numero(prox.id)}</small></div>
             <div className="datos">

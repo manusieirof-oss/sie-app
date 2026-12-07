@@ -40,7 +40,7 @@ export default function MiSesion() {
     supabase.rpc('app_mis_citas').then(({ data }) => setCitas(data || null))
   }, [])
 
-  if (datos === undefined) return <div className="capp-centro"><h1>Un momento…</h1></div>
+  if (datos === undefined) return <div className="capp-cargando" aria-busy="true"/>
   if (datos === null) return <div className="capp-centro"><h1>Tu sesión</h1><p>Muy pronto podrás ver aquí lo que te toca.</p><p><a href="/app" style={{ color: 'var(--tinta)', fontWeight: 700 }}>Volver al inicio</a></p></div>
   const s = datos.sesion
   return (

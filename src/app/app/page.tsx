@@ -61,7 +61,7 @@ export default function InicioApp() {
     })
   }, [])
 
-  if (estado === 'cargando') return <div className="capp-centro"><h1>Un momento…</h1></div>
+  if (estado === 'cargando') return <div className="capp-cargando juego" aria-busy="true"/>
   if (estado === 'fuera') return <Fuera/>
   if (estado === 'equipo') return (
     <div className="capp-centro">

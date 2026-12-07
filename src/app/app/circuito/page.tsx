@@ -36,7 +36,7 @@ export default function Circuito() {
   }
   useEffect(cargar, [])
 
-  if (d === null) return <div className="capp-centro"><h1>Un momento…</h1></div>
+  if (d === null) return <div className="capp-cargando" aria-busy="true"/>
   if (d === 'no') return <div className="capp-centro"><h1>El circuito aún no está abierto</h1><p><Link href="/app">Volver</Link></p></div>
 
   const w = dondeEstoy(d.puntos)
