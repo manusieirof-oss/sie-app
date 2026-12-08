@@ -390,9 +390,10 @@ function avisarFoto(ejercicioId: string, url: string) {
 }
 
 export async function subirImagenEjercicio(ejercicioId: string, file: File) {
-  /* DIBUJO PLANO → SVG. Las ilustraciones hechas con IA (silueta, fondo blanco) se
-     redibujan como vector: sin fondo y nítidas en el rosco. Una foto sigue su camino. */
-  const svg = typeof window !== 'undefined' ? await (await import('./vectorizar')).vectorizarSiDibujo(file) : null
+  /* Antes los dibujos se redibujaban como vector (SVG), pero eso los dejaba en 6 colores
+     planos y con el verde de la casa: se perdían las sombras y cambiaban los colores de la
+     imagen descargada. Ahora se sube tal cual (en JPG con fondo blanco), con sus colores. */
+  const svg: Blob | null = null
   if (svg) {
     const rutaSvg = `ejercicios/${ejercicioId}/figura.svg`
     const { error } = await supabase.storage.from(BUCKET).upload(rutaSvg, svg, { contentType: 'image/svg+xml', upsert: true })
