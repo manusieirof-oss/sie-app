@@ -398,6 +398,7 @@ const TIPOS_CORE: [string, string][] = [
   ['marcha', 'Subir una rodilla y otra (pies apoyados)'], ['elevacion_pierna', 'Elevar una pierna estirada'], ['abrazar', 'Abrazar las rodillas'],
   ['limpiaparabrisas', 'Rodillas de lado a lado'], ['hueco', 'Hacer y deshacer hueco (báscula de pelvis)'], ['activacion', 'Activación (aguantar)'],
   ['colgado_rodillas', 'Colgado: rodillas al pecho'], ['colgado_batida', 'Colgado: batida de piernas'], ['colgado_oblicuo', 'Colgado: rodillas a un lado y al otro'],
+  ['colgado_bici', 'Colgado: bicicleta'], ['colgado_l', 'Colgado: piernas estiradas arriba (aguantar)'], ['almeja_estirada', 'Almeja con piernas estiradas (manos a los pies)'], ['crunch_abd', 'Crunch aguantando y abriendo rodillas (mini banda)'],
   ['polea_crunch', 'Crunch de rodillas en polea'], ['sierra', 'Sierra (sentado en el suelo)'],
   ['rueda_rodillas', 'Rueda abdominal de rodillas'], ['rueda_pies', 'Rueda abdominal de pie'], ['fitball_rodillo', 'Rodar el fitball de rodillas'],
   ['oso', 'Plancha cuadrúpeda (rodillas elevadas)'], ['oso_pierna', 'Plancha cuadrúpeda estirando la pierna'], ['oso_hombro', 'Plancha cuadrúpeda tocando el hombro'],
@@ -409,6 +410,7 @@ export const core: Movimiento = {
     { id: 'tipo', nombre: 'Tipo', opciones: TIPOS_CORE },
     { id: 'piernas', nombre: 'Piernas (boca arriba)', opciones: [['dobladas', 'Rodillas dobladas, pies apoyados'], ['90', 'Cadera y rodillas a 90°'], ['fitball', 'A 90° sobre el fitball'], ['estiradas', 'Estiradas'], ['verticales', 'Estiradas hacia el techo']] },
     { id: 'peso', nombre: 'Peso (crunch)', opciones: [['no', 'Sin peso'], ['si', 'Con peso (disco)']] },
+    { id: 'tira', nombre: 'Tirando de (crunch)', opciones: [['no', 'Nada'], ['goma', 'Goma por detrás de la cabeza'], ['polea', 'Polea baja por detrás de la cabeza']] },
     { id: 'con', nombre: 'Con (Pallof)', opciones: [['goma', 'Goma'], ['polea', 'Polea']] },
   ],
   crear(p) {
@@ -427,11 +429,13 @@ export const core: Movimiento = {
         const b = une(SUP, leg, brazos)
         claves = repC(b, une(b, SUBE, vert ? sim('brazo', [-80, 0, 6]) : {}), vert ? '⬆️ Despega los hombros, manos hacia los pies' : '⬆️ Despega los hombros, ombligo dentro', '⬇️ Baja despacio')
         if (peso) props = [{ tipo: 'disco', entre: ['manoD', 'manoI'] }]
+        if (p.tira === 'goma' || p.tira === 'polea') props = [{ tipo: p.tira, desde: 'manoD', hacia: [0, -6, -70] }]
         if (p.piernas === 'fitball') props = [{ tipo: 'fitball', bajo: 'pieD', clave: 0, hueco: 12, off: [-8, 0, -6] }]
         break
       }
       case 'oblicuo': {
-        const b = une(SUP, leg, BR_NUCA)
+        const b = une(SUP, leg, p.peso === 'si' ? une(sim('brazo', [-30, 0, 8]), sim('antebrazo', [-110, 0, 0])) : BR_NUCA)
+        if (p.peso === 'si') props = [{ tipo: 'disco', entre: ['manoD', 'manoI'] }]
         claves = alternaC(b, SUBE_GIRO('D'), SUBE_GIRO('I'), '↗️ Hombro hacia la rodilla contraria', '↖️ Ahora hacia el otro lado'); dur = 4.4
         mus = [['core', 'Oblicuos y recto abdominal']]; break
       }
@@ -509,6 +513,20 @@ export const core: Movimiento = {
         if (tipo !== 'hollow_balon') dur = 4
         mus = tipo === 'hollow_balon' ? [['core', 'Core (antiextensión)'], ['cuadriceps', 'Psoas'], ['deltoides', 'Hombros']] : [['core', 'Core (antiextensión)'], ['cuadriceps', 'Psoas']]; break
       }
+      case 'almeja_estirada': {
+        // Brazos y piernas estirados se juntan por encima (manos hacia los pies).
+        const b = une(SUP, sim('brazo', [-165, 0, 6]), { musloD: [-12, 0, 3], musloI: [-12, 0, -3] }, sim('pierna', [0, 0, 0]), sim('pie', [10, 0, 0]))
+        const cierra = une(SUP, { lumbar: [30, 0, 0], pecho: [24, 0, 0], cabeza: [12, 0, 0] }, sim('brazo', [-80, 0, 6]), { musloD: [-75, 0, 3], musloI: [-75, 0, -3] }, sim('pierna', [0, 0, 0]), sim('pie', [10, 0, 0]))
+        claves = repC(b, cierra, '⬆️ Sube tronco y piernas estirados, manos a los pies', '⬇️ Baja despacio sin apoyar del todo'); dur = 3
+        apoyo = { a: ['cadera'], aY: 8 }; mus = [['core', 'Recto abdominal'], ['cuadriceps', 'Psoas']]; break
+      }
+      case 'crunch_abd': {
+        // Arriba en el crunch, se abren las rodillas contra la mini banda.
+        const b = une(SUP, PIERNAS_DOBLADAS, BR_NUCA, SUBE)
+        claves = repC(b, une(b, { musloD: [-30, 0, 30], musloI: [-30, 0, -30] }), '↔️ Arriba, abre las rodillas contra la banda', '⏸️ Sin bajar los hombros', .1); dur = 2.4
+        props = [{ tipo: 'banda', entre: ['musloD', 'musloI'], off: [0, 0, 0] }]
+        mus = [['core', 'Recto abdominal'], ['gluteo', 'Glúteo medio']]; break
+      }
       case 'dead_bug': {
         const b = une(SUP, PIERNAS_90, BR_TECHO)
         claves = alternaC(b, une(PIERNA_ESTIRADA('D', 20), { brazoI: [-175, 0, -8] }), une(PIERNA_ESTIRADA('I', 20), { brazoD: [-175, 0, 8] }), '➡️ Estira brazo y pierna contrarios', '➡️ Ahora los otros dos'); dur = 4.4
@@ -545,9 +563,13 @@ export const core: Movimiento = {
         claves = aguantaC(une(SUP, PIERNAS_DOBLADAS, BR_SUELO), '⏸️ Ombligo hacia dentro, respira sin soltar'); dur = 4
         mus = [['core', 'Transverso']]; break
       }
-      case 'colgado_rodillas': case 'colgado_batida': case 'colgado_oblicuo': {
+      case 'colgado_rodillas': case 'colgado_batida': case 'colgado_oblicuo': case 'colgado_bici': case 'colgado_l': {
         const b = BASES.colgado.p
-        if (tipo === 'colgado_rodillas') claves = repC(b, une(b, { raiz: [-14, 0, 0] }, sim('muslo', [-110, 0, 4]), sim('pierna', [100, 0, 0])), '⬆️ Rodillas al pecho, enrolla la pelvis', '⬇️ Baja despacio sin balancearte')
+        if (tipo === 'colgado_bici') {
+          const d = une(b, { musloD: [-100, 0, 3], piernaD: [100, 0, 0], musloI: [-30, 0, -3], piernaI: [10, 0, 0] }), i = une(b, { musloI: [-100, 0, -3], piernaI: [100, 0, 0], musloD: [-30, 0, 3], piernaD: [10, 0, 0] })
+          claves = [{ t: 0, fase: '🚲 Colgado, pedalea en el aire', p: d }, { t: .5, fase: '🚲 Sin balancearte', p: i }, { t: 1, p: d }]; dur = 1.8
+        } else if (tipo === 'colgado_l') claves = aguantaC(une(b, sim('muslo', [-88, 0, 3]), sim('pierna', [0, 0, 0])), '⏸️ Piernas estiradas a la altura de la cadera')
+        else if (tipo === 'colgado_rodillas') claves = repC(b, une(b, { raiz: [-14, 0, 0] }, sim('muslo', [-110, 0, 4]), sim('pierna', [100, 0, 0])), '⬆️ Rodillas al pecho, enrolla la pelvis', '⬇️ Baja despacio sin balancearte')
         else if (tipo === 'colgado_batida') {
           const arriba = une(b, sim('muslo', [-45, 0, 3]), sim('pierna', [0, 0, 0]))
           claves = alternaC(arriba, { musloD: [-65, 0, 3], musloI: [-25, 0, -3] }, { musloD: [-25, 0, 3], musloI: [-65, 0, -3] }, '↕️ Piernas estiradas, sube y baja una y otra', '↕️ Sin parar'); dur = 2.4
@@ -620,9 +642,11 @@ export function coreDe(nombre: string, pos: string[], mat: string[]): Record<str
   const n = llano(nombre), ps = llano(pos.join(' ')), ms = llano(mat.join(' '))
   const supino = /supino|boca arriba/.test(ps)
   const piernas = /fitball/.test(ms) || /fitball/.test(n) ? 'fitball' : /piernas verticales/.test(n) ? 'verticales' : /piernas a 90/.test(ps) || /90/.test(n) ? '90' : 'dobladas'
-  const r = (tipo: string, extra: Record<string, string> = {}) => ({ tipo, piernas, con: /polea/.test(ms) ? 'polea' : 'goma', peso: /con peso|y peso/.test(n) ? 'si' : 'no', ...extra })
-  if (/suspendid|colgad/.test(ps + ' ' + n) && /abdominal|crunch|oblicu|batida/.test(n)) return r(/batida/.test(n) ? 'colgado_batida' : /oblicu/.test(n) ? 'colgado_oblicuo' : 'colgado_rodillas')
-  if (/polea/.test(ms) && /crunch|abdominal/.test(n)) return r('polea_crunch')
+  const r = (tipo: string, extra: Record<string, string> = {}) => ({ tipo, piernas, con: /polea/.test(ms) ? 'polea' : 'goma', peso: /con peso|y peso/.test(n) ? 'si' : 'no', tira: /con goma/.test(n) ? 'goma' : /polea baja/.test(n) ? 'polea' : 'no', ...extra })
+  if (/suspendid|colgad/.test(ps + ' ' + n) && /abdominal|crunch|oblicu|batida/.test(n)) return r(/bicicleta/.test(n) ? 'colgado_bici' : /piernas estiradas/.test(n) ? 'colgado_l' : /batida/.test(n) ? 'colgado_batida' : /oblicu/.test(n) ? 'colgado_oblicuo' : 'colgado_rodillas')
+  if (/polea/.test(ms + ' ' + n) && /crunch|abdominal/.test(n) && !/oblicu|polea baja/.test(n)) return r('polea_crunch')
+  if (/almeja con piernas estiradas/.test(n)) return r('almeja_estirada')
+  if (/crunch con abd?uc/.test(n)) return r('crunch_abd')
   if (/^rueda abdominal/.test(n)) return r(/sobre (los )?pies|de pie/.test(n) ? 'rueda_pies' : 'rueda_rodillas')
   if (/^rodillo de fitball/.test(n)) return r('fitball_rodillo')
   if (/^plancha cuadrupeda/.test(n)) return r(/pierna/.test(n) ? 'oso_pierna' : /hombro/.test(n) ? 'oso_hombro' : 'oso')
