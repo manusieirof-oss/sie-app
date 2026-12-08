@@ -417,7 +417,7 @@ export default function AmasarRosco({ params }: { params: { id: string } }) {
     setColaEjs(prev => prev.map((x: any) => x.id === id ? { ...x, nombre: fila.nombre, imagen_url: urlNueva ?? x.imagen_url } : x))
     setGuardando(false); setFoto(null)
     if (!nuevo) { ponerBorrador(id, null); setPendientes(leerBorradores()) }
-    if (nuevo) { router.replace(aEj(id, true)); return true }
+    if (nuevo) { recienGuardado.current = true; router.replace(aEj(id, true)); return true }
     const msg = vectorizada ? '✓ Amasado · dibujo pasado a SVG' : '✓ Amasado'
     cargar(); setFichaOn(true); setAviso(msg)
     setTimeout(() => setAviso(a => a === msg ? '' : a), 3000)
@@ -473,9 +473,13 @@ export default function AmasarRosco({ params }: { params: { id: string } }) {
     return `/torno/amasar/${id}${t ? '?' + t : ''}`
   }
   // Y si se cierra la pestaña o se recarga, el navegador avisa.
+  // Recién guardado no hay nada que perder: si Next recarga la página entera al ir al
+  // ejercicio nuevo (pasa tras subir una versión nueva de SIE), que no pregunte.
+  const recienGuardado = useRef(false)
+  useEffect(() => { recienGuardado.current = false }, [params.id])
   useEffect(() => {
     if (!cambiado && Object.keys(pendientes).length === 0) return
-    const f = (e: BeforeUnloadEvent) => { e.preventDefault(); e.returnValue = '' }
+    const f = (e: BeforeUnloadEvent) => { if (recienGuardado.current) return; e.preventDefault(); e.returnValue = '' }
     window.addEventListener('beforeunload', f)
     return () => window.removeEventListener('beforeunload', f)
   }, [cambiado, pendientes])
