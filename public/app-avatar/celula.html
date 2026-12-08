@@ -67,7 +67,10 @@ h1{font-size:22px;font-weight:700;margin-bottom:4px}.sub{color:#6B6D6A;font-size
 body.app{padding:0;background:transparent;overflow:hidden}
 body.app .w>h1,body.app .sub,body.app .asis,body.app .ops,body.app .ayuda{display:none}
 body.app:not(.conpanel) .panel{display:none}
-body.app.conpanel{overflow:auto}
+body.app.conpanel{overflow-x:hidden;overflow-y:auto;overscroll-behavior-x:none;max-width:100vw}html{overflow-x:hidden}
+body.app .zonas3{grid-template-columns:repeat(5,minmax(0,1fr));gap:3px;padding:4px;margin:8px 0;border-radius:14px}
+body.app .zonas3 button{padding:5px 1px;font-size:9.5px;border-radius:10px;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;display:block;text-align:center}
+body.app .zonas3 button i{display:block;font-size:19px;line-height:1.2}body.app .zonas3 button small{display:none}
 body.app.conpanel{background-color:#EEF5F3;background-repeat:no-repeat;background-image:linear-gradient(180deg,#5FB6E0 0,#9AD7EE 24vh,#D8F1E4 33vh,#9BD39B 33vh,#6FB872 44vh,#EEF5F3 44vh)}
 body.app.conpanel #esc{height:42vh;min-height:270px;border-radius:0;background:transparent!important;overflow:visible}
 body.app.conpanel #esc::after{content:'';position:absolute;left:50%;bottom:4%;width:min(64%,260px);aspect-ratio:2.4;transform:translateX(-50%);border-radius:50%;background:radial-gradient(ellipse at 50% 40%,#F4E3B5,#E2C47E 60%,#C9A55A);box-shadow:0 10px 0 #9C7B3A;z-index:0}

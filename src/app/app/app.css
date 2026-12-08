@@ -697,3 +697,13 @@ main.capp-entra-izq{animation:capp-entra-izq .28s ease-out}
 .capp-bienvenida img{max-width:62vw;max-height:38vh;object-fit:contain;animation:capp-bv .6s ease-out}
 .capp-bienvenida.irse{opacity:0;pointer-events:none}
 @keyframes capp-bv{from{opacity:0;transform:scale(.9)}to{opacity:1;transform:none}}
+
+/* ---- Entreno a distancia (de pago) y burbujas a la izquierda del inicio ---- */
+.capp-j-escena .burbujas.izq{left:0;right:auto}
+.capp-plus-lema{color:#fff;font-weight:700;margin:-6px 0 14px;font-size:15px}
+.capp-plus-lista{display:flex;flex-direction:column;gap:8px}
+.capp-plus-lista>div{display:flex;gap:12px;align-items:center;background:var(--blanco);border-radius:18px;padding:12px 14px}
+.capp-plus-lista i{font-style:normal;font-size:28px;flex-shrink:0}.capp-plus-lista b{display:block;font-size:16px}.capp-plus-lista small{color:var(--gris);font-size:13.5px}
+.capp-plus-pide{margin-top:14px;background:#FFF8E7;border:2px solid var(--oro);border-radius:20px;padding:14px;text-align:center}
+.capp-plus-pide b{display:block;font-size:17px}.capp-plus-pide small{display:block;color:var(--gris);margin:2px 0 10px}
+.capp-plus-pide a{display:block;text-decoration:none}.capp-plus-sinwa{font-weight:700;color:var(--tinta)}
