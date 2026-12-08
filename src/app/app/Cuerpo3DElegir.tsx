@@ -28,8 +28,8 @@ export function zonaDe(h: { hueso: string, musculo: string | null, x: number, y:
 // Qué músculos del muñeco se encienden para cada zona.
 const MUSCULOS: Record<string, string[]> = {
   cuello: ['trapecio'], hombro: ['deltoides'], pecho: ['pectoral'], espalda: ['dorsal', 'trapecio'], brazo: ['biceps', 'triceps'],
-  antebrazo: [], abdomen: ['core'], lumbar: ['erectores'], cadera: ['gluteo', 'aductores'], muslo: ['cuadriceps', 'isquios'],
-  rodilla: ['cuadriceps'], pierna: ['gemelos'], pie: [],
+  antebrazo: ['h:antebrazoD', 'h:antebrazoI', 'h:manoD', 'h:manoI'], abdomen: ['core'], lumbar: ['erectores'], cadera: ['gluteo', 'aductores'], muslo: ['cuadriceps', 'isquios'],
+  rodilla: ['cuadriceps'], pierna: ['gemelos'], pie: ['h:pieD', 'h:pieI'],
 }
 // De pie y quieto, con los brazos un poco separados para poder tocarlos.
 const QUIETO = { dur: 4, musculos: [] as [string, string][], apoyo: { a: ['pieD', 'pieI'] }, cam: { alto: 8, dist: 250, y: 45 },

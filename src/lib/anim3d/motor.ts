@@ -95,6 +95,8 @@ export async function crearVisor(el: HTMLElement, eventos: { fase?: (t: string) 
   geo.setAttribute('mm', new THREE.BufferAttribute(dec(RIG.mm, Float32Array), 1))
   const NM = RIG.musculos.length
   const uM = { value: new Array(NM).fill(0) }
+  // Huesos encendidos (para zonas sin músculo en el modelo: pies, manos…). 'h:pieD' en resaltar().
+  const uH = { value: new Array(RIG.huesos.length).fill(0) }
   const huesos = RIG.huesos.map(h => { const b = new THREE.Bone(); b.name = h.n; return b })
   const H0: Record<string, THREE.Vector3> = {}
   RIG.huesos.forEach((h, i) => {
@@ -108,7 +110,7 @@ export async function crearVisor(el: HTMLElement, eventos: { fase?: (t: string) 
   const VERT = `#include <common>
     #include <skinning_pars_vertex>
     attribute float mid; attribute float mm;
-    uniform float uM[${NM}];
+    uniform float uM[${NM}]; uniform float uH[${RIG.huesos.length}];
     varying vec3 vN; varying vec3 vV; varying float vAct;
     void main(){
       #include <beginnormal_vertex>
@@ -118,7 +120,7 @@ export async function crearVisor(el: HTMLElement, eventos: { fase?: (t: string) 
       #include <skinning_vertex>
       vec4 mv = modelViewMatrix*vec4(transformed,1.);
       vN = normalize(normalMatrix*objectNormal); vV = normalize(-mv.xyz);
-      vAct = uM[int(mid + .5)] * mm;
+      vAct = max(uM[int(mid + .5)] * mm, uH[int(skinIndex.x + .5)] * skinWeight.x + uH[int(skinIndex.y + .5)] * skinWeight.y + uH[int(skinIndex.z + .5)] * skinWeight.z + uH[int(skinIndex.w + .5)] * skinWeight.w);
       gl_Position = projectionMatrix*mv; }`
   const ACT = new THREE.Color('#F2784B')
   /* `plano` (0–1): cuánto se aplana la luz. Con 1 el cuerpo es casi una silueta de un
@@ -127,7 +129,7 @@ export async function crearVisor(el: HTMLElement, eventos: { fase?: (t: string) 
   const solido = (color: string, plano = 0) => new THREE.ShaderMaterial({
     /* Con `plano`, el color se pasa tal cual (sRGB): el shader no convierte el color de
        salida y three guarda los colores en lineal, así que #5A969E salía casi negro. */
-    uniforms: { uM, base: { value: plano ? new THREE.Color(color).convertLinearToSRGB() : new THREE.Color(color) }, act: { value: ACT }, plano: { value: plano } },
+    uniforms: { uM, uH, base: { value: plano ? new THREE.Color(color).convertLinearToSRGB() : new THREE.Color(color) }, act: { value: ACT }, plano: { value: plano } },
     vertexShader: VERT,
     fragmentShader: `uniform vec3 base; uniform vec3 act; uniform float plano; varying vec3 vN; varying vec3 vV; varying float vAct;
       void main(){ vec3 n = normalize(vN), v = normalize(vV);
@@ -141,7 +143,7 @@ export async function crearVisor(el: HTMLElement, eventos: { fase?: (t: string) 
         gl_FragColor = vec4(c + spec, 1.); }`,
   })
   const cristal = (lado: THREE.Side, a0: number, a1: number) => new THREE.ShaderMaterial({
-    uniforms: { uM, c: { value: VERDE }, act: { value: ACT }, a0: { value: a0 }, a1: { value: a1 } },
+    uniforms: { uM, uH, c: { value: VERDE }, act: { value: ACT }, a0: { value: a0 }, a1: { value: a1 } },
     vertexShader: VERT,
     fragmentShader: `uniform vec3 c; uniform vec3 act; uniform float a0; uniform float a1; varying vec3 vN; varying vec3 vV; varying float vAct;
       void main(){ vec3 n = normalize(vN);
@@ -523,7 +525,8 @@ export async function crearVisor(el: HTMLElement, eventos: { fase?: (t: string) 
     const pulso = .55 + .45 * Math.sin(ahora * 6)
     uM.value.fill(0)
     anim.musculos.forEach(([id], i) => { const k = RIG.musculos.indexOf(id); if (k >= 0 && (!solo || solo === id)) uM.value[k] = (solo ? 1 : i < 2 ? 1 : .55) * pulso })
-    if (fijos) { uM.value.fill(0); fijos.forEach(id => { const k = RIG.musculos.indexOf(id); if (k >= 0) uM.value[k] = .95 }) }
+    uH.value.fill(0)
+    if (fijos) { uM.value.fill(0); fijos.forEach(id => { if (id.startsWith('h:')) { const k = RIG.huesos.findIndex(h => h.n === id.slice(2)); if (k >= 0) uH.value[k] = .95 } else { const k = RIG.musculos.indexOf(id); if (k >= 0) uM.value[k] = .95 } }) }
     // Cámara
     const c = media(['cadera', 'pecho'])
     objetivo.lerp(new THREE.Vector3(c.x, anim.suelo ? c.y : (anim.cam?.y ?? 42), c.z), .08)

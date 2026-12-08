@@ -18,7 +18,7 @@ import { FUERZAS, EJECUCIONES, principal, fondoDe, elegirFondo } from './cromosF
 
 type Filtro = 'todos' | 'favoritos' | 'brillan'
 // Un icono para cada página del álbum (por su articulación).
-const iconoZona = (z: string) => /tobillo|pie/i.test(z) ? '🦶' : /rodilla/i.test(z) ? '🦵' : /cadera|pelvis/i.test(z) ? '🕺' : /hombro/i.test(z) ? '🏋️' : /codo/i.test(z) ? '💪' : /mu[ñn]eca|mano|dedo/i.test(z) ? '✋' : /cervical|cuello/i.test(z) ? '🙆' : /columna|lumbar|dorsal|tor/i.test(z) ? '🧘' : '⭐'
+const iconoZona = (z: string) => 'zona_' + (/tobillo|pie/i.test(z) ? 'pie' : /rodilla/i.test(z) ? 'rodilla' : /cadera|pelvis/i.test(z) ? 'cadera' : /hombro/i.test(z) ? 'hombro' : /codo/i.test(z) ? 'codo' : /mu[ñn]eca|mano|dedo/i.test(z) ? 'mano' : /cervical|cuello/i.test(z) ? 'cuello' : /columna|lumbar|dorsal|tor/i.test(z) ? 'columna' : 'cuerpo')
 
 /** Qué le falta para que brille: color, hacerlo bien las veces de su color y mejorar. */
 function brilloFalta(c: Cromo, umbral: number) {
@@ -109,7 +109,7 @@ export default function Album() {
 
         {zonas.map(([zona, lista]) => (
           <section key={zona} className="capp-pagina">
-            <h2><i aria-hidden>{iconoZona(zona)}</i>{zona}<span>{lista.filter(c => c.veces > 0).length}/{lista.length}</span></h2>
+            <h2><i aria-hidden><Ico n={iconoZona(zona)}/></i>{zona}<span>{lista.filter(c => c.veces > 0).length}/{lista.length}</span></h2>
             <div className="capp-rejilla">
               {lista.map(c => <Carta key={c.id} c={c} sello={sello} onAbrir={() => setAbierto(c)}/>)}
             </div>
