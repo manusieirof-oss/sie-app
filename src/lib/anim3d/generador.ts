@@ -407,20 +407,26 @@ export const core: Movimiento = {
   id: 'core', nombre: 'Abdominales y core',
   params: [
     { id: 'tipo', nombre: 'Tipo', opciones: TIPOS_CORE },
-    { id: 'piernas', nombre: 'Piernas (boca arriba)', opciones: [['dobladas', 'Rodillas dobladas, pies apoyados'], ['90', 'Cadera y rodillas a 90°'], ['fitball', 'A 90° sobre el fitball'], ['estiradas', 'Estiradas']] },
+    { id: 'piernas', nombre: 'Piernas (boca arriba)', opciones: [['dobladas', 'Rodillas dobladas, pies apoyados'], ['90', 'Cadera y rodillas a 90°'], ['fitball', 'A 90° sobre el fitball'], ['estiradas', 'Estiradas'], ['verticales', 'Estiradas hacia el techo']] },
+    { id: 'peso', nombre: 'Peso (crunch)', opciones: [['no', 'Sin peso'], ['si', 'Con peso (disco)']] },
     { id: 'con', nombre: 'Con (Pallof)', opciones: [['goma', 'Goma'], ['polea', 'Polea']] },
   ],
   crear(p) {
     const tipo = p.tipo || 'crunch'
-    const leg = p.piernas === '90' || p.piernas === 'fitball' ? PIERNAS_90 : p.piernas === 'estiradas' ? {} : PIERNAS_DOBLADAS
+    const leg = p.piernas === '90' || p.piernas === 'fitball' ? PIERNAS_90 : p.piernas === 'verticales' ? une({ musloD: [-88, 0, 3], musloI: [-88, 0, -3] }, sim('pierna', [0, 0, 0]), sim('pie', [10, 0, 0])) : p.piernas === 'estiradas' ? {} : PIERNAS_DOBLADAS
     const SUELO_CAM = { alto: 22, dist: 230, y: 12 }
     const tumbado: Apoyo = { a: ['cadera'], aY: 8 }
     let claves: Clave[] = [], apoyo: Apoyo = tumbado, props: Prop[] = [], suelo = true, cam: { alto?: number, dist?: number, y?: number } = SUELO_CAM, dur = 3
     let mus: [string, string][] = [['core', 'Recto abdominal']]
     switch (tipo) {
       case 'crunch': {
-        const b = une(SUP, leg, BR_NUCA)
-        claves = repC(b, une(b, SUBE), '⬆️ Despega los hombros, ombligo dentro', '⬇️ Baja despacio')
+        // Con las piernas hacia el techo, las manos (o el peso) suben hacia los pies; con peso
+        // y piernas dobladas, el disco va sobre el pecho.
+        const vert = p.piernas === 'verticales', peso = p.peso === 'si'
+        const brazos = vert ? sim('brazo', [-95, 0, 6]) : peso ? une(sim('brazo', [-30, 0, 8]), sim('antebrazo', [-110, 0, 0])) : BR_NUCA
+        const b = une(SUP, leg, brazos)
+        claves = repC(b, une(b, SUBE, vert ? sim('brazo', [-80, 0, 6]) : {}), vert ? '⬆️ Despega los hombros, manos hacia los pies' : '⬆️ Despega los hombros, ombligo dentro', '⬇️ Baja despacio')
+        if (peso) props = [{ tipo: 'disco', entre: ['manoD', 'manoI'] }]
         if (p.piernas === 'fitball') props = [{ tipo: 'fitball', bajo: 'pieD', clave: 0, hueco: 12, off: [-8, 0, -6] }]
         break
       }
@@ -613,8 +619,8 @@ export const core: Movimiento = {
 export function coreDe(nombre: string, pos: string[], mat: string[]): Record<string, string> | null {
   const n = llano(nombre), ps = llano(pos.join(' ')), ms = llano(mat.join(' '))
   const supino = /supino|boca arriba/.test(ps)
-  const piernas = /fitball/.test(ms) ? 'fitball' : /piernas a 90/.test(ps) || /90/.test(n) ? '90' : 'dobladas'
-  const r = (tipo: string, extra: Record<string, string> = {}) => ({ tipo, piernas, con: /polea/.test(ms) ? 'polea' : 'goma', ...extra })
+  const piernas = /fitball/.test(ms) || /fitball/.test(n) ? 'fitball' : /piernas verticales/.test(n) ? 'verticales' : /piernas a 90/.test(ps) || /90/.test(n) ? '90' : 'dobladas'
+  const r = (tipo: string, extra: Record<string, string> = {}) => ({ tipo, piernas, con: /polea/.test(ms) ? 'polea' : 'goma', peso: /con peso|y peso/.test(n) ? 'si' : 'no', ...extra })
   if (/suspendid|colgad/.test(ps + ' ' + n) && /abdominal|crunch|oblicu|batida/.test(n)) return r(/batida/.test(n) ? 'colgado_batida' : /oblicu/.test(n) ? 'colgado_oblicuo' : 'colgado_rodillas')
   if (/polea/.test(ms) && /crunch|abdominal/.test(n)) return r('polea_crunch')
   if (/^rueda abdominal/.test(n)) return r(/sobre (los )?pies|de pie/.test(n) ? 'rueda_pies' : 'rueda_rodillas')
