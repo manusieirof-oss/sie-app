@@ -128,7 +128,9 @@ export default function InicioApp() {
         {/* ACCIÓN */}
         <div className="capp-j-accion">
           {tiene(yo.activas, 'album') ? <Link href="/app/album" className="peq">🎴<small>Álbum</small>{sobre && <sup>1</sup>}</Link> : <span/>}
-          {prox
+          {opc?.solo_app
+            ? <Link href="/app/camino" className="gran"><b>▶ Tu sesión de hoy</b><span>Tu camino · unos minutos</span></Link>
+            : prox
             ? <Link href="/app/cita" className="gran"><b>{cuando(prox.fecha)} {prox.hora}</b>
                 <span>{prox.sesion || 'Entrenamiento'}{prox.sala ? ` · sala ${prox.sala}` : ''}{' · ver tu entrada'}</span></Link>
             : <div className="gran"><b>Sin citas</b><span>Pídela en el centro</span></div>}

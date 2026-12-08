@@ -2,7 +2,7 @@
 import { useEffect, useRef } from 'react'
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
-import { useActivas, tiene } from './activas'
+import { useActivas, tiene, useSoloApp } from './activas'
 
 // La barra de abajo de la app de clientes, como en un juego: Álbum, Clase, Inicio (en el
 // centro), Circuito y Célula (cada una si la tiene). Además se pasa de una a otra
@@ -13,8 +13,9 @@ const ORDEN_TODAS = ['/app/album', '/app/cita', '/app', '/app/circuito', '/app/c
 export default function Navegacion() {
   const p = usePathname()
   const activas = useActivas()
+  const solo = useSoloApp()
   const router = useRouter()
-  const orden = ORDEN_TODAS.filter(h => h === '/app/album' ? tiene(activas, 'album') : h === '/app/circuito' ? tiene(activas, 'circuito') : h === '/app/celula' ? tiene(activas, 'avatar') : true)
+  const orden = ORDEN_TODAS.map(h => h === '/app/cita' && solo ? '/app/camino' : h).filter(h => h === '/app/album' ? tiene(activas, 'album') : h === '/app/circuito' ? tiene(activas, 'circuito') : h === '/app/celula' ? tiene(activas, 'avatar') : true)
   const actual = orden.findIndex(h => h === '/app' ? p === h : (p || '').startsWith(h) || (h === '/app/cita' && (p || '').startsWith('/app/sesion')))
   const vecinos = useRef<{ izq?: string, der?: string }>({})
   vecinos.current = { izq: actual > 0 ? orden[actual - 1] : undefined, der: actual >= 0 ? orden[actual + 1] : undefined }
@@ -88,7 +89,7 @@ export default function Navegacion() {
   return (
     <nav className="capp-nav juego">
       {tiene(activas, 'album') && it('/app/album', 'Álbum', '🎴')}
-      {it('/app/cita', 'Clase', '🎟️')}
+      {solo ? it('/app/camino', 'Camino', '🧭') : it('/app/cita', 'Clase', '🎟️')}
       {it('/app', 'Inicio', '🏠')}
       {tiene(activas, 'circuito') && it('/app/circuito', 'Circuito', '🗺️')}
       {tiene(activas, 'avatar') && it('/app/celula', 'Célula', '👕')}

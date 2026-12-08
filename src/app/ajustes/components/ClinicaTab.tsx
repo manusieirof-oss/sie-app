@@ -62,6 +62,11 @@ export default function ClinicaTab({ ajustes, set }: any) {
           <label>Nombre de la clínica</label>
           <input className="input" value={ajustes.clinica_nombre||''} onChange={e=>set('clinica_nombre',e.target.value)} placeholder="SIE Clínica"/>
         </div>
+        <div className="field" style={{gridColumn:'1/-1'}}>
+          <label>WhatsApp del centro (para la app)</label>
+          <input className="input" value={ajustes.clinica_whatsapp||''} onChange={e=>set('clinica_whatsapp',e.target.value)} placeholder="34600000000" inputMode="tel"/>
+          <div style={{fontSize:9,color:'var(--grl)',marginTop:3}}>Con el prefijo del país (34 en España). En la app, «Habla con nosotros» y «Prueba una clase» abren este WhatsApp.</div>
+        </div>
         {/* LOGO · sale en el membrete de los informes de valoración. */}
         <div className="field" style={{gridColumn:'1/-1'}}>
           <label>Logo · para el membrete de los informes</label>

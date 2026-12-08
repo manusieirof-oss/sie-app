@@ -15,3 +15,14 @@ export function useActivas(): string[] | null {
   return a
 }
 export const tiene = (activas: string[] | null, parte: string) => !!activas && (activas.includes('*') || activas.includes(parte))
+
+// ¿Es «solo app» (no viene al centro)? Entonces la barra lleva «Camino» en vez de «Clase».
+let soloCache: boolean | null = null
+export function useSoloApp(): boolean {
+  const [s, setS] = useState<boolean>(soloCache ?? false)
+  useEffect(() => {
+    if (soloCache !== null) return
+    supabase.rpc('app_opciones').then(({ data }) => { soloCache = !!(data as any)?.solo_app; setS(soloCache) })
+  }, [])
+  return s
+}
