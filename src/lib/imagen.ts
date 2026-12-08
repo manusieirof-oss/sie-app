@@ -28,7 +28,11 @@ export async function comprimirImagen(file: File, maxLado: number, calidad = 0.8
   const canvas = document.createElement('canvas')
   canvas.width = Math.round(bitmap.width * escala)
   canvas.height = Math.round(bitmap.height * escala)
-  canvas.getContext('2d')!.drawImage(bitmap, 0, 0, canvas.width, canvas.height)
+  const cx = canvas.getContext('2d')!
+  // Fondo blanco debajo: el JPEG no tiene transparencia, y sin esto lo transparente de un
+  // PNG (las de Gemini, por ejemplo) sale negro y lo semitransparente, más oscuro y sucio.
+  cx.fillStyle = '#fff'; cx.fillRect(0, 0, canvas.width, canvas.height)
+  cx.drawImage(bitmap, 0, 0, canvas.width, canvas.height)
 
   const blob: Blob = await new Promise(res => canvas.toBlob(b => res(b!), 'image/jpeg', calidad))
   return new File([blob], 'imagen.jpg', { type: 'image/jpeg' })
