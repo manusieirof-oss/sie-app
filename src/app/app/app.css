@@ -666,3 +666,10 @@ main.capp-entra-izq{animation:capp-entra-izq .28s ease-out}
 .capp-casa-ej .series small{color:var(--gris);font-size:11px}
 .capp-casa-ej .series .todo{border:0;background:none;color:var(--verde);font:700 12.5px inherit;font-family:inherit;cursor:pointer}
 .capp-casa-ok{background:var(--blanco);border-radius:20px;margin-top:10px}
+
+/* En casa: sus días y el tiempo */
+.capp-casa-dias{display:flex;gap:5px;margin:8px 0}
+.capp-casa-dias button{flex:1;border:0;border-radius:10px;padding:7px 0;background:var(--papel);font:800 13px inherit;font-family:inherit;color:var(--gris);cursor:pointer}
+.capp-casa-dias button.on{background:var(--oro);color:#5A3A06}
+.capp-casa-tiempo{background:var(--oro-2);color:#6B4A10;border-radius:12px;padding:8px 12px;font-size:14px;margin:0 0 10px}
+.capp-casa-tarj .min{color:var(--gris);font-size:12.5px;margin-left:6px}

@@ -63,13 +63,13 @@ function Hacer() {
     <div className="capp-centro" style={{ textAlign: 'center' }}>
       <h1>¡Sesión hecha!</h1>
       <p>Has hecho {(items || []).filter(x => x.hecho).length} de {(items || []).length} ejercicios. Sumarán veces a tus cromos en el sobre del miércoles.</p>
-      <a href="/app/entrenar" className="capp-boton" style={{ textDecoration: 'none' }}>Volver</a>
+      <a href="/app/casa" className="capp-boton" style={{ textDecoration: 'none' }}>Volver</a>
     </div>
   )
-  if (!items) return <div className="capp-centro"><h1>Un momento…</h1></div>
+  if (!items) return <div className="capp-cargando" aria-busy="true"/>
   return (
     <main className="capp-col" style={{ paddingBottom: 120 }}>
-      <header className="capp-hola"><small><a href="/app/entrenar" style={{ color: 'inherit' }}>← Entrenar</a></small><h1>{nombre}</h1></header>
+      <header className="capp-hola"><small>🏠 En casa</small><h1>{nombre}</h1></header>
       {items.length === 0 && <div className="capp-vacio">Esta sesión no tiene ejercicios que puedas hacer por tu cuenta.</div>}
       {items.map((x, i) => {
         const [carga, vol] = camposDe(x.medida)

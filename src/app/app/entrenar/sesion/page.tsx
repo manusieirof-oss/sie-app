@@ -32,17 +32,19 @@ function Editor() {
     setGuardando(true)
     const { data } = await supabase.rpc('app_guardar_sesion', { sid: id, nom: nombre, ejs: lista })
     setGuardando(false)
-    if (data) router.push('/app/entrenar')
+    if (data) router.push('/app/casa')
   }
   async function borrar() {
     if (!id || !confirm('¿Borrar esta sesión?')) return
-    await supabase.rpc('app_borrar_sesion', { sid: id }); router.push('/app/entrenar')
+    await supabase.rpc('app_borrar_sesion', { sid: id }); router.push('/app/casa')
   }
 
   return (
     <main className="capp-col">
-      <header className="capp-hola"><small><a href="/app/entrenar" style={{ color: 'inherit' }}>← Entrenar</a></small><h1>{id ? 'Tu sesión' : 'Nueva sesión'}</h1></header>
-      <input className="capp-campo" value={nombre} onChange={e => setNombre(e.target.value)} placeholder="Nombre (p. ej. Piernas en casa)" maxLength={80}/>
+      <header className="capp-hola"><small>🏠 En casa</small><h1>{id ? 'Tu sesión' : 'Tu sesión nueva'}</h1></header>
+      {/* Lo que le llevaría: unos 2 minutos por ejercicio (3 series con su descanso). */}
+      <div className="capp-casa-tiempo">⏱ Te llevará unos <b>{Math.max(1, lista.length * 2)} min</b>{lista.length ? ` · ${lista.length} ${lista.length === 1 ? 'ejercicio' : 'ejercicios'}` : ''}</div>
+      <input className="capp-campo" value={nombre} onChange={e => setNombre(e.target.value)} placeholder="Ponle nombre (p. ej. Piernas en casa)" maxLength={80}/>
 
       <section className="capp-sec">
         <h3>Ejercicios</h3>
