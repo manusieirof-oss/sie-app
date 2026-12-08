@@ -73,16 +73,16 @@ body.app.conpanel #esc{height:42vh;min-height:270px;border-radius:0;background:t
 body.app.conpanel #esc::after{content:'';position:absolute;left:50%;bottom:4%;width:min(64%,260px);aspect-ratio:2.4;transform:translateX(-50%);border-radius:50%;background:radial-gradient(ellipse at 50% 40%,#F4E3B5,#E2C47E 60%,#C9A55A);box-shadow:0 10px 0 #9C7B3A;z-index:0}
 /* En la app, el panel en tres zonas para tocar (vestuario, medallas, objetivos). */
 body.app .panel{background:none;border:0;padding:0}
-.zonas3{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:12px 0;background:#0E3439;border-radius:18px;padding:6px}
-.zonas3 button{border:0;background:transparent;border-radius:13px;padding:8px 4px;font:800 13px -apple-system,system-ui,sans-serif;color:#A8CDD1;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:1px}
-.zonas3 button i{font-style:normal;font-size:24px}.zonas3 button small{font-weight:700;font-size:11px;opacity:.85}
+.zonas3{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin:12px 0;background:#0E3439;border-radius:18px;padding:6px}
+.zonas3 button{border:0;background:transparent;border-radius:13px;padding:8px 2px;font:800 11px -apple-system,system-ui,sans-serif;color:#A8CDD1;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:1px}
+.zonas3 button i{font-style:normal;font-size:24px}.zonas3 button small{font-weight:700;font-size:9.5px;opacity:.85}
 .zonas3 button.on{background:#3F8F95;color:#fff}
 body.app .panel .sec,body.app .panel .ropa,body.app .panel .medallas,body.app .panel .objs{display:none}
 body.app .panel.v-ropa .ropa,body.app .panel.v-med .medallas,body.app .panel.v-obj .objs{display:flex}
 body.app .panel.v-med .medallas{display:grid}body.app .panel.v-obj .objs{display:flex}
 body.app .panel .ropa,body.app .panel .medallas,body.app .panel .objs{background:#fff;border-radius:18px;padding:12px}
 body.app .panel.v-ropa .ropa{display:block}
-.deco{display:none;background:#fff;border-radius:18px;padding:12px}body.app .panel.v-deco .deco{display:block}
+.deco{display:none;background:#fff;border-radius:18px;padding:12px}body.app .panel.v-deco .deco:not(.movs),body.app .panel.v-movs .movs{display:block}
 .deco .grupo{margin-bottom:12px}.deco .grupo small{display:block;font-size:11.5px;font-weight:700;color:#6B6D6A;text-transform:uppercase;letter-spacing:.05em;margin:0 0 6px 2px}
 .deco .iconos{display:flex;flex-wrap:wrap;gap:10px}
 .deco .ico{position:relative;width:56px;height:56px;border-radius:50%;border:0;background:#EEF5F3;cursor:pointer;display:grid;place-items:center;box-shadow:inset 0 0 0 3px #DCE6E3;overflow:hidden;padding:0}
@@ -1039,6 +1039,49 @@ function pintaDeco() {
   })
 }
 if (APP) window.addEventListener('message', e => { if (e.origin === location.origin && e.data?.tipo === 'sie-decor-datos') { DECO = e.data.grupos; pintaDeco() } })
+// MOVIMIENTOS: la app dice cuáles tiene ganados y cuáles quiere en su rutina
+// ('sie-movs-datos'); los demás no los hace. Aquí se pintan; al tocar uno lo hace ya.
+const BASE_MOVS = ['saluda', 'estira', 'pesas', 'saltos', 'correr', 'comba', 'voltereta', 'trompo', 'musculo']
+let MOVS = null, MOVS_ON = null, movTocado = { id: '', t: 0 }
+const movsEl = document.createElement('div'); movsEl.className = 'deco movs'; if (APP && panelEl) panelEl.appendChild(movsEl)
+const durDe = id => (RUTINAS.activo.find(x => x[0] === id) || [id, 6])[1]
+function hazYa(id) {
+  if (dilema || punt || JUEGO) return
+  modo = 'flota'; emoHasta = 0; reac = null; act = id; actDur = durDe(id); actT0 = reloj.getElapsedTime(); dep = { t0: -1 }; repMostrada = 0
+}
+function pintaMovs() {
+  if (!MOVS) { movsEl.innerHTML = '<div class="vacio">Un momento…</div>'; return }
+  movsEl.innerHTML = '<div class="vacio" style="padding:0 2px 8px">Toca uno y lo hace. Tócalo otra vez para quitarlo o ponerlo en lo que hace sola.</div>'
+  MOVS.forEach(g => {
+    const d = document.createElement('div'); d.className = 'grupo'; d.innerHTML = `<small>${g.titulo}</small>`
+    const fila = document.createElement('div'); fila.className = 'iconos'
+    g.items.forEach(x => {
+      const b = document.createElement('button')
+      b.className = 'ico' + (x.ganado && x.puesto ? ' on' : '') + (x.ganado ? '' : ' lock')
+      b.title = x.nombre; b.setAttribute('aria-label', x.nombre)
+      b.innerHTML = `<i>${x.emoji}</i>` + (x.ganado ? '' : '<em>🔒</em>')
+      b.onclick = () => {
+        if (!x.ganado) { avisa('🔒 ' + x.nombre + ': ' + x.como, 4); return }
+        const t = reloj.getElapsedTime()
+        if (movTocado.id === x.id && t - movTocado.t < 4) {
+          movTocado = { id: '', t: 0 }
+          avisa(x.nombre + (x.puesto ? ': ya no lo hará sola' : ': lo hará sola de vez en cuando'))
+          try { parent.postMessage({ tipo: 'sie-mov', id: x.id }, location.origin) } catch {}
+          return
+        }
+        movTocado = { id: x.id, t }; hazYa(x.id); avisa('▶ ' + x.nombre)
+      }
+      fila.appendChild(b)
+    })
+    d.appendChild(fila); movsEl.appendChild(d)
+  })
+}
+if (APP) window.addEventListener('message', e => {
+  if (e.origin !== location.origin || e.data?.tipo !== 'sie-movs-datos') return
+  MOVS = e.data.grupos; MOVS_ON = new Set(MOVS.flatMap(g => g.items.filter(x => x.ganado && x.puesto).map(x => x.id)))
+  pintaMovs(); pintaZonas()
+})
+const permitido = id => !APP || (MOVS_ON ? MOVS_ON.has(id) : BASE_MOVS.includes(id))
 function pintaZonas() {
   if (!APP) return
   const ver = (panelEl.className.match(/v-(\w+)/) || [])[1] || ''
@@ -1048,8 +1091,9 @@ function pintaZonas() {
     + `<button data-v="med" class="${ver === 'med' ? 'on' : ''}"><i>🏅</i>Medallas<small>${conseguidas.length} de ${MEDALLAS.length}</small></button>`
     + `<button data-v="obj" class="${ver === 'obj' ? 'on' : ''}"><i>🎯</i>Objetivos<small>${ok} ${ok === 1 ? 'logrado' : 'logrados'}</small></button>`
     + `<button data-v="deco" class="${ver === 'deco' ? 'on' : ''}"><i>🎨</i>Decoración<small>álbum y fondo</small></button>`
+    + `<button data-v="movs" class="${ver === 'movs' ? 'on' : ''}"><i>🕺</i>Movimientos<small>${MOVS_ON ? MOVS_ON.size : '…'} activos</small></button>`
   zonas3.querySelectorAll('button').forEach(b => b.onclick = () => {
-    const v = b.dataset.v; panelEl.classList.remove('v-ropa', 'v-med', 'v-obj', 'v-deco'); panelEl.classList.add('v-' + v); pintaZonas()
+    const v = b.dataset.v; panelEl.classList.remove('v-ropa', 'v-med', 'v-obj', 'v-deco', 'v-movs'); panelEl.classList.add('v-' + v); pintaZonas()
   })
 }
 const HUECOS = [['cabeza', 'Cabeza'], ['ojos', 'Ojos'], ['cuello', 'Cuello'], ['tronco', 'Cuerpo'], ['espalda', 'Espalda']]
@@ -1253,14 +1297,45 @@ function pasoDeporte(t, actEsc, k) {
 }
 const miraCalma = k => { const m = Math.floor(k / 3.5) % 4; return m === 1 ? [.7, .15] : m === 3 ? [-.7, .15] : null }
 
+// Balón de fútbol, guantes de boxeo y el agua de la piscina.
+const pelotaF = new THREE.Group(); escena.add(pelotaF)
+{
+  pelotaF.add(new THREE.Mesh(new THREE.SphereGeometry(.25, 24, 18), mat(0xFFFFFF, { roughness: .5 })))
+  const negro = mat(0x222222)
+  ;[[0, 1, 0], [0, -1, 0], [1, .3, 0], [-1, .3, 0], [.3, -.3, 1], [-.3, -.3, 1], [.3, -.3, -1], [-.3, -.3, -1], [0, .4, 1], [0, .4, -1]].forEach(v => {
+    const p = new THREE.Mesh(new THREE.CircleGeometry(.075, 5), negro); const n = new THREE.Vector3(...v).normalize()
+    p.position.copy(n).multiplyScalar(.252); p.lookAt(n.clone().multiplyScalar(2)); pelotaF.add(p)
+  })
+}
+const guantes = [0, 1].map(() => { const g = new THREE.Mesh(new THREE.SphereGeometry(.3, 20, 14), mat(0xD63A30, { roughness: .35 })); g.scale.set(1, .9, 1.15); cuerpo.add(g); return g })
+const agua = new THREE.Mesh(new THREE.CircleGeometry(2.6, 48), new THREE.MeshStandardMaterial({ color: 0x5FB6E0, transparent: true, opacity: .55, roughness: .2 }))
+agua.rotation.x = -Math.PI / 2; agua.position.y = -.55; escena.add(agua)
+;[pelotaF, ...guantes, agua].forEach(o => { o.visible = false; o.userData.s = 0 })
+function pasoDeporte2(t, actEsc, k) {
+  const sF = ver(pelotaF, actEsc === 'futbol' && k < 5.6, .2)
+  if (pelotaF.visible) {
+    let yb, z = 1.3, x = .95
+    if (k < 4.5) yb = -1.45 + 1.1 * Math.abs(Math.sin(k * Math.PI / .5))
+    else { const p = (k - 4.5) / 1.5; if (p < .5) yb = lerp(-1.45, 2.4, ez2(p / .5)); else { const q = (p - .5) * 2; yb = 2.4 + q * 2.5; z = 1.3 - q * 7; x = .95 - q * 2; if (!dep.chilena) { dep.chilena = true; chispazo(t, 4, true) } } }
+    pelotaF.position.set(x, yb, z); pelotaF.rotation.x = k * 8; pelotaF.scale.setScalar(Math.max(.001, sF))
+  }
+  guantes.forEach((g, i) => { const b = brazos[i]; const s = ver(g, actEsc === 'boxeo' && !fuera.has(b), .2); if (g.visible) { g.position.copy(puntaDe(b)).addScaledVector(b.dir, .12); g.scale.set(s, s * .9, s * 1.15) } })
+  const sA = ver(agua, actEsc === 'natacion', .1)
+  if (agua.visible) { agua.scale.setScalar(Math.max(.001, sA)); agua.position.y = -.55 + Math.sin(t * 2) * .03 }
+  if (actEsc === 'victoria' || actEsc === 'aplausos') { const n = Math.floor(k / (actEsc === 'victoria' ? .9 : .6)); if (n !== dep.n) { dep.n = n; chispazo(t, actEsc === 'victoria' ? 3 : 1, actEsc === 'victoria') } }
+}
+const ez2 = x => x < .5 ? 2 * x * x : 1 - (-2 * x + 2) ** 2 / 2
+
 // ── ÁNIMO SEGÚN LA ASISTENCIA ─────────────────────────────────────────────────
 // Con 70 % o más hace deporte por su cuenta y tonterías; por debajo de 40 % se
 // queda en el sofá en pijama. Entre medias es la célula de siempre.
 // Cada actividad dura unos segundos y pasa a la siguiente de su lista.
 const RUTINAS = {
   activo: [['pesas', 7], ['saluda', 2.6], ['saltos', 6], ['voltereta', 1.8], ['comba', 6.5], ['musculo', 2.8], ['correr', 6], ['estira', 2.8], ['trompo', 1.6],
-    ['triple', 5.4], ['raqueta', 6.4], ['robot', 8], ['disco', 8], ['coreo', 9.6]],
-  normal: [['saluda', 2.6], ['estira', 2.8], ['robot', 8], ['disco', 8], ['coreo', 9.6], ['triple', 5.4], ['raqueta', 6.4]],
+    ['triple', 5.4], ['raqueta', 6.4], ['robot', 8], ['disco', 8], ['coreo', 9.6], ['salsa', 8.2], ['break', 9], ['futbol', 7],
+    ['boxeo', 6], ['natacion', 6], ['victoria', 4.5], ['ola', 4.8], ['aplausos', 3.6]],
+  normal: [['saluda', 2.6], ['estira', 2.8], ['robot', 8], ['disco', 8], ['coreo', 9.6], ['salsa', 8.2], ['triple', 5.4], ['raqueta', 6.4],
+    ['futbol', 7], ['natacion', 6], ['victoria', 4.5], ['ola', 4.8], ['aplausos', 3.6]],
   vago: [['movil', 9], ['tele', 9], ['comer', 10.4], ['consola', 9], ['cama', 10]],
 }
 const ACT = {
@@ -1271,7 +1346,9 @@ const ACT = {
   consola: { emo: 'juega', txt: '🎮 enganchada a la consola' },
   saco: { emo: 'entrena', txt: '🥊 dándole al saco' },
   calma: { emo: 'contenta', txt: '' }, robot: { emo: 'risa', txt: '🤖 bailando el robot' }, disco: { emo: 'feliz', txt: '🕺 ¡a la pista!' },
-  coreo: { emo: 'feliz', txt: '💃 ¡coreografía!' }, triple: { emo: 'deporte', txt: '🏀 ¡a por el triple!' }, raqueta: { emo: 'deporte', txt: '🎾 ¡raquetazo!' },
+  coreo: { emo: 'feliz', txt: '💃 ¡coreografía!' }, salsa: { emo: 'feliz', txt: '💃 bailando salsa' }, break: { emo: 'chulo', txt: '🌀 ¡breakdance!' },
+  futbol: { emo: 'deporte', txt: '⚽ toques… ¡y chilena!' }, boxeo: { emo: 'entrena', txt: '🥊 ¡boxeo!' }, natacion: { emo: 'deporte', txt: '🏊 nadando a crol' },
+  victoria: { emo: 'risa', txt: '🏆 ¡victoria!' }, ola: { emo: 'feliz', txt: '🙌 ¡la ola!' }, aplausos: { emo: 'feliz', txt: '👏 ¡bravo!' }, triple: { emo: 'deporte', txt: '🏀 ¡a por el triple!' }, raqueta: { emo: 'deporte', txt: '🎾 ¡raquetazo!' },
   movil: { emo: 'pocho', txt: '📱 en el sofá con el móvil' }, tele: { emo: 'tele', txt: '📺 tirada viendo la tele' },
   comer: { emo: 'come', txt: '' }, cama: { emo: 'dormida', txt: '🛏️ no hay quien la saque de la cama' },
 }
@@ -1303,7 +1380,10 @@ function siguienteAct(t) {
   if (!lista) { act = null; return }
   if (JUEGO) [act, actDur] = lista[0]
   else if (nivel !== 'vago' && act !== 'calma') { act = 'calma'; actDur = (nivel === 'activo' ? 9 : 14) + Math.random() * 8 }
-  else { const ops = lista.filter(x => x[0] !== ultAct); [act, actDur] = ops[Math.floor(Math.random() * ops.length)]; ultAct = act }
+  else {
+    const ops = lista.filter(x => x[0] !== ultAct && (nivel === 'vago' || permitido(x[0])))
+    if (!ops.length) { act = 'calma'; actDur = 15 } else { [act, actDur] = ops[Math.floor(Math.random() * ops.length)]; ultAct = act }
+  }
   actT0 = t
   if (act === 'comer') { comida = COMIDAS[comidaI++ % COMIDAS.length][0]; mordiscos = 0; ultMordisco = -1 }
   repMostrada = 0
@@ -1679,6 +1759,65 @@ function bucle() {
     else if (j < 1.85) { const s = ez((j - 1.55) / .3); objetivo = atras.clone().lerp(delante, s).normalize(); rz = -.12 * Math.sin(s * Math.PI); y = .05 }
     else { objetivo = delante.clone().lerp(new THREE.Vector3(.85, .1, .5), Math.min(1, (j - 1.85) / 1)); y = Math.sin(t * 3) * .03 }
   }
+  else if (actPose === 'salsa') {
+    // Salsa: paso a un lado y a otro con la cadera, una mano arriba, y dos vueltas.
+    const ph = k * Math.PI * 3
+    y = Math.abs(Math.sin(ph)) * .07; rz = Math.sin(ph / 2) * .14; giroY = Math.sin(ph / 4) * .3
+    agarra = 1; objetivo = new THREE.Vector3(.55, .6 + Math.sin(ph) * .12, .5); elev = b => b.lado < 0 ? -.2 + Math.sin(ph) * .2 : -.4
+    for (const v0 of [3.4, 7]) if (k > v0 && k < v0 + 1.1) { const p = Math.min(1, (k - v0) / .8); conTruco = true; truco.rotation.y = p >= 1 ? 0 : ez(p) * Math.PI * 2; rz = 0 }
+  }
+  else if (actPose === 'break') {
+    // Breakdance: pasos cruzando brazos, se agacha, gira cabeza abajo y acaba en una pose.
+    conTruco = true
+    if (k < 2.5) { conTruco = false; const ph = k * Math.PI * 2.4, c = Math.sin(ph) > 0; agarra = agarraIzq = 1; objetivo = new THREE.Vector3(c ? -.3 : .8, -.35, .6); objetivoIzq = new THREE.Vector3(c ? .3 : -.8, -.35, .6); y = Math.abs(Math.sin(ph)) * .08; giroY = Math.sin(ph / 2) * .3 }
+    else if (k < 3.2) { const p = (k - 2.5) / .7; y = -.25 * Math.sin(p * Math.PI); truco.rotation.z = ez(p) * Math.PI; sx = 1.08; sy = .92; elev = () => .3 }
+    else if (k < 6) { const p = (k - 3.2) / 2.8; truco.rotation.z = Math.PI; truco.rotation.y = ez(p) * Math.PI * 8; y = .35; elev = () => 1.2; abrirPies = .8 }
+    else if (k < 6.8) { const p = (k - 6) / .8; truco.rotation.z = Math.PI + ez(p) * Math.PI; truco.rotation.y = 0; y = Math.sin(p * Math.PI) * .6 + .35 * (1 - p); elev = () => .8 }
+    else { truco.rotation.set(0, 0, 0); agarra = 1; objetivo = new THREE.Vector3(.5, 1, .3); elev = b => b.lado < 0 ? -.1 : 0; rz = .22; y = -.05 }
+  }
+  else if (actPose === 'futbol') {
+    // Toques con los pies y, para acabar, una chilena.
+    if (k < 4.5) {
+      const n = Math.floor(k / .5), f = (k / .5) % 1, lado = n % 2 ? -1 : 1
+      largoPie = p => p.lado === lado && (f < .2 || f > .85) ? p.L0 * 1.9 : p.L0; rz = lado * .05; elev = b => -.3 + b.lado * lado * .15; y = Math.abs(Math.sin(k * Math.PI / .5)) * .04
+    } else if (k < 6) {
+      const p = (k - 4.5) / 1.5; conTruco = true; y = Math.sin(p * Math.PI) * 1.7; truco.rotation.x = p >= 1 ? 0 : -ez(p) * Math.PI * 2; elev = () => .9; largoPie = p2 => p2.L0 * 1.6
+    } else { conTruco = true; truco.rotation.x = 0; const j = k - 6; y = Math.abs(Math.sin(j * 7)) * .35; elev = b => 1.05 + Math.sin(t * 12 + b.lado) * .2 }
+  }
+  else if (actPose === 'boxeo') {
+    // Guardia y combinaciones de golpes (jab, jab, directo), moviéndose de lado a lado.
+    const n = Math.floor(k / .4), f = (k / .4) % 1, golpe = [1, 1, -1, 0][n % 4], g = f < .45 ? Math.sin(f / .45 * Math.PI) : 0
+    agarra = agarraIzq = 1
+    objetivo = new THREE.Vector3(.6, .45, .65).lerp(new THREE.Vector3(.2, .3, 1), golpe === 1 ? g : 0)
+    objetivoIzq = new THREE.Vector3(-.6, .45, .65).lerp(new THREE.Vector3(-.2, .3, 1), golpe === -1 ? g : 0)
+    largoBrazo = b => b.L0 * (1 + ((b.lado > 0 ? golpe === 1 : golpe === -1) ? g * .8 : 0))
+    y = Math.abs(Math.sin(k * 8)) * .05; giroY = Math.sin(k * 2) * .25; rz = Math.sin(k * 4) * .05
+  }
+  else if (actPose === 'natacion') {
+    // A crol: los brazos dan vueltas, uno detrás del otro, metida en el agua.
+    const a = k * 5.5
+    elev = b => (b.lado > 0 ? a : a + Math.PI) % (Math.PI * 2) - Math.PI / 2
+    y = -.35 + Math.sin(k * 5.5) * .05; rz = Math.sin(k * 5.5) * .08
+  }
+  else if (actPose === 'victoria') {
+    // ¡Victoria! Puño al cielo y saltitos.
+    y = Math.abs(Math.sin(k * 5)) * .35
+    elev = b => b.lado > 0 ? 1.25 + Math.sin(k * 10) * .15 : -.3 + Math.sin(k * 5) * .3
+    largoBrazo = b => b.lado > 0 ? b.L0 * 1.4 : b.L0
+  }
+  else if (actPose === 'ola') {
+    // La ola: los brazos suben uno tras otro y el cuerpo se estira.
+    const p = (k % 1.6) / 1.6
+    elev = b => -.6 + Math.max(0, Math.sin((p - (b.lado > 0 ? 0 : .12)) * Math.PI)) * 1.85
+    y = Math.max(0, Math.sin(p * Math.PI)) * .35; sy = 1 + Math.max(0, Math.sin(p * Math.PI)) * .1
+  }
+  else if (actPose === 'aplausos') {
+    // Aplaude delante de la barriga.
+    const f = (k / .3) % 1, junta = Math.abs(Math.sin(f * Math.PI))
+    agarra = agarraIzq = 1
+    objetivo = new THREE.Vector3(.2 + junta * .5, -.55, .8); objetivoIzq = new THREE.Vector3(-.2 - junta * .5, -.55, .8)
+    y = Math.abs(Math.sin(k * Math.PI / .6)) * .06
+  }
   else if (actPose === 'pesas') {
     // Curl alterno: cuando un brazo sube el otro baja. Cada subida cuenta una repetición.
     const f = Math.sin(k * 3.2) * .5 + .5
@@ -1754,7 +1893,7 @@ function bucle() {
   else if (e === 'enfadada') { rz = Math.sin(t * 40) * .03; sy = 1.04; elev = () => -.85 }
   else if (e === 'ay' || e === 'sorpresa' || e === 'preocupada') elev = () => .55
   // Cada actividad entra y sale poco a poco (medio segundo), no de golpe.
-  if (actPose && !JUEGO && !punt && modo === 'flota' && !['calma', 'voltereta', 'trompo'].includes(actPose)) {
+  if (actPose && !JUEGO && !punt && modo === 'flota' && !['calma', 'voltereta', 'trompo', 'break'].includes(actPose)) {
     const fz = ez(Math.max(0, Math.min(1, k / .6, (actDur - k) / .6)))
     const e0 = elev, lp = largoPie, lb = largoBrazo
     y = lerp(Math.sin(t * 1.5) * .05, y, fz); rz *= fz; sx = 1 + (sx - 1) * fz; sy = 1 + (sy - 1) * fz
@@ -1763,7 +1902,7 @@ function bucle() {
   }
   // Sin truco, el giro extra vuelve a cero (o mira un poco hacia la tele).
   if (dilema && dilema.fase === 'habla') giroY = dilema.habla === 'angel' ? -.22 : .22
-  if (!conTruco) { truco.rotation.z = lerp(truco.rotation.z, 0, suave(.1)); truco.rotation.y = lerp(truco.rotation.y, giroY, suave(.06)) }
+  if (!conTruco) { truco.rotation.z = lerp(truco.rotation.z, 0, suave(.1)); truco.rotation.x = lerp(truco.rotation.x, 0, suave(.1)); truco.rotation.y = lerp(truco.rotation.y, giroY, suave(.06)) }
   brazos.forEach(b => {
     b.peso = lerp(b.peso, b.lado > 0 ? agarra : agarraIzq, suave(.12))
     const o = b.lado > 0 ? objetivo : objetivoIzq; if (o) b.objetivo.copy(o).normalize()
@@ -1809,7 +1948,7 @@ function bucle() {
   const sSofa = ver(sofa, enSofa, .08), sCama = ver(cama, actEsc === 'cama', .08), sTele = ver(tele, actEsc === 'tele' || actEsc === 'consola', .08)
   sombra.material.opacity *= 1 - Math.max(sSofa, sCama)
   ver(pijama, nivel === 'vago'); ver(gorro, actEsc === 'cama'); ver(cinta, nivel === 'activo' && (!equipo.cabeza || equipo.cabeza === 'auriculares'))
-  pasoRopa(t, actEsc); pasoDeporte(t, actEsc, k)
+  pasoRopa(t, actEsc); pasoDeporte(t, actEsc, k); pasoDeporte2(t, actEsc, k)
   // Color: más vivo cuando está en forma, más apagado cuando no se mueve del sofá.
   memMat.color.lerp(COLORES[nivel] || COLORES.normal, suave(.03))
   const emiBase = nivel === 'vago' ? .03 : nivel === 'activo' ? .16 : .1
@@ -1855,7 +1994,7 @@ function bucle() {
 
   // Cámara: se aleja para que quepan el sofá, la cama o la tele (también en pantallas estrechas).
   const enFiesta = (punt && punt.tipo === 'absorbe') || salida
-  const ancho = sTele > .05 ? 3.9 : canasta.userData.s > .05 ? 3.4 : raqueta.userData.s > .05 ? 3.3 : Math.max(sSofa, sCama) > .05 ? 2.9 : dilema || enFiesta ? 2.9 : 2.0
+  const ancho = sTele > .05 ? 3.9 : canasta.userData.s > .05 ? 3.4 : agua.userData.s > .05 ? 2.8 : raqueta.userData.s > .05 ? 3.3 : Math.max(sSofa, sCama) > .05 ? 2.9 : dilema || enFiesta ? 2.9 : 2.0
   const dObj = Math.min(19, Math.max(Math.max(sSofa, sCama) > .05 ? 8.6 : dilema || enFiesta ? 9.4 : 7.4, ancho / (Math.tan(THREE.MathUtils.degToRad(16)) * cam.aspect)))
   // En el escenario del inicio, más lejos: que quepan los brazos, la ropa y las medallas.
   camD = lerp(camD, dObj * (JUEGO === 'saco' ? 1.7 : ESCENA ? 1.2 : APP && Q.get('panel') ? 1.55 : 1), suave(.04))

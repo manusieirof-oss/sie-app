@@ -108,6 +108,13 @@ export default function Circuito() {
         </section>
 
         <section className="capp-sec">
+          <h3>Bailes para tu célula</h3>
+          <div className="capp-circ-ropa">
+            {PREMIOS.filter(p => p.tipo === 'mov').map(p => { const ok = w.ganados.includes(p.id); return <Link key={p.id} href="/app/celula" className={ok ? '' : 'lock'}><i>{p.emoji}</i>{p.nombre}{ok ? ' ✓' : ''}</Link> })}
+          </div>
+        </section>
+
+        <section className="capp-sec">
           <h3>Para tu álbum</h3>
           <div className="capp-circ-ropa">
             {PREMIOS.filter(p => p.tipo === 'album').map(p => { const ok = w.ganados.includes(p.id); return <Link key={p.id} href="/app/album" className={ok ? '' : 'lock'}><i>{p.emoji}</i>{p.nombre}{ok ? ' ✓' : ''}</Link> })}
@@ -133,7 +140,7 @@ export default function Circuito() {
           <span><IconoPremio id={nuevo[0]} alto="64px"/></span>
           <h2>¡Regalo nuevo!</h2>
           <p>Has ganado {premio(nuevo[0])?.nombre.toLowerCase()} para tu {premio(nuevo[0])?.tipo === 'decor' ? 'escenario' : premio(nuevo[0])?.tipo === 'album' ? 'álbum' : 'célula'}.</p>
-          <Link className="capp-boton" href={premio(nuevo[0])?.tipo === 'decor' ? '/app' : premio(nuevo[0])?.tipo === 'album' ? '/app/album' : '/app/celula'}>{premio(nuevo[0])?.tipo === 'decor' ? 'Verlo' : 'Ponérsela'}</Link>
+          <Link className="capp-boton" href={premio(nuevo[0])?.tipo === 'decor' ? '/app' : premio(nuevo[0])?.tipo === 'album' ? '/app/album' : '/app/celula'}>{premio(nuevo[0])?.tipo === 'decor' || premio(nuevo[0])?.tipo === 'mov' ? 'Verlo' : 'Ponérsela'}</Link>
           <button type="button" onClick={() => setNuevo(nuevo.slice(1))}>Luego</button>
         </div>
       </div>}

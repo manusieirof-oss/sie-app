@@ -4,6 +4,7 @@ import { supabase } from '@/lib/supabase'
 import { rpc, guardado } from './rapido'
 import { dondeEstoy, PREMIOS, decorQuitado, guardarDecorQuitado } from './circuito'
 import { TAPAS, SOBRES } from './album/Decorar'
+import { gruposMovs, cambiarMov } from './movimientos'
 
 // EL AVATAR: la célula SIE en 3D (public/app-avatar/celula.html), dentro de la app. Se le
 // pasa su asistencia del último mes (su ánimo) y, en grande, sus medallas, sus objetivos y
@@ -20,6 +21,9 @@ export default function Avatar({ grande = false, escena = false }: { grande?: bo
   // Prendas ganadas en el circuito (null = el circuito no está abierto para él: todo libre).
   const [premios, setPremios] = useState<string[] | null>(null)
   const marco = useRef<HTMLIFrameElement>(null)
+  // El álbum: para los movimientos de deporte y de celebración (null = sin álbum).
+  const [alb, setAlb] = useState<any>(() => guardado('app_album') ?? null)
+  useEffect(() => { rpc('app_album').then(({ data }) => setAlb(data ?? null)) }, [])
 
   useEffect(() => {
     let puesto = false
@@ -53,6 +57,8 @@ export default function Avatar({ grande = false, escena = false }: { grande?: bo
     ]
   }
   const mandaDeco = () => marco.current?.contentWindow?.postMessage({ tipo: 'sie-decor-datos', grupos: decoGrupos() }, location.origin)
+  const mandaMovs = () => marco.current?.contentWindow?.postMessage({ tipo: 'sie-movs-datos', grupos: gruposMovs(premios, alb) }, location.origin)
+  useEffect(() => { if (datos) mandaMovs() }, [alb, premios]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // La célula avisa cuando está lista: entonces se le mandan sus cosas. Y guarda la ropa.
   useEffect(() => {
@@ -66,7 +72,9 @@ export default function Avatar({ grande = false, escena = false }: { grande?: bo
         else if (gr) { const q = decorQuitado(); guardarDecorQuitado(q.includes(id) ? q.filter(x => x !== id) : [...q, id]) }
         mandaDeco(); return
       }
+      if (e.data?.tipo === 'sie-mov') { cambiarMov(String(e.data.id || '')); mandaMovs(); return }
       if (e.data?.tipo !== 'sie-listo') return
+      mandaMovs()
       const vistasMed: string[] = leer('capp_med_vistas') || [], vistosObj: string[] = leer('capp_obj_vistos') || []
       const meds: string[] = datos.medallas || [], logrados = (datos.objetivos || []).filter((o: any) => o.hecho).map((o: any) => o.nombre)
       marco.current?.contentWindow?.postMessage({
@@ -79,7 +87,7 @@ export default function Avatar({ grande = false, escena = false }: { grande?: bo
     }
     window.addEventListener('message', oir)
     return () => window.removeEventListener('message', oir)
-  }, [datos, grande, premios])
+  }, [datos, grande, premios, alb])
 
   if (!src) return null
   const pct = datos?.pct

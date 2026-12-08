@@ -8,7 +8,7 @@ import { imgDecor } from './dibujosDecor'
 export interface Casilla { pts: number, premio?: string }
 export interface Tramo { nombre: string, casillas: Casilla[] }
 /** sitio: dónde va en el escenario (en % del escenario); fondo = detrás de la célula. */
-export interface Premio { id: string, nombre: string, emoji: string, tipo: 'ropa' | 'decor' | 'album', img?: string | null,
+export interface Premio { id: string, nombre: string, emoji: string, tipo: 'ropa' | 'decor' | 'album' | 'mov', img?: string | null,
   sitio?: { left?: string, right?: string, top?: string, bottom?: string, alto: string, fondo?: boolean } }
 
 const d = (id: string, nombre: string, emoji: string, sitio: Premio['sitio']): Premio => ({ id, nombre, emoji, tipo: 'decor', img: imgDecor(id), sitio })
@@ -51,6 +51,12 @@ export const PREMIOS: Premio[] = [
   { id: 'sobre_estrellas', nombre: 'Sobres de estrellas', emoji: '✨', tipo: 'album' },
   { id: 'sobre_holo', nombre: 'Sobres holográficos', emoji: '🌈', tipo: 'album' },
   { id: 'sobre_oro', nombre: 'Sobres de oro', emoji: '🥇', tipo: 'album' },
+  // Bailes para la célula (ids de movimientos.ts con 'mov_')
+  { id: 'mov_robot', nombre: 'Baile del robot', emoji: '🤖', tipo: 'mov' },
+  { id: 'mov_disco', nombre: 'Baile disco', emoji: '🕺', tipo: 'mov' },
+  { id: 'mov_coreo', nombre: 'Coreografía', emoji: '💃', tipo: 'mov' },
+  { id: 'mov_salsa', nombre: 'Salsa', emoji: '🌶️', tipo: 'mov' },
+  { id: 'mov_break', nombre: 'Breakdance', emoji: '🧢', tipo: 'mov' },
 ]
 export const premio = (id?: string) => PREMIOS.find(p => p.id === id)
 
@@ -58,10 +64,10 @@ const NOMBRES = ['El parque', 'El bosque', 'La montaña', 'La playa', 'La ciudad
 const CASILLAS = 12
 // Los regalos de cada tramo: casilla (de 0 a 11) → premio. Alternan ropa y decorado.
 const REGALOS: Record<number, string>[] = [
-  { 2: 'gorra', 4: 'flores', 6: 'bufanda', 8: 'mancuernas', 9: 'camiseta', 11: 'arcoiris' },
-  { 1: 'esterilla', 3: 'sol', 5: 'nubes', 7: 'kettlebell', 8: 'lana', 10: 'tapa_madera', 11: 'mariposas' },
-  { 1: 'sobre_rayos', 2: 'fitball', 5: 'plantas', 8: 'espaldera', 10: 'tapa_oro', 11: 'pajaros' },
-  { 1: 'sobre_estrellas', 2: 'banco', 5: 'perro', 8: 'cielo_sol', 10: 'tapa_galaxia', 11: 'rack' },
+  { 2: 'gorra', 3: 'mov_robot', 4: 'flores', 6: 'bufanda', 7: 'mov_disco', 8: 'mancuernas', 9: 'camiseta', 11: 'arcoiris' },
+  { 1: 'esterilla', 3: 'sol', 4: 'mov_coreo', 5: 'nubes', 7: 'kettlebell', 8: 'lana', 10: 'tapa_madera', 11: 'mariposas' },
+  { 1: 'sobre_rayos', 2: 'fitball', 4: 'mov_salsa', 5: 'plantas', 8: 'espaldera', 10: 'tapa_oro', 11: 'pajaros' },
+  { 1: 'sobre_estrellas', 2: 'banco', 5: 'perro', 7: 'mov_break', 8: 'cielo_sol', 10: 'tapa_galaxia', 11: 'rack' },
   { 2: 'gato', 5: 'comba', 8: 'polea', 10: 'sobre_holo', 11: 'lluvia' },
   { 4: 'conejo', 7: 'tapa_neon', 11: 'sobre_oro' },
 ]
