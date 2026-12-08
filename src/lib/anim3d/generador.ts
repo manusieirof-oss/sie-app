@@ -398,7 +398,7 @@ const TIPOS_CORE: [string, string][] = [
   ['marcha', 'Subir una rodilla y otra (pies apoyados)'], ['elevacion_pierna', 'Elevar una pierna estirada'], ['abrazar', 'Abrazar las rodillas'],
   ['limpiaparabrisas', 'Rodillas de lado a lado'], ['hueco', 'Hacer y deshacer hueco (báscula de pelvis)'], ['activacion', 'Activación (aguantar)'],
   ['colgado_rodillas', 'Colgado: rodillas al pecho'], ['colgado_batida', 'Colgado: batida de piernas'], ['colgado_oblicuo', 'Colgado: rodillas a un lado y al otro'],
-  ['colgado_bici', 'Colgado: bicicleta'], ['colgado_l', 'Colgado: piernas estiradas arriba (aguantar)'], ['almeja_estirada', 'Almeja con piernas estiradas (manos a los pies)'], ['crunch_abd', 'Crunch aguantando y abriendo rodillas (mini banda)'],
+  ['colgado_bici', 'Colgado: bicicleta'], ['colgado_l', 'Colgado: piernas estiradas arriba (aguantar)'], ['almeja_estirada', 'Almeja con piernas estiradas (manos a los pies)'], ['crunch_abd', 'Crunch aguantando con plantas juntas y rodillas abiertas'],
   ['polea_crunch', 'Crunch de rodillas en polea'], ['sierra', 'Sierra (sentado en el suelo)'],
   ['rueda_rodillas', 'Rueda abdominal de rodillas'], ['rueda_pies', 'Rueda abdominal de pie'], ['fitball_rodillo', 'Rodar el fitball de rodillas'],
   ['oso', 'Plancha cuadrúpeda (rodillas elevadas)'], ['oso_pierna', 'Plancha cuadrúpeda estirando la pierna'], ['oso_hombro', 'Plancha cuadrúpeda tocando el hombro'],
@@ -521,10 +521,9 @@ export const core: Movimiento = {
         apoyo = { a: ['cadera'], aY: 8 }; mus = [['core', 'Recto abdominal'], ['cuadriceps', 'Psoas']]; break
       }
       case 'crunch_abd': {
-        // Arriba en el crunch, se abren las rodillas contra la mini banda.
-        const b = une(SUP, PIERNAS_DOBLADAS, BR_NUCA, SUBE)
-        claves = repC(b, une(b, { musloD: [-30, 0, 30], musloI: [-30, 0, -30] }), '↔️ Arriba, abre las rodillas contra la banda', '⏸️ Sin bajar los hombros', .1); dur = 2.4
-        props = [{ tipo: 'banda', entre: ['musloD', 'musloI'], off: [0, 0, 0] }]
+        // Plantas de los pies juntas y rodillas separadas; se aguanta arriba en el crunch.
+        const mariposa = une(sim('muslo', [-38, 0, 42]), sim('pierna', [118, 0, 0]), sim('pie', [-10, 0, 0]))
+        claves = aguantaC(une(SUP, mariposa, BR_NUCA, SUBE), '⏸️ Arriba, plantas juntas y rodillas abiertas'); dur = 4
         mus = [['core', 'Recto abdominal'], ['gluteo', 'Glúteo medio']]; break
       }
       case 'dead_bug': {
