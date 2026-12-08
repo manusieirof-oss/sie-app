@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { supabase } from '@/lib/supabase'
 import { rpc, guardado } from '../rapido'
 import Navegacion from '../Navegacion'
+import Ico from '../Ico'
 import { Cromo, Sello, nivelDe, siguienteDe, tiempo, fecha, mejoras } from './cromos'
 import Carta from './Carta'
 import SobreAnimado from './SobreAnimado'
@@ -96,8 +97,8 @@ export default function Album() {
         )}
 
         <div className="capp-filtros" role="group" aria-label="Ver">
-          {([['todos', '📚'], ['favoritos', '❤️'], ['brillan', '✨']] as [Filtro, string][]).map(([k, t]) => (
-            <button key={k} type="button" className={filtro === k ? 'on' : ''} aria-pressed={filtro === k} aria-label={k === 'todos' ? 'Todos' : k === 'favoritos' ? 'Favoritos' : 'Los que brillan'} onClick={() => setFiltro(k)}>{t}</button>
+          {([['todos', 'todos'], ['favoritos', 'favoritos'], ['brillan', 'brillan']] as [Filtro, string][]).map(([k, t]) => (
+            <button key={k} type="button" className={filtro === k ? 'on' : ''} aria-pressed={filtro === k} aria-label={k === 'todos' ? 'Todos' : k === 'favoritos' ? 'Favoritos' : 'Los que brillan'} onClick={() => setFiltro(k)}><Ico n={t}/></button>
           ))}
         </div>
 

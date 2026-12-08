@@ -3,6 +3,7 @@ import { useEffect, useRef } from 'react'
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import { useActivas, tiene, useSoloApp } from './activas'
+import Ico from './Ico'
 
 // La barra de abajo de la app de clientes, como en un juego: Álbum, Clase, Inicio (en el
 // centro), Circuito y Célula (cada una si la tiene). Además se pasa de una a otra
@@ -84,15 +85,15 @@ export default function Navegacion() {
 
   const it = (href: string, txt: string, icono: string) => {
     const on = href === '/app' ? p === href : (p || '').startsWith(href) || (href === '/app/cita' && (p || '').startsWith('/app/sesion'))
-    return <Link href={href} className={on ? 'on' : ''} aria-current={on ? 'page' : undefined}><i aria-hidden>{icono}</i><span>{txt}</span></Link>
+    return <Link href={href} className={on ? 'on' : ''} aria-current={on ? 'page' : undefined}><i aria-hidden><Ico n={icono}/></i><span>{txt}</span></Link>
   }
   return (
     <nav className="capp-nav juego">
-      {tiene(activas, 'album') && it('/app/album', 'Álbum', '🎴')}
-      {solo ? it('/app/camino', 'Camino', '🧭') : it('/app/cita', 'Clase', '🎟️')}
-      {it('/app', 'Inicio', '🏠')}
-      {tiene(activas, 'circuito') && it('/app/circuito', 'Circuito', '🗺️')}
-      {tiene(activas, 'avatar') && it('/app/celula', 'Célula', '👕')}
+      {tiene(activas, 'album') && it('/app/album', 'Álbum', 'album')}
+      {solo ? it('/app/camino', 'Camino', 'camino') : it('/app/cita', 'Clase', 'clase')}
+      {it('/app', 'Inicio', 'inicio')}
+      {tiene(activas, 'circuito') && it('/app/circuito', 'Circuito', 'circuito')}
+      {tiene(activas, 'avatar') && it('/app/celula', 'Célula', 'celula')}
     </nav>
   )
 }

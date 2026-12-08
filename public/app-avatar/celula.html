@@ -70,7 +70,7 @@ body.app:not(.conpanel) .panel{display:none}
 body.app.conpanel{overflow-x:hidden;overflow-y:auto;overscroll-behavior-x:none;max-width:100vw}html{overflow-x:hidden}
 body.app .zonas3{grid-template-columns:repeat(5,minmax(0,1fr));gap:3px;padding:4px;margin:8px 0;border-radius:14px}
 body.app .zonas3 button{padding:5px 1px;font-size:9.5px;border-radius:10px;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;display:block;text-align:center}
-body.app .zonas3 button i{display:block;font-size:19px;line-height:1.2}body.app .zonas3 button small{display:none}
+body.app .zonas3 button i{display:block;font-size:19px;line-height:1.2}body.app .zonas3 button i img.ico{width:24px;height:24px;object-fit:contain;display:inline-block}.deco .ico img.ico-mov{width:78%;height:78%;object-fit:contain}body.app .zonas3 button small{display:none}
 body.app.conpanel{background-color:#EEF5F3;background-repeat:no-repeat;background-image:linear-gradient(180deg,#5FB6E0 0,#9AD7EE 24vh,#D8F1E4 33vh,#9BD39B 33vh,#6FB872 44vh,#EEF5F3 44vh)}
 body.app.conpanel #esc{height:42vh;min-height:270px;border-radius:0;background:transparent!important;overflow:visible}
 body.app.conpanel #esc::after{content:'';position:absolute;left:50%;bottom:4%;width:min(64%,260px);aspect-ratio:2.4;transform:translateX(-50%);border-radius:50%;background:radial-gradient(ellipse at 50% 40%,#F4E3B5,#E2C47E 60%,#C9A55A);box-shadow:0 10px 0 #9C7B3A;z-index:0}
@@ -1062,7 +1062,7 @@ function pintaMovs() {
       const b = document.createElement('button')
       b.className = 'ico' + (x.ganado && x.puesto ? ' on' : '') + (x.ganado ? '' : ' lock')
       b.title = x.nombre; b.setAttribute('aria-label', x.nombre)
-      b.innerHTML = `<i>${x.emoji}</i>` + (x.ganado ? '' : '<em>🔒</em>')
+      b.innerHTML = `<img class="ico-mov" src="/app-iconos/${x.id}.png" alt="" onerror="this.replaceWith(Object.assign(document.createElement('i'),{textContent:'${x.emoji}'}))">` + (x.ganado ? '' : '<em>🔒</em>')
       b.onclick = () => {
         if (!x.ganado) { avisa('🔒 ' + x.nombre + ': ' + x.como, 4); return }
         const t = reloj.getElapsedTime()
@@ -1090,11 +1090,11 @@ function pintaZonas() {
   const ver = (panelEl.className.match(/v-(\w+)/) || [])[1] || ''
   const puestas = Object.values(equipo).filter(Boolean).length
   const ok = OBJETIVOS.filter(o => o.hecho).length
-  zonas3.innerHTML = `<button data-v="ropa" class="${ver === 'ropa' ? 'on' : ''}"><i>👕</i>Vestuario<small>${puestas} ${puestas === 1 ? 'puesta' : 'puestas'}</small></button>`
-    + `<button data-v="med" class="${ver === 'med' ? 'on' : ''}"><i>🏅</i>Medallas<small>${conseguidas.length} de ${MEDALLAS.length}</small></button>`
-    + `<button data-v="obj" class="${ver === 'obj' ? 'on' : ''}"><i>🎯</i>Objetivos<small>${ok} ${ok === 1 ? 'logrado' : 'logrados'}</small></button>`
-    + `<button data-v="deco" class="${ver === 'deco' ? 'on' : ''}"><i>🎨</i>Decoración<small>álbum y fondo</small></button>`
-    + `<button data-v="movs" class="${ver === 'movs' ? 'on' : ''}"><i>🕺</i>Movimientos<small>${MOVS_ON ? MOVS_ON.size : '…'} activos</small></button>`
+  zonas3.innerHTML = `<button data-v="ropa" class="${ver === 'ropa' ? 'on' : ''}"><i><img class="ico" src="/app-iconos/vestuario.png" alt=""></i>Vestuario<small>${puestas} ${puestas === 1 ? 'puesta' : 'puestas'}</small></button>`
+    + `<button data-v="med" class="${ver === 'med' ? 'on' : ''}"><i><img class="ico" src="/app-iconos/medallas.png" alt=""></i>Medallas<small>${conseguidas.length} de ${MEDALLAS.length}</small></button>`
+    + `<button data-v="obj" class="${ver === 'obj' ? 'on' : ''}"><i><img class="ico" src="/app-iconos/objetivos.png" alt=""></i>Objetivos<small>${ok} ${ok === 1 ? 'logrado' : 'logrados'}</small></button>`
+    + `<button data-v="deco" class="${ver === 'deco' ? 'on' : ''}"><i><img class="ico" src="/app-iconos/decoracion.png" alt=""></i>Decoración<small>álbum y fondo</small></button>`
+    + `<button data-v="movs" class="${ver === 'movs' ? 'on' : ''}"><i><img class="ico" src="/app-iconos/movimientos.png" alt=""></i>Movimientos<small>${MOVS_ON ? MOVS_ON.size : '…'} activos</small></button>`
   zonas3.querySelectorAll('button').forEach(b => b.onclick = () => {
     const v = b.dataset.v; panelEl.classList.remove('v-ropa', 'v-med', 'v-obj', 'v-deco', 'v-movs'); panelEl.classList.add('v-' + v); pintaZonas()
   })

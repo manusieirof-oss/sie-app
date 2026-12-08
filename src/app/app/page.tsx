@@ -7,6 +7,7 @@ import Navegacion from './Navegacion'
 import { tiene } from './activas'
 import Avisos from './Avisos'
 import Avatar from './Avatar'
+import Ico from './Ico'
 import EsfuerzoApp from './EsfuerzoApp'
 import { NoPuedoIr } from './AvisarApp'
 import { dondeEstoy, premio, PREMIOS, decorQuitado } from './circuito'
@@ -105,8 +106,8 @@ export default function InicioApp() {
         <div className="capp-j-yo">
           <div><h1>{yo.nombre}</h1><small>{yo.centro || 'Tu centro'}{w ? ` · ${w.tramo.nombre}` : ''}</small></div>
           <div className="btns">
-            {tiene(yo.activas, 'avisos') && <button type="button" onClick={() => setHoja('avisos')} aria-label="Avisos">🔔</button>}
-            <button type="button" onClick={() => setHoja('menu')} aria-label="Menú">☰</button>
+            {tiene(yo.activas, 'avisos') && <button type="button" onClick={() => setHoja('avisos')} aria-label="Avisos"><Ico n="avisos"/></button>}
+            <button type="button" onClick={() => setHoja('menu')} aria-label="Menú"><Ico n="menu"/></button>
           </div>
         </div>
 
@@ -118,27 +119,27 @@ export default function InicioApp() {
           {tiene(yo.activas, 'avatar') ? <Avatar escena/> : null}
           {pinta(false)}
           <div className="burbujas izq">
-            {tiene(yo.activas, 'casa') && <Link href="/app/casa"><b>🏠</b><small>En casa</small></Link>}
-            {!opc?.solo_app && <Link href="/app/plus"><b>⭐</b><small>Entreno a<br/>distancia</small></Link>}
+            {tiene(yo.activas, 'casa') && <Link href="/app/casa"><b><Ico n="encasa"/></b><small>En casa</small></Link>}
+            {!opc?.solo_app && <Link href="/app/plus"><b><Ico n="distancia"/></b><small>Entreno a<br/>distancia</small></Link>}
           </div>
           <div className="burbujas">
-            {esf && <button type="button" onClick={() => setHoja('esfuerzo')}><b>💬<sup>!</sup></b><small>¿Cuánto<br/>te costó?</small></button>}
-            {opc?.molestia && <Link href="/app/estado"><b><img src="/app-avatar/celula-mini.png" alt=""/></b><small>¿Qué tal<br/>estás?</small></Link>}
-            {novedades > 0 && <Link href="/app/celula"><b>🎁<sup>{novedades}</sup></b><small>Novedades</small></Link>}
+            {esf && <button type="button" onClick={() => setHoja('esfuerzo')}><b><Ico n="costo"/><sup>!</sup></b><small>¿Cuánto<br/>te costó?</small></button>}
+            {opc?.molestia && <Link href="/app/estado"><b><Ico n="quetal"/></b><small>¿Qué tal<br/>estás?</small></Link>}
+            {novedades > 0 && <Link href="/app/celula"><b><Ico n="novedades"/><sup>{novedades}</sup></b><small>Novedades</small></Link>}
           </div>
           {ava && <Link href="/app/celula" className="cartel">🏃 Asistencia del mes: {ava.pct}%<span className="b"><span style={{ width: ava.pct + '%' }}/></span></Link>}
         </div>
 
         {/* ACCIÓN */}
         <div className="capp-j-accion">
-          {tiene(yo.activas, 'album') ? <Link href="/app/album" className="peq">🎴<small>Álbum</small>{sobre && <sup>1</sup>}</Link> : <span/>}
+          {tiene(yo.activas, 'album') ? <Link href="/app/album" className="peq"><Ico n="sobre"/><small>Álbum</small>{sobre && <sup>1</sup>}</Link> : <span/>}
           {opc?.solo_app
             ? <Link href="/app/camino" className="gran"><b>▶ Tu sesión de hoy</b><span>Tu camino · unos minutos</span></Link>
             : prox
             ? <Link href="/app/cita" className="gran"><b>{cuando(prox.fecha)} {prox.hora}</b>
                 <span>{prox.sesion || 'Entrenamiento'}{prox.sala ? ` · sala ${prox.sala}` : ''}{' · ver tu entrada'}</span></Link>
             : <div className="gran"><b>Sin citas</b><span>Pídela en el centro</span></div>}
-          {circ ? <Link href="/app/circuito" className="peq">🏆<small>Circuito</small></Link> : <span/>}
+          {circ ? <Link href="/app/circuito" className="peq"><Ico n="circuito"/><small>Circuito</small></Link> : <span/>}
         </div>
       </main>
       <Navegacion/>

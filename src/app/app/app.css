@@ -707,3 +707,8 @@ main.capp-entra-izq{animation:capp-entra-izq .28s ease-out}
 .capp-plus-pide{margin-top:14px;background:#FFF8E7;border:2px solid var(--oro);border-radius:20px;padding:14px;text-align:center}
 .capp-plus-pide b{display:block;font-size:17px}.capp-plus-pide small{display:block;color:var(--gris);margin:2px 0 10px}
 .capp-plus-pide a{display:block;text-decoration:none}.capp-plus-sinwa{font-weight:700;color:var(--tinta)}
+
+/* ---- Iconos propios (public/app-iconos) ---- */
+.capp-ico{width:1.25em;height:1.25em;object-fit:contain;display:inline-block;vertical-align:middle;pointer-events:none}
+.capp-j-escena .burbujas b .capp-ico{width:80%;height:80%}
+.capp-nav.juego a i .capp-ico{width:1.2em;height:1.2em}
