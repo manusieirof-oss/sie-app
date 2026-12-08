@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { supabase } from '@/lib/supabase'
+import { rpc, guardado } from './rapido'
 import Navegacion from './Navegacion'
 import { tiene } from './activas'
 import Avisos from './Avisos'
@@ -32,32 +33,32 @@ const PAISAJES = [
 ]
 
 export default function InicioApp() {
-  const [estado, setEstado] = useState<'cargando' | 'fuera' | 'equipo' | 'dentro'>('cargando')
-  const [yo, setYo] = useState<any>(null)
-  const [citas, setCitas] = useState<any>(null)
-  const [circ, setCirc] = useState<any>(null)
-  const [ava, setAva] = useState<any>(null)
+  const [estado, setEstado] = useState<'cargando' | 'fuera' | 'equipo' | 'dentro'>(() => guardado('app_yo') && guardado('app_mis_citas') ? 'dentro' : 'cargando')
+  const [yo, setYo] = useState<any>(() => guardado('app_yo') ?? null)
+  const [citas, setCitas] = useState<any>(() => guardado('app_mis_citas') ?? null)
+  const [circ, setCirc] = useState<any>(() => guardado('app_circuito') ?? null)
+  const [ava, setAva] = useState<any>(() => guardado('app_avatar') ?? null)
   const [esf, setEsf] = useState(false)
-  const [sobre, setSobre] = useState(false)
-  const [opc, setOpc] = useState<any>(null)
+  const [sobre, setSobre] = useState(() => guardado('app_album')?.sobre === true)
+  const [opc, setOpc] = useState<any>(() => guardado('app_opciones') ?? null)
   const [citaAviso, setCitaAviso] = useState<any>(null)
   const [hoja, setHoja] = useState<null | 'avisos' | 'menu' | 'esfuerzo' | 'nopuedo' | 'duele'>(null)
 
   useEffect(() => {
     supabase.auth.getSession().then(async ({ data }) => {
       if (!data.session) { setEstado('fuera'); return }
-      const { data: y } = await supabase.rpc('app_yo')
+      const { data: y } = await rpc('app_yo')
       if (!y) { setEstado('equipo'); return }
       setYo(y)
-      const { data: c } = await supabase.rpc('app_mis_citas')
+      const { data: c } = await rpc('app_mis_citas')
       setCitas(c || { proximas: [], ultimas: [], hechas: 0 })
       setEstado('dentro')
       // Lo demás llega después, sin hacer esperar.
-      if (tiene(y.activas, 'circuito')) supabase.rpc('app_circuito').then(({ data: k }) => setCirc(k || null))
-      if (tiene(y.activas, 'avatar')) supabase.rpc('app_avatar').then(({ data: a }) => setAva(a || null))
+      if (tiene(y.activas, 'circuito')) rpc('app_circuito').then(({ data: k }) => setCirc(k || null))
+      if (tiene(y.activas, 'avatar')) rpc('app_avatar').then(({ data: a }) => setAva(a || null))
       if (tiene(y.activas, 'esfuerzo')) supabase.rpc('app_mi_esfuerzo').then(({ data: e }) => setEsf(!!e && (e as any).esfuerzo == null))
-      supabase.rpc('app_opciones').then(({ data: o }) => setOpc(o || null))
-      if (tiene(y.activas, 'album')) supabase.rpc('app_album').then(({ data: al }) => setSobre((al as any)?.sobre === true))
+      rpc('app_opciones').then(({ data: o }) => setOpc(o || null))
+      if (tiene(y.activas, 'album')) rpc('app_album').then(({ data: al }) => setSobre((al as any)?.sobre === true))
     })
   }, [])
 

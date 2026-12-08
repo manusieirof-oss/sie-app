@@ -1,6 +1,7 @@
 'use client'
 import { useEffect, useMemo, useState } from 'react'
 import { supabase } from '@/lib/supabase'
+import { rpc, guardado } from '../rapido'
 import Navegacion from '../Navegacion'
 import { Cromo, Sello, nivelDe, siguienteDe, tiempo, fecha, mejoras } from './cromos'
 import Carta from './Carta'
@@ -28,27 +29,27 @@ function brilloFalta(c: Cromo, umbral: number) {
 }
 
 export default function Album() {
-  const [cromos, setCromos] = useState<Cromo[] | null>(null)
+  const [cromos, setCromos] = useState<Cromo[] | null>(() => { const a = guardado('app_album'); return a ? ((a.cromos || []) as Cromo[]).map((c, i) => ({ ...c, numero: i + 1 })) : null })
   const [fuera, setFuera] = useState(false)
   const [filtro, setFiltro] = useState<Filtro>('todos')
   const [abierto, setAbierto] = useState<Cromo | null>(null)
   // El sobre de la semana: si hay uno esperando, y cuándo llega el siguiente.
-  const [sobre, setSobre] = useState(false)
+  const [sobre, setSobre] = useState(() => guardado('app_album')?.sobre === true)
   const [proximo, setProximo] = useState('')
   const [abriendo, setAbriendo] = useState(false)
   const [sello, setSello] = useState<Sello | undefined>()
   const [fondoSel, setFondoSel] = useState<string | null>(null)
   // Tapas y sobres ganados en el circuito, y la hoja para elegirlos.
-  const [ganados, setGanados] = useState<string[] | null>(null)
+  const [ganados, setGanados] = useState<string[] | null>(() => { const c = guardado('app_circuito'); return c ? dondeEstoy(c.puntos).ganados : null })
   const [decorando, setDecorando] = useState(false)
   const [, setVer] = useState(0)
   useEffect(() => {
-    supabase.rpc('app_circuito').then(({ data }) => { const g = data ? dondeEstoy((data as any).puntos).ganados : []; setGanados(g); aplicarDecorado(g) })
+    rpc('app_circuito').then(({ data }) => { const g = data ? dondeEstoy((data as any).puntos).ganados : []; setGanados(g); aplicarDecorado(g) })
     return () => { try { document.body.dataset.tapa = ''; document.body.dataset.sobre = '' } catch {} }
   }, [])
 
   async function cargar() {
-    const { data: a } = await supabase.rpc('app_album')
+    const { data: a } = await rpc('app_album')
     if (!a) { setFuera(true); return }   // sin la parte 'album' (aún en pruebas)
     setCromos(((a?.cromos || []) as Cromo[]).map((c, i) => ({ ...c, numero: i + 1 })))
     setSobre(a?.sobre === true); setProximo(a?.proximo || ''); setSello(a?.sello || undefined)

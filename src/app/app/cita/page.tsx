@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { supabase } from '@/lib/supabase'
+import { rpc, guardado } from '../rapido'
 import Navegacion from '../Navegacion'
 import { NoPuedoIr } from '../AvisarApp'
 
@@ -18,12 +19,12 @@ const larga = (f: string) => new Date(f + 'T12:00:00').toLocaleDateString('es-ES
 const numero = (id: string) => String(parseInt((id || '0').replace(/[^0-9a-f]/gi, '').slice(-6) || '0', 16) % 10000).padStart(4, '0')
 
 export default function Cita() {
-  const [citas, setCitas] = useState<any>(null)
-  const [opc, setOpc] = useState<any>(null)
+  const [citas, setCitas] = useState<any>(() => guardado('app_mis_citas') ?? null)
+  const [opc, setOpc] = useState<any>(() => guardado('app_opciones') ?? null)
   const [nopuedo, setNopuedo] = useState(false)
   useEffect(() => {
-    supabase.rpc('app_mis_citas').then(({ data }) => setCitas(data || { proximas: [] }))
-    supabase.rpc('app_opciones').then(({ data }) => setOpc(data || null))
+    rpc('app_mis_citas').then(({ data }) => setCitas(data || { proximas: [] }))
+    rpc('app_opciones').then(({ data }) => setOpc(data || null))
   }, [])
   const lista = (citas?.proximas || []).filter((c: any) => !(opc?.avisadas || []).includes(c.id))
   const prox = lista[0]

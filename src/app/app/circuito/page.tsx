@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { supabase } from '@/lib/supabase'
+import { rpc, guardado } from '../rapido'
 import Navegacion from '../Navegacion'
 import { TRAMOS, PREMIOS, premio, dondeEstoy, enClases, decorQuitado, guardarDecorQuitado, CIELOS, type DatosCircuito } from '../circuito'
 import Entrenar from './Entrenar'
@@ -18,13 +19,13 @@ const SITIOS: [number, number][] = [[40, 410], [120, 368], [220, 340], [252, 288
 const SALIDA: [number, number] = [26, 440]
 
 export default function Circuito() {
-  const [d, setD] = useState<DatosCircuito | null | 'no'>(null)
+  const [d, setD] = useState<DatosCircuito | null | 'no'>(() => guardado('app_circuito') ?? null)
   const [nuevo, setNuevo] = useState<string[]>([])
   const [quitado, setQuitado] = useState<string[]>([])
   useEffect(() => setQuitado(decorQuitado()), [])
   const [entrenando, setEntrenando] = useState(false)
   const cargar = () => {
-    supabase.rpc('app_circuito').then(({ data }) => {
+    rpc('app_circuito').then(({ data }) => {
       if (!data) { setD('no'); return }
       const c = data as DatosCircuito
       setD(c)

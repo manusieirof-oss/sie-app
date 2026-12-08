@@ -2,6 +2,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
 import { supabase } from '@/lib/supabase'
+import { rpc, guardado } from '../rapido'
 import Navegacion from '../Navegacion'
 
 // TU CAMINO (sql/app-23): para quien no viene al centro. Al empezar, 3 preguntas; luego su
@@ -21,10 +22,10 @@ function deHoy(abiertos: any[], cuantos: number) {
 }
 
 export default function Camino() {
-  const [d, setD] = useState<any>(undefined)
-  const [opc, setOpc] = useState<any>(null)
-  const cargar = () => supabase.rpc('app_camino').then(({ data }) => setD(data ?? null))
-  useEffect(() => { cargar(); supabase.rpc('app_opciones').then(({ data }) => setOpc(data || null)) }, [])
+  const [d, setD] = useState<any>(() => guardado('app_camino'))
+  const [opc, setOpc] = useState<any>(() => guardado('app_opciones') ?? null)
+  const cargar = () => rpc('app_camino').then(({ data }) => setD(data ?? null))
+  useEffect(() => { cargar(); rpc('app_opciones').then(({ data }) => setOpc(data || null)) }, [])
   const abiertos = useMemo(() => (d?.ejercicios || []).filter((e: any) => e.abierto), [d])
   if (d === undefined) return <div className="capp-cargando" aria-busy="true"/>
   if (d === null) return <div className="capp-centro"><h1>Tu camino</h1><p>Muy pronto.</p></div>

@@ -1,6 +1,7 @@
 'use client'
 import { useEffect, useRef, useState } from 'react'
 import { supabase } from '@/lib/supabase'
+import { rpc, guardado } from './rapido'
 import { dondeEstoy, PREMIOS, decorQuitado, guardarDecorQuitado } from './circuito'
 import { TAPAS, SOBRES } from './album/Decorar'
 
@@ -21,15 +22,23 @@ export default function Avatar({ grande = false, escena = false }: { grande?: bo
   const marco = useRef<HTMLIFrameElement>(null)
 
   useEffect(() => {
-    supabase.rpc('app_avatar').then(async ({ data }) => {
-      if (!data) return
-      const { data: c } = await supabase.rpc('app_circuito')
+    let puesto = false
+    const poner = (data: any, c: any) => {
       setPremios(c ? dondeEstoy((c as any).puntos).ganados : null)
       setDatos(data)
+      if (puesto) return
+      puesto = true
       // El ángel y el demonio solo en grande, y una vez por cita (no cada vez que la abre).
       let cita = grande ? (data.cita || '') : ''
       try { const k = 'capp_dilema_' + new Date().toDateString() + cita; if (cita && localStorage.getItem(k)) cita = ''; else if (cita) localStorage.setItem(k, '1') } catch {}
       setSrc(`/app-avatar/celula.html?modo=app&pct=${data.pct}${grande ? '&panel=1' : escena ? '&mini=1&escena=1' : '&mini=1'}${cita ? `&cita=${encodeURIComponent(cita)}` : ''}`)
+    }
+    const a0 = guardado('app_avatar'), c0 = guardado('app_circuito')
+    if (a0 && c0 !== undefined) poner(a0, c0)
+    rpc('app_avatar').then(async ({ data }) => {
+      if (!data) return
+      const { data: c } = await rpc('app_circuito')
+      poner(data, c)
     })
   }, [grande, escena])
 

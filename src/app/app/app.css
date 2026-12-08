@@ -691,3 +691,9 @@ main.capp-entra-izq{animation:capp-entra-izq .28s ease-out}
 .capp-camino-donde{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px}
 .capp-camino-donde button{border:0;border-radius:14px;background:var(--papel);padding:10px 4px;font:800 13px inherit;font-family:inherit;color:var(--tinta);cursor:pointer}
 .capp-camino-donde button i{display:block;font-style:normal;font-size:28px}.capp-camino-donde button.on{background:var(--tinta);color:#fff}
+
+/* ---- Bienvenida: logo del centro al abrir la app ---- */
+.capp-bienvenida{position:fixed;inset:0;z-index:9999;background:#fff;display:flex;align-items:center;justify-content:center;transition:opacity .45s}
+.capp-bienvenida img{max-width:62vw;max-height:38vh;object-fit:contain;animation:capp-bv .6s ease-out}
+.capp-bienvenida.irse{opacity:0;pointer-events:none}
+@keyframes capp-bv{from{opacity:0;transform:scale(.9)}to{opacity:1;transform:none}}

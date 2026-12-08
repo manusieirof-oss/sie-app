@@ -1,6 +1,7 @@
 'use client'
 import { useEffect, useMemo, useState } from 'react'
 import { supabase } from '@/lib/supabase'
+import { rpc, guardado as enMemoria } from '../rapido'
 import { animacionDe, resolverEtiquetas } from '@/lib/anim3d/asignar'
 import Link from 'next/link'
 import Navegacion from '../Navegacion'
@@ -21,7 +22,7 @@ const minutosDe = (partes: any[]) => Math.max(1, Math.round((partes || []).flatM
 const pauta = (e: any) => { const v = porTiempo(e) ? `${e.tiempo} s` : ll(e.reps) ? `${e.reps}` : ''; return [ll(e.series) && v ? `${e.series} × ${v}` : v, ll(e.peso) ? `${e.peso} kg` : ll(e.banda) ? `banda ${String(e.banda).toLowerCase()}` : ''].filter(Boolean).join(' · ') }
 
 export default function EnCasa() {
-  const [d, setD] = useState<any>(undefined)
+  const [d, setD] = useState<any>(() => enMemoria('app_mi_casa'))
   const [dia, setDia] = useState(0)                    // 0 = hoy … 6
   const [abierta, setAbierta] = useState<any>(null)    // la sesión que está haciendo
   const [hechas, setHechas] = useState<Record<string, string[]>>({})   // ejercicio → valores de cada serie
@@ -29,7 +30,7 @@ export default function EnCasa() {
   const [guardado, setGuardado] = useState(false)
   const [prefs, setPrefs] = useState(false)
   const [mias, setMias] = useState<any[]>([])
-  const cargar = () => supabase.rpc('app_mi_casa').then(({ data }) => setD(data ?? null))
+  const cargar = () => rpc('app_mi_casa').then(({ data }) => setD(data ?? null))
   useEffect(() => { cargar(); supabase.rpc('app_mis_sesiones').then(({ data }) => setMias((data as any[]) || [])) }, [])
   const cambiarDias = async (s: any, d: number) => {
     const dias = (s.dias || []).includes(d) ? s.dias.filter((x: number) => x !== d) : [...(s.dias || []), d]
