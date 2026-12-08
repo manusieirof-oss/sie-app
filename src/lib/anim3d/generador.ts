@@ -392,7 +392,9 @@ function aguantaC(p: Pose, fase: string): Clave[] {
 
 const TIPOS_CORE: [string, string][] = [
   ['crunch', 'Crunch'], ['oblicuo', 'Crunch oblicuo alterno'], ['crisscross', 'Criss-cross (codo a la rodilla contraria, piernas a 90°)'], ['inverso', 'Crunch inverso (elevando caderas)'], ['almeja', 'Almeja (rodillas y pecho a la vez)'],
-  ['roll_up', 'Roll up (subir hasta sentado)'], ['piernas_alternas', 'Estirar una pierna y otra desde 90°'], ['dead_bug', 'Dead bug (brazo y pierna contrarios)'],
+  ['roll_up', 'Roll up (subir hasta sentado)'], ['piernas_alternas', 'Estirar una pierna y otra desde 90°'], ['bicicleta', 'Bicicleta (pedalear: cadera y rodilla)'],
+  ['piernas_45', 'Piernas estiradas a 45° (aguantar)'], ['piernas_45_aro', 'Piernas a 45° apretando un aro'], ['batida_45', 'Batida de piernas a 45° (solo cadera)'],
+  ['hollow', 'Hollow / barquita (aguantar)'], ['hollow_rodillas', 'Hollow con rodillas dobladas'], ['hollow_balon', 'Hollow pasando el balón de manos a pies'], ['dead_bug', 'Dead bug (brazo y pierna contrarios)'],
   ['marcha', 'Subir una rodilla y otra (pies apoyados)'], ['elevacion_pierna', 'Elevar una pierna estirada'], ['abrazar', 'Abrazar las rodillas'],
   ['limpiaparabrisas', 'Rodillas de lado a lado'], ['hueco', 'Hacer y deshacer hueco (báscula de pelvis)'], ['activacion', 'Activación (aguantar)'],
   ['colgado_rodillas', 'Colgado: rodillas al pecho'], ['colgado_batida', 'Colgado: batida de piernas'], ['colgado_oblicuo', 'Colgado: rodillas a un lado y al otro'],
@@ -456,6 +458,50 @@ export const core: Movimiento = {
         const b = une(SUP, PIERNAS_90, BR_SUELO)
         claves = alternaC(b, PIERNA_ESTIRADA('D', 25), PIERNA_ESTIRADA('I', 25), '➡️ Estira una pierna sin arquear la espalda', '➡️ Ahora la otra'); dur = 4
         mus = [['core', 'Core (transverso y recto)'], ['cuadriceps', 'Psoas']]; break
+      }
+      case 'bicicleta': {
+        // Pedalear: una pierna se estira mientras la otra se dobla hacia el pecho, en círculo
+        // (cadera y rodilla a la vez), sin que la lumbar se despegue.
+        const b = une(SUP, BR_SUELO)
+        const est = (l: 'D' | 'I'): Pose => ({ ['muslo' + l]: [-35, 0, l === 'D' ? 4 : -4], ['pierna' + l]: [10, 0, 0], ['pie' + l]: [10, 0, 0] })
+        const dob = (l: 'D' | 'I'): Pose => ({ ['muslo' + l]: [-115, 0, l === 'D' ? 4 : -4], ['pierna' + l]: [120, 0, 0], ['pie' + l]: [0, 0, 0] })
+        const med = (l: 'D' | 'I', arriba: boolean): Pose => ({ ['muslo' + l]: [arriba ? -95 : -70, 0, l === 'D' ? 4 : -4], ['pierna' + l]: [arriba ? 60 : 95, 0, 0], ['pie' + l]: [5, 0, 0] })
+        claves = [{ t: 0, fase: '🚲 Pedalea: una pierna se estira y la otra se dobla', p: une(b, est('D'), dob('I')) }, { t: .25, p: une(b, med('D', false), med('I', true)) },
+          { t: .5, fase: '🚲 Sin despegar la lumbar', p: une(b, dob('D'), est('I')) }, { t: .75, p: une(b, med('D', true), med('I', false)) }, { t: 1, p: une(b, est('D'), dob('I')) }]
+        dur = 2.4; mus = [['core', 'Core (transverso y recto)'], ['cuadriceps', 'Psoas y cuádriceps']]; break
+      }
+      case 'piernas_45': case 'piernas_45_aro': {
+        const aro = tipo === 'piernas_45_aro'
+        const b = une(SUP, BR_SUELO, { musloD: [-45, 0, aro ? 7 : 3], musloI: [-45, 0, aro ? -7 : -3] }, sim('pierna', [0, 0, 0]), sim('pie', [10, 0, 0]))
+        claves = aguantaC(b, aro ? '⏸️ Piernas a 45°, aprieta el aro con los tobillos' : '⏸️ Piernas a 45°, lumbar pegada al suelo'); dur = 4
+        if (aro) props = [{ tipo: 'aro', entre: ['pieD', 'pieI'], rot: [0, 90, 0] }]
+        mus = aro ? [['core', 'Core (antiextensión)'], ['cuadriceps', 'Psoas'], ['aductores', 'Aductores']] : [['core', 'Core (antiextensión)'], ['cuadriceps', 'Psoas']]; break
+      }
+      case 'batida_45': {
+        // Solo se mueve la cadera: las rodillas siguen estiradas.
+        const b = une(SUP, BR_SUELO, { musloD: [-45, 0, 3], musloI: [-45, 0, -3] }, sim('pierna', [0, 0, 0]), sim('pie', [10, 0, 0]))
+        claves = alternaC(b, { musloD: [-58, 0, 3], musloI: [-32, 0, -3] }, { musloD: [-32, 0, 3], musloI: [-58, 0, -3] }, '↕️ Piernas estiradas, sube una y baja la otra', '↕️ Cortas y seguidas'); dur = 1.6
+        mus = [['core', 'Core (antiextensión)'], ['cuadriceps', 'Psoas']]; break
+      }
+      case 'hollow': case 'hollow_rodillas': case 'hollow_balon': {
+        // La barquita: hombros despegados, lumbar pegada, brazos por encima de la cabeza.
+        const tronco: Pose = { lumbar: [10, 0, 0], pecho: [16, 0, 0], cabeza: [10, 0, 0] }
+        const brazosArriba = sim('brazo', [-155, 0, 6])
+        const piernasLargas = une({ musloD: [-25, 0, 3], musloI: [-25, 0, -3] }, sim('pierna', [0, 0, 0]), sim('pie', [10, 0, 0]))
+        const hueco = une(SUP, tronco, brazosArriba, piernasLargas)
+        if (tipo === 'hollow') claves = aguantaC(hueco, '⏸️ Hombros arriba, brazos y piernas largos, lumbar pegada')
+        else if (tipo === 'hollow_rodillas') claves = aguantaC(une(SUP, tronco, brazosArriba, PIERNAS_90), '⏸️ Hombros arriba y rodillas dobladas, lumbar pegada')
+        else {
+          // Cadera y hombros: brazos y piernas suben a la vez, el balón pasa de manos a pies y vuelta.
+          const cierra = une(SUP, tronco, { lumbar: [16, 0, 0], pecho: [22, 0, 0] }, sim('brazo', [-95, 0, 6]), { musloD: [-88, 0, 3], musloI: [-88, 0, -3] }, sim('pierna', [0, 0, 0]), sim('pie', [10, 0, 0]))
+          claves = [{ t: 0, fase: '⬆️ Sube brazos y piernas, pasa el balón a los pies', p: hueco }, { t: .25, p: cierra }, { t: .5, fase: '⬇️ Baja a la barquita con el balón en los pies', p: hueco },
+            { t: .62, fase: '⬆️ Sube otra vez y devuélvelo a las manos', p: hueco }, { t: .82, p: cierra }, { t: 1, p: hueco }]
+          props = [{ tipo: 'fitball', ruta: [{ t: 0, entre: ['manoD', 'manoI'] }, { t: .25, entre: ['manoD', 'manoI'] }, { t: .3, entre: ['pieD', 'pieI'], off: [0, 0, 0] },
+            { t: .82, entre: ['pieD', 'pieI'] }, { t: .87, entre: ['manoD', 'manoI'] }, { t: 1, entre: ['manoD', 'manoI'] }] }]
+          dur = 5.2
+        }
+        if (tipo !== 'hollow_balon') dur = 4
+        mus = tipo === 'hollow_balon' ? [['core', 'Core (antiextensión)'], ['cuadriceps', 'Psoas'], ['deltoides', 'Hombros']] : [['core', 'Core (antiextensión)'], ['cuadriceps', 'Psoas']]; break
       }
       case 'dead_bug': {
         const b = une(SUP, PIERNAS_90, BR_TECHO)
@@ -576,9 +622,12 @@ export function coreDe(nombre: string, pos: string[], mat: string[]): Record<str
   if (/^plancha cuadrupeda/.test(n)) return r(/pierna/.test(n) ? 'oso_pierna' : /hombro/.test(n) ? 'oso_hombro' : 'oso')
   if (/^press pallof/.test(n) && !/paso lateral/.test(n)) return r(/lunge|caballero/.test(n + ' ' + ps) ? 'pallof_caballero' : 'pallof')
   if (/^sierra$/.test(n)) return r('sierra')
+  if (/^hollow/.test(n)) return r(/fitball|balon|pelota/.test(n) ? 'hollow_balon' : /rodillas dobladas/.test(n) ? 'hollow_rodillas' : 'hollow')
+  if (/piernas (a )?45/.test(n)) return r(/batida/.test(n) ? 'batida_45' : /aro/.test(n) ? 'piernas_45_aro' : 'piernas_45')
   if (!supino) return null
   if (/^dead bug/.test(n)) return r('dead_bug')
-  if (/^bicicleta|flexo.?extension de cadera/.test(n)) return r('piernas_alternas')
+  if (/^bicicleta/.test(n)) return r('bicicleta')
+  if (/flexo.?extension de cadera/.test(n)) return r('piernas_alternas')
   if (/almeja/.test(n)) return r('almeja')
   if (/^roll ?up/.test(n)) return r('roll_up')
   if (/elevando (las )?caderas|crunch inverso/.test(n)) return r('inverso')
