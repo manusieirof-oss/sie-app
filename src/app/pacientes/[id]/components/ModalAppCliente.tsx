@@ -9,6 +9,8 @@ import { Ic } from '@/lib/icons'
 export default function ModalAppCliente({ pac, onCerrar }: { pac: any, onCerrar: () => void }) {
   const [tiene, setTiene] = useState<null | { ultimo: string | null, pruebas: boolean, solo: boolean }>(null)
   const [enlace, setEnlace] = useState('')
+  /** El código de 6 cifras: vale 7 días, para entrar desde la app instalada. */
+  const [codigo, setCodigo] = useState('')
   const [trabajando, setTrabajando] = useState(false)
   const [error, setError] = useState('')
 
@@ -30,13 +32,25 @@ export default function ModalAppCliente({ pac, onCerrar }: { pac: any, onCerrar:
     const j = await r.json().catch(() => ({}))
     setTrabajando(false)
     if (!r.ok) { setError(j.error || 'No se ha podido.'); return }
-    if (accion === 'enlace') setEnlace(j.enlace); else setEnlace('')
+    if (accion === 'enlace') { setEnlace(j.enlace); setCodigo(j.codigo || '') } else { setEnlace(''); setCodigo('') }
     cargar()
   }
 
   const tel = (pac.telefono || '').replace(/\D/g, '')
   const wa = tel ? (tel.length === 9 ? '34' + tel : tel) : ''
-  const texto = `Hola ${pac.nombre}, este es tu acceso a la app del centro. Ábrelo en tu móvil (sirve durante un rato): ${enlace}`
+  const cod = codigo ? `${codigo.slice(0, 3)} ${codigo.slice(3)}` : ''
+  // EL MENSAJE CON LOS PASOS: antes solo decía «ábrelo en tu móvil» y no explicaba cómo
+  // instalarla ni cómo volver a entrar (aviso de Sara).
+  const texto = `Hola ${pac.nombre}, esta es la app del centro 💪
+
+1️⃣ Abre este enlace en Safari (iPhone) o en Chrome (Android):
+${enlace}
+
+2️⃣ Instálala en tu móvil:
+• iPhone: toca Compartir (el cuadrado con la flecha) → «Añadir a pantalla de inicio».
+• Android: toca ⋮ (arriba a la derecha) → «Instalar app» o «Añadir a pantalla de inicio».
+
+3️⃣ Ábrela desde el icono nuevo${cod ? ` y, si te lo pide, escribe tu código: ${cod}` : ''}.${cod ? '\nEl código vale 7 días: sirve también para entrar desde otro móvil.' : ''}`
 
   return (
     <div className="modal-bg" onClick={e => { if (e.target === e.currentTarget) onCerrar() }}>
@@ -49,11 +63,12 @@ export default function ModalAppCliente({ pac, onCerrar }: { pac: any, onCerrar:
         {!enlace && <button className="btn btn-p" disabled={trabajando} onClick={() => llamar('enlace')}>{trabajando ? 'Generando…' : tiene ? 'Generar un enlace nuevo' : 'Generar su enlace'}</button>}
         {enlace && <>
           <input className="input" readOnly value={enlace} onFocus={e => e.currentTarget.select()} style={{ fontSize: 12, marginBottom: 10 }}/>
+          {cod && <div style={{ fontSize: 13, marginBottom: 10 }}>Código para entrar desde la app: <b style={{ fontSize: 18, letterSpacing: 2 }}>{cod}</b> <span style={{ color: 'var(--grl)', fontSize: 12 }}>· vale 7 días</span></div>}
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
             {wa && <a className="btn btn-p" href={`https://wa.me/${wa}?text=${encodeURIComponent(texto)}`} target="_blank" rel="noreferrer"><Ic name="mensaje" size={13}/> Mandar por WhatsApp</a>}
             <button className="btn btn-s" onClick={() => navigator.clipboard?.writeText(texto)}>Copiar mensaje</button>
           </div>
-          <p style={{ fontSize: 12, color: 'var(--grl)', marginBottom: 0 }}>Caduca en poco tiempo. Si no le funciona, genera otro.</p>
+          <p style={{ fontSize: 12, color: 'var(--grl)', marginBottom: 0 }}>El mensaje lleva los pasos para instalarla. El enlace caduca pronto; el código sirve 7 días. Si no le funciona, genera otro.</p>
         </>}
         {error && <p style={{ color: 'var(--red)', fontSize: 13 }}>{error}</p>}
         {/* EN PRUEBAS: ve lo nuevo de la app antes que nadie (para probarlo tú). */}

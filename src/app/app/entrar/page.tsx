@@ -19,7 +19,8 @@ function Entrar() {
     <div className="capp-centro">
       {error ? <>
         <h1>Este enlace ya no sirve</h1>
-        <p>Los enlaces caducan al poco tiempo. Pide uno nuevo en el centro y ábrelo en este móvil.</p>
+        <p>Los enlaces solo sirven una vez. Si tienes tu código de 6 cifras, entra con él:</p>
+        <a className="capp-boton" href="/app">Entrar con mi código</a>
       </> : <h1>Entrando…</h1>}
     </div>
   )

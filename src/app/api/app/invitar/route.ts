@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
+import { createHash, randomInt } from 'crypto'
 
 // APP DE CLIENTES: EL ENLACE PARA ENTRAR.
 //
@@ -61,7 +62,17 @@ export async function POST(req: Request) {
     const { data: link, error } = await adm.auth.admin.generateLink({ type: 'magiclink', email })
     if (error) throw error
     const origen = req.headers.get('origin') || new URL(req.url).origin
-    return NextResponse.json({ enlace: `${origen}/app/entrar?t=${encodeURIComponent(link.properties.hashed_token)}`, nombre: pac.nombre })
+    /* EL CÓDIGO DE 6 CIFRAS (sql/app-25): vale 7 días y varias veces, para entrar desde la
+       app instalada o desde otro móvil (ver /api/app/codigo). Uno por persona: el nuevo
+       sustituye al anterior. */
+    let codigo = ''
+    await adm.from('app_codigos').delete().eq('paciente_id', pac.id)
+    for (let i = 0; i < 5 && !codigo; i++) {
+      const c = String(randomInt(0, 1000000)).padStart(6, '0')
+      const { error: ec } = await adm.from('app_codigos').insert({ paciente_id: pac.id, hash: createHash('sha256').update('sie-app:' + c).digest('hex'), expira: new Date(Date.now() + 7 * 864e5).toISOString() })
+      if (!ec) codigo = c
+    }
+    return NextResponse.json({ enlace: `${origen}/app/entrar?t=${encodeURIComponent(link.properties.hashed_token)}`, nombre: pac.nombre, codigo })
   } catch (e: any) {
     return NextResponse.json({ error: e?.message || 'No se ha podido.' }, { status: 500 })
   }

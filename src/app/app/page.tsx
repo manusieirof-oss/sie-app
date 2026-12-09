@@ -161,30 +161,51 @@ export default function InicioApp() {
   )
 }
 
-/* SIN SESIÓN. Además de abrir el enlace, se puede PEGAR aquí: en iPhone la app instalada
-   no comparte la sesión con Safari, y los enlaces de WhatsApp se abren en Safari. */
+/* SIN SESIÓN: ENTRAR CON EL CÓDIGO. En iPhone la app instalada no comparte la sesión con
+   Safari y el enlace solo vale una vez: con el código de 6 cifras (7 días) se entra desde
+   el icono o desde otro móvil. Sigue valiendo pegar el enlace. */
 function Fuera() {
+  const [codigo, setCodigo] = useState('')
   const [texto, setTexto] = useState('')
+  const [conEnlace, setConEnlace] = useState(false)
   const [error, setError] = useState('')
   const [entrando, setEntrando] = useState(false)
-  async function entrar() {
+  async function conToken(t: string) {
+    const { error } = await supabase.auth.verifyOtp({ token_hash: t, type: 'magiclink' })
+    if (error) { setError('No se ha podido entrar. Pide un código nuevo en el centro.'); return }
+    window.location.reload()
+  }
+  async function entrarCodigo() {
+    setError(''); setEntrando(true)
+    const r = await fetch('/api/app/codigo', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ codigo }) })
+    const j = await r.json().catch(() => ({}))
+    if (!r.ok || !j.t) { setEntrando(false); setError(j.error || 'Ese código no vale.'); return }
+    await conToken(j.t); setEntrando(false)
+  }
+  async function entrarEnlace() {
     setError('')
     let t = ''
     // Vale el enlace solo o el mensaje entero de WhatsApp: se busca el «t=…» dentro.
     const m = texto.match(/[?&]t=([^\s&]+)/)
     if (m) { try { t = decodeURIComponent(m[1]) } catch { t = m[1] } }
     if (!t) { setError('Eso no parece tu enlace. Cópialo entero del mensaje del centro.'); return }
-    setEntrando(true)
-    const { error } = await supabase.auth.verifyOtp({ token_hash: t, type: 'magiclink' })
-    setEntrando(false)
-    if (error) setError('Este enlace ya no sirve. Pide uno nuevo en el centro.'); else window.location.reload()
+    setEntrando(true); await conToken(t); setEntrando(false)
   }
   return (
     <div className="capp-centro">
       <h1>Tu entreno, en el móvil</h1>
-      <p>Para entrar, abre el enlace que te mandamos desde el centro. Si tienes la app en tu pantalla de inicio, copia el enlace y pégalo aquí:</p>
-      <input className="capp-campo" value={texto} onChange={e => setTexto(e.target.value)} placeholder="Pega aquí tu enlace" inputMode="url" autoCapitalize="off" autoCorrect="off"/>
-      <button type="button" className="capp-boton" disabled={entrando || !texto.trim()} onClick={entrar}>{entrando ? 'Entrando…' : 'Entrar'}</button>
+      {!conEnlace ? <>
+        <p>Escribe el código de 6 cifras que te mandamos desde el centro:</p>
+        <input className="capp-campo" value={codigo} onChange={e => setCodigo(e.target.value.replace(/\D/g, '').slice(0, 6))} placeholder="000000"
+          inputMode="numeric" autoComplete="one-time-code" style={{ fontSize: 28, letterSpacing: 8, textAlign: 'center' }}/>
+        <button type="button" className="capp-boton" disabled={entrando || codigo.length !== 6} onClick={entrarCodigo}>{entrando ? 'Entrando…' : 'Entrar'}</button>
+        <button type="button" onClick={() => { setConEnlace(true); setError('') }} style={{ background: 'none', border: 'none', color: 'inherit', opacity: .7, marginTop: 12, textDecoration: 'underline', fontFamily: 'inherit' }}>Tengo un enlace</button>
+      </> : <>
+        <p>Copia el enlace del mensaje del centro y pégalo aquí:</p>
+        <input className="capp-campo" value={texto} onChange={e => setTexto(e.target.value)} placeholder="Pega aquí tu enlace" inputMode="url" autoCapitalize="off" autoCorrect="off"/>
+        <button type="button" className="capp-boton" disabled={entrando || !texto.trim()} onClick={entrarEnlace}>{entrando ? 'Entrando…' : 'Entrar'}</button>
+        <button type="button" onClick={() => { setConEnlace(false); setError('') }} style={{ background: 'none', border: 'none', color: 'inherit', opacity: .7, marginTop: 12, textDecoration: 'underline', fontFamily: 'inherit' }}>Tengo un código</button>
+      </>}
       {error && <p style={{ color: 'var(--mora)' }}>{error}</p>}
     </div>
   )
