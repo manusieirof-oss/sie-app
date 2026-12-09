@@ -2,6 +2,7 @@
 import { useState } from 'react'
 import { Ic } from '@/lib/icons'
 import { supabase } from '@/lib/supabase'
+import { eliminarCitaDel } from '@/lib/gestionCita'
 
 export default function ClinicaTab({ ajustes, set }: any) {
   const [subiendoLogo, setSubiendoLogo] = useState(false)
@@ -52,6 +53,28 @@ export default function ClinicaTab({ ajustes, set }: any) {
     setEv({ tipo:ev.tipo, titulo:'', fecha_inicio:'', fecha_fin:'', anual:ev.anual })
   }
   const fmt = (f:string) => new Date(f+'T12:00:00').toLocaleDateString('es-ES',{day:'numeric',month:'short'})
+
+  /* DÍA CERRADO: BORRAR SUS CITAS. Un festivo o un cierre no borra nada solo: con el botón
+     se cuentan las citas de esos días, se pregunta dos veces (la segunda, escribiendo BORRAR)
+     y se borran una a una como desde la agenda (recuperaciones, bonos y sesiones se recolocan). */
+  const [borrando, setBorrando] = useState<string>('')
+  const borrarCitasDe = async (desde:string, hasta:string, nombre:string) => {
+    const { data, error } = await supabase.from('citas').select('id,bono_id').gte('fecha', desde).lte('fecha', hasta || desde)
+    if (error) { alert('No se han podido mirar las citas: ' + error.message); return }
+    const lista = data || []
+    const dias = hasta && hasta !== desde ? `del ${fmt(desde)} al ${fmt(hasta)}` : `del ${fmt(desde)}`
+    if (!lista.length) { alert(`No hay citas ${dias}.`); return }
+    if (!confirm(`${nombre}: hay ${lista.length} ${lista.length === 1 ? 'cita' : 'citas'} ${dias}.\n\n¿Quieres BORRARLAS todas? No se puede deshacer.`)) return
+    if ((prompt(`Para confirmar, escribe BORRAR (se borrarán ${lista.length} citas ${dias}):`) || '').trim().toUpperCase() !== 'BORRAR') { alert('No se ha borrado nada.'); return }
+    let ok = 0; const fallos: string[] = []
+    for (let i = 0; i < lista.length; i++) {
+      setBorrando(`Borrando ${i + 1} de ${lista.length}…`)
+      const r = await eliminarCitaDel(lista[i])
+      if (r.ok) ok++; else fallos.push(r.error)
+    }
+    setBorrando('')
+    alert(`Borradas ${ok} de ${lista.length} citas ${dias}.` + (fallos.length ? `\n\nNo se pudieron borrar ${fallos.length}:\n` + fallos.slice(0, 3).join('\n') : ''))
+  }
 
   return (
     <>
@@ -156,6 +179,8 @@ export default function ClinicaTab({ ajustes, set }: any) {
       <div className="card-title"><span className="ct-l"><Ic name="calendario"/> Festivos, cierres y vacaciones</span></div>
       <div style={{fontSize:10,color:'var(--grl)',marginBottom:10}}>Se marcan en la vista Mes de la agenda. Los festivos nacionales y de Galicia ya vienen puestos; aquí añades los locales de Poio (o cambios), cierres de la clínica y vacaciones de trabajadores.</div>
 
+      {borrando && <div style={{fontSize:11,fontWeight:600,color:'var(--red)',marginBottom:8}}>{borrando}</div>}
+      <div style={{fontSize:10,color:'var(--grl)',marginBottom:10}}>En un festivo o cierre, «🗑 Borrar citas» borra las citas de esos días. Antes te dice cuántas hay y te pide confirmarlo dos veces.</div>
       <div style={{marginBottom:12}}>
         {eventos.length===0 && <div style={{fontSize:10,color:'var(--grl)',marginBottom:8}}>Sin eventos añadidos.</div>}
         {eventos.map((e:any,i:number)=>{
@@ -166,6 +191,8 @@ export default function ClinicaTab({ ajustes, set }: any) {
               <span style={{fontSize:8,fontWeight:600,color:m.color,background:m.bg,borderRadius:99,padding:'3px 9px',flexShrink:0}}>{m.label}</span>
               <span style={{fontSize:11,color:'var(--n)',flex:1,whiteSpace:'nowrap',overflow:'hidden',textOverflow:'ellipsis'}}>{e.titulo}</span>
               <span style={{fontSize:10,color:'var(--grl)',flexShrink:0}}>{rango}{e.anual?' · cada año':''}</span>
+              {e.tipo!=='vacaciones' && !e.anual && <button disabled={!!borrando} onClick={()=>borrarCitasDe(e.fecha_inicio, e.fecha_fin, e.titulo)} style={{fontSize:9,color:'var(--red)',background:'#fff',border:'1px solid var(--red)',borderRadius:6,padding:'2px 7px',cursor:'pointer',flexShrink:0}} title="Borra las citas de estos días (pregunta antes)">🗑 Borrar citas</button>}
+              {e.tipo!=='vacaciones' && e.anual && <button disabled={!!borrando} onClick={()=>{ const y = new Date().getFullYear(); borrarCitasDe(y + e.fecha_inicio.slice(4), y + (e.fecha_fin||e.fecha_inicio).slice(4), e.titulo + ' ' + y) }} style={{fontSize:9,color:'var(--red)',background:'#fff',border:'1px solid var(--red)',borderRadius:6,padding:'2px 7px',cursor:'pointer',flexShrink:0}} title="Borra las citas de estos días de este año (pregunta antes)">🗑 Borrar citas {new Date().getFullYear()}</button>}
               <button onClick={()=>setEventos(eventos.filter((_,j)=>j!==i))} style={{fontSize:9,color:'var(--red)',background:'none',border:'none',cursor:'pointer',flexShrink:0}} title="Quitar">✕</button>
             </div>
           )
