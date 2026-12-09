@@ -13,6 +13,7 @@ import RentabilidadTab from './components/RentabilidadTab'
 import PrevisionTab from './components/PrevisionTab'
 import SimuladorTab from './components/SimuladorTab'
 import BeneficioTab from './components/BeneficioTab'
+import CandadoFinanzas, { ModalCodigoFinanzas } from './components/CandadoFinanzas'
 import { cargarBonosTipos, BonoTipo, esVentaPuntual, ingresoDelMes, cuotasRecurrentes, unaCuotaPorPacienteYMes, cobrosDesde } from '@/lib/bonos'
 import { mesISO } from '@/lib/fechas'
 import { facturasDelAnio, type Factura } from '@/lib/facturado'
@@ -58,6 +59,10 @@ export default function FinanzasPage() {
   const [loading, setLoading] = useState(true)
   const [fallos, setFallos] = useState<string[]>([])
   const [autorizado, setAutorizado] = useState<boolean|null>(null)
+  // El código de 4 cifras: se pide cada vez que se entra en Finanzas (al salir se olvida).
+  const [abierto, setAbierto] = useState(false)
+  const [soyAdmin, setSoyAdmin] = useState(false)
+  const [verCodigo, setVerCodigo] = useState(false)
   const router = useRouter()
 
   useEffect(() => { verificarAcceso() }, [])
@@ -79,6 +84,7 @@ export default function FinanzasPage() {
     const { data: perfil } = await supabase.from('perfiles').select('*').eq('user_id', user.id).maybeSingle()
     const tieneAcceso = perfil?.rol === 'admin' || perfil?.permisos?.finanzas === true
     setAutorizado(tieneAcceso)
+    setSoyAdmin(perfil?.rol === 'admin')
     if (tieneAcceso) cargar()
   }
 
@@ -194,6 +200,8 @@ export default function FinanzasPage() {
     </div>
   )
 
+  if (!abierto) return <CandadoFinanzas onAbierto={() => setAbierto(true)}/>
+
   return (
     <div>
       <div style={{display:'flex',alignItems:'center',gap:12,marginBottom:12,flexWrap:'wrap'}}>
@@ -222,6 +230,13 @@ export default function FinanzasPage() {
               lado del selector de mes. Lleva a datos inventados. */}
           <Ic name="progreso" size={11}/> Banco de pruebas
         </Link>
+        {soyAdmin && (
+          <button type="button" onClick={() => setVerCodigo(true)} title="Poner o cambiar el código de 4 cifras de Finanzas"
+            style={{fontSize:10,color:'var(--grl)',background:'none',border:'none',cursor:'pointer',display:'inline-flex',alignItems:'center',gap:4,fontFamily:'inherit',padding:0}}>
+            <Ic name="candado" size={11}/> Código
+          </button>
+        )}
+        {verCodigo && <ModalCodigoFinanzas onCerrar={() => setVerCodigo(false)}/>}
       </div>
 
       {fallos.length > 0 && (
