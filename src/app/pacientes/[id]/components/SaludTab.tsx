@@ -17,6 +17,7 @@ import SaludRegistrosTest from './SaludRegistrosTest'
 import SaludDetalle from './SaludDetalle'
 import SaludLista from './SaludLista'
 import SaludMapa from './SaludMapa'
+import EvaluacionesPendientes from '@/components/EvaluacionesPendientes'
 
 export default function SaludTab({ id, pac, deportesPac, molestias, patologias, escalas, medicamentos, alergias, intolerancias, operaciones, tests, cargar, onNuevoTest, abrirTest, testsLib = [] }: any) {
   const [molsBiblio, setMolsBiblio] = useState<any[]>([])
@@ -328,6 +329,7 @@ export default function SaludTab({ id, pac, deportesPac, molestias, patologias, 
 
   return (
     <>
+      {abrirTest && <EvaluacionesPendientes pacienteId={id} abrirTest={abrirTest} refrescar={(tests || []).length}/>}
       <div className="vista-sw">
         {([['lista','lista','Lista'],['mapa','cuerpo','Mapa corporal']] as const).map(([v,ic,l])=>(
           <button key={v} className={`vista-b ${vista===v?'on':''}`} onClick={()=>setVista(v)}>

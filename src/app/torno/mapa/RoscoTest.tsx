@@ -1,4 +1,5 @@
 'use client'
+import { CAPACIDADES } from '@/components/ExploradorTests'
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { supabase } from '@/lib/supabase'
@@ -51,7 +52,7 @@ export default function RoscoTest({ test, etiquetas, objetivos, onGuardado, onCe
     id: test?.id || '', nombre: test?.nombre || '', descripcion: test?.descripcion || '', video_url: test?.video_url || '',
     frecuencia_meses: test?.frecuencia_meses || 3, logica: test?.logica || 'cualquiera', items: test?.items || [],
     bandas: test?.bandas || [], baremos: test?.baremos || [], etiquetas_relacionadas: test?.etiquetas_relacionadas || [],
-    etiquetas_bloquea: test?.etiquetas_bloquea || [], tipo_lado: test?.tipo_lado || 'bilateral',
+    etiquetas_bloquea: test?.etiquetas_bloquea || [], tipo_lado: test?.tipo_lado || 'bilateral', capacidad: test?.capacidad || '',
     imagen_url: test?.imagen_url || '', imagen_file: null as File | null,
   }))
   const [abierto, setAbierto] = useState<Clave | null>(test ? null : 'nombre')
@@ -100,6 +101,8 @@ export default function RoscoTest({ test, etiquetas, objetivos, onGuardado, onCe
       nombre: d.nombre.trim(), descripcion: d.descripcion, video_url: d.video_url, frecuencia_meses: d.frecuencia_meses, logica: d.logica,
       items: d.items || [], bandas: conBandas ? (d.bandas || []) : [], baremos: esBaremo(d) ? (d.baremos || []) : [],
       etiquetas_relacionadas: d.etiquetas_relacionadas || [], etiquetas_bloquea: d.etiquetas_bloquea || [], tipo_lado: d.tipo_lado || 'bilateral',
+      // Solo si se ha tocado: así guardar no depende de la columna si aún no se ha creado.
+      ...((d.capacidad || '') !== (test?.capacidad || '') ? { capacidad: d.capacidad || null } : {}),
     }
     let id = d.id
     if (!id) {
@@ -185,6 +188,13 @@ export default function RoscoTest({ test, etiquetas, objetivos, onGuardado, onCe
     )
     if (k === 'lados') return (
       <div style={{ display: 'grid', gap: 6 }}>
+        <div style={{ fontSize: 11, fontWeight: 600, color: 'var(--grl)', textTransform: 'uppercase', letterSpacing: .4 }}>Qué mide</div>
+        <div style={{ display: 'flex', gap: 5, flexWrap: 'wrap', marginBottom: 6 }}>
+          {CAPACIDADES.filter(([c]) => c && c !== 'sin').map(([c, t]) => (
+            <button key={c} type="button" className={`chip-sel ${d.capacidad === c ? 'on' : ''}`} onClick={() => set('capacidad', d.capacidad === c ? '' : c)}>{t}</button>
+          ))}
+        </div>
+        <div style={{ fontSize: 11, fontWeight: 600, color: 'var(--grl)', textTransform: 'uppercase', letterSpacing: .4 }}>Lados</div>
         {([['bilateral', 'Bilateral / único', 'Una sola medida'], ['lateral', 'Izquierdo / Derecho', 'Se mide cada lado y se comparan']] as const).map(([v, t, a]) => {
           const on = (d.tipo_lado || 'bilateral') === v
           return (

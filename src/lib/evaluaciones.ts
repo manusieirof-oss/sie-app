@@ -174,6 +174,15 @@ export async function evaluacionAbiertaPara(pacienteId: string, testId: string):
     .select('id,fase_id,fecha').eq('paciente_id', pacienteId).is('cerrada_el', null)
   if (evs == null || evs.length === 0) return null
 
+  // Lo pedido A MANO (suelta o añadido a una fase) manda: es justo para lo que se programó.
+  const { data: aMano } = await supabase.from('evaluaciones_tests')
+    .select('evaluacion_id').eq('test_id', testId).eq('extra', true).in('evaluacion_id', evs.map((e: any) => e.id))
+  if (aMano && aMano.length > 0) {
+    const cand = evs.filter((e: any) => aMano.some((r: any) => r.evaluacion_id === e.id))
+    cand.sort((a: any, b: any) => String(a.fecha || '').localeCompare(String(b.fecha || '')))
+    return cand[0].id
+  }
+
   const { data: objs } = await supabase.from('objetivos_tests')
     .select('objetivo_id').eq('test_id', testId)
   const ids = (objs || []).map((r: any) => r.objetivo_id)
@@ -375,7 +384,20 @@ export async function testsPorDia(pacienteId: string): Promise<Record<string, Te
   })
 
   const todosObj = Array.from(new Set(Object.values(objsDeFase).flat()))
-  if (todosObj.length === 0) return {}
+  // Los añadidos a mano a una fase (las sueltas van por `pendientesHoy`).
+  const extrasPorDia: Record<string, TestDelDia[]> = {}
+  const deFase = evs.filter((e: any) => e.fase_id)
+  if (deFase.length > 0) {
+    const { data: ex } = await supabase.from('evaluaciones_tests')
+      .select('evaluacion_id,test_id,items,fecha, tests:test_id(*)').in('evaluacion_id', deFase.map((e: any) => e.id)).eq('extra', true)
+    ;(ex || []).forEach((r: any) => {
+      const ev = deFase.find((e: any) => e.id === r.evaluacion_id), t = Array.isArray(r.tests) ? r.tests[0] : r.tests
+      const f = r.fecha || ev?.fecha
+      if (!ev || !t || !f || t.archivado_el) return
+      ;(extrasPorDia[f] ||= []).push({ evaluacionId: ev.id, faseId: ev.fase_id, asignacionId: ev.asignacion_id, test: t, items: r.items || [] })
+    })
+  }
+  if (todosObj.length === 0) return extrasPorDia
 
   // 3. Fuera solo lo YA LOGRADO. Que el paciente no lleve el objetivo en su ficha
   //    no quita el test de la sala: lo has programado para ese dia, asi que toca —y
@@ -412,6 +434,11 @@ export async function testsPorDia(pacienteId: string): Promise<Record<string, Te
       })
     })
   })
+  Object.entries(extrasPorDia).forEach(([f, l]) => l.forEach(x => {
+    const ya = (porDia[f] ||= []).find(y => y.test.id === x.test.id)
+    if (ya) { if (ya.items.length && x.items.length) ya.items = Array.from(new Set([...ya.items, ...x.items])); else ya.items = [] }
+    else porDia[f].push(x)
+  }))
   return porDia
 }
 
@@ -493,3 +520,126 @@ export async function decidirFase(d: { pacienteId: string, asignacionId: string,
   const { error } = await supabase.from('evaluaciones').update(cambios).eq('id', ev.id)
   return error ? { ok: false as const, error: error.message } : { ok: true as const }
 }
+
+// ---------------------------------------------------------------------------
+// EVALUACIONES SUELTAS Y AÑADIDOS (sql/evaluaciones-sueltas.sql)
+//
+// Una evaluación sin ciclo: «evaluar esto para tal día». Sale de la revaloración, de la
+// ficha o de terminar un test. Sus tests van en `evaluaciones_tests` con los ítems que se
+// miran (vacío = el test entero). En la de un ciclo, una fila `extra` es algo añadido a
+// mano además de lo que piden los objetivos de la fase.
+//
+// Medir sigue siendo pasar el test como siempre: el resultado se atribuye a la evaluación
+// (`evaluacionAbiertaPara`) y, cuando ya está todo lo suyo, la suelta se cierra sola.
+// ---------------------------------------------------------------------------
+
+export type OrigenEvaluacion = 'revaloracion' | 'ficha' | 'test'
+export type TestPedido = { test_id: string, items: string[] }
+
+export async function crearEvaluacionSuelta(d: {
+  pacienteId: string, fecha: string, origen: OrigenEvaluacion, tests: TestPedido[], nota?: string | null,
+}) {
+  if (!d.pacienteId || d.tests.length === 0) return { ok: false as const, error: 'No hay nada que evaluar' }
+  const { data: ev, error } = await supabase.from('evaluaciones').insert({
+    paciente_id: d.pacienteId, asignacion_id: null, fase_id: null, fecha: d.fecha,
+    momento: 'final', origen: d.origen, nota: d.nota || null,
+  }).select('id').single()
+  if (error || !ev) return { ok: false as const, error: error?.message || 'No se ha podido crear' }
+  const filas = d.tests.map(t => ({ evaluacion_id: ev.id, test_id: t.test_id, fecha: d.fecha, items: t.items || [], extra: true }))
+  const { error: e2 } = await supabase.from('evaluaciones_tests').insert(filas)
+  if (e2) { await supabase.from('evaluaciones').delete().eq('id', ev.id); return { ok: false as const, error: e2.message } }
+  return { ok: true as const, id: ev.id as string }
+}
+
+/** Añadir tests o ítems a una evaluación que ya existe (la de una fase de un ciclo). */
+export async function anadirAEvaluacion(evaluacionId: string, tests: TestPedido[], fecha?: string | null) {
+  if (!evaluacionId || tests.length === 0) return { ok: true as const }
+  const { error } = await supabase.from('evaluaciones_tests').upsert(
+    tests.map(t => ({ evaluacion_id: evaluacionId, test_id: t.test_id, fecha: fecha || null, items: t.items || [], extra: true })),
+    { onConflict: 'evaluacion_id,test_id' })
+  return error ? { ok: false as const, error: error.message } : { ok: true as const }
+}
+
+/** Lo añadido a mano a una evaluación (no lo que piden los objetivos de la fase). */
+export async function extrasDe(evaluacionId: string): Promise<{ test: any, items: string[], fecha: string | null }[]> {
+  const { data } = await supabase.from('evaluaciones_tests')
+    .select('test_id,items,fecha,extra, tests:test_id(*)').eq('evaluacion_id', evaluacionId).eq('extra', true)
+  return (data || []).map((r: any) => ({ test: Array.isArray(r.tests) ? r.tests[0] : r.tests, items: r.items || [], fecha: r.fecha || null }))
+    .filter(x => x.test)
+}
+
+export async function quitarDeEvaluacion(evaluacionId: string, testId: string) {
+  const { error } = await supabase.from('evaluaciones_tests').delete().eq('evaluacion_id', evaluacionId).eq('test_id', testId)
+  if (error) return { ok: false as const, error: error.message }
+  // Una suelta que se queda sin nada, fuera.
+  const { data: ev } = await supabase.from('evaluaciones').select('id,fase_id').eq('id', evaluacionId).maybeSingle()
+  if (ev && ev.fase_id == null) {
+    const { count } = await supabase.from('evaluaciones_tests').select('test_id', { count: 'exact', head: true }).eq('evaluacion_id', evaluacionId)
+    if (!count) await supabase.from('evaluaciones').delete().eq('id', evaluacionId)
+  }
+  return { ok: true as const }
+}
+
+/** Pasarlo a otro día (el botón «Otro día» del taller, o cambiar la fecha en la ficha). */
+export async function moverTestDeEvaluacion(evaluacionId: string, testId: string, fecha: string) {
+  const { error } = await supabase.from('evaluaciones_tests').update({ fecha }).eq('evaluacion_id', evaluacionId).eq('test_id', testId)
+  return error ? { ok: false as const, error: error.message } : { ok: true as const }
+}
+
+export type EvaluacionPendiente = {
+  evaluacionId: string, origen: string | null, faseId: string | null, test: any, items: string[],
+  fecha: string | null, hecho: boolean, nota: string | null,
+}
+
+/**
+ * LO QUE TIENE PENDIENTE DE EVALUAR (ficha y taller): las sueltas abiertas y lo añadido a
+ * mano a las de sus ciclos. Lo de los objetivos de cada fase sigue en su ciclo, como siempre.
+ */
+export async function pendientesDe(pacienteId: string): Promise<EvaluacionPendiente[]> {
+  if (!pacienteId) return []
+  const { data: evs } = await supabase.from('evaluaciones')
+    .select('id,fecha,fase_id,origen,nota,created_at').eq('paciente_id', pacienteId).is('cerrada_el', null)
+  if (!evs || evs.length === 0) return []
+  const { data: filas } = await supabase.from('evaluaciones_tests')
+    .select('evaluacion_id,test_id,items,fecha,extra, tests:test_id(*)').in('evaluacion_id', evs.map((e: any) => e.id)).eq('extra', true)
+  if (!filas || filas.length === 0) return []
+  // Hecho = ya hay un resultado de ese test desde que se programó.
+  const tids = Array.from(new Set(filas.map((f: any) => f.test_id)))
+  const { data: res } = await supabase.from('resultados_tests').select('test_id,fecha,created_at')
+    .eq('paciente_id', pacienteId).in('test_id', tids)
+  const out: EvaluacionPendiente[] = []
+  for (const f of filas as any[]) {
+    const ev = evs.find((e: any) => e.id === f.evaluacion_id)
+    const t = Array.isArray(f.tests) ? f.tests[0] : f.tests
+    if (!ev || !t || t.archivado_el) continue
+    const desde = String(ev.created_at || '')
+    const hecho = (res || []).some((r: any) => r.test_id === f.test_id && String(r.created_at || '') >= desde)
+    out.push({ evaluacionId: ev.id, origen: ev.origen || null, faseId: ev.fase_id || null, test: t, items: f.items || [],
+      fecha: f.fecha || ev.fecha || null, hecho, nota: ev.nota || null })
+  }
+  return out.sort((a, b) => String(a.fecha || '9999').localeCompare(String(b.fecha || '9999')))
+}
+
+/** Para el taller: lo que toca hoy o ya tocaba y sigue sin medir. */
+export async function pendientesHoy(pacienteId: string, dia: string) {
+  return (await pendientesDe(pacienteId)).filter(p => !p.hecho && (p.fecha == null || p.fecha <= dia))
+}
+
+/** Una suelta con todo medido se cierra sola (tras guardar un test). */
+export async function cerrarSueltaSiCompleta(evaluacionId: string | null) {
+  if (!evaluacionId) return
+  const { data: ev } = await supabase.from('evaluaciones').select('id,paciente_id,fase_id,created_at,cerrada_el').eq('id', evaluacionId).maybeSingle()
+  if (!ev || ev.fase_id != null || ev.cerrada_el) return
+  const p = (await pendientesDe(ev.paciente_id)).filter(x => x.evaluacionId === evaluacionId)
+  if (p.length > 0 && p.every(x => x.hecho)) await supabase.from('evaluaciones').update({ cerrada_el: new Date().toISOString() }).eq('id', evaluacionId)
+}
+
+/** «Evaluar en 1 mes»… de hoy a la fecha. */
+export function fechaEn(cuanto: '2s' | '1m' | '2m' | '3m' | '6m', desde = hoyISO()): string {
+  const d = new Date(desde + 'T12:00:00')
+  if (cuanto === '2s') d.setDate(d.getDate() + 14)
+  else d.setMonth(d.getMonth() + Number(cuanto[0]))
+  return d.toISOString().slice(0, 10)
+}
+
+export const ORIGENES: Record<string, string> = { revaloracion: 'de su revaloración', ficha: 'puesto en su ficha', test: 'tras un test' }

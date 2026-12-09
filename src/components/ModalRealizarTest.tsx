@@ -97,6 +97,13 @@ export default function ModalRealizarTest({ test, tv, onCambiar, onCerrar, pie, 
      siempre. Así vale igual en la ficha (guarda al momento) y en la valoración (acumula
      hasta el final), sin salir de la pantalla ni perder lo que ya estaba puesto. */
   const prot = protocoloDe(test)
+  // Ítems que rellena el DynaMo (vald_mapeo): al hacerlo con el dinamómetro se apuntan solos.
+  const [deVald, setDeVald] = useState<string[]>([])
+  useEffect(() => {
+    if (!test?.id) return
+    import('@/lib/supabase').then(({ supabase }) => supabase.from('vald_mapeo').select('item').eq('test_id', test.id)
+      .then(({ data }) => setDeVald(Array.from(new Set((data || []).map((r: any) => String(r.item)))))))
+  }, [test?.id])
   const [camara, setCamara] = useState(false)
   function pasarDeCamara(r: PorLado) {
     const nuevos = { ...(tv.lados || {}) }
@@ -182,6 +189,14 @@ export default function ModalRealizarTest({ test, tv, onCambiar, onCerrar, pie, 
         </div>
 
         <div style={{ flex: 1, overflowY: 'auto', padding: 16 }}>
+          {(deVald.length > 0 || prot) && (
+            <div style={{ display: 'grid', gap: 6, marginBottom: 12 }}>
+              {deVald.length > 0 && <div style={{ fontSize: 12.5, background: '#EEF4FB', border: '1px solid #C9DAF0', borderRadius: 10, padding: '8px 12px', color: '#2F4E78' }}>
+                📊 <b>Lo mide el DynaMo (VALD):</b> {deVald.join(', ')}. Al hacerlo con el dinamómetro se apunta solo y cuenta ese dato. Si lo escribes aquí a mano, cuenta lo que pongas.</div>}
+              {prot && <div style={{ fontSize: 12.5, background: '#F3EEFA', border: '1px solid #DCCDEE', borderRadius: 10, padding: '8px 12px', color: '#4E3A78' }}>
+                🎥 <b>Se mide con la cámara:</b> pulsa «📷 Con cámara» arriba y el programa de grabación lo mide. Si hace falta, puedes ponerlo a mano.</div>}
+            </div>
+          )}
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 18 }}>
 
             {/* QUÉ ES EL TEST · igual que en la biblioteca */}

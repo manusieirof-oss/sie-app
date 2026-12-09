@@ -32,7 +32,7 @@ import { hoyISO } from '@/lib/fechas'
 import { aplicarAjustes, sinAjustes } from '@/lib/ajustesCita'
 import { rotarVariantes } from '@/lib/rotarVariantes'
 import { avisarGuia } from '@/lib/guiaEventos'
-import { testsPorDia } from '@/lib/evaluaciones'
+import { testsPorDia, pendientesHoy, moverTestDeEvaluacion, fijarDiaDeTest, ORIGENES, type EvaluacionPendiente } from '@/lib/evaluaciones'
 import { testsPorConfirmar, confirmarAMano } from '@/lib/mantenimiento'
 import { registrarResultadoTest, ladoOpuesto } from '@/lib/tests'
 import { sugerirObjetivos } from '@/lib/ejercicioObjetivos'
@@ -246,6 +246,8 @@ export default function ModoClase({ solo }: { solo?: SoloTaller } = {}) {
    * de mirarlo, no serviria de nada haberlo programado.
    */
   const [testsHoy, setTestsHoy] = useState<Record<string, any[]>>({})
+  // Lo programado para evaluar (revaloración, ficha, tras un test) que toca hoy o ya tocaba.
+  const [evalHoy, setEvalHoy] = useState<Record<string, EvaluacionPendiente[]>>({})
   /** Logrados que toca confirmar y no tienen test: se miran y se dicen. */
   const [sinTest, setSinTest] = useState<Record<string, any[]>>({})
   /** El arbol entero, para cruzar zona de molestia con etiqueta de ejercicio. */
@@ -359,6 +361,7 @@ export default function ModoClase({ solo }: { solo?: SoloTaller } = {}) {
     setCtxPorPaciente(prev => ({ ...prev, [pid]: { molestias: rm.data||[], patologias: rp.data||[], alertas: ra.data||[] } }))
   }
   async function cargarTestsHoy(pid: string, dia: string) {
+    pendientesHoy(pid, dia).then(l => setEvalHoy(prev => ({ ...prev, [pid]: l }))).catch(() => {})
     const [porDia, mant] = await Promise.all([testsPorDia(pid), testsPorConfirmar(pid, dia)])
     const deEval = porDia[dia] || []
     /* Y los que confirman lo ya logrado. No cuelgan de un dia: desde que vencen
@@ -396,12 +399,12 @@ export default function ModoClase({ solo }: { solo?: SoloTaller } = {}) {
   }
 
   /** Abrirlo para pasarlo. Mismo formulario que la ficha y la valoracion. */
-  function abrirTest(x: any) {
+  function abrirTest(x: any, pid?: string) {
     setListaTests(false)
     const t = x.test
     const lateral = t.tipo_lado === 'lateral'
     const l = lateral ? '' : 'bilateral'
-    setTestEnCurso({ pacienteId: activo, items: x.items || [], test: t,
+    setTestEnCurso({ pacienteId: pid || activo, items: x.items || [], test: t,
       tv: { ladoActivo: l, frecuencia_meses: t.frecuencia_meses,
             lados: l ? { [l]: ladoVacio(t) } : {} } })
   }
@@ -2189,6 +2192,35 @@ export default function ModoClase({ solo }: { solo?: SoloTaller } = {}) {
                 border:'1.5px dashed var(--gm)',background:'transparent',color:'var(--gd)',fontSize:10.5,fontWeight:600}}>＋ Añadir</button>
         </div>
       )}
+
+      {/* EVALUAR HOY: lo que toca medir a quien está en la clase. Tocar «Medir» abre el test
+          (solo esos ítems si los hay); «Otro día» lo pasa una semana. */}
+      {(() => {
+        const filas = seleccion.flatMap((s: any) => {
+          const pid = s.paciente.id
+          const deFase = (testsHoy[pid] || []).filter((x: any) => !x.hecho && x.evaluacionId).map((x: any) => ({ pid, nombre: nombrePac(s.paciente), test: x.test, items: x.items || [], ev: x.evaluacionId, origen: 'para su ciclo' }))
+          const sueltas = (evalHoy[pid] || []).filter(x => !deFase.some((y: any) => y.test.id === x.test.id)).map(x => ({ pid, nombre: nombrePac(s.paciente), test: x.test, items: x.items, ev: x.evaluacionId, origen: x.faseId ? 'para su ciclo' : (ORIGENES[x.origen || ''] || 'programada'), fecha: x.fecha }))
+          return [...deFase, ...sueltas]
+        })
+        if (!filas.length) return null
+        const enSemana = () => { const d = new Date(fecha + 'T12:00:00'); d.setDate(d.getDate() + 7); return d.toISOString().slice(0, 10) }
+        return (
+          <div style={{ border: '2px solid #F2C14E', background: '#FFFBF0', borderRadius: 14, padding: '10px 12px', margin: '0 0 12px' }}>
+            <div style={{ fontSize: 13.5, fontWeight: 700, color: '#7A5A12', marginBottom: 6 }}>🔍 Evaluar hoy <span style={{ fontWeight: 400, fontSize: 11.5, color: '#8A7A55' }}>· toca «Medir» y se abre el test</span></div>
+            {filas.map((f: any, i: number) => (
+              <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 8, background: '#fff', border: '1px solid #F0DFB0', borderRadius: 10, padding: '6px 10px', marginBottom: 5, fontSize: 12.5, flexWrap: 'wrap' }}>
+                <b>{f.nombre}</b><span>{f.items.length ? f.items.join(', ') : f.test.nombre}</span>
+                {f.items.length > 0 && <span style={{ fontSize: 10.5, background: '#F4F2EE', borderRadius: 99, padding: '1px 7px', color: 'var(--gr)' }}>{f.test.nombre}</span>}
+                <span style={{ fontSize: 10.5, color: '#8A7A55' }}>{f.origen}{f.fecha && f.fecha < fecha ? ' · con retraso' : ''}</span>
+                <span style={{ marginLeft: 'auto', display: 'flex', gap: 6 }}>
+                  <button className="btn btn-p btn-sm" onClick={() => { setActivo(f.pid); abrirTest({ test: f.test, items: f.items }, f.pid) }}>Medir</button>
+                  <button className="btn btn-d btn-sm" onClick={async () => { await moverTestDeEvaluacion(f.ev, f.test.id, enSemana()).then(r => r.ok ? r : fijarDiaDeTest(f.ev, f.test.id, enSemana())); cargarTestsHoy(f.pid, fecha) }}>Otro día</button>
+                </span>
+              </div>
+            ))}
+          </div>
+        )
+      })()}
 
       {/* CUERPO */}
       <ClaseEnCurso puedeBiblio={puede('biblioteca')} trasCita={trasCita} {...{ abrirSustituir, abrirTest, act, addSerie, alternarNoHecho, alternarPlegada, aplicarMetodoParte, apuntarHoja, cambiaEj, cambiaSes, cambios, aceptarMedida, setMaterial, sugPorPaciente, cargarCatalogo, claveHechos, confirmar, confirmarSerie, desmarcarEj, ctxPorPaciente, desplegar, editaAgenda, editaPlan, enOtros, etiquetas, fecha, haceTests, hechosHoja, hojaAct, hojas, hora, leerNoHechos, listaTests, marcarTodosItems, metodos, moverEnParte, mutarSerie, nombrePac, objetivosLib, objsPorPaciente, ordenando, perdido, plegadas, quitarSerie, reordenarParte, repPorPaciente, sala, seleccion, setActivo, setAnadiendo, setAnadiendoPac, setCitaVelo, setComent, setLado, setAgarre, setListaTests, setOrdenando, setRegimen, setVista, setVolumen, sinTest, solo, sustituir, testsHoy, toggleItem, toggleObjetivo, trayendo, vista }} />

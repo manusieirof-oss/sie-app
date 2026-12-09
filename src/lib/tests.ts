@@ -4,7 +4,7 @@ import { marcarVia } from './viasObjetivo'
 import { revisarMetasDeTest } from './metasVia'
 import { revisarMetas } from './metas'
 import { hoyISO, aISO } from '@/lib/fechas'
-import { evaluacionAbiertaPara } from './evaluaciones'
+import { evaluacionAbiertaPara, cerrarSueltaSiCompleta } from './evaluaciones'
 import { guardarHallazgos, type Hallazgo } from './propuestas'
 
 /**
@@ -791,6 +791,8 @@ export async function registrarResultadoTest(
     })),
   })
   if (error) return { ok: false, error: error.message }
+  // Si era de una evaluación suelta y ya está todo lo suyo, se cierra sola.
+  await cerrarSueltaSiCompleta(evaluacionId)
 
   // El evento va SIEMPRE, también cuando el test es negativo: que un test haya dado
   // negativo en marzo es información clínica, no ausencia de ella.

@@ -21,6 +21,8 @@ import { conDescendientes } from '@/lib/etiquetas'
  * único.
  */
 
+export const CAPACIDADES: [string, string][] = [['', 'Todos'], ['fuerza', '💪 Fuerza'], ['movilidad', '🤸 Movilidad'], ['equilibrio', '⚖️ Equilibrio'], ['control', '🎯 Control y coordinación'], ['resistencia', '🫁 Resistencia'], ['cuestionario', '📋 Cuestionarios'], ['sin', 'Sin clasificar']]
+
 export default function ExploradorTests({
   tests, etiquetas = [], seleccion, onAlternar, onAbrir, yaAnadidos = [], acciones, autoFocus,
 }: {
@@ -37,6 +39,8 @@ export default function ExploradorTests({
 }) {
   const [buscar, setBuscar] = useState('')
   const [zona, setZona] = useState('')
+  // QUÉ MIDE (tests.capacidad): fuerza, movilidad, equilibrio… para no perderse entre tantos.
+  const [capacidad, setCapacidad] = useState('')
   /* EL FILTRO DEL CUERPO, el mismo que el de Ejercicios, sobre las etiquetas de cada test. */
   const [filtroEt, setFiltroEt] = useState<string[]>([])
   const [verFiltro, setVerFiltro] = useState(false)
@@ -78,7 +82,8 @@ export default function ExploradorTests({
     const matchQ = !q || (t.nombre || '').toLowerCase().includes(q) || (t.descripcion || '').toLowerCase().includes(q) || enItems
     // `casaZona`: elegir una raíz trae también lo etiquetado en sus subzonas.
     const matchZ = casaZona(etiquetas || [], t.etiquetas_relacionadas || [], zona)
-    return matchQ && matchZ && casaEt(t)
+    const matchC = !capacidad || (capacidad === 'sin' ? !t.capacidad : t.capacidad === capacidad)
+    return matchQ && matchZ && casaEt(t) && matchC
   })
 
   function Tarjeta({ t }: { t: any }) {
@@ -146,6 +151,15 @@ export default function ExploradorTests({
           Filtros{filtroEt.length ? ` · ${filtroEt.length}` : ''}</button>
         {acciones}
       </div>
+      {tests.some((t: any) => t.capacidad) && (
+        <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 9 }}>
+          {CAPACIDADES.map(([k, t]) => {
+            const n = k === '' ? tests.length : k === 'sin' ? tests.filter((x: any) => !x.capacidad).length : tests.filter((x: any) => x.capacidad === k).length
+            if (n === 0 && k !== '') return null
+            return <button key={k} type="button" className={`chip-sel ${capacidad === k ? 'on' : ''}`} onClick={() => setCapacidad(k)}>{t} <span style={{ opacity: .6 }}>{n}</span></button>
+          })}
+        </div>
+      )}
       {verFiltro && <FiltroCuerpo etiquetas={etiquetas || []} valor={filtroEt} onChange={setFiltroEt} textoCerrar="Ver tests"
         nResultado={filtrados.length} unidad={['test', 'tests']} onCerrar={() => setVerFiltro(false)}/>}
 

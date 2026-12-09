@@ -8,6 +8,8 @@ import { evaluacionDe, abrirEvaluacion, moverEvaluacion, borrarEvaluacion,
          resumenDeEvaluacion, diasDeEvaluacion, fijarDiaDeTest, salidaDe, reabrirEvaluacion, hechosDe,
          type ObjetivoEnEvaluacion, type DiaDeTest, type Momento, type Hecho } from '@/lib/evaluaciones'
 import CerrarEvaluacion from './CerrarEvaluacion'
+import ProgramarEvaluacion from '@/components/ProgramarEvaluacion'
+import { extrasDe, quitarDeEvaluacion } from '@/lib/evaluaciones'
 
 // ---------------------------------------------------------------------------
 // LA EVALUACION DE UNA FASE
@@ -45,6 +47,9 @@ export default function EvaluacionFase({ pacienteId, asignacion, fase, color, on
   // El dia propio de cada test, si se le ha puesto uno. Sin fila, va en el general.
   const [dias, setDias] = useState<Record<string, DiaDeTest>>({})
   const [cerrando, setCerrando] = useState(false)
+  // Lo añadido a mano a esta evaluación (además de lo de los objetivos de la fase).
+  const [extras, setExtras] = useState<{ test: any, items: string[], fecha: string | null }[]>([])
+  const [anadiendo, setAnadiendo] = useState(false)
   // En la de salida, lo que dio cada test al empezar la fase, para comparar.
   const [partida, setPartida] = useState<Record<string, Hecho>>({})
   const inicial = momento === 'inicial'
@@ -65,7 +70,8 @@ export default function EvaluacionFase({ pacienteId, asignacion, fase, color, on
     if (e) {
       setLista(await resumenDeEvaluacion(e.id, pacienteId, fase.objetivos || []))
       setDias(await diasDeEvaluacion(e.id))
-    } else { setLista([]); setDias({}) }
+      setExtras(await extrasDe(e.id).catch(() => []))
+    } else { setLista([]); setDias({}); setExtras([]) }
     setCargando(false)
   }
 
@@ -311,6 +317,21 @@ export default function EvaluacionFase({ pacienteId, asignacion, fase, color, on
               </div>
             </div>
           ))}
+          {/* AÑADIDO A MANO: los ítems que tiene que mejorar u otros tests, además de lo de la fase. */}
+          {!ev.cerrada_el && (
+            <div style={{ marginTop: 8, borderTop: '1px dashed var(--bd)', paddingTop: 7 }}>
+              {extras.map(x => (
+                <div key={x.test.id} style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 11.5, padding: '3px 0' }}>
+                  <span>➕ {x.test.nombre}{x.items.length ? <span style={{ color: 'var(--grl)' }}> · {x.items.join(', ')}</span> : null}</span>
+                  <button className="btn btn-t btn-sm" style={{ marginLeft: 'auto', padding: '1px 6px', fontSize: 10 }} title="Quitar"
+                    onClick={async () => { await quitarDeEvaluacion(ev.id, x.test.id); cargar(); onCambio?.() }}>✕</button>
+                </div>
+              ))}
+              <button className="btn btn-s btn-sm" onClick={() => setAnadiendo(true)}>+ Añadir tests o ítems a mejorar</button>
+            </div>
+          )}
+          {anadiendo && ev && <ProgramarEvaluacion pacienteId={pacienteId} evaluacionId={ev.id} titulo={`Añadir a la evaluación · ${fase?.nombre || ''}`}
+            onCerrar={() => setAnadiendo(false)} onHecho={() => { setAnadiendo(false); cargar(); onCambio?.() }}/>}
           {total > 0 && (
             <div style={{ fontSize: 10, color: 'var(--grl)', marginTop: 7, lineHeight: 1.6 }}>
               {inicial && 'Es el punto de partida de la fase: no cierra nada ni decide si se avanza. '}

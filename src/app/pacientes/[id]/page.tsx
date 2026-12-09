@@ -18,12 +18,13 @@ import ModalAppCliente from './components/ModalAppCliente'
 import { Ic } from '@/lib/icons'
 import { nombreTipoClase, cargarTiposClase, TIPOS_CLASE_FALLBACK } from '@/lib/tipos'
 import { subirFotoPaciente, urlFotoPaciente } from '@/lib/fotos'
-import { registrarResultadoTest, textoMedida, esSuma, ladoOpuesto } from '@/lib/tests'
+import { evaluaItem, registrarResultadoTest, textoMedida, esSuma, ladoOpuesto } from '@/lib/tests'
 import ExploradorTests from '@/components/ExploradorTests'
 import ModalCobro from '@/components/ModalCobro'
 import { cargarTarifas } from '@/lib/tarifas'
 import { bonosDe, renovarBonoSesiones, type BonoSesiones } from '@/lib/bonoSesiones'
 import { programarEstado, anularProgramacion, estadoDe as situacionDe, ESTADOS_PACIENTE, textoDesde } from '@/lib/estadosPaciente'
+import CuandoEvaluar from '@/components/CuandoEvaluar'
 import ModalRealizarTest, { ladoVacio } from '@/components/ModalRealizarTest'
 import { asistencia } from '@/lib/resultados'
 import { leerLista } from '@/lib/listasPaciente'
@@ -128,6 +129,8 @@ export default function FichaPacientePage() {
   // 95 líneas con un desplegable de 49 tests: la cuarta copia, y la peor de ver.
   const [eligiendoTest, setEligiendoTest] = useState(false)
   const [testEnCurso, setTestEnCurso] = useState<{test:any,tv:any,items?:string[]}|null>(null)
+  // Tras guardar un test: «¿cuándo lo volvemos a evaluar?»
+  const [preguntaEval, setPreguntaEval] = useState<{test:any,items:string[],resumen:string}|null>(null)
   const [etiquetasLib, setEtiquetasLib] = useState<any[]>([])
   // Las reglas de Clínico (qué evitar / qué conviene), para el momento. Al llegar, repinta.
   const [, setReglasV] = useState(0)
@@ -555,6 +558,12 @@ export default function FichaPacientePage() {
     }
     setProcesando(false)
     setTestEnCurso(null)
+    {
+      const malos = Array.from(new Set(conDato.flatMap(l => (tv.lados[l]?.items_resultado || [])
+        .filter((it: any) => it?.marcado === true || evaluaItem(it) === true).map((it: any) => String(it.nombre)))))
+      const res = conDato.map(l => `${l === 'bilateral' ? '' : l + ': '}${tv.lados[l].resultado}`).join(' · ')
+      setPreguntaEval({ test, items: malos, resumen: res })
+    }
     cargar()
     // Que un test cierre objetivos es la consecuencia que más interesa y antes pasaba
     // en silencio: solo se veía entrando en la pestaña de objetivos.
@@ -1203,6 +1212,9 @@ export default function FichaPacientePage() {
           </>}/>
       )}
 
+
+      {preguntaEval && pac?.id && <CuandoEvaluar pacienteId={pac.id} test={preguntaEval.test} items={preguntaEval.items} resumen={preguntaEval.resumen}
+        onCerrar={() => { setPreguntaEval(null); cargar() }}/>}
 
       {/* MODAL BONO */}
       {modalAlertas && (
