@@ -176,7 +176,8 @@ export default function ClientLayout({ children }: { children: React.ReactNode }
         setPerfilListo(true)
         if (esCompartido()) recordar(user.email || '', data?.nombre || '')
         supabase.from('permisos_nivel').select('accion,minimo').then(({ data: f }) => { if (f) setMinimos(mezclarMinimos(f)) })
-        if (data?.rol==='admin' || data?.permisos?.finanzas===true) {
+        // El invitado de Finanzas solo mira: nada de renovar cuotas ni procesos de fondo.
+        if ((data?.rol==='admin' || data?.permisos?.finanzas===true) && !data?.invitado_hasta) {
           /**
            * Los estados programados ANTES de renovar cuotas.
            *
@@ -221,7 +222,7 @@ export default function ClientLayout({ children }: { children: React.ReactNode }
   /* «NO PUEDO IR» DE LA APP DE CLIENTES (lib/avisosApp): sus citas pasan a canceladas con
      las reglas de siempre. Lo hace cualquier SIE abierto del equipo, al entrar y cada minuto. */
   useEffect(() => {
-    if (!perfil || enModoPractica() || pathname.startsWith('/app')) return
+    if (!perfil || perfil?.invitado_hasta || enModoPractica() || pathname.startsWith('/app')) return
     procesarAvisosApp()
     const t = setInterval(() => { procesarAvisosApp() }, 60000)
     return () => clearInterval(t)
@@ -256,7 +257,7 @@ export default function ClientLayout({ children }: { children: React.ReactNode }
   }, [pathname])
 
   useEffect(() => {
-    if (user === null && pathname !== '/login') router.push('/login')
+    if (user === null && pathname !== '/login' && !pathname.startsWith('/invitado')) router.push('/login')
   }, [user, pathname])
 
   // UN CLIENTE (usuario sin ficha de equipo) que acaba aquí, a su app: SIE no es para él.
@@ -280,6 +281,8 @@ export default function ClientLayout({ children }: { children: React.ReactNode }
   // mientras carga.
   useEffect(() => {
     if (!user || !perfilListo) return
+    // El invitado de Finanzas no sale de Finanzas.
+    if (perfil?.invitado_hasta) { if (!pathname.startsWith('/finanzas')) router.replace('/finanzas'); return }
     const n = nivelDe(perfil)
     // Un prefijo que acaba en «/» vale solo para lo que cuelga de él (/entrenamiento/…).
     const regla = RUTAS.find(([pre]) => pre.endsWith('/') ? pathname.startsWith(pre) : (pathname === pre || pathname.startsWith(pre + '/')))
@@ -334,7 +337,7 @@ export default function ClientLayout({ children }: { children: React.ReactNode }
   // LA PRIMERA VEZ DE QUIEN EMPIEZA: la guía sale sola, una vez por persona y equipo,
   // ya firmado el compromiso de confidencialidad (que va antes que nada).
   useEffect(() => {
-    if (!user?.id || !perfilListo || firmada !== true) return
+    if (!user?.id || !perfilListo || firmada !== true || perfil?.invitado_hasta) return
     const n = nivelDe(perfil)
     // Primero su vídeo (si hay y no lo ha visto) y después la guía.
     if ((n === 1 || n === 2 || n === 3 || n === 4) && VIDEOS[n] && !videoVisto(user.id, n) && !enModoPractica()) { setGuiaTrasVideo(!guiaVista(user.id, n)); setVideo(n); return }
@@ -363,7 +366,7 @@ export default function ClientLayout({ children }: { children: React.ReactNode }
     </div>
   )
 
-  if (pathname === '/login') return <>{children}</>
+  if (pathname === '/login' || pathname.startsWith('/invitado')) return <>{children}</>
   if (!user) return null
 
   // Sin el compromiso de confidencialidad aceptado no se ve nada de SIE.
@@ -373,6 +376,14 @@ export default function ClientLayout({ children }: { children: React.ReactNode }
     </div>
   )
   if (!firmada) return <PuertaConfidencialidad nombre={perfil?.nombre || user.email || ''} onAceptado={() => setFirmada(true)} onSalir={handleLogout}/>
+
+  // INVITADO DE FINANZAS: solo la pantalla de Finanzas, sin menú ni nada más.
+  if (perfil?.invitado_hasta) return (
+    <main className="content" style={{ padding: 18 }}>
+      <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: 6 }}><button className="btn btn-d btn-sm" onClick={handleLogout}>Salir</button></div>
+      <ProveedorNivel value={{ nivel: 1, minimos, sueltos: { finanzas: true } }}>{children}</ProveedorNivel>
+    </main>
+  )
 
   // NIVELES (lib/permisos): Dirección lo ve todo; cada nivel de entrenador, lo suyo,
   // para que la barra no le pese. Dirección puede «ver como» un nivel para comprobar

@@ -60,5 +60,12 @@ export async function GET(request: Request) {
   // para que no se queden en la lista de previstas eternamente.
   await supabase.rpc('limpiar_estados_programados_cumplidos')
 
+  // Invitaciones de Finanzas caducadas: fuera el perfil y la cuenta.
+  const { data: caducados } = await supabase.from('perfiles').select('id,user_id').lt('invitado_hasta', new Date().toISOString())
+  for (const p of caducados || []) {
+    await supabase.from('perfiles').delete().eq('id', p.id)
+    await supabase.auth.admin.deleteUser(p.user_id).catch(() => {})
+  }
+
   return NextResponse.json({ ok: true, fecha: hoy, reactivados, aplicados: aplicados ?? [] })
 }

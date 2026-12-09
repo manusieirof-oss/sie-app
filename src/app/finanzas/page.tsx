@@ -14,6 +14,7 @@ import PrevisionTab from './components/PrevisionTab'
 import SimuladorTab from './components/SimuladorTab'
 import BeneficioTab from './components/BeneficioTab'
 import CandadoFinanzas, { ModalCodigoFinanzas } from './components/CandadoFinanzas'
+import InvitarFinanzas from './components/InvitarFinanzas'
 import { cargarBonosTipos, BonoTipo, esVentaPuntual, ingresoDelMes, cuotasRecurrentes, unaCuotaPorPacienteYMes, cobrosDesde } from '@/lib/bonos'
 import { mesISO } from '@/lib/fechas'
 import { facturasDelAnio, type Factura } from '@/lib/facturado'
@@ -63,6 +64,9 @@ export default function FinanzasPage() {
   const [abierto, setAbierto] = useState(false)
   const [soyAdmin, setSoyAdmin] = useState(false)
   const [verCodigo, setVerCodigo] = useState(false)
+  const [verInvitar, setVerInvitar] = useState(false)
+  /** Invitado de 24 h: hasta cuándo. Entra sin código y solo mira. */
+  const [invitadoHasta, setInvitadoHasta] = useState<string | null>(null)
   const router = useRouter()
 
   useEffect(() => { verificarAcceso() }, [])
@@ -84,7 +88,8 @@ export default function FinanzasPage() {
     const { data: perfil } = await supabase.from('perfiles').select('*').eq('user_id', user.id).maybeSingle()
     const tieneAcceso = perfil?.rol === 'admin' || perfil?.permisos?.finanzas === true
     setAutorizado(tieneAcceso)
-    setSoyAdmin(perfil?.rol === 'admin')
+    setSoyAdmin(perfil?.rol === 'admin' && !perfil?.invitado_hasta)
+    if (perfil?.invitado_hasta) { setInvitadoHasta(perfil.invitado_hasta); setAbierto(true) }
     if (tieneAcceso) cargar()
   }
 
@@ -204,6 +209,11 @@ export default function FinanzasPage() {
 
   return (
     <div>
+      {invitadoHasta && (
+        <div style={{background:'#EEF4FB',border:'1px solid #C9DAF0',borderRadius:8,padding:'8px 14px',marginBottom:12,fontSize:11.5,color:'#2F4E78'}}>
+          <b>Modo invitado:</b> solo para mirar, no se puede cambiar nada. Este acceso caduca el {new Date(invitadoHasta).toLocaleString('es-ES',{weekday:'long',day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'})}.
+        </div>
+      )}
       <div style={{display:'flex',alignItems:'center',gap:12,marginBottom:12,flexWrap:'wrap'}}>
         <div style={{display:'flex',gap:2,background:'var(--bl)',border:'1px solid var(--bd)',borderRadius:'var(--r)',padding:3,width:'fit-content'}}>
           {([['resumen','progreso','Resumen'],['planes','euro','Planes'],['gastos','recibo','Gastos'],['ingresos','dinero','Ingresos'],['impuestos','clinica','Impuestos'],['beneficio','caja','Beneficio'],['rentabilidad','sube','Rentabilidad'],['prevision','progreso','Previsión'],['simulador','idea','Simulador']] as const).map(([k,ic,l])=>(
@@ -237,6 +247,13 @@ export default function FinanzasPage() {
           </button>
         )}
         {verCodigo && <ModalCodigoFinanzas onCerrar={() => setVerCodigo(false)}/>}
+        {soyAdmin && (
+          <button type="button" onClick={() => setVerInvitar(true)} title="Dejar que alguien vea Finanzas 24 h, solo para mirar"
+            style={{fontSize:10,color:'var(--grl)',background:'none',border:'none',cursor:'pointer',display:'inline-flex',alignItems:'center',gap:4,fontFamily:'inherit',padding:0}}>
+            <Ic name="ojo" size={11}/> Invitar 24 h
+          </button>
+        )}
+        {verInvitar && <InvitarFinanzas onCerrar={() => setVerInvitar(false)}/>}
       </div>
 
       {fallos.length > 0 && (
