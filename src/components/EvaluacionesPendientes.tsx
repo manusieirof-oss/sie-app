@@ -1,4 +1,5 @@
 'use client'
+import { esPatologia } from '@/lib/tests'
 import { useEffect, useState } from 'react'
 import { hoyISO } from '@/lib/fechas'
 import { pendientesDe, quitarDeEvaluacion, moverTestDeEvaluacion, ORIGENES, type EvaluacionPendiente } from '@/lib/evaluaciones'
@@ -39,7 +40,7 @@ export default function EvaluacionesPendientes({ pacienteId, abrirTest, puede = 
         return (
           <div key={k} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '8px 4px', borderTop: '1px solid var(--bd)', fontSize: 12.5, flexWrap: 'wrap' }}>
             <span style={{ width: 82, fontWeight: 600, color: toca ? 'var(--red)' : 'var(--gd)' }}>{p.fecha ? (p.fecha === hoy ? 'hoy' : fmt(p.fecha)) : 'cuando toque'}</span>
-            <span style={{ flex: 1, minWidth: 180 }}>{p.test.nombre}{p.items.length ? <span style={{ color: 'var(--grl)' }}> · {p.items.join(', ')}</span> : null}</span>
+            <span style={{ flex: 1, minWidth: 180 }}>{p.test.nombre}{p.items.length ? <span style={{ color: 'var(--grl)' }}> · {p.items.map(i => (esPatologia(p.test, i) ? '🩺 ' : '') + i).join(', ')}</span> : null}</span>
             <span style={{ fontSize: 10.5, padding: '2px 8px', borderRadius: 99, background: 'var(--bl)', color: 'var(--gr)' }}>{p.faseId ? 'de su ciclo' : ORIGENES[p.origen || ''] || 'programada'}</span>
             {cambiando === k
               ? <input type="date" className="input" autoFocus defaultValue={p.fecha || ''} style={{ width: 150 }}

@@ -57,7 +57,7 @@ export default function SaludRegistrosTest(p: any) {
                     </div>
                     <div style={{flex:1,minWidth:0,fontSize:12,color:'var(--gr)'}}>
                       {marcados.length>0
-                        ? marcados.map((it:any)=>it.nombre+(textoMedida(it)?' · '+textoMedida(it):'')).join(' · ')
+                        ? marcados.map((it:any)=>(it.patologia?'🩺 ':'')+it.nombre+(textoMedida(it)?' · '+textoMedida(it):'')).join(' · ')
                         : <span style={{color:'var(--grl)'}}>Nada marcado</span>}
                       {r.observaciones && <div style={{fontStyle:'italic',marginTop:2}}>{r.observaciones}</div>}
                       {vigente && <div style={{fontSize:11,color:'var(--gd)',marginTop:2}}>Es el que se ve en la ficha</div>}

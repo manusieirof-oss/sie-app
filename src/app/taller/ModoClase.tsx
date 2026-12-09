@@ -34,7 +34,7 @@ import { rotarVariantes } from '@/lib/rotarVariantes'
 import { avisarGuia } from '@/lib/guiaEventos'
 import { testsPorDia, pendientesHoy, moverTestDeEvaluacion, fijarDiaDeTest, ORIGENES, type EvaluacionPendiente } from '@/lib/evaluaciones'
 import { testsPorConfirmar, confirmarAMano } from '@/lib/mantenimiento'
-import { registrarResultadoTest, ladoOpuesto } from '@/lib/tests'
+import { registrarResultadoTest, ladoOpuesto, esPatologia } from '@/lib/tests'
 import { sugerirObjetivos } from '@/lib/ejercicioObjetivos'
 import PulsoClase from './PulsoClase'
 import ModalRealizarTest, { ladoVacio } from '@/components/ModalRealizarTest'
@@ -2209,7 +2209,7 @@ export default function ModoClase({ solo }: { solo?: SoloTaller } = {}) {
             <div style={{ fontSize: 13.5, fontWeight: 700, color: '#7A5A12', marginBottom: 6 }}>🔍 Evaluar hoy <span style={{ fontWeight: 400, fontSize: 11.5, color: '#8A7A55' }}>· toca «Medir» y se abre el test</span></div>
             {filas.map((f: any, i: number) => (
               <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 8, background: '#fff', border: '1px solid #F0DFB0', borderRadius: 10, padding: '6px 10px', marginBottom: 5, fontSize: 12.5, flexWrap: 'wrap' }}>
-                <b>{f.nombre}</b><span>{f.items.length ? f.items.join(', ') : f.test.nombre}</span>
+                <b>{f.nombre}</b><span>{f.items.length ? f.items.map((i: string) => (esPatologia(f.test, i) ? '🩺 ' : '') + i).join(', ') : f.test.nombre}</span>
                 {f.items.length > 0 && <span style={{ fontSize: 10.5, background: '#F4F2EE', borderRadius: 99, padding: '1px 7px', color: 'var(--gr)' }}>{f.test.nombre}</span>}
                 <span style={{ fontSize: 10.5, color: '#8A7A55' }}>{f.origen}{f.fecha && f.fecha < fecha ? ' · con retraso' : ''}</span>
                 <span style={{ marginLeft: 'auto', display: 'flex', gap: 6 }}>

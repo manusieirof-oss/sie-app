@@ -33,6 +33,8 @@ export type ResultadoTest = 'positivo' | 'negativo' | 'sin_realizar'
 export type ItemTest = {
   nombre: string
   marcado?: boolean
+  /** 🩺 Este ítem anota una patología (sale de otro color). Lo demás se completa en anotaciones. */
+  patologia?: boolean
   /** Unidad en la que se mide, si se mide. Vacío = cualitativo, solo la casilla. */
   unidad?: string
   /** Lo medido. Se lee de `grados` en lo guardado antes de que hubiera unidades. */
@@ -788,6 +790,7 @@ export async function registrarResultadoTest(
       // La asimetría también: el % que se usó y lo que midió el otro lado ese día.
       ...(i.regla === 'medir' && Number(i.asimetria) > 0 ? { asimetria: i.asimetria, ...(i.otro != null ? { otro: i.otro } : {}) } : {}),
       ...(i.regla === 'medir' && i.manual ? { manual: i.manual } : {}),
+      ...(i.patologia ? { patologia: true } : {}),
     })),
   })
   if (error) return { ok: false, error: error.message }
@@ -1433,4 +1436,10 @@ export async function aplicarCambioDeItems(testId: string, plan: PlanItems, nomb
     }
   }
   return { ok: true as const }
+}
+
+
+/** ¿Este ítem del test anota una patología? (marca 🩺 en la biblioteca) */
+export function esPatologia(test: any, nombre: string): boolean {
+  return !!(test?.items || []).find((i: any) => i?.nombre === nombre && i?.patologia)
 }

@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { supabase } from '@/lib/supabase'
 import { hoyISO } from '@/lib/fechas'
-import { ultimosResultadosDe, evaluaItem } from '@/lib/tests'
+import { ultimosResultadosDe, evaluaItem, esPatologia } from '@/lib/tests'
 import { crearEvaluacionSuelta, anadirAEvaluacion, fechaEn, type OrigenEvaluacion, type TestPedido } from '@/lib/evaluaciones'
 import ExploradorTests from '@/components/ExploradorTests'
 
@@ -108,7 +108,7 @@ export default function ProgramarEvaluacion({ pacienteId, origen = 'ficha', eval
         <label key={i} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '7px 12px', borderTop: '1px solid var(--bd)', fontSize: 12.5, cursor: 'pointer' }}>
           <input type="checkbox" checked={!!sel[t.id]?.items.includes(i)} onChange={() => alternarItem(t, i)}/>
           {destacados.includes(i) && <span style={{ width: 7, height: 7, borderRadius: '50%', background: '#E08C80' }}/>}
-          {i}
+          {esPatologia(t, i) ? <span style={{ color: '#A3245B', fontWeight: 600 }}>🩺 {i}</span> : i}
         </label>
       ))}
     </div>

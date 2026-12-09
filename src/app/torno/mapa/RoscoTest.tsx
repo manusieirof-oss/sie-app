@@ -149,12 +149,14 @@ export default function RoscoTest({ test, etiquetas, objetivos, onGuardado, onCe
         {esSuma(d) && <div style={{ fontSize: 11.5, color: 'var(--gr)', marginBottom: 8, lineHeight: 1.5 }}>Cada ítem aporta su puntuación y el total cae en una banda.</div>}
         {esBaremo(d) && <div style={{ fontSize: 11.5, color: 'var(--gr)', marginBottom: 8, lineHeight: 1.5 }}>Cada ítem se compara con su norma según sexo y edad.</div>}
         {items.map((item, i) => (
-          <div key={i} style={{ marginBottom: 8, background: 'var(--bl)', borderRadius: 12, padding: '8px 10px' }}>
+          <div key={i} style={{ marginBottom: 8, background: item.patologia ? '#FBEFF4' : 'var(--bl)', border: item.patologia ? '1px solid #EBC3D4' : '1px solid transparent', borderRadius: 12, padding: '8px 10px' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
               <input className="input" value={item.nombre || ''} onChange={e => setItem(i, { nombre: e.target.value })} placeholder="ej. La rodilla no llega a 90°" style={{ flex: 1, fontSize: 12 }}/>
               <select className="input" value={unidadDe(item).id} style={{ width: 112, fontSize: 11.5, flexShrink: 0 }} onChange={e => setItem(i, { unidad: e.target.value })}>
                 {UNIDADES.map(u => <option key={u.id} value={u.id}>{u.nombre}</option>)}
               </select>
+              <label title="Este ítem anota una patología: sale de otro color al pasar el test y en la ficha" style={{ display: 'flex', alignItems: 'center', gap: 4, fontSize: 11, color: item.patologia ? '#A3245B' : 'var(--grl)', fontWeight: item.patologia ? 600 : 400, cursor: 'pointer', flexShrink: 0 }}>
+                <input type="checkbox" checked={!!item.patologia} onChange={e => setItem(i, { patologia: e.target.checked ? true : undefined })}/>🩺 Patología</label>
               <button onClick={() => set('items', items.filter((_, j) => j !== i))} style={{ fontSize: 12, color: 'var(--red)', background: 'none', border: 'none', cursor: 'pointer' }}>✕</button>
             </div>
             {!esBaremo(d) && <ConfigBarra item={item} soloRango={esSuma(d)} lateral={d.tipo_lado === 'lateral'} onCambia={(c: any) => setItem(i, c)}/>}

@@ -21,7 +21,7 @@ import { conDescendientes } from '@/lib/etiquetas'
  * único.
  */
 
-export const CAPACIDADES: [string, string][] = [['', 'Todos'], ['fuerza', '💪 Fuerza'], ['movilidad', '🤸 Movilidad'], ['equilibrio', '⚖️ Equilibrio'], ['control', '🎯 Control y coordinación'], ['resistencia', '🫁 Resistencia'], ['cuestionario', '📋 Cuestionarios'], ['sin', 'Sin clasificar']]
+export const CAPACIDADES: [string, string][] = [['', 'Todos'], ['fuerza', '💪 Fuerza'], ['movilidad', '🤸 Movilidad'], ['equilibrio', '⚖️ Equilibrio'], ['control', '🎯 Control y coordinación'], ['resistencia', '🫁 Resistencia'], ['exploracion', '🩺 Exploración clínica'], ['cuestionario', '📋 Cuestionarios'], ['sin', 'Sin clasificar']]
 
 export default function ExploradorTests({
   tests, etiquetas = [], seleccion, onAlternar, onAbrir, yaAnadidos = [], acciones, autoFocus,

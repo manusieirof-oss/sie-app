@@ -5,8 +5,7 @@ import { ultimoValor } from '@/lib/metasVia'
 import {
   resultadoDeTest, mide, unidadDe, valorDe, tieneBarra, evaluaItem, textoRegla, medicionesPendientes,
   esSuma, puntuacionDe, puntuacionesPendientes, bandaDe, rangoTotal,
-  esBaremo, evaluarBaremo, edadEn, textoNorma, soloMide, conOtroLado, ladoOpuesto, asimetriaDe,
-} from '@/lib/tests'
+  esBaremo, evaluarBaremo, edadEn, textoNorma, soloMide, conOtroLado, ladoOpuesto, asimetriaDe, esPatologia } from '@/lib/tests'
 import { hoyISO, aISO } from '@/lib/fechas'
 import CamaraTest, { protocoloDe, PorLado } from '@/components/CamaraTest'
 
@@ -97,6 +96,7 @@ export default function ModalRealizarTest({ test, tv, onCambiar, onCerrar, pie, 
      siempre. Así vale igual en la ficha (guarda al momento) y en la valoración (acumula
      hasta el final), sin salir de la pantalla ni perder lo que ya estaba puesto. */
   const prot = protocoloDe(test)
+  const esPat = (it: any) => !!it?.patologia || esPatologia(test, it?.nombre)
   // Ítems que rellena el DynaMo (vald_mapeo): al hacerlo con el dinamómetro se apuntan solos.
   const [deVald, setDeVald] = useState<string[]>([])
   useEffect(() => {
@@ -280,7 +280,7 @@ export default function ModalRealizarTest({ test, tv, onCambiar, onCerrar, pie, 
                             border: `1px solid ${col}`,
                             background: f?.dentro === false ? 'var(--redl)' : f?.dentro === true ? 'var(--gl)' : 'var(--w)' }}>
                             <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                              <span style={{ flex: 1, fontSize: 13, color: 'var(--n)', fontWeight: v ? 400 : 300 }}>{item.nombre}</span>
+                              <span style={{ flex: 1, fontSize: 13, color: esPat(item) ? '#A3245B' : 'var(--n)', fontWeight: v ? 400 : 300 }}>{esPat(item) && '🩺 '}{item.nombre}</span>
                               <input type="number" value={v} onChange={e => ponValor(ii, e.target.value)} placeholder="—"
                                 style={{ width: 82, fontSize: 15, padding: '6px 7px', borderRadius: 5, textAlign: 'center', fontFamily: 'inherit',
                                   border: `1.5px solid ${f?.dentro === false ? 'var(--red)' : 'var(--bd)'}` }} />
@@ -349,7 +349,7 @@ export default function ModalRealizarTest({ test, tv, onCambiar, onCerrar, pie, 
                         const pocos = isFinite(min) && isFinite(max) && (max - min) <= 10
                         return (
                           <div key={ii} style={{ padding: '10px 12px', background: puesto ? 'var(--gl)' : 'var(--w)', borderRadius: 7, border: `1px solid ${puesto ? 'var(--gm)' : 'var(--bd)'}`, marginBottom: 5 }}>
-                            <div style={{ fontSize: 13, color: 'var(--n)', fontWeight: puesto ? 400 : 300, marginBottom: 7 }}>{item.nombre}</div>
+                            <div style={{ fontSize: 13, color: esPat(item) ? '#A3245B' : 'var(--n)', fontWeight: puesto ? 400 : 300, marginBottom: 7 }}>{esPat(item) && '🩺 '}{item.nombre}</div>
                             {pocos ? (
                               <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap', alignItems: 'center' }}>
                                 {Array.from({ length: max - min + 1 }, (_, k) => min + k).map(o => (
@@ -441,7 +441,7 @@ export default function ModalRealizarTest({ test, tv, onCambiar, onCerrar, pie, 
                       return (
                         <div key={ii} style={{ padding: '12px 13px', background: hallazgo === true ? 'var(--redl)' : hallazgo === false ? 'var(--gl)' : 'var(--w)', borderRadius: 7, border: `1px solid ${col}`, marginBottom: 5 }}>
                           <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, marginBottom: 9 }}>
-                            <span style={{ flex: 1, fontSize: 13, color: 'var(--n)' }}>{item.nombre}</span>
+                            <span style={{ flex: 1, fontSize: 13, color: esPat(item) ? '#A3245B' : 'var(--n)' }}>{esPat(item) && '🩺 '}{item.nombre}</span>
                             <span style={{ fontSize: 20, fontWeight: 300, color: v === '' ? 'var(--grl)' : col }}>
                               {v === '' ? '—' : v}
                             </span>
@@ -539,7 +539,7 @@ export default function ModalRealizarTest({ test, tv, onCambiar, onCerrar, pie, 
                         const its = [...base]; its[ii] = { ...its[ii], marcado: e.target.checked }
                         actualizar({ items_resultado: its, resultado: resultadoDeTest(test, conOtroLado(its, otrosItems), 'positivo', ctx) })
                       }} style={{ width: 19, height: 19, accentColor: 'var(--red)', cursor: 'pointer', flexShrink: 0 }} />
-                      <span style={{ flex: 1, fontSize: 13, color: 'var(--n)', fontWeight: item.marcado ? 400 : 300 }}>{item.nombre}</span>
+                      <span style={{ flex: 1, fontSize: 13, color: esPat(item) ? '#A3245B' : 'var(--n)', fontWeight: item.marcado ? 400 : 300 }}>{esPat(item) && '🩺 '}{item.nombre}</span>
                       {mide(item) && item.marcado && (
                         <span style={{ display: 'flex', alignItems: 'center', gap: 5 }} onClick={e => e.preventDefault()}>
                           <input type="number" value={valorDe(item)} onChange={e => {

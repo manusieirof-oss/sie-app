@@ -8,7 +8,7 @@ import Silueta, { MarcaCuerpo } from './Silueta'
 import BuscadorBiblioteca from '@/components/BuscadorBiblioteca'
 import Sparkline from './Sparkline'
 import Documentos from './Documentos'
-import { textoMedida } from '@/lib/tests'
+import { textoMedida, esPatologia } from '@/lib/tests'
 import { anadirALista, quitarDeLista, type ListaClinica } from '@/lib/listasPaciente'
 import EscalaSlider, { textoEscala } from '@/components/EscalaSlider'
 import ModalItemClinico, { type ConfigItemClinico } from '@/components/ModalItemClinico'
@@ -35,8 +35,8 @@ export default function SaludDetalle(p: any) {
                 <div>
                   <div style={{fontSize:12,color:'var(--gr)',marginBottom:3}}>Ítems marcados</div>
                   {(t.items_resultado||[]).filter((i:any)=>i.marcado).map((it:any,ii:number)=>(
-                    <div key={ii} style={{fontSize:13,color:'var(--n)',display:'flex',alignItems:'center',gap:6,marginBottom:2}}>
-                      <Ic name="checkbox" size={12}/>{it.nombre}{textoMedida(it)?` · ${textoMedida(it)}`:''}
+                    <div key={ii} style={{fontSize:13,color:(it.patologia||esPatologia(t.tests||t.test,it.nombre))?'#A3245B':'var(--n)',display:'flex',alignItems:'center',gap:6,marginBottom:2}}>
+                      <Ic name="checkbox" size={12}/>{(it.patologia||esPatologia(t.tests||t.test,it.nombre))&&'🩺 '}{it.nombre}{textoMedida(it)?` · ${textoMedida(it)}`:''}
                     </div>
                   ))}
                 </div>
