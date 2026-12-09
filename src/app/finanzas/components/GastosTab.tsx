@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { supabase } from '@/lib/supabase'
 import { Ic } from '@/lib/icons'
 import LineaGastos from './LineaGastos'
+import GastosPorMes from './GastosPorMes'
 import ModalBajaSerie from './ModalBajaSerie'
 import ModalConfirmarGasto from './ModalConfirmarGasto'
 import ModalGasto from './ModalGasto'
@@ -31,7 +32,7 @@ function trimestrePasado(fecha?: string | null): string | null {
 
 export default function GastosTab({ gastos, ingresos=[], facturas=[], recargar, mesRef }: any) {
   /** Lista de gastos o línea de tiempo. La lista dice cuánto; la línea, cuándo. */
-  const [subtab, setSubtab] = useState<'lista'|'linea'>('lista')
+  const [subtab, setSubtab] = useState<'lista'|'mes'|'linea'>('lista')
   const [modal, setModal] = useState(false)
   const [guardando, setGuardando] = useState(false)
   const [error, setError] = useState<string|null>(null)
@@ -236,7 +237,7 @@ export default function GastosTab({ gastos, ingresos=[], facturas=[], recargar, 
     // ficha, y metida en una card competía con el propio dibujo.
     <div className={subtab==='linea' ? undefined : 'card'}>
       <div style={{display:'flex',gap:4,background:'var(--bl)',border:'1px solid var(--bd)',borderRadius:'var(--rl)',padding:3,marginBottom:12,width:'fit-content'}}>
-        {([['lista','Lista'],['linea','Cuándo se paga']] as const).map(([k,l])=>(
+        {([['lista','Lista'],['mes','Por mes'],['linea','Cuándo se paga']] as const).map(([k,l])=>(
           <button key={k} onClick={()=>setSubtab(k)}
             style={{fontSize:10,padding:'6px 14px',borderRadius:6,border:'none',cursor:'pointer',fontFamily:'inherit',
                     background:subtab===k?'var(--w)':'transparent',color:subtab===k?'var(--n)':'var(--grl)',
@@ -246,6 +247,8 @@ export default function GastosTab({ gastos, ingresos=[], facturas=[], recargar, 
 
       {subtab==='linea' ? (
         <LineaGastos gastos={gastos} ingresos={ingresos} facturas={facturas} mesRef={mesRef}/>
+      ) : subtab==='mes' ? (
+        <GastosPorMes gastos={gastos} ingresos={ingresos} facturas={facturas} mesRef={mesRef}/>
       ) : (<>
 
       <div className="card-title" style={{marginBottom:10}}><span className="ct-l"><Ic name="recibo"/> Gastos</span></div>
