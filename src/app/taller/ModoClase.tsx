@@ -2030,7 +2030,8 @@ export default function ModoClase({ solo }: { solo?: SoloTaller } = {}) {
     if (quienes.length === 0) return
     if (!confirm(`Se guardará la clase de ${quienes.length} ${quienes.length===1?'persona':'personas'}: ${quienes.map((x:any)=>nombrePac(x.paciente)).join(', ')}.\n\nLo que no se haya apuntado se guarda tal como sale en gris.`)) return
     setCerrandoClase(true)
-    for (const q of quienes) {
+    // TODOS A LA VEZ: cada persona se guarda por su lado (antes, una detrás de otra).
+    await Promise.all(quienes.map(async (q: any) => {
       // Las sesiones de HOJA LIBRE se guardan con lo marcado en la hoja, no con la lista
       // de ejercicios. Si esa persona no se llegó a abrir, su hoja se lee aquí.
       let h: Hoja | null | undefined = hojas[q.sesionId]
@@ -2042,7 +2043,7 @@ export default function ModoClase({ solo }: { solo?: SoloTaller } = {}) {
       }
       if (h) await finalizarHoja(q.paciente.id, q.sesionId, h, true)
       else await finalizarPaciente(q.paciente.id, q)
-    }
+    }))
     setCerrandoClase(false)
   }
 
