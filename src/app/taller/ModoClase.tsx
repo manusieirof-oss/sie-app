@@ -529,12 +529,14 @@ export default function ModoClase({ solo }: { solo?: SoloTaller } = {}) {
          aviso largo arriba que descolocaba toda la cabecera. Ahora la pantalla dice, en
          el cuerpo, que en esa sala no hay nadie. */
       const previos = seleccionRef.current
-      const lista: any[] = []
-      for (const d of delDia) {
+      /* TODOS A LA VEZ. Se cargaba uno detrás de otro (cada uno con su sesión, su historial,
+         su plan de carga…) y con 5-6 personas el cambio de franja tardaba muchos segundos.
+         Ahora se piden todos en paralelo y se mantiene el orden de la agenda. */
+      const lista: any[] = await Promise.all(delDia.map(async (d: any) => {
         const ya = previos.find((s:any) => s.paciente.id === d.pacienteId)
         // Lo suyo se queda como esté; de la agenda se toma lo que pueda haber cambiado
         // (marcado como falta, cambiado de sala).
-        if (ya) { lista.push({ ...ya, estado: d.estado, sala: d.sala, hora: d.hora, duracion: d.duracion, citaId: d.citaId, pulsometro: !!(d.sesion as any)?.pulsometro }); continue }
+        if (ya) return ({ ...ya, estado: d.estado, sala: d.sala, hora: d.hora, duracion: d.duracion, citaId: d.citaId, pulsometro: !!(d.sesion as any)?.pulsometro })
         // La sesión de hoy es el plan CON lo ajustado para este día. Lo preparado
         // semanas antes tiene que llegar a la sala solo; si hubiera que acordarse
         // de mirarlo, no serviría de nada haberlo preparado.
@@ -547,7 +549,7 @@ export default function ModoClase({ solo }: { solo?: SoloTaller } = {}) {
             .select('objetivos(id,nombre,imagen_url)').eq('sesion_id', d.sesion.id)
           objetivosSesion = (rel||[]).map((r:any)=>r.objetivos).filter(Boolean)
         }
-        lista.push({
+        const item = {
           fechaClase: fecha,
           paciente: d.paciente,
           objetivosSesion,
@@ -558,12 +560,13 @@ export default function ModoClase({ solo }: { solo?: SoloTaller } = {}) {
           origen: d.origen, sesionVieja: d.sesionVieja,
           // Su sesión pide pulsómetro (se marca al hacerla, en el editor).
           pulsometro: !!(d.sesion as any)?.pulsometro,
-        })
+        }
         cargarObjsPaciente(d.pacienteId)
         cargarCtxPaciente(d.pacienteId)
         cargarRepetidos(d.pacienteId, fecha)
         cargarTestsHoy(d.pacienteId, fecha)
-      }
+        return item
+      }))
 
       const final = lista
       // Lo marcado «no lo hizo» en su cita (en esta u otra tablet) vuelve a salir marcado.
