@@ -325,6 +325,7 @@ export default function SesionesCalorPage({ params }: { params: { id: string } }
         yaUsados: puestos, veces, novedad: novFinal, ultima: ultimaVez, previos, pctIgual: igualFinal, etiquetasLib: ets, reglas: reglasM, familiasDistintas: (ses as any).famDist !== false,
         // A su nivel = hasta dónde llega (su techo), no la media: lo suave no la baja.
         nivelPersona: (ses as any).aSuNivel !== false && nivelPersona ? nivelPersona.techo : null,
+        maxNivel: ses.dif === 'baja' ? 2 : ses.dif === 'media' ? 3 : null,
       })
       r.forEach(x => x.ejs.forEach(e => puestos.add(e.k)))
       return r
@@ -343,6 +344,7 @@ export default function SesionesCalorPage({ params }: { params: { id: string } }
     mont.forEach((M, si) => M.forEach((x, pi) => {
       const L = LETRA[si], nombreP = `${L} · ${x.p.n}`, n = M.length
       const rol = n >= 3 ? (pi === 0 ? 'inicio' : pi === n - 1 ? 'final' : 'centro') : n === 2 ? (pi === 0 ? 'centro' : 'final') : 'centro'
+      if (ses.dif && ses.dif !== 'alta' && x.seg < minSes * 60 * x.p.p / 100 * 0.6) out.push(`${nombreP}: con dificultad ${ses.dif} no hay bastantes ejercicios para llenarla. Revisa las estrellas en la biblioteca o sube la dificultad.`)
       const meta = minSes * 60 * x.p.p / 100
       const propio = x.p.cuantos && Object.values(x.p.cuantos).some(v => v > 0)
       const cq: Record<string, number> = propio ? x.p.cuantos! : rol === 'centro' ? cuantosSes : {}
@@ -600,11 +602,21 @@ export default function SesionesCalorPage({ params }: { params: { id: string } }
         <div><div className="k">Trabajo por sesión</div><b>{segTxt(minSes)}</b> <span className="g">de {dur} min</span>
           {/* SU RITMO: decide cuánto cabe. Auto = por su historial (con 4 clases o más) o su grupo. */}
           <div className="ms-ritmo" title={`Su grupo trabaja el ${pctGrupo}% de la clase${propio ? `; él, el ${propio.p}% (${propio.n} clases en 3 meses)` : '; él aún no tiene clases apuntadas'}. Se monta con el ${pct}%.`}>
-            <span>Ritmo</span>
+            <span>Tiempo de trabajo</span>
             {(['auto', 'alto', 'medio', 'bajo'] as EleccionRitmo[]).map(r => (
               <button key={r} type="button" className={eleccionRitmo === r ? 'on' : ''}
                 onClick={() => guardaSes(sx => { sx.ritmo = r }, LETRA.slice(0, mesa.nses).split(''))}>
                 {r === 'auto' ? `Auto · ${conRitmo.fuente === 'a mano' ? '' : conRitmo.ritmo}` : r[0].toUpperCase() + r.slice(1)}</button>
+            ))}
+          </div>
+          {/* DIFICULTAD: tope de estrellas de los ejercicios (esfuerzo y control). El «tiempo de
+              trabajo» de arriba es cuánto trabaja en clase, no lo difícil que es. */}
+          <div className="ms-ritmo" title="Tope de estrellas de los ejercicios (esfuerzo y control). Baja: hasta 2. Media: hasta 3. Alta: todos.">
+            <span>Dificultad</span>
+            {(['baja', 'media', 'alta'] as const).map(r => (
+              <button key={r} type="button" className={(ses.dif || 'alta') === r ? 'on' : ''}
+                onClick={() => guardaSes(sx => { sx.dif = r }, LETRA.slice(0, mesa.nses).split(''))}>
+                {r === 'baja' ? 'Baja ≤2★' : r === 'media' ? 'Media ≤3★' : 'Alta'}</button>
             ))}
           </div>
         </div>

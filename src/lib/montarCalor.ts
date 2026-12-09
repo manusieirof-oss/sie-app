@@ -67,7 +67,9 @@ export interface ConfigSes { E: Record<string, ParteEst[]>, MIX: Record<string, 
   /** Su ritmo en clase: 'auto' (por su historial y su grupo) o forzado. Ver planCalor. */
   ritmo?: 'auto' | 'alto' | 'medio' | 'bajo'
   /** Cuánto igual a lo que ya hacía: 0 totalmente nuevas … 100; sin poner, sin preferencia. */
-  igual?: number | null }
+  igual?: number | null
+  /** DIFICULTAD de la sesión: tope de estrellas (esfuerzo y control). baja ≤2, media ≤3, alta sin tope. */
+  dif?: 'baja' | 'media' | 'alta' }
 export const configVacia = (): ConfigSes => ({ E: { todas: EST_DEFECTO() }, MIX: {} })
 
 // ---------------------------------------------------------------------------
@@ -91,6 +93,25 @@ export interface EjCat {
   avisos?: { texto: string, evitar: boolean }[]
   /** Esfuerzo y control del ejercicio (1-5), de la biblioteca (ejercicios.nivel). */
   nivel?: { esf?: number, ctrl?: number } | null
+  /** PATRONES de movimiento por su musculatura principal: rodilla, cadera, empuje, tracción, tronco. */
+  pats?: string[]
+  /** Cuántas articulaciones mueve (multiarticular ≥ 2): los grandes van primero. */
+  multi?: number
+}
+/**
+ * EL ESQUELETO DE LA PARTE PRINCIPAL: un ejercicio de cada patrón antes de repetir ninguno,
+ * alternando pierna y tronco superior (cada uno descansa mientras se trabaja el otro).
+ * Así la sesión cubre todo el cuerpo con lógica en vez de juntar lo que caiga.
+ */
+export const ESQUELETO = ['rodilla', 'empuje', 'cadera', 'traccion', 'tronco']
+export function patronesDe(grupos: Set<string>): string[] {
+  const p: string[] = []
+  if (grupos.has('cuadriceps')) p.push('rodilla')
+  if (grupos.has('gluteo') || grupos.has('isquios')) p.push('cadera')
+  if (grupos.has('pectoral') || grupos.has('triceps') || (grupos.has('deltoides') && !grupos.has('dorsal') && !grupos.has('trapecio'))) p.push('empuje')
+  if (grupos.has('dorsal') || grupos.has('trapecio') || grupos.has('biceps')) p.push('traccion')
+  if (grupos.has('core')) p.push('tronco')
+  return p
 }
 export function ladoPorNombre(n: string): Lado {
   if (/altern/i.test(n)) return 'Alterno'
@@ -141,6 +162,7 @@ export function catalogo(ejs: any[], idx: { rigDe: Record<string, string | null>
       id: e.id, nombre: e.nombre, imagen_url: e.imagen_url || '', tipo_medida: e.tipo_medida || '', variantes: e.variantes || [],
       etiquetas: et, int: t.int, zonas: Array.from(zonas), movs: et.filter(i => tagsMov.has(i)).map(i => nombreTag[i]),
       objs, lado: ladoDe(e, nombreTag), ladoFijo: ['Unilateral', 'Alterno', 'Bilateral'].includes(e?.por_defecto?.lado), agarre: e?.por_defecto?.agarre || null, porTiempo: /tiempo/i.test(e.tipo_medida || ''), eje: t.eje || [], anatomia: e.anatomia, fams: familiasDe(e, etiquetasLib), nivel: nivelDe(e, etiquetasLib),
+      pats: patronesDe(grupos), multi: new Set(a.acc.map((x: any) => x.a).filter(Boolean)).size,
     }
   })
 }
@@ -239,6 +261,10 @@ export function montarSesion(o: {
   familiasDistintas?: boolean
   /** NIVEL DE SUS EJERCICIOS (media de lo que hace, 1-5). Se proponen hasta 1 por encima. */
   nivelPersona?: { esf: number, ctrl: number } | null
+  /** TOPE DE DIFICULTAD (estrellas de esfuerzo y control). Firme: lo que pase de ahí no entra. */
+  maxNivel?: number | null
+  /** false = sin esqueleto por patrones en la parte principal. */
+  esqueleto?: boolean
 }): ParteMontada[] {
   const { m, si, partes, cat, cfg, minSes, mix, elegido, ov, semilla, yaUsados, veces, novedad, ultima, previos, pctIgual } = o
   const etiquetasLib = o.etiquetasLib || []
@@ -261,6 +287,14 @@ export function montarSesion(o: {
   const deOtraFamilia = (c: EjCat) => !(c.fams || []).some(f => famsOtras.has(f))
   const esfDe = (c: EjCat) => c.nivel?.esf || 1, ctrlDe = (c: EjCat) => c.nivel?.ctrl || 1
   const np = o.nivelPersona && o.nivelPersona.esf > 0 ? o.nivelPersona : null
+  /* LA DIFICULTAD ES UN TOPE FIRME (aviso de Sara, 9 dic: «dificultad media/baja y me pone
+     dominadas»). No hay «si no queda nada, cualquiera»: si no hay con qué llenar, la parte
+     queda corta y la pantalla lo avisa. */
+  const dentroDif = (c: EjCat) => !o.maxNivel || (esfDe(c) <= o.maxNivel && ctrlDe(c) <= o.maxNivel)
+  /* LO QUE MÁS SE QUIERE TRABAJAR MANDA EN LA PARTE PRINCIPAL. Si la fase pide «Más:
+     Fuerza-resistencia», la parte principal es de fuerza-resistencia (13-20 reps, descanso
+     corto) y no de fuerza + hipertrofia como venía por defecto (aviso de Sara, 9 dic). */
+  const capsMas = reglasMas.filter(esCap).map(k => k.slice(4)).filter(i => (cfg.orden || ORDEN_DEFECTO).centro.includes(i))
   const casiIgual = (c: EjCat) => yaEnSesion.some(x => (c.fams || []).some(f => (x.fams || []).includes(f)) || parecidoEntre(x, c, etiquetasLib) >= MUY_PARECIDO)
   // PARECIDO A LO ANTERIOR: se lleva la cuenta en toda la sesión para acercarse al % pedido.
   let nTot = 0, nRep = 0
@@ -285,9 +319,11 @@ export function montarSesion(o: {
   }
   /* SE MONTAN PRIMERO LAS PARTES PRINCIPALES: así el calentamiento sabe qué zonas se van
      a trabajar (activa esas) y la vuelta a la calma estira lo trabajado. Se devuelven en su orden. */
-  const hacer = (p: ParteEst, pi: number) => {
-    const key = `${si}-${pi}`, meta = minSes * 60 * p.p / 100
+  const hacer = (p0: ParteEst, pi: number) => {
     const rol = rolDe(pi)
+    const deMas = p0.i.filter(i => capsMas.includes(i))
+    const p: ParteEst = rol === 'centro' && capsMas.length ? { ...p0, i: deMas.length ? deMas : capsMas } : p0
+    const key = `${si}-${pi}`, meta = minSes * 60 * p.p / 100
     // NÚMERO POR ZONA: el de la parte si lo tiene; si no, el de la sesión (solo en las principales).
     const propio = p.cuantos && Object.values(p.cuantos).some(v => v > 0)
     const cuantos: Record<string, number> = propio ? p.cuantos! : rol === 'centro' ? cuantosSes : {}
@@ -313,12 +349,12 @@ export function montarSesion(o: {
     const candidatos = () => {
       // DESCANSO ACTIVO: toca el corto (control, equilibrio…) detrás de cada principal.
       if (p.pareja && toca === 'ligero') {
-        const lig = cat.filter(c => !c.evitar && !prohibido(c) && !usados.has(c.id) && esLigero(c) && !PESADAS.some(i => c.int.includes(i)))
+        const lig = cat.filter(c => !c.evitar && !prohibido(c) && dentroDif(c) && !usados.has(c.id) && esLigero(c) && !PESADAS.some(i => c.int.includes(i)))
         const sinRep = yaUsados ? lig.filter(c => !yaUsados.has(c.id)) : lig
         if (sinRep.length || lig.length) return sinRep.length ? sinRep : lig
       }
       // Lo que tiene que evitar (Clínico, su momento, un test positivo) no se propone solo.
-      const l0 = cat.filter(c => !c.evitar && !prohibido(c) && !usados.has(c.id) && p.i.some(i => admite(c, i, cfg)))
+      const l0 = cat.filter(c => !c.evitar && !prohibido(c) && dentroDif(c) && !usados.has(c.id) && p.i.some(i => admite(c, i, cfg)))
       // Solo los que encajan en el sitio de la parte; si ninguno encaja, como antes.
       const enSitio = l0.filter(c => encaja(c, rol))
       const l = enSitio.length ? enSitio : l0
@@ -340,7 +376,8 @@ export function montarSesion(o: {
       const principalesYa = (lista || []).map(k => cat.find(x => x.id === k)).filter(c => c && !esLigero(c)) as EjCat[]
       const ref = principalesYa.length ? Math.max(...principalesYa.map(esfDe)) : 0
       const parejos = rol === 'centro' && p.parejaDif !== false && ref ? baseN.filter(c => esfDe(c) >= ref - 1) : []
-      const base = parejos.length ? parejos : baseN
+      const baseP = parejos.length ? parejos : baseN
+      const base = rol === 'centro' && o.esqueleto !== false ? porEsqueleto(baseP) : baseP
       // CUÁNTO IGUAL A LO QUE YA HACÍA: si toca uno conocido para acercarse al %, de los
       // conocidos; si no, de los nuevos. Si no hay de los que tocan, de todos.
       /* «MÁS» MANDA DE VERDAD: en cada parte, al menos 7 de cada 10 ejercicios salen de lo que
@@ -356,6 +393,19 @@ export function montarSesion(o: {
       const quiereConocido = (nRep + 0.5) / (nTot + 1) <= pctIgual / 100
       const pref = base.filter(c => esPrevio(c.id) === quiereConocido)
       return pref.length ? pref : base
+    }
+    /* EL ESQUELETO: el siguiente patrón que falta en la parte (rodilla, empuje, cadera,
+       tracción, tronco), de entre los que cubren algo de lo que pide la mesa. Cuando están
+       todos, se sigue llenando con lo demás. */
+    const porEsqueleto = (l: EjCat[]) => {
+      const ya = new Set((lista || []).map(k => cat.find(x => x.id === k)).filter(c => c && !esLigero(c)).flatMap(c => c!.pats || []))
+      const utiles = pide.length ? l.filter(c => pide.some(x => cubre(c, x.el) && (falta.get(x.el.capa + '|' + x.el.k) || 0) > 0)) : l
+      for (const pat of ESQUELETO) {
+        if (ya.has(pat)) continue
+        const c = (utiles.length ? utiles : l).filter(x => (x.pats || []).includes(pat))
+        if (c.length) return c
+      }
+      return l
     }
     let lista = elegido[key]
     // Cuántos van en esta parte y cuántos de ellos son de «Más» (para el 7 de cada 10).
@@ -417,7 +467,7 @@ export function montarSesion(o: {
       if (rol === 'final' && ord.estirarFinal) {
         const trabajadas = new Set(yaEnSesion.flatMap(x => x.zonas))
         const comun = (c: EjCat) => c.zonas.filter(z => trabajadas.has(z)).length
-        const est = cat.filter(c => !c.evitar && !prohibido(c) && !usados.has(c.id) && (c.int.includes('est') || (!c.int.length && admite(c, 'est', cfg))) && !casiIgual(c))
+        const est = cat.filter(c => !c.evitar && !prohibido(c) && dentroDif(c) && !usados.has(c.id) && (c.int.includes('est') || (!c.int.length && admite(c, 'est', cfg))) && !casiIgual(c))
           .sort((a, b) => comun(b) - comun(a) || azar(a.id) - azar(b.id))[0]
         if (est) { lista.push(est.id); yaEnSesion.push(est); nTot++; if (esPrevio(est.id)) nRep++ }
       }
@@ -434,10 +484,12 @@ export function montarSesion(o: {
         const t = calc([c.id])[0]?.trabajo || 0
         pide.forEach(x => { if (cubre(c, x.el)) { const kk = x.el.capa + '|' + x.el.k; falta.set(kk, Math.max(0, (falta.get(kk) || 0) - t)) } })
       }
-      // EL ORDEN: primero los que más se pueden cargar (más techo) y luego los pequeños.
-      // Solo al montarlo solo; si lo has colocado a mano, se respeta tu orden.
+      // EL ORDEN: primero los multiarticulares (lo que va primero es lo que más fuerza gana:
+      // meta-análisis de Nunes et al. 2021; ACSM), luego los que más se pueden cargar y al
+      // final los pequeños. Solo al montarlo solo; si lo has colocado a mano, se respeta.
       const techo = (k: string) => techoDe(cat.find(x => x.id === k)?.int || [])
-      lista = lista.map((k, n) => ({ k, n })).sort((a, b) => techo(b.k) - techo(a.k) || a.n - b.n).map(x => x.k)
+      const multi = (k: string) => Math.min(2, cat.find(x => x.id === k)?.multi || 0)
+      lista = lista.map((k, n) => ({ k, n })).sort((a, b) => multi(b.k) - multi(a.k) || techo(b.k) - techo(a.k) || a.n - b.n).map(x => x.k)
       lista = ordenarRitmo(lista, p, cat, m, esLigero)
       elegido[key] = lista
     } else {
@@ -447,7 +499,7 @@ export function montarSesion(o: {
     }
     lista.forEach(k => usados.add(k))
     const ejs = calc(lista)
-    return { p, ejs, seg: ejs.reduce((n, e) => n + e.trabajo, 0) }
+    return { p: p0, ejs, seg: ejs.reduce((n, e) => n + e.trabajo, 0) }
   }
   const ordenMontaje = partes.map((_, i) => i).sort((a, b) => (rolDe(a) === 'centro' ? 0 : rolDe(a) === 'inicio' ? 1 : 2) - (rolDe(b) === 'centro' ? 0 : rolDe(b) === 'inicio' ? 1 : 2) || a - b)
   const res: ParteMontada[] = new Array(partes.length)
