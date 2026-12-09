@@ -997,6 +997,8 @@ export default function FichaPacientePage() {
               {puedeSalud && <button className="btn-cab" onClick={()=>setPapeles('firmas')} title="Consentimientos firmados"
                 style={firmasFaltan ? { borderColor:'rgba(224,123,123,.7)', color:'#F2B8B8' } : undefined}>
                 <Ic name="firmar" size={13}/> Firmas{firmasFaltan ? ` · faltan ${firmasFaltan}` : ''}</button>}
+              {/* Directo a su revaloración: ya elegido y en la anamnesis de hoy. */}
+              {puedeSalud && <button className="btn-cab" onClick={()=>router.push(`/valoracion?paciente=${id}&paso=Anamnesis`)} title="Hacerle la revaloración"><Ic name="valoracion" size={13}/> Revaloración</button>}
               {esDir && <button className="btn btn-p btn-sm" onClick={()=>setEditando(true)}><Ic name="editar" size={12}/> Editar</button>}
               <button className="btn-ico" title="Más acciones" aria-label="Más acciones"
                 onClick={e=>{const r=(e.currentTarget as HTMLElement).getBoundingClientRect();setMenuAcc({ x:r.right-160, y:r.bottom+5 })}}>
