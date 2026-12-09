@@ -215,10 +215,12 @@ export default function RejillaParte({ pacienteId, ejercicios, mutarSerie, desma
               {/* NO LO HIZO: la foto se apaga y el nombre se tacha. Lo normal es hacerlo
                   todo, asi que es lo unico que se marca y tiene que verse de lejos. */}
               {/* DESPLEGADO: las series salen a la izquierda de la foto (filtro del taller). */}
-              <div style={desplegar ? { display: 'flex', alignItems: 'center', gap: 4 } : undefined}>
+              <div style={desplegar ? { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 4 } : undefined}>
               {desplegar && <CasillaSeries desplegado pacienteId={pacienteId} ej={ej} ei={ei}
                 mutarSerie={mutarSerie} desmarcarEj={desmarcarEj} addSerie={addSerie} quitarSerie={quitarSerie}/>}
-              <div style={{ position: 'relative', display: 'block', ...(desplegar ? { flex: 1, minWidth: 0 } : {}) }}>
+              {/* Desplegado: la foto, SIEMPRE del mismo tamaño (un 42 % de la tarjeta), tenga las
+                  series una columna (seg) o dos (goma y reps); si no, unas salían grandes y otras pequeñas. */}
+              <div style={{ position: 'relative', display: 'block', ...(desplegar ? { flex: '0 0 42%', width: '42%', minWidth: 0, marginLeft: 'auto' } : {}) }}>
                 {/* ORDENANDO: flechas grandes encima de la foto para moverlo antes o después. */}
                 {ordenando && onMover && ej.pos != null && (() => {
                   const pe = Number(String(ej.pos).split('.')[1]), n = ejercicios.length
