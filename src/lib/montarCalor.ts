@@ -97,7 +97,12 @@ export interface EjCat {
   pats?: string[]
   /** Cuántas articulaciones mueve (multiarticular ≥ 2): los grandes van primero. */
   multi?: number
+  /** ESPECÍFICO (por_defecto.especifico): solo para casos concretos. Montando solo, no sale
+      salvo que la persona tenga algo que lo pida (un objetivo, lo que pide la fase). */
+  especifico?: boolean
 }
+/** Zonas pequeñas: en el calentamiento solo si la parte principal las usa o la persona tiene algo ahí. */
+export const ZONAS_PEQUENAS = ['pie', 'gemelo', 'cervical']
 /**
  * EL ESQUELETO DE LA PARTE PRINCIPAL: un ejercicio de cada patrón antes de repetir ninguno,
  * alternando pierna y tronco superior (cada uno descansa mientras se trabaja el otro).
@@ -163,6 +168,7 @@ export function catalogo(ejs: any[], idx: { rigDe: Record<string, string | null>
       etiquetas: et, int: t.int, zonas: Array.from(zonas), movs: et.filter(i => tagsMov.has(i)).map(i => nombreTag[i]),
       objs, lado: ladoDe(e, nombreTag), ladoFijo: ['Unilateral', 'Alterno', 'Bilateral'].includes(e?.por_defecto?.lado), agarre: e?.por_defecto?.agarre || null, porTiempo: /tiempo/i.test(e.tipo_medida || ''), eje: t.eje || [], anatomia: e.anatomia, fams: familiasDe(e, etiquetasLib), nivel: nivelDe(e, etiquetasLib),
       pats: patronesDe(grupos), multi: new Set(a.acc.map((x: any) => x.a).filter(Boolean)).size,
+      especifico: e?.por_defecto?.especifico === '1',
     }
   })
 }
@@ -295,6 +301,8 @@ export function montarSesion(o: {
      Fuerza-resistencia», la parte principal es de fuerza-resistencia (13-20 reps, descanso
      corto) y no de fuerza + hipertrofia como venía por defecto (aviso de Sara, 9 dic). */
   const capsMas = reglasMas.filter(esCap).map(k => k.slice(4)).filter(i => (cfg.orden || ORDEN_DEFECTO).centro.includes(i))
+  const pideObj = (c: EjCat) => pide.some(x => x.el.capa === 'obj' && cubre(c, x.el))
+  const especificoNo = (c: EjCat) => !!c.especifico && !pideObj(c) && !(masCuerpo.length && cuantosCuerpo(c) > 0)
   const casiIgual = (c: EjCat) => yaEnSesion.some(x => (c.fams || []).some(f => (x.fams || []).includes(f)) || parecidoEntre(x, c, etiquetasLib) >= MUY_PARECIDO)
   // PARECIDO A LO ANTERIOR: se lleva la cuenta en toda la sesión para acercarse al % pedido.
   let nTot = 0, nRep = 0
@@ -349,15 +357,24 @@ export function montarSesion(o: {
     const candidatos = () => {
       // DESCANSO ACTIVO: toca el corto (control, equilibrio…) detrás de cada principal.
       if (p.pareja && toca === 'ligero') {
-        const lig = cat.filter(c => !c.evitar && !prohibido(c) && dentroDif(c) && !usados.has(c.id) && esLigero(c) && !PESADAS.some(i => c.int.includes(i)))
+        const lig = cat.filter(c => !c.evitar && !prohibido(c) && !especificoNo(c) && dentroDif(c) && !usados.has(c.id) && esLigero(c) && !PESADAS.some(i => c.int.includes(i)))
         const sinRep = yaUsados ? lig.filter(c => !yaUsados.has(c.id)) : lig
         if (sinRep.length || lig.length) return sinRep.length ? sinRep : lig
       }
       // Lo que tiene que evitar (Clínico, su momento, un test positivo) no se propone solo.
-      const l0 = cat.filter(c => !c.evitar && !prohibido(c) && dentroDif(c) && !usados.has(c.id) && p.i.some(i => admite(c, i, cfg)))
+      const l0 = cat.filter(c => !c.evitar && !prohibido(c) && !especificoNo(c) && dentroDif(c) && !usados.has(c.id) && p.i.some(i => admite(c, i, cfg)))
       // Solo los que encajan en el sitio de la parte; si ninguno encaja, como antes.
       const enSitio = l0.filter(c => encaja(c, rol))
-      const l = enSitio.length ? enSitio : l0
+      const l1 = enSitio.length ? enSitio : l0
+      /* LA ACTIVACIÓN PREPARA LO QUE VIENE (modelo RAMP; Fradkin 2010): movilidad y activación
+         de las zonas que trabaja la parte principal. Antes solo se les daba preferencia y
+         colaba, por ejemplo, una movilidad de tobillo en una sesión de tren superior. Las zonas
+         pequeñas (pie, gemelo, cervical) solo si la principal las usa o la mesa las pide. */
+      const pedidas = new Set(pide.filter(x => x.el.capa === 'zon').map(x => x.el.k))
+      const prepara = (c: EjCat) => c.zonas.some(z => activar!.has(z) || (pedidas.has(z) && !ZONAS_PEQUENAS.includes(z)) || (ZONAS_PEQUENAS.includes(z) && pedidas.has(z)))
+      const soloPequenas = (c: EjCat) => c.zonas.length > 0 && c.zonas.every(z => ZONAS_PEQUENAS.includes(z) && !activar!.has(z) && !pedidas.has(z))
+      const deLaSesion = rol === 'inicio' && activar && activar.size ? l1.filter(c => prepara(c) && !soloPequenas(c)) : []
+      const l = deLaSesion.length ? deLaSesion : l1
       const sinRepetir = yaUsados ? l.filter(c => !yaUsados.has(c.id)) : l
       const sinFamilia = sinRepetir.filter(deOtraFamilia)
       const base0 = sinFamilia.length ? sinFamilia : sinRepetir.length ? sinRepetir : l
@@ -467,7 +484,7 @@ export function montarSesion(o: {
       if (rol === 'final' && ord.estirarFinal) {
         const trabajadas = new Set(yaEnSesion.flatMap(x => x.zonas))
         const comun = (c: EjCat) => c.zonas.filter(z => trabajadas.has(z)).length
-        const est = cat.filter(c => !c.evitar && !prohibido(c) && dentroDif(c) && !usados.has(c.id) && (c.int.includes('est') || (!c.int.length && admite(c, 'est', cfg))) && !casiIgual(c))
+        const est = cat.filter(c => !c.evitar && !prohibido(c) && !especificoNo(c) && dentroDif(c) && !usados.has(c.id) && (c.int.includes('est') || (!c.int.length && admite(c, 'est', cfg))) && !casiIgual(c))
           .sort((a, b) => comun(b) - comun(a) || azar(a.id) - azar(b.id))[0]
         if (est) { lista.push(est.id); yaEnSesion.push(est); nTot++; if (esPrevio(est.id)) nRep++ }
       }
@@ -560,14 +577,19 @@ export function aPartes(mont: ParteMontada[], cat: EjCat[], cfg: ConfigTrabajo, 
       ejercicio_id: c.id, nombre: c.nombre, variante: '', capacidad: I?.nombre || '',
       regimen: cfg.ejecuciones.find(x => x.id === e.eje)?.nombre || 'Concéntrico',
       series: String(e.series), reps: e.reps ? String(e.reps) : '', peso: e.peso || '', tiempo: e.seg ? String(e.seg) : '',
-      descanso: I?.descanso != null ? String(I.descanso) : '', nota: '',
+      descanso: I?.descanso != null ? String(I.descanso) : '', nota: (e as any).aprox ? 'Antes: 1-2 series suaves de aproximación' : '',
       lado: e.lado, agarre: c.agarre || '', imagen_url: c.imagen_url, variantes_disp: c.variantes || [], tipo_medida: c.tipo_medida,
       objetivos: objetivos.filter(o => c.objs.includes(o.nombre)).map(o => o.id), ...(grupo ? { grupo } : {}),
     }
   }
   const out: any[] = []
-  mont.forEach(x => {
+  /* POTENCIAR (último paso del calentamiento): 1-2 series suaves del primer ejercicio con
+     carga antes de las efectivas. Va como nota en ese ejercicio, que es donde se hace. */
+  const iCentro = mont.length >= 3 ? 1 : 0
+  const primero = mont[iCentro]?.ejs.find(e => cfg.intensidades.find(i => i.id === e.int)?.carga)
+  mont.forEach((x, xi) => {
     const g = Math.max(2, x.p.g || 3)
+    if (xi === iCentro && primero) { const k0 = primero.id; x = { ...x, ejs: x.ejs.map(e => e.id === k0 ? { ...e, aprox: true } as any : e) } }
     if (x.p.org === 'circuito' && x.ejs.length > 1) {
       // un circuito por cada grupo de N ejercicios
       for (let i = 0; i < x.ejs.length; i += g) {

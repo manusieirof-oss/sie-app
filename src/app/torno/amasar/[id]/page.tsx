@@ -372,7 +372,7 @@ export default function AmasarRosco({ params }: { params: { id: string } }) {
     const conUni = d.etiquetas.some(x => ets.find((e: any) => e.id === x)?.nombre === 'Unilateral')
     const porDef: Record<string, string> = conUni && !d.por_defecto?.lado ? { ...(d.por_defecto || {}), lado: 'Unilateral' } : (d.por_defecto || {})
     // Igual con «cómo se suele hacer»: solo si se tocó (así no depende de la columna si nunca se usa).
-    if (JSON.stringify(porDef) !== JSON.stringify(orig.por_defecto || {})) fila.por_defecto = Object.fromEntries(Object.entries(porDef).filter(([k, v]) => (k === 'regimen' || k === 'lado') && String(v || '').trim()))
+    if (JSON.stringify(porDef) !== JSON.stringify(orig.por_defecto || {})) fila.por_defecto = Object.fromEntries(Object.entries(porDef).filter(([k, v]) => (k === 'regimen' || k === 'lado' || k === 'especifico') && String(v || '').trim()))
     // Esfuerzo y control: tocado a mano, queda así; si no, el propuesto por sus etiquetas
     // (un ejercicio nuevo ya sale con el suyo, y se recalcula al cambiar sus etiquetas).
     const nivelF = d.nivel?.mano ? { esf: d.nivel.esf, ctrl: d.nivel.ctrl, mano: true } : { ...proponerNivel({ ...d, etiquetas: etiquetasF }, ets), auto: true }
@@ -758,6 +758,12 @@ export default function AmasarRosco({ params }: { params: { id: string } }) {
             {['Bilateral', 'Unilateral', 'Alterno'].map(l => <button key={l} type="button" className={'chip-sel' + ((p.lado || '') === l ? ' on' : '')} style={{ textTransform: 'none', letterSpacing: 0 }}
               onClick={() => ponPd('lado', p.lado === l ? '' : l)}>{l}</button>)}
           </div>
+          {/* ESPECÍFICO: solo para casos concretos (una patología, un objetivo). Las sesiones
+              automáticas no lo proponen salvo que la persona tenga algo que lo pida; a mano, siempre. */}
+          <label style={{ display: 'flex', alignItems: 'flex-start', gap: 8, marginTop: 14, fontSize: 12.5, cursor: 'pointer' }}>
+            <input type="checkbox" checked={p.especifico === '1'} onChange={e => ponPd('especifico', e.target.checked ? '1' : '')} style={{ marginTop: 2 }}/>
+            <span><b>Específico</b> · solo para casos concretos<br/><span style={{ color: 'var(--grl)', fontSize: 11.5 }}>Las sesiones automáticas no lo ponen salvo que la persona tenga un objetivo o una fase que lo pida. A mano se puede poner siempre.</span></span>
+          </label>
           {Object.values(p).some(v => String(v || '').trim()) && <button className="btn btn-t btn-sm" style={{ marginTop: 12 }} onClick={() => setD(x => ({ ...x, por_defecto: {} }))}>Borrar todo</button>}
           {/* ANIMACIÓN 3D: la automática (por su nombre o, si no, el borrador de sus etiquetas) y,
               si no cuadra, se cambia aquí (postura, gesto, lado, material…) y queda guardada. */}
