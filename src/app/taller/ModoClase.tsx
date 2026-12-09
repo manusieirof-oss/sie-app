@@ -949,7 +949,21 @@ export default function ModoClase({ solo }: { solo?: SoloTaller } = {}) {
     // Se recarga su clase con la sesion nueva y los ajustes del dia.
     const { data: cita } = item.citaId ? await supabase.from('citas').select('ajustes').eq('id', item.citaId).maybeSingle() : { data: null }
     const datos = await cargarDatosSesion(pid, aplicarAjustes({ ...destino, partes }, cita?.ajustes), fechaC)
-    ponerNoHechos(pid, item.sesionId, [])
+    /* LO MARCADO «NO LO HIZO» SE QUEDA. Antes se borraba todo al cambiar algo para siempre.
+       Se pasa por su sitio en la sesión (parte.ejercicio): si se quitó uno, los de detrás
+       de esa parte se corren un puesto; el quitado deja de contar. */
+    const posAntes: string[] = leerNoHechos(pid, item.sesionId).map((ei: number) => item.datos?.[ei]?.pos).filter(Boolean)
+    const posAhora = posAntes.map(k => {
+      if (!quitado) return k
+      const [a, b] = String(k).split('.').map(Number)
+      if (a !== quitado.pi) return k
+      if (b === quitado.pe) return null
+      return `${a}.${b > quitado.pe ? b - 1 : b}`
+    }).filter(Boolean) as string[]
+    const eisAhora = posAhora.map(k => datos.findIndex((e: any) => e.pos === k)).filter((i: number) => i >= 0)
+    ponerNoHechos(pid, destino.id, eisAhora, true)
+    if (item.citaId) supabase.from('citas').update({ no_hechos: posAhora }).eq('id', item.citaId)
+      .then(({ error }) => { if (error) console.warn('no_hechos', error.message) })
     setSeleccion(prev => prev.map((x:any) => x.paciente.id !== pid ? x : { ...x, sesionId: destino.id, datos: conservarDelDia(x.datos, datos) }))
   }
 
