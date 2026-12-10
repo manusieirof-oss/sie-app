@@ -58,6 +58,8 @@ export default function CamaraTest({ prot, test, paciente, accion, onCerrar }: {
   const [ladoUnico, setLadoUnico] = useState<Lado>('der')
   const [res, setRes] = useState<Record<string, Res>>({})       // `${medida}|${lado}`
   const [paso, setPaso] = useState<{ m: Medida, lado: Lado } | null>(null)
+  // Se abre directamente en la cámara con la primera medida (la lista queda para el final).
+  const [arrancado, setArrancado] = useState(false)
   const [ocupado, setOcupado] = useState(false)
   const [aviso, setAviso] = useState('')
   /* LA VEZ ANTERIOR de cada ítem y lado, para compararla al ver el resultado. */
@@ -116,6 +118,7 @@ export default function CamaraTest({ prot, test, paciente, accion, onCerrar }: {
 
   const btn = (on = false): React.CSSProperties => ({ border: 0, borderRadius: 99, padding: '9px 15px', fontSize: 14, cursor: 'pointer', fontFamily: 'inherit', background: on ? '#3E7179' : '#E8E7E1', color: on ? '#fff' : '#333' })
 
+  if (!arrancado && pasos.length) { setArrancado(true); setPaso(pasos[0]) }
   if (paso) {
     const i = pasos.findIndex(x => x.m.id === paso.m.id && x.lado === paso.lado)
     const antes = i > 0 ? pasos[i - 1] : null
@@ -125,8 +128,9 @@ export default function CamaraTest({ prot, test, paciente, accion, onCerrar }: {
     const it = paso.m.item && paso.m.item !== '@edad' ? itemDe(test?.items || [], paso.m.item) : null
     const uni = paso.m.modo === 'crono' ? ' s' : paso.m.modo === 'reps' ? '' : '°'
     const ref = it?.umbral != null && it.umbral !== '' ? `Referencia: ${it.regla === 'menor' ? 'por debajo de ' : ''}${it.umbral}${uni} es hallazgo` : ''
+    const refNum = it?.umbral != null && it.umbral !== '' && isFinite(Number(it.umbral)) ? Number(it.umbral) : undefined
     const ant = it ? anterior[`${it.nombre}|${prot.porLados ? LADO_SIE[paso.lado] : 'bilateral'}`] : undefined
-    return <Grabar key={`${paso.m.id}|${paso.lado}`} m={paso.m} lado={paso.lado} num={{ i: Math.max(0, i) + 1, n: pasos.length }} cambio={cambio} referencia={ref} anterior={ant}
+    return <Grabar key={`${paso.m.id}|${paso.lado}`} m={paso.m} lado={paso.lado} num={{ i: Math.max(0, i) + 1, n: pasos.length }} cambio={cambio} referencia={ref} anterior={ant} refNum={refNum} auto={!prot.porLados}
       onListo={r => {
         const nuevos = { ...res, [`${paso.m.id}|${paso.lado}`]: r }
         setRes(nuevos)
@@ -231,8 +235,12 @@ function comprobar(lm: any[], m: Medida, lado: Lado, w: number, h: number, luz: 
   return out
 }
 
-function Grabar({ m, lado, num, cambio, referencia, anterior, onListo, onSalir }: {
+function Grabar({ m, lado, num, cambio, referencia, anterior, refNum, auto, onListo, onSalir }: {
   m: Medida, lado: Lado, num: { i: number, n: number }, cambio: string, referencia: string, anterior?: { fecha: string, valor: number }
+  /** El valor de referencia del ítem (para la barra en directo). */
+  refNum?: number
+  /** Test de un solo lado: el lado se coge solo (el que mira a la cámara). */
+  auto?: boolean
   onListo: (r: Res) => void, onSalir: () => void
 }) {
   const video = useRef<HTMLVideoElement>(null), lienzo = useRef<HTMLCanvasElement>(null)
@@ -249,9 +257,13 @@ function Grabar({ m, lado, num, cambio, referencia, anterior, onListo, onSalir }
   const [corrigiendo, setCorrigiendo] = useState(false)
   const [manual, setManual] = useState('')
   const [aspecto, setAspecto] = useState(16 / 9)
+  /** El lado que se mide de verdad: el elegido o, si es automático, el que mira a la cámara. */
+  const [ladoV, setLadoV] = useState<Lado>(lado)
+  const [vivo, setVivo] = useState<{ t: string, ok: boolean | null }[]>([])
+  const [raro, setRaro] = useState(false)
   const g = useRef({ fase: 'colocar' as Fase, ini: null as Cuerpo | null, max: null as number | null, v0: null as number | null, vuelta: 0,
     ventana: [] as number[], fot: [] as Cuerpo[], serie: [] as number[], foto: '' as string, fotos: [] as string[], ultFoto: 0,
-    reps: 0, fase2: '' as '' | 'abajo' | 'arriba', t0: 0, enAire: false, bajadas: 0, fin: false, okDesde: 0, frame: 0, luz: null as number | null })
+    reps: 0, fase2: '' as '' | 'abajo' | 'arriba', t0: 0, enAire: false, bajadas: 0, fin: false, okDesde: 0, frame: 0, luz: null as number | null, lado: lado as Lado })
   const ponFase = (f: Fase) => { g.current.fase = f; setFase(f) }
 
   useEffect(() => { cargarDetector().then(() => setEstado('')).catch(e => setEstado('No se ha podido cargar el detector: ' + e.message)) }, [])
@@ -330,7 +342,13 @@ function Grabar({ m, lado, num, cambio, referencia, anterior, onListo, onSalir }
         if (s.fase === 'colocar' && s.frame % 6 === 0) { s.okDesde = 0; setChecks([{ ok: false, t: 'No veo a nadie: que se ponga delante de la cámara' }]) }
         return
       }
-      const c = cuerpo(lm as Pt[], lado, cv.width, cv.height)
+      /* LADO AUTOMÁTICO (tests de un solo lado, como la sentadilla): de lado se mide el que
+         mira a la cámara (está más cerca: z menor). Se fija al empezar. */
+      if (auto && m.vista === 'lado' && (s.fase === 'colocar') && s.frame % 6 === 0) {
+        const zi = lm[11]?.z ?? 0, zd = lm[12]?.z ?? 0, l: Lado = zi < zd ? 'izq' : 'der'
+        if (l !== s.lado) { s.lado = l; setLadoV(l) }
+      }
+      const c = cuerpo(lm as Pt[], s.lado, cv.width, cv.height)
       const ok = m.puntos.every(k => (c.s[k].visibility ?? 1) > 0.55)
       ctx.lineWidth = 6; ctx.strokeStyle = ok ? '#5FAEB9' : '#D4A24E'; ctx.fillStyle = '#fff'
       ctx.beginPath(); m.puntos.forEach((k, i) => i ? ctx.lineTo(c.s[k].x, c.s[k].y) : ctx.moveTo(c.s[k].x, c.s[k].y)); ctx.stroke()
@@ -339,9 +357,10 @@ function Grabar({ m, lado, num, cambio, referencia, anterior, onListo, onSalir }
       // 1. COLOCAR: comprobaciones y, con todo en verde 1,2 s seguidos, la cuenta atrás.
       if (s.fase === 'colocar' || s.fase === 'cuenta') {
         s.ini = c
+        if (m.vivo && s.frame % 3 === 0) setVivo(m.vivo(c, c))
         if (m.valor && ok) { const x = m.valor(c); if (x != null) setAhora(Math.round(x)) }
         if (s.fase === 'colocar' && s.frame % 6 === 0) {
-          const ch = comprobar(lm, m, lado, cv.width, cv.height, s.luz); setChecks(ch)
+          const ch = comprobar(lm, m, s.lado, cv.width, cv.height, s.luz); setChecks(ch)
           if (ch.every(x => x.ok)) { if (!s.okDesde) s.okDesde = performance.now(); else if (performance.now() - s.okDesde > 1200) cuentaAtras() }
           else s.okDesde = 0
         }
@@ -349,6 +368,7 @@ function Grabar({ m, lado, num, cambio, referencia, anterior, onListo, onSalir }
       }
       // 2. MEDIR
       if (m.modo === 'analisis') {
+        if (m.vivo && s.frame % 3 === 0) setVivo(m.vivo(c, s.ini || undefined))
         if (ok) s.fot.push(c)
         if (ok && performance.now() - s.ultFoto > 500 && s.fotos.length < 40) { s.ultFoto = performance.now(); s.fotos.push(hacerFoto(c, '')) }
         return
@@ -367,6 +387,11 @@ function Grabar({ m, lado, num, cambio, referencia, anterior, onListo, onSalir }
       }
       if (!ok || !m.valor) { setAhora(null); return }
       const x = m.valor(c, s.ini || undefined); if (x == null) { setAhora(null); return }
+      /* RESULTADOS IMPOSIBLES FUERA: lo que sale del rango posible del movimiento o salta de
+         golpe más de 35° respecto a lo anterior es el detector confundiéndose; no cuenta. */
+      const prev = s.ventana.length ? mediana(s.ventana) : null
+      if ((m.rango && (x < m.rango[0] - 3 || x > m.rango[1])) || (prev != null && Math.abs(x - prev) > 35)) { if (s.frame % 4 === 0) setRaro(true); return }
+      if (s.frame % 4 === 0) setRaro(false)
       s.ventana.push(x); if (s.ventana.length > 5) s.ventana.shift()
       const med = mediana(s.ventana); setAhora(Math.round(med))
       if (s.serie.length < 900) s.serie.push(Math.round(med))
@@ -407,7 +432,7 @@ function Grabar({ m, lado, num, cambio, referencia, anterior, onListo, onSalir }
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8, flexWrap: 'wrap' }}>
         <button onClick={onSalir} style={gris}>← Lista</button>
         <span style={{ fontSize: 12, background: '#EBF4F5', color: '#3E7179', borderRadius: 99, padding: '3px 10px', fontWeight: 600 }}>{num.i} de {num.n}</span>
-        <b style={{ fontSize: 17 }}>{m.nombre} · {lado === 'izq' ? 'lado izquierdo' : 'lado derecho'}</b>
+        <b style={{ fontSize: 17 }}>{m.nombre} · {ladoV === 'izq' ? 'lado izquierdo' : 'lado derecho'}{auto && m.vista === 'lado' ? ' (el que mira a la cámara)' : ''}</b>
         <span style={{ flex: 1 }}/>
         <button onClick={() => { voz = !voz; setHablar(voz); if (!voz) window.speechSynthesis?.cancel() }} style={gris} title="Instrucciones habladas">{hablar ? '🔊' : '🔇'}</button>
         <button onClick={() => setCamara(c => c === 'environment' ? 'user' : 'environment')} style={gris}>Cambiar cámara</button>
@@ -416,7 +441,7 @@ function Grabar({ m, lado, num, cambio, referencia, anterior, onListo, onSalir }
         <div style={{ fontSize: 16, fontWeight: 700, background: '#FFF4D9', color: '#7A5A12', border: '2px solid #F2C14E', padding: '10px 14px', borderRadius: 10, marginBottom: 8 }}>↻ {cambio}</div>
       )}
       <div style={{ fontSize: 14, background: '#EBF4F5', color: '#3E7179', padding: '9px 12px', borderRadius: 8, marginBottom: 8 }}>
-        <b>{m.vista === 'lado' ? 'De lado' : 'De frente'}</b>, {lado === 'izq' ? 'el lado izquierdo' : 'el lado derecho'} hacia la cámara. {m.como}
+        <b>{m.vista === 'lado' ? 'De lado' : 'De frente'}</b>{m.vista === 'lado' ? <>, {ladoV === 'izq' ? 'el lado IZQUIERDO' : 'el lado DERECHO'} hacia la cámara</> : ''}. {m.como}
       </div>
 
       {fase === 'resultado' && resul ? (
@@ -473,9 +498,29 @@ function Grabar({ m, lado, num, cambio, referencia, anterior, onListo, onSalir }
               <div style={{ fontSize: 140, fontWeight: 800, color: '#fff', textShadow: '0 4px 24px rgba(0,0,0,.6)' }}>{cuenta}</div>
             </div>
           )}
+          {/* EN DIRECTO (sentadillas): cada dato en verde o naranja mientras lo hace. */}
+          {m.vivo && fase !== 'colocar' && vivo.length > 0 && (
+            <div style={{ position: 'absolute', top: 12, left: 12, display: 'grid', gap: 6 }}>
+              {vivo.map((x, i) => <div key={i} style={{ background: x.ok == null ? 'rgba(0,0,0,.6)' : x.ok ? 'rgba(47,107,79,.92)' : 'rgba(212,120,60,.95)', color: '#fff', borderRadius: 10, padding: '7px 12px', fontSize: 17, fontWeight: 700 }}>{x.ok == null ? '' : x.ok ? '✓ ' : '⚠ '}{x.t}</div>)}
+            </div>
+          )}
           {m.modo !== 'analisis' && m.modo !== 'crono' && fase !== 'colocar' && (
-            <div style={{ position: 'absolute', top: 12, left: 12, background: 'rgba(0,0,0,.6)', color: '#fff', borderRadius: 10, padding: '8px 14px' }}>
+            <div style={{ position: 'absolute', top: 12, left: 12, background: 'rgba(0,0,0,.6)', color: '#fff', borderRadius: 10, padding: '8px 14px', minWidth: 170 }}>
               <div style={{ fontSize: 12, opacity: .8 }}>Ahora</div><div style={{ fontSize: 40, fontWeight: 800 }}>{ahora != null ? `${ahora}°` : '—'}</div>
+              {/* LA BARRA DEL RANGO: dónde está ahora, su máximo y la referencia; verde si la pasa. */}
+              {m.modo === 'max' && (() => {
+                const top = m.rango ? m.rango[1] : 180, pc = (x: number) => `${Math.max(0, Math.min(100, x / top * 100))}%`
+                const bien = refNum != null && mejor != null ? mejor >= refNum : null
+                return (
+                  <div style={{ position: 'relative', height: 12, background: 'rgba(255,255,255,.18)', borderRadius: 6, marginTop: 6, width: 200 }}>
+                    {mejor != null && <div style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: pc(mejor), background: bien == null ? '#5FAEB9' : bien ? '#4CAF7A' : '#E0894A', borderRadius: 6 }}/>}
+                    {ahora != null && <div style={{ position: 'absolute', top: -3, bottom: -3, width: 3, left: pc(ahora), background: '#fff' }}/>}
+                    {refNum != null && <div title="Referencia" style={{ position: 'absolute', top: -5, bottom: -5, width: 2, left: pc(refNum), background: '#F2C14E' }}/>}
+                  </div>
+                )
+              })()}
+              {m.modo === 'max' && refNum != null && <div style={{ fontSize: 11, opacity: .85, marginTop: 4 }}>Referencia {refNum}° {mejor != null ? (mejor >= refNum ? '· ✓ la pasa' : '· aún por debajo') : ''}</div>}
+              {raro && <div style={{ fontSize: 12, color: '#F2C14E', marginTop: 4 }}>⚠ Lectura imposible: no cuenta</div>}
             </div>
           )}
           {fase === 'midiendo' && (

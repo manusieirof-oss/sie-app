@@ -70,6 +70,10 @@ export interface Medida {
   /** Para pasar un ángulo a casillas (SLR, Thomas, Ober). */
   marcar?: (valor: number) => Record<string, boolean>
   aprox?: boolean
+  /** Lo que es posible (grados). Lo que caiga fuera es un error del detector y no cuenta. */
+  rango?: [number, number]
+  /** Lo que se enseña EN DIRECTO mientras se hace (sentadillas): cada dato, bien o mal. */
+  vivo?: (c: Cuerpo, ini?: Cuerpo) => { t: string, ok: boolean | null }[]
 }
 
 // Ángulos de uso común, todos con 0 en la posición neutra.
@@ -273,6 +277,43 @@ export function itemPorEdad(items: any[], edad: number | null) {
 
 
 // ---------------------------------------------------------------------------
+// RESULTADOS POSIBLES Y DATOS EN DIRECTO (dic 2026).
+// RANGOS: lo que puede dar cada movimiento como mucho. Un fotograma fuera es el detector
+// confundiéndose (un brazo tapado, la pierna de atrás) y se descarta: así no salen grados
+// imposibles. VIVO: en las sentadillas no se veía nada mientras se hacían; ahora cada dato
+// sale en pantalla en verde o naranja según esté bien o no.
+// ---------------------------------------------------------------------------
+const RANGOS: Record<string, [number, number]> = {
+  hf: [0, 200], he: [0, 90], ha: [0, 200], hre: [0, 120], hri: [0, 110],
+  cf: [0, 150], ce: [0, 60], cab: [0, 80], cad: [0, 50], cri: [0, 70], cre: [0, 70],
+  kf: [0, 165], rfs: [0, 165], rfp: [0, 165], td: [0, 50], tp: [0, 80], lr: [0, 60],
+  cvl: [0, 70], cvf: [0, 90], cve: [0, 100], tfl: [0, 60], slr: [0, 120],
+}
+const talonSube = (c: Cuerpo, i?: Cuerpo) => i ? ((c.s.pie.y - c.s.talon.y) - (i.s.pie.y - i.s.talon.y)) / len(v(c.s.talon, c.s.pie)) : 0
+const VIVO: Record<string, Medida['vivo']> = {
+  sp_l: (c, i) => {
+    const r = flexRodilla(c), h = flexHombro(c)
+    const tt = ang(v(...tronco(c)), ARRIBA) - ang(v(c.s.tobillo, c.s.rodilla), ARRIBA)
+    const t = talonSube(c, i)
+    return [
+      { t: `Rodilla ${r != null ? Math.round(r) : '—'}°`, ok: null },
+      { t: `Tronco ${Math.round(tt)}° más inclinado que la tibia`, ok: tt <= 15 },
+      { t: `Brazos a ${h != null ? Math.round(h) : '—'}°`, ok: h == null ? null : h >= 150 },
+      { t: `Talón ${t > 0.15 ? 'se levanta' : 'apoyado'}`, ok: t <= 0.15 },
+    ]
+  },
+  sp_f: c => {
+    const a = valgo(c, 'mismo'), b = valgo(c, 'otro')
+    return [{ t: `Rodilla ${Math.round(Math.max(0, a))}° hacia dentro`, ok: a <= 12 }, { t: `Otra rodilla ${Math.round(Math.max(0, b))}° hacia dentro`, ok: b <= 12 }]
+  },
+  su: c => {
+    const a = valgo(c, 'mismo'), caida = Math.atan2(c.o.cadera.y - c.s.cadera.y, Math.abs(c.o.cadera.x - c.s.cadera.x)) * 180 / Math.PI
+    return [{ t: `Rodilla ${Math.round(Math.max(0, a))}° hacia dentro`, ok: a <= 10 }, { t: `Pelvis ${Math.round(Math.max(0, caida))}° de caída`, ok: caida <= 5 }]
+  },
+}
+for (const p of PROTOCOLOS) for (const m of p.medidas) { if (RANGOS[m.id]) m.rango = RANGOS[m.id]; if (VIVO[m.id]) m.vivo = VIVO[m.id] }
+
+// ---------------------------------------------------------------------------
 // LOS TESTS DEL DYNAMO TAMBIÉN CON CÁMARA (dic 2026). Movilidad y fuerza quedan en un test
 // por articulación, los del DynaMo (sql/tests-ordenar.sql). Cada movimiento se mide con el
 // DynaMo (preciso, se rellena solo desde VALD) o con la cámara: aquí se reaprovechan las
@@ -307,4 +348,15 @@ const DYNAMO = [
   comoDynamo('Movilidad del tronco (flexión lateral y rotación)', 'Rango de tronco (DynaMo)', {
     tfl: { item: 'Flexión lateral · Sentado', como: 'Sentado en un taburete, de frente. Inclínate hacia un lado sin girar ni despegar el glúteo.' } }),
 ].filter(Boolean) as Protocolo[]
-PROTOCOLOS.push(...DYNAMO)
+/* LOS NOMBRES CLAROS (sql/tests-nombres.sql): los del DynaMo se llaman «Hombro · movilidad»,
+   «Rodilla · movilidad»… y los antiguos, archivados, pasan a «… (antiguo)». */
+const NUEVO: Record<string, string> = {
+  'Rango de hombro (DynaMo)': 'Hombro · movilidad', 'Rango de cadera (DynaMo)': 'Cadera · movilidad',
+  'Rango de codo (DynaMo)': 'Codo · movilidad', 'Rango de rodilla (DynaMo)': 'Rodilla · movilidad',
+  'Rango de tobillo (DynaMo)': 'Tobillo · movilidad', 'Rango de cervical (DynaMo)': 'Cervical · movilidad',
+  'Rango de tronco (DynaMo)': 'Tronco · movilidad',
+}
+const ANTIGUOS = ['Hombro · movilidad', 'Cadera · movilidad', 'Codo · movilidad', 'Movilidad rodilla - VALD', 'Tobillo · movilidad', 'Movilidad cervical', 'Movilidad del tronco (flexión lateral y rotación)']
+for (const p of PROTOCOLOS) if (ANTIGUOS.includes(p.test)) p.test += ' (antiguo)'
+// Y por si el SQL aún no se ha ejecutado, también con el nombre de antes.
+PROTOCOLOS.push(...DYNAMO.map(d => ({ ...d, test: NUEVO[d.test] || d.test })), ...DYNAMO)

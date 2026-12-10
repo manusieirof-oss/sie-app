@@ -161,7 +161,7 @@ export default function ValdPage() {
 
       <Paso n={2} titulo={`Tests de DynaMo enlazados con SIE · ${nMapeos}`} m={msg.tests}>
         <div style={{ fontSize: 13, color: 'var(--gr)', marginBottom: 10 }}>
-          Crea un test por articulación y tipo («Fuerza de rodilla (DynaMo)», «Rango de cadera (DynaMo)»…) con un ítem por movimiento y posición, en kg o grados, y enlaza cada tipo de DynaMo con su ítem. Si ya existe un test con ese nombre, le añade lo que falte. Luego puedes retocarlos en la biblioteca de tests.
+          Crea un test por articulación y tipo («Rodilla · fuerza», «Cadera · movilidad»…) con un ítem por movimiento y posición, en kg o grados, y enlaza cada tipo de DynaMo con su ítem. Si ya existe un test con ese nombre, le añade lo que falte. Luego puedes retocarlos en la biblioteca de tests.
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', fontSize: 13 }}>
           Positivo si un lado rinde más de

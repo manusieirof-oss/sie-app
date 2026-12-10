@@ -15,7 +15,7 @@ export default function EnlaceDynamo({ clave, titulo, rango, lateral, mapeo, tes
   mapeo: Mapeo | null, tests: any[], onHecho: (aplicar: boolean) => void
 }) {
   const [zona, ...resto] = titulo.split(' · ')
-  const nombreTestPropuesto = `${rango ? 'Rango' : 'Fuerza'} de ${zona.toLowerCase()} (DynaMo)`
+  const nombreTestPropuesto = `${zona.charAt(0).toUpperCase()}${zona.slice(1).toLowerCase()} · ${rango ? 'movilidad' : 'fuerza'}`
   const nombreItemPropuesto = resto.join(' · ') || titulo
   const existente = tests.find(t => t.nombre === nombreTestPropuesto)
 

@@ -165,7 +165,8 @@ export async function enlazarTodo(asimetria: number | null): Promise<{ testsNuev
     const prev = tipos.get(v.clave)
     const zona = (esVald(t.region) || 'Otra zona').toLowerCase()
     tipos.set(v.clave, {
-      test: `${v.rango ? 'Rango' : 'Fuerza'} de ${zona} (DynaMo)`,
+      // NOMBRES CLAROS (dic 2026): «Rodilla · fuerza», «Hombro · movilidad» (sql/tests-nombres.sql).
+      test: `${zona.charAt(0).toUpperCase()}${zona.slice(1)} · ${v.rango ? 'movilidad' : 'fuerza'}`,
       item: [esVald(v.mov), posicionVald(t.posicion)].filter(Boolean).join(' · '),
       rango: v.rango, lateral: (prev?.lateral || false) || v.I != null || v.D != null,
     })
@@ -229,8 +230,8 @@ export async function traducirNombresDynamo(): Promise<number> {
       const nuevo = [esVald(mov), posicionVald(pos)].filter(Boolean).join(' · ')
       if (nuevo && nuevo !== m.item) ren[m.item] = nuevo
     }
-    const tipo = /^Rango/.test(t.nombre) ? 'Rango' : 'Fuerza'
-    const nombre = zona ? `${tipo} de ${zona} (DynaMo)` : t.nombre
+    const tipo = /^Rango|· movilidad/.test(t.nombre) ? 'movilidad' : 'fuerza'
+    const nombre = zona ? `${zona.charAt(0).toUpperCase()}${zona.slice(1)} · ${tipo}` : t.nombre
     if (!Object.keys(ren).length && nombre === t.nombre) continue
     const items = (t.items || []).map((i: any) => ren[i.nombre] ? { ...i, nombre: ren[i.nombre] } : i)
     await supabase.from('tests').update({ nombre, items }).eq('id', t.id)
