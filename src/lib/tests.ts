@@ -791,6 +791,8 @@ export async function registrarResultadoTest(
       ...(i.regla === 'medir' && Number(i.asimetria) > 0 ? { asimetria: i.asimetria, ...(i.otro != null ? { otro: i.otro } : {}) } : {}),
       ...(i.regla === 'medir' && i.manual ? { manual: i.manual } : {}),
       ...(i.patologia ? { patologia: true } : {}),
+      // La foto del mejor momento si se grabó con la cámara (ruta del almacén privado).
+      ...(i.foto ? { foto: i.foto } : {}),
     })),
   })
   if (error) return { ok: false, error: error.message }

@@ -14,6 +14,7 @@ import EscalaSlider, { textoEscala } from '@/components/EscalaSlider'
 import ModalItemClinico, { type ConfigItemClinico } from '@/components/ModalItemClinico'
 import { hoyISO } from '@/lib/fechas'
 import SaludRegistrosTest from './SaludRegistrosTest'
+import FotosCamara from '@/components/FotosCamara'
 
 // Trozo de pantalla sacado de SaludTab.tsx tal cual (misma logica, mismos datos):
 // el archivo grande se queda con el estado y este solo pinta. Lo que necesita le llega
@@ -31,6 +32,7 @@ export default function SaludDetalle(p: any) {
                 </span>
                 <span style={{fontSize:12,color:'var(--gr)'}}>{new Date(t.fecha+'T12:00:00').toLocaleDateString('es-ES',{day:'numeric',month:'long',year:'numeric'})}</span>
               </div>
+              <FotosCamara items={t.items_resultado||[]}/>
               {(t.items_resultado||[]).filter((i:any)=>i.marcado).length>0 && (
                 <div>
                   <div style={{fontSize:12,color:'var(--gr)',marginBottom:3}}>Ítems marcados</div>

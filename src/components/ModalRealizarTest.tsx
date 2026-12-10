@@ -114,7 +114,7 @@ export default function ModalRealizarTest({ test, tv, onCambiar, onCerrar, pie, 
       const it = base.map((x: any) => {
         const m = med.find((y: any) => y.nombre === x.nombre)
         if (!m) return x
-        return { ...x, ...(m.valor !== '' ? { valor: m.valor } : {}), ...(m.marcado ? { marcado: true } : {}) }
+        return { ...x, ...(m.valor !== '' ? { valor: m.valor } : {}), ...(m.marcado ? { marcado: true } : {}), ...(m.foto ? { foto: m.foto } : {}) }
       })
       nuevos[l] = { ...prev, items_resultado: it, observaciones: [prev.observaciones, obs].filter(Boolean).join(' · ') }
     }
