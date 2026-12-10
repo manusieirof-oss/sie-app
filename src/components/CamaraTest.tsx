@@ -60,6 +60,20 @@ export default function CamaraTest({ prot, test, paciente, accion, onCerrar }: {
   const [paso, setPaso] = useState<{ m: Medida, lado: Lado } | null>(null)
   const [ocupado, setOcupado] = useState(false)
   const [aviso, setAviso] = useState('')
+  /* LA VEZ ANTERIOR de cada ítem y lado, para compararla al ver el resultado. */
+  const [anterior, setAnterior] = useState<Record<string, { fecha: string, valor: number }>>({})
+  useEffect(() => {
+    if (!paciente?.id || !test?.id) return
+    supabase.from('resultados_tests').select('fecha,lado,items_resultado').eq('paciente_id', paciente.id).eq('test_id', test.id)
+      .order('fecha', { ascending: false }).limit(20).then(({ data }) => {
+        const a: Record<string, { fecha: string, valor: number }> = {}
+        for (const r of data || []) for (const it of (r as any).items_resultado || []) {
+          const v = parseFloat(String(it?.valor ?? '').replace(',', '.')), k = `${it?.nombre}|${(r as any).lado || 'bilateral'}`
+          if (isFinite(v) && !a[k]) a[k] = { fecha: (r as any).fecha, valor: v }
+        }
+        setAnterior(a)
+      })
+  }, [paciente?.id, test?.id])
   const lados: Lado[] = prot.porLados ? ['der', 'izq'] : [ladoUnico]
   /* EL ORDEN: por postura, para cambiar de posición lo menos posible (todo lo de lado de un
      lado, luego de frente…). */
@@ -109,8 +123,10 @@ export default function CamaraTest({ prot, test, paciente, accion, onCerrar }: {
     const cambio = antes && (antes.m.vista !== paso.m.vista || antes.lado !== paso.lado)
       ? `Cambia de postura: ${paso.m.vista === 'lado' ? `de LADO, con el lado ${paso.lado === 'izq' ? 'IZQUIERDO' : 'DERECHO'} hacia la cámara` : 'de FRENTE a la cámara'}` : ''
     const it = paso.m.item && paso.m.item !== '@edad' ? itemDe(test?.items || [], paso.m.item) : null
-    const ref = it?.umbral != null && it.umbral !== '' ? `Referencia del test: ${it.umbral}${paso.m.modo === 'crono' ? ' s' : paso.m.modo === 'reps' ? '' : '°'}` : ''
-    return <Grabar key={`${paso.m.id}|${paso.lado}`} m={paso.m} lado={paso.lado} num={{ i: Math.max(0, i) + 1, n: pasos.length }} cambio={cambio} referencia={ref}
+    const uni = paso.m.modo === 'crono' ? ' s' : paso.m.modo === 'reps' ? '' : '°'
+    const ref = it?.umbral != null && it.umbral !== '' ? `Referencia: ${it.regla === 'menor' ? 'por debajo de ' : ''}${it.umbral}${uni} es hallazgo` : ''
+    const ant = it ? anterior[`${it.nombre}|${prot.porLados ? LADO_SIE[paso.lado] : 'bilateral'}`] : undefined
+    return <Grabar key={`${paso.m.id}|${paso.lado}`} m={paso.m} lado={paso.lado} num={{ i: Math.max(0, i) + 1, n: pasos.length }} cambio={cambio} referencia={ref} anterior={ant}
       onListo={r => {
         const nuevos = { ...res, [`${paso.m.id}|${paso.lado}`]: r }
         setRes(nuevos)
@@ -215,8 +231,8 @@ function comprobar(lm: any[], m: Medida, lado: Lado, w: number, h: number, luz: 
   return out
 }
 
-function Grabar({ m, lado, num, cambio, referencia, onListo, onSalir }: {
-  m: Medida, lado: Lado, num: { i: number, n: number }, cambio: string, referencia: string
+function Grabar({ m, lado, num, cambio, referencia, anterior, onListo, onSalir }: {
+  m: Medida, lado: Lado, num: { i: number, n: number }, cambio: string, referencia: string, anterior?: { fecha: string, valor: number }
   onListo: (r: Res) => void, onSalir: () => void
 }) {
   const video = useRef<HTMLVideoElement>(null), lienzo = useRef<HTMLCanvasElement>(null)
@@ -415,6 +431,11 @@ function Grabar({ m, lado, num, cambio, referencia, onListo, onSalir }: {
               ? <div style={{ fontSize: 15, margin: '6px 0' }}>{resumen(m, resul)}{resul.datos?.length ? <div style={{ fontSize: 13, color: '#6B6D6A', marginTop: 4 }}>{resul.datos.join(' · ')}</div> : null}</div>
               : <div style={{ fontSize: 46, fontWeight: 800, color: '#2A3B3D', lineHeight: 1.1 }}>{resul.valor ?? '—'}{resul.valor != null ? unidad : ''}</div>}
             {referencia && <div style={{ fontSize: 12.5, color: '#6B6D6A', marginTop: 2 }}>{referencia}</div>}
+            {anterior && resul.valor != null && m.modo !== 'analisis' && (() => {
+              const d = Math.round((resul.valor - anterior.valor) * 10) / 10
+              return <div style={{ fontSize: 13, color: '#6B6D6A', marginTop: 4 }}>La última vez ({new Date(anterior.fecha + 'T12:00:00').toLocaleDateString('es-ES', { day: 'numeric', month: 'short' })}): <b>{anterior.valor}{unidad}</b>
+                {d !== 0 && <> → <b style={{ color: d > 0 ? '#2F6B4F' : '#B05A5A' }}>{d > 0 ? '+' : ''}{d}{unidad}</b></>}</div>
+            })()}
             {(resul.serie?.length || 0) > 5 && <Grafica serie={resul.serie!}/>}
             {corrigiendo && (
               <div style={{ display: 'flex', gap: 6, alignItems: 'center', marginTop: 8 }}>

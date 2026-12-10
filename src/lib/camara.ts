@@ -251,10 +251,52 @@ export function mediana(xs: number[]) { const s = [...xs].sort((a, b) => a - b);
 
 /** El ítem del test cuyo nombre empieza por `pref` (sin tildes ni mayúsculas). */
 const n = (t: string) => (t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim()
-export function itemDe(items: any[], pref: string) { return (items || []).find(i => n(i.nombre).startsWith(n(pref))) }
+export function itemDe(items: any[], pref: string) {
+  // Primero el que se llama EXACTAMENTE así: en los del DynaMo «Flexión · Supino» y
+  // «Flexión · Supino Long Lever» empiezan igual.
+  return (items || []).find(i => n(i.nombre) === n(pref)) || (items || []).find(i => n(i.nombre).startsWith(n(pref)))
+}
 
 /** Equilibrio unipodal: el ítem según la edad (están por tramos). */
 export function itemPorEdad(items: any[], edad: number | null) {
   const p = edad == null ? 'Menores' : edad < 60 ? 'Menores' : edad <= 65 ? 'De 60' : 'Mayores'
   return itemDe(items, p)
 }
+
+
+// ---------------------------------------------------------------------------
+// LOS TESTS DEL DYNAMO TAMBIÉN CON CÁMARA (dic 2026). Movilidad y fuerza quedan en un test
+// por articulación, los del DynaMo (sql/tests-ordenar.sql). Cada movimiento se mide con el
+// DynaMo (preciso, se rellena solo desde VALD) o con la cámara: aquí se reaprovechan las
+// medidas de los tests antiguos apuntando a los ítems del DynaMo, con su misma postura.
+// ---------------------------------------------------------------------------
+type Cambio = { item: string, nombre?: string, como?: string }
+function comoDynamo(origen: string, test: string, cambios: Record<string, Cambio>, extra: Medida[] = []): Protocolo | null {
+  const p = PROTOCOLOS.find(x => x.test === origen); if (!p) return null
+  const medidas = p.medidas.filter(m => cambios[m.id]).map(m => ({ ...m, ...cambios[m.id] }))
+  return { ...p, test, medidas: [...medidas, ...extra] }
+}
+const cvl = PROTOCOLOS.find(x => x.test === 'Movilidad cervical')?.medidas.find(m => m.id === 'cvl')
+const DYNAMO = [
+  comoDynamo('Hombro · movilidad', 'Rango de hombro (DynaMo)', {
+    hf: { item: 'Flexión · De pie' }, he: { item: 'Extensión · De pie' }, ha: { item: 'Abducción · De pie' },
+    hre: { item: 'Rotación externa · Supino Codo 90° 90° Hombro Abducción' }, hri: { item: 'Rotación interna · Supino Codo 90° 90° Hombro Abducción' } }),
+  comoDynamo('Cadera · movilidad', 'Rango de cadera (DynaMo)', {
+    cf: { item: 'Flexión · Supino' }, ce: { item: 'Extensión · Prono' },
+    cab: { item: 'Abducción · De pie', como: 'De pie, de frente. Separa la pierna estirada hacia fuera sin inclinar el tronco.' },
+    cad: { item: 'Aducción · Supino' },
+    cri: { item: 'Rotación interna · Prono', como: 'Boca abajo con la rodilla doblada a 90°, cámara desde los pies. Deja caer el pie hacia fuera.' },
+    cre: { item: 'Rotación externa · Prono', como: 'Igual, boca abajo con la rodilla a 90°: deja caer el pie hacia dentro.' } }),
+  comoDynamo('Codo · movilidad', 'Rango de codo (DynaMo)', { kf: { item: 'Flexión · Sentado' } }),
+  comoDynamo('Movilidad rodilla - VALD', 'Rango de rodilla (DynaMo)', { rfs: { item: 'Flexión · Sentado' }, rfp: { item: 'Flexión · Prono' } }),
+  comoDynamo('Tobillo · movilidad', 'Rango de tobillo (DynaMo)', {
+    td: { item: 'Dorsiflexión · Sedestación larga Plantígrado' }, tp: { item: 'Flexión plantar · Sedestación larga Plantígrado' } }),
+  comoDynamo('Movilidad cervical', 'Rango de cervical (DynaMo)', { cvf: { item: 'Flexión · Sentado' }, cve: { item: 'Extensión · Sentado' } },
+    cvl ? [
+      { ...cvl, id: 'cvl_d', nombre: 'Flexión lateral derecha', item: 'Lateral Flexión Der. · Sentado', como: 'Sentado, de frente, mirando al frente. Lleva la oreja al hombro DERECHO sin subir el hombro.' },
+      { ...cvl, id: 'cvl_i', nombre: 'Flexión lateral izquierda', item: 'Lateral Flexión Izq. · Sentado', como: 'Igual, hacia el hombro IZQUIERDO.' },
+    ] : []),
+  comoDynamo('Movilidad del tronco (flexión lateral y rotación)', 'Rango de tronco (DynaMo)', {
+    tfl: { item: 'Flexión lateral · Sentado', como: 'Sentado en un taburete, de frente. Inclínate hacia un lado sin girar ni despegar el glúteo.' } }),
+].filter(Boolean) as Protocolo[]
+PROTOCOLOS.push(...DYNAMO)
