@@ -190,19 +190,26 @@ export const PROTOCOLOS: Protocolo[] = [
     { id: 'sp_l', nombre: 'Vista de lado · 3-5 repeticiones', vista: 'lado', modo: 'analisis', puntos: ['hombro', 'cadera', 'rodilla', 'tobillo', 'talon', 'pie'],
       como: 'De pie, de lado a la cámara, brazos estirados arriba. Baja lo más profundo que puedas y sube, 3-5 veces.',
       analizar: f => {
-        const ok = f.filter(c => flexRodilla(c) != null && vis(c.s.talon, c.s.pie, c.s.hombro, c.s.codo))
-        if (ok.length < 10) return { marcas: {}, datos: ['No se ha visto bien'] }
+        /* MÁS ROBUSTO (dic 2026): salían cosas imposibles («el talón sube un 111 % del pie»,
+           «rodilla 30° en lo más bajo») cuando el pie o la rodilla se tapaban o el lado de la
+           cámara no era el bueno. Solo cuentan los fotogramas con el pie bien visto, y en vez
+           del máximo (un solo fotograma malo lo estropeaba) se usa el percentil 90. */
+        const p90 = (xs: number[]) => { const s = [...xs].sort((a, b) => a - b); return s.length ? s[Math.min(s.length - 1, Math.floor(s.length * 0.9))] : 0 }
+        const bien = (p: Pt) => (p.visibility ?? 1) > 0.7
+        const ok = f.filter(c => flexRodilla(c) != null && vis(c.s.hombro, c.s.codo) && bien(c.s.talon) && bien(c.s.pie) && bien(c.s.rodilla))
+        if (ok.length < 10) return { marcas: {}, datos: ['No se ha visto bien: repítelo con el lado bueno hacia la cámara y los pies a la vista'] }
         const pie0 = ok.slice(0, 5).map(c => c.s.pie.y - c.s.talon.y)
         const base = mediana(pie0), largo = mediana(ok.map(c => len(v(c.s.talon, c.s.pie))))
-        const maxR = Math.max(...ok.map(c => flexRodilla(c)!))
+        const maxR = p90(ok.map(c => flexRodilla(c)!))
+        if (maxR < 60) return { marcas: {}, datos: [`Flexión de rodilla máxima ${Math.round(maxR)}°: no ha bajado o no se le ha visto bien. Repítelo`] }
         const fondo = ok.filter(c => flexRodilla(c)! > maxR * 0.85)
-        const talon = Math.max(...ok.map(c => ((c.s.pie.y - c.s.talon.y) - base) / largo))
+        const talon = Math.max(0, Math.min(1, p90(ok.map(c => ((c.s.pie.y - c.s.talon.y) - base) / largo))))
         const troncoTib = mediana(fondo.map(c => ang(v(...tronco(c)), ARRIBA) - ang(v(c.s.tobillo, c.s.rodilla), ARRIBA)))
         const brazos = mediana(fondo.map(c => flexHombro(c) ?? 180))
         const cadAlta = mediana(fondo.map(c => (c.s.rodilla.y - c.s.cadera.y) / largo))
         return {
           marcas: { 'Los talones se levantan': talon > 0.15, 'El tronco se inclina': troncoTib > 15, 'Los brazos caen': brazos < 150, 'Queda la pelvis': cadAlta > 0.1 },
-          datos: [`Rodilla ${Math.round(maxR)}° en lo más bajo`, `Tronco ${Math.round(troncoTib)}° más inclinado que la tibia`, `Brazos a ${Math.round(brazos)}°`, `Talón sube ${Math.round(talon * 100)}% del pie`],
+          datos: [`Flexión de rodilla máxima ${Math.round(maxR)}°`, `Tronco ${Math.round(troncoTib)}° más inclinado que la tibia`, `Brazos a ${Math.round(brazos)}°`, `Talón sube ${Math.round(talon * 100)}% del pie`],
         }
       } },
     { id: 'sp_f', nombre: 'Vista de frente · 3-5 repeticiones', vista: 'frente', modo: 'analisis', puntos: ['cadera', 'rodilla', 'tobillo'],
@@ -210,7 +217,8 @@ export const PROTOCOLOS: Protocolo[] = [
       analizar: f => {
         const ok = f.filter(c => vis(c.s.cadera, c.s.rodilla, c.s.tobillo, c.o.cadera, c.o.rodilla, c.o.tobillo))
         if (ok.length < 10) return { marcas: {}, datos: ['No se ha visto bien'] }
-        const vg = Math.max(...ok.map(c => Math.max(valgo(c, 'mismo'), valgo(c, 'otro'))))
+        const vs = ok.map(c => Math.max(valgo(c, 'mismo'), valgo(c, 'otro'))).sort((a, b) => a - b)
+        const vg = vs[Math.min(vs.length - 1, Math.floor(vs.length * 0.9))]   // percentil 90: un fotograma malo no manda
         return { marcas: { 'Las rodillas caen hacia dentro': vg > 12 }, datos: [`Valgo máximo ${Math.round(vg)}°`] }
       } },
   ] },

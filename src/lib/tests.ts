@@ -152,7 +152,15 @@ export function evaluaItem(item: any): boolean | null {
     case 'fuera': return v < Math.min(a, b) || v > Math.max(a, b)
     // Solo medir no decide nada... salvo que compare lados y tenga los dos.
     // A mano manda; si no, la asimetría si la hay.
-    case 'medir': { const as = asimetriaDe(item); return as ? as.hallazgo : null }
+    case 'medir': {
+      /* «SOLO MEDIR» CON UN MÍNIMO NORMAL (umbral): en los rangos del DynaMo, que ya comparan
+         los dos lados, también es hallazgo quedar por debajo de lo normal. */
+      const as = asimetriaDe(item)
+      const tieneMin = item.umbral !== undefined && item.umbral !== null && item.umbral !== '' && isFinite(a)
+      const bajo = tieneMin ? (item.mejor === 'menos' ? v > a : v < a) : null
+      if (as?.hallazgo || bajo) return true
+      return as ? false : bajo
+    }
     default: return null
   }
 }
@@ -168,7 +176,7 @@ export function textoRegla(item: any): string {
     case 'entre': return `Positivo entre ${Math.min(a, b)} y ${Math.max(a, b)}${u}`
     case 'fuera': return `Positivo fuera de ${Math.min(a, b)}–${Math.max(a, b)}${u}`
     case 'medir': return Number(item.asimetria) > 0
-      ? `Positivo si este lado rinde más de un ${item.asimetria}% peor que el otro`
+      ? `Positivo si este lado rinde más de un ${item.asimetria}% peor que el otro${a !== undefined && a !== null && a !== '' ? ` o ${item.mejor === 'menos' ? 'por encima' : 'por debajo'} de ${a}${u}` : ''}`
       : `Sin positivo · mejor cuanto más ${item.mejor === 'menos' ? 'bajo' : 'alto'}`
     default: return ''
   }
