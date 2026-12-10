@@ -6,39 +6,27 @@ import { rpc, guardado } from './rapido'
 import Navegacion from './Navegacion'
 import { tiene } from './activas'
 import Avisos from './Avisos'
-import Avatar from './Avatar'
 import Ico from './Ico'
 import EsfuerzoApp from './EsfuerzoApp'
 import { NoPuedoIr } from './AvisarApp'
-import { dondeEstoy, premio, PREMIOS, decorQuitado } from './circuito'
 
-// INICIO DE LA APP DE CLIENTES, COMO UN JUEGO: arriba sus marcadores (puntos del circuito,
-// racha, clases hechas), su célula en el centro en un escenario que cambia con el tramo
-// del circuito, burbujas cuando hay algo que hacer, el botón grande de su próxima clase y
-// la barra de abajo. Todo llega por funciones app_… : el cliente no lee tablas.
+// INICIO DE LA APP DE CLIENTES, SERIO: en el centro la entrada de su próxima clase (como en
+// «Tu clase»), meciéndose; arriba álbum, circuito, alertas y menú; abajo en casa, a distancia
+// y cómo está. El juego (paisaje, célula, decorado) está en la pestaña de la célula. Todo
+// llega por funciones app_… : el cliente no lee tablas.
 
-const leer = (k: string) => { try { return JSON.parse(localStorage.getItem(k) || 'null') } catch { return null } }
 const cuando = (f: string) => {
   const hoy = new Date(); hoy.setHours(12, 0, 0, 0)
   const d = Math.round((+new Date(f + 'T12:00:00') - +hoy) / 864e5)
   return d === 0 ? 'Hoy' : d === 1 ? 'Mañana' : new Date(f + 'T12:00:00').toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric' }).replace(/^./, c => c.toUpperCase())
 }
-// El paisaje de cada tramo del circuito (sin circuito: el parque).
-const PAISAJES = [
-  { cielo: '#5FB6E0, #9AD7EE 45%, #D8F1E4', suelo: '#9BD39B, #6FB872', deco: ['🌳', '🌼', '☁️'] },
-  { cielo: '#5AAED6, #96D2E6 45%, #CFEBD8', suelo: '#7DBE7A, #4E9A56', deco: ['🌲', '🍄', '🌲'] },
-  { cielo: '#7FB9E6, #B5D8F2 45%, #E6F0F5', suelo: '#C4CFD4, #98A9B1', deco: ['🏔️', '🌨️', '⛰️'] },
-  { cielo: '#4FC3EA, #9BE0F2 45%, #E8F7F7', suelo: '#F2DFA6, #E2C47E', deco: ['🌴', '🐚', '☀️'] },
-  { cielo: '#8EAEE3, #BACDEF 45%, #E9EEF7', suelo: '#BFC3CC, #9DA2AE', deco: ['🏙️', '🚲', '🏢'] },
-  { cielo: '#F08F6A, #F6B992 45%, #FBE3CC', suelo: '#9C7B68, #7A5C4C', deco: ['🌋', '🔥', '🪨'] },
-]
+const corta = (f: string) => new Date(f + 'T12:00:00').toLocaleDateString('es-ES', { day: 'numeric', month: 'short' }).replace('.', '')
+const numero = (id: string) => String(parseInt((id || '0').replace(/[^0-9a-f]/gi, '').slice(-6) || '0', 16) % 10000).padStart(4, '0')
 
 export default function InicioApp() {
   const [estado, setEstado] = useState<'cargando' | 'fuera' | 'equipo' | 'dentro'>(() => guardado('app_yo') && guardado('app_mis_citas') ? 'dentro' : 'cargando')
   const [yo, setYo] = useState<any>(() => guardado('app_yo') ?? null)
   const [citas, setCitas] = useState<any>(() => guardado('app_mis_citas') ?? null)
-  const [circ, setCirc] = useState<any>(() => guardado('app_circuito') ?? null)
-  const [ava, setAva] = useState<any>(() => guardado('app_avatar') ?? null)
   const [esf, setEsf] = useState(false)
   const [sobre, setSobre] = useState(() => guardado('app_album')?.sobre === true)
   const [opc, setOpc] = useState<any>(() => guardado('app_opciones') ?? null)
@@ -55,8 +43,6 @@ export default function InicioApp() {
       setCitas(c || { proximas: [], ultimas: [], hechas: 0 })
       setEstado('dentro')
       // Lo demás llega después, sin hacer esperar.
-      if (tiene(y.activas, 'circuito')) rpc('app_circuito').then(({ data: k }) => setCirc(k || null))
-      if (tiene(y.activas, 'avatar')) rpc('app_avatar').then(({ data: a }) => setAva(a || null))
       if (tiene(y.activas, 'esfuerzo')) supabase.rpc('app_mi_esfuerzo').then(({ data: e }) => setEsf(!!e && (e as any).esfuerzo == null))
       rpc('app_opciones').then(({ data: o }) => setOpc(o || null))
       if (tiene(y.activas, 'album')) rpc('app_album').then(({ data: al }) => setSobre((al as any)?.sobre === true))
@@ -75,72 +61,64 @@ export default function InicioApp() {
 
   // Las clases de las que ya avisó que no viene no salen (SIE las pasa a canceladas).
   const prox = citas.proximas.find((c: any) => !(opc?.avisadas || []).includes(c.id))
-  const w = circ ? dondeEstoy(circ.puntos) : null
-  const sp = w?.sigPremio
-  const pctPremio = sp && circ ? Math.min(100, Math.round(100 * circ.puntos / sp.pts)) : 100
-  const quitado = typeof window === 'undefined' ? [] : decorQuitado()
-  const decor = w ? PREMIOS.filter(p => p.tipo === 'decor' && w.ganados.includes(p.id) && !quitado.includes(p.id)) : []
-  const pinta = (fondo: boolean) => decor.filter(p => !!p.sitio?.fondo === fondo).map(p => {
-    const { alto, fondo, ...pos } = p.sitio!; void fondo
-    return p.img ? <img key={p.id} src={p.img} alt="" className="decor" style={{ ...pos, height: alto }}/>
-      : <span key={p.id} className="decor" style={{ ...pos, fontSize: alto.replace('%', 'cqh') }} aria-hidden>{p.emoji}</span>
-  })
-  const pais = PAISAJES[Math.min(w?.ti ?? 0, PAISAJES.length - 1)]
-  const novedades = ava ? (ava.medallas || []).filter((m: string) => !(leer('capp_med_vistas') || []).includes(m)).length
-    + (ava.objetivos || []).filter((o: any) => o.hecho && !(leer('capp_obj_vistos') || []).includes(o.nombre)).length : 0
-  const irSesion = tiene(yo.activas, 'sesion') && prox
   const cerrarHoja = () => { if (hoja === 'esfuerzo') setEsf(false); setHoja(null) }
+  // Los botones de abajo: solo los que tiene.
+  const abajo: React.ReactNode[] = []
+  if (tiene(yo.activas, 'casa')) abajo.push(<Link key="casa" href="/app/casa" className="peq"><Ico n="encasa"/><small>En casa</small></Link>)
+  if (!opc?.solo_app) abajo.push(<Link key="dist" href="/app/plus" className="peq"><Ico n="distancia"/><small>Entreno a<br/>distancia</small></Link>)
+  if (opc?.molestia) abajo.push(<Link key="tal" href="/app/estado" className="peq"><Ico n="quetal"/><small>¿Qué tal<br/>estás?</small></Link>)
+  if (esf) abajo.push(<button key="esf" type="button" onClick={() => setHoja('esfuerzo')} className="peq"><Ico n="costo"/><small>¿Cuánto<br/>te costó?</small><sup>!</sup></button>)
 
   return (
     <>
-      <main className="capp-juego" style={{ background: `linear-gradient(180deg, ${pais.cielo} 62%, transparent 62%), linear-gradient(180deg, ${pais.suelo})` }}>
-        {/* MARCADORES */}
-        <div className="capp-j-top">
-          {circ && <Link href="/app/circuito" className="chip">⭐ {circ.puntos}</Link>}
-          {circ && <Link href="/app/circuito" className="nivel"><span className="b"><span style={{ width: pctPremio + '%' }}/></span>
-            <em>{sp ? `${circ.puntos} / ${sp.pts} · ${premio(sp.premio)?.emoji}` : '¡Todo ganado!'}</em></Link>}
-          {circ && circ.energia > 0 && <Link href="/app/circuito" className="chip" style={{ background: '#F2B33D', color: '#5A3A06' }}>⚡ {circ.energia}</Link>}
-          {circ && circ.racha > 0 && <span className="chip">🔥 {circ.racha}</span>}
-          <span className="chip" style={!circ ? { marginLeft: 0 } : undefined}>🏋️ {citas.hechas}</span>
-        </div>
-        <div className="capp-j-yo">
-          <div><h1>{yo.nombre}</h1><small>{yo.centro || 'Tu centro'}{w ? ` · ${w.tramo.nombre}` : ''}</small></div>
-          <div className="btns">
+      {/* EL INICIO, SERIO: arriba álbum y circuito, alertas y menú; en el centro la entrada de
+          su próxima clase, meciéndose; abajo, lo de casa, a distancia y cómo está. El juego
+          (paisaje, célula, decorado) vive en la pestaña de la célula. */}
+      <main className="capp-ini">
+        <div className="capp-ini-top">
+          <div className="grupo">
+            {tiene(yo.activas, 'album') && <Link href="/app/album" className="chip"><Ico n="sobre"/>Álbum{sobre && <sup>1</sup>}</Link>}
+            {tiene(yo.activas, 'circuito') && <Link href="/app/circuito" className="chip"><Ico n="circuito"/>Circuito</Link>}
+          </div>
+          <div className="grupo">
             {tiene(yo.activas, 'avisos') && <button type="button" onClick={() => setHoja('avisos')} aria-label="Avisos"><Ico n="avisos"/></button>}
             <button type="button" onClick={() => setHoja('menu')} aria-label="Menú"><Ico n="menu"/></button>
           </div>
         </div>
+        <div className="capp-ini-yo"><h1>{yo.nombre}</h1><small>{yo.centro || 'Tu centro'}</small></div>
 
-        {/* LA CÉLULA EN SU ESCENARIO */}
-        <div className="capp-j-escena">
-          <span className="deco d1" aria-hidden>{pais.deco[0]}</span><span className="deco d2" aria-hidden>{pais.deco[1]}</span><span className="deco d3" aria-hidden>{pais.deco[2]}</span>
-          {pinta(true)}
-          <div className="suelo" aria-hidden/>
-          {tiene(yo.activas, 'avatar') ? <Avatar escena/> : null}
-          {pinta(false)}
-          <div className="burbujas izq">
-            {tiene(yo.activas, 'casa') && <Link href="/app/casa"><b><Ico n="encasa"/></b><small>En casa</small></Link>}
-            {!opc?.solo_app && <Link href="/app/plus"><b><Ico n="distancia"/></b><small>Entreno a<br/>distancia</small></Link>}
-          </div>
-          <div className="burbujas">
-            {esf && <button type="button" onClick={() => setHoja('esfuerzo')}><b><Ico n="costo"/><sup>!</sup></b><small>¿Cuánto<br/>te costó?</small></button>}
-            {opc?.molestia && <Link href="/app/estado"><b><Ico n="quetal"/></b><small>¿Qué tal<br/>estás?</small></Link>}
-            {novedades > 0 && <Link href="/app/celula"><b><Ico n="novedades"/><sup>{novedades}</sup></b><small>Novedades</small></Link>}
-          </div>
-          {ava && <Link href="/app/celula" className="cartel">🏃 Asistencia del mes: {ava.pct}%<span className="b"><span style={{ width: ava.pct + '%' }}/></span></Link>}
-        </div>
-
-        {/* ACCIÓN */}
-        <div className="capp-j-accion">
-          {tiene(yo.activas, 'album') ? <Link href="/app/album" className="peq"><Ico n="sobre"/><small>Álbum</small>{sobre && <sup>1</sup>}</Link> : <span/>}
+        <div className="capp-ini-centro">
           {opc?.solo_app
-            ? <Link href="/app/camino" className="gran"><b>▶ Tu sesión de hoy</b><span>Tu camino · unos minutos</span></Link>
+            ? <Link href="/app/camino" className="capp-ini-mece" aria-label="Empezar tu sesión de hoy">
+                <span className="hilo" aria-hidden/>
+                <div className="capp-billete2">
+                  <div className="arriba"><span>🎟️ SIE · TU SESIÓN</span><small>HOY</small></div>
+                  <div className="datos"><div><small>DÍA</small><b>Hoy</b></div><div><small>DURACIÓN</small><b>Unos min</b></div>
+                    <div style={{ gridColumn: '1 / -1' }}><small>SESIÓN</small><b className="ses">Tu camino</b></div></div>
+                  <div className="corte" aria-hidden/>
+                  <div className="pie"><span className="cod" aria-hidden/><b>▶ Empezar</b></div>
+                </div>
+              </Link>
             : prox
-            ? <Link href="/app/cita" className="gran"><b>{cuando(prox.fecha)} {prox.hora}</b>
-                <span>{prox.sesion || 'Entrenamiento'}{prox.sala ? ` · sala ${prox.sala}` : ''}{' · ver tu entrada'}</span></Link>
-            : <div className="gran"><b>Sin citas</b><span>Pídela en el centro</span></div>}
-          {circ ? <Link href="/app/circuito" className="peq"><Ico n="circuito"/><small>Circuito</small></Link> : <span/>}
+            ? <Link href="/app/cita" className="capp-ini-mece" aria-label="Ver tus próximas clases">
+                <span className="hilo" aria-hidden/>
+                <div className="capp-billete2">
+                  <div className="arriba"><span>🎟️ SIE · ENTRADA</span><small>Nº {numero(prox.id)}</small></div>
+                  <div className="datos">
+                    <div><small>DÍA</small><b>{cuando(prox.fecha)}</b></div>
+                    <div><small>HORA</small><b>{prox.hora}</b></div>
+                    <div><small>SALA</small><b>{prox.sala || '—'}</b></div>
+                    <div><small>SESIÓN</small><b className="ses">{prox.sesion || 'Entrenamiento'}</b></div>
+                  </div>
+                  <div className="corte" aria-hidden/>
+                  <div className="pie"><span className="cod" aria-hidden/><b>{corta(prox.fecha)}</b></div>
+                </div>
+              </Link>
+            : <div className="capp-ini-sin"><b>Sin clases próximas</b><span>Pídela en el centro</span></div>}
+          {(opc?.solo_app || prox) && <p className="toca">{opc?.solo_app ? 'Toca la entrada para empezar' : 'Toca la entrada para ver tus próximas clases'}</p>}
         </div>
+
+        {abajo.length > 0 && <div className="capp-ini-abajo" style={{ gridTemplateColumns: `repeat(${abajo.length}, minmax(0, 1fr))` }}>{abajo}</div>}
       </main>
       <Navegacion/>
 

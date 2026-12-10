@@ -5,6 +5,7 @@ import { rpc, guardado } from './rapido'
 import { dondeEstoy, PREMIOS, decorQuitado, guardarDecorQuitado } from './circuito'
 import { TAPAS, SOBRES } from './album/Decorar'
 import { gruposMovs, cambiarMov } from './movimientos'
+import { paisajeDe } from './paisajes'
 
 // EL AVATAR: la célula SIE en 3D (public/app-avatar/celula.html), dentro de la app. Se le
 // pasa su asistencia del último mes (su ánimo) y, en grande, sus medallas, sus objetivos y
@@ -35,7 +36,10 @@ export default function Avatar({ grande = false, escena = false }: { grande?: bo
       // El ángel y el demonio solo en grande, y una vez por cita (no cada vez que la abre).
       let cita = grande ? (data.cita || '') : ''
       try { const k = 'capp_dilema_' + new Date().toDateString() + cita; if (cita && localStorage.getItem(k)) cita = ''; else if (cita) localStorage.setItem(k, '1') } catch {}
-      setSrc(`/app-avatar/celula.html?modo=app&pct=${data.pct}${grande ? '&panel=1' : escena ? '&mini=1&escena=1' : '&mini=1'}${cita ? `&cita=${encodeURIComponent(cita)}` : ''}`)
+      // En grande, el escenario del tramo del circuito en que va (antes, el fondo del inicio).
+      const pa = paisajeDe(c ? dondeEstoy((c as any).puntos).ti : 0)
+      const pais = `&cielo=${pa.cielo.join(',')}&suelo=${pa.suelo.join(',')}&deco=${encodeURIComponent(pa.deco.join(','))}`
+      setSrc(`/app-avatar/celula.html?modo=app&pct=${data.pct}${grande ? '&panel=1' + pais : escena ? '&mini=1&escena=1' : '&mini=1'}${cita ? `&cita=${encodeURIComponent(cita)}` : ''}`)
     }
     const a0 = guardado('app_avatar'), c0 = guardado('app_circuito')
     if (a0 && c0 !== undefined) poner(a0, c0)
@@ -56,7 +60,12 @@ export default function Avatar({ grande = false, escena = false }: { grande?: bo
       { titulo: 'Tu escenario del inicio', items: PREMIOS.filter(p => p.tipo === 'decor').map(p => ({ id: p.id, nombre: p.nombre, emoji: p.emoji, img: p.img || null, ganado: g.includes(p.id), puesto: g.includes(p.id) && !quitado.includes(p.id) })) },
     ]
   }
-  const mandaDeco = () => marco.current?.contentWindow?.postMessage({ tipo: 'sie-decor-datos', grupos: decoGrupos() }, location.origin)
+  // El decorado ganado y puesto, para pintarlo en su escenario.
+  const decorPuesto = () => { const g = premios || [], q = decorQuitado(); return PREMIOS.filter(p => p.tipo === 'decor' && g.includes(p.id) && !q.includes(p.id)).map(p => ({ emoji: p.emoji, img: p.img || null, sitio: p.sitio })) }
+  const mandaDeco = () => {
+    marco.current?.contentWindow?.postMessage({ tipo: 'sie-decor-datos', grupos: decoGrupos() }, location.origin)
+    marco.current?.contentWindow?.postMessage({ tipo: 'sie-escenario', decor: decorPuesto() }, location.origin)
+  }
   const mandaMovs = () => marco.current?.contentWindow?.postMessage({ tipo: 'sie-movs-datos', grupos: gruposMovs(premios, alb) }, location.origin)
   useEffect(() => { if (datos) mandaMovs() }, [alb, premios]) // eslint-disable-line react-hooks/exhaustive-deps
 

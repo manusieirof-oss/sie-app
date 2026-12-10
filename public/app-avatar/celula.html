@@ -100,6 +100,10 @@ body.app .panel.v-ropa .ropa{display:block}
 .ropa .ico.lock i{filter:grayscale(1);opacity:.45}.ropa .ico em{position:absolute;right:-2px;bottom:-2px;font-style:normal;font-size:14px}
 body.app.conpanel .panel{margin:12px 0 30px}
 body.app .w{max-width:none}
+.capa-dec{position:absolute;inset:0;pointer-events:none;container-type:size}
+.capa-dec.fondo{z-index:0}.capa-dec.delante{z-index:3}
+.capa-dec>*{position:absolute;filter:drop-shadow(0 3px 2px rgba(0,0,0,.12))}
+body.app.conpanel #esc canvas{position:relative;z-index:1}
 body.escena #esc{background:transparent!important}
 body.pena .bocadillo{display:block!important}
 body.mini #estado,body.mini .bocadillo,body.mini .eleccion,body.mini .aviso{display:none!important}
@@ -151,12 +155,44 @@ const ESCENA = !!Q.get('escena')
 const PENA = !!Q.get('pena')   // «¿seguro que no vas?»: llora y el demonio le habla al oído
 if (PENA) document.body.classList.add('pena')
 if (ESCENA) document.body.classList.add('escena')   // en el escenario del inicio: sin fondo
+// EL PAISAJE DEL TRAMO (en grande): ?cielo=3 colores&suelo=2 colores&deco=3 adornos. Solo
+// colores hexadecimales; los adornos van como texto.
+const HEX = v => (v || '').split(',').filter(x => /^[0-9a-f]{6}$/i.test(x))
+const PC = HEX(Q.get('cielo')), PS = HEX(Q.get('suelo'))
+if (Q.get('panel') && PC.length === 3 && PS.length === 2)
+  document.body.style.backgroundImage = `linear-gradient(180deg,#${PC[0]} 0,#${PC[1]} 15vh,#${PC[2]} 33vh,#${PS[0]} 33vh,#${PS[1]} 44vh,#EEF5F3 44vh)`
 
 import * as THREE from 'three'
 // Sin zoom de la página al tocar seguido o pellizcar (en la app descolocaba todo).
 ;['gesturestart', 'gesturechange', 'dblclick'].forEach(t => document.addEventListener(t, e => e.preventDefault(), { passive: false }))
 document.documentElement.style.touchAction = 'manipulation'
 const el = document.getElementById('esc'), estadoEl = document.getElementById('estado')
+// Los adornos del paisaje y el decorado ganado en el circuito, en una capa del escenario
+// (lo de «fondo», detrás de la célula).
+const capaFondo = document.createElement('div'), capaDelante = document.createElement('div')
+capaFondo.className = 'capa-dec fondo'; capaDelante.className = 'capa-dec delante'
+if (Q.get('panel')) {
+  el.prepend(capaFondo); el.appendChild(capaDelante)
+  const ad = (Q.get('deco') || '').split(',').slice(0, 3)
+  const sitios = [{ left: '5%', bottom: '6%', fs: 44 }, { right: '8%', bottom: '9%', fs: 34 }, { left: '30%', top: '5%', fs: 30 }]
+  ad.forEach((t, i) => { const sp = document.createElement('span'); sp.textContent = t; const st = sitios[i]
+    Object.assign(sp.style, { position: 'absolute', left: st.left || '', right: st.right || '', top: st.top || '', bottom: st.bottom || '', fontSize: st.fs + 'px' }); capaFondo.appendChild(sp) })
+}
+const pintaDecor = lista => {
+  if (!Q.get('panel')) return
+  ;[capaFondo, capaDelante].forEach(c => c.querySelectorAll('.dec').forEach(n => n.remove()))
+  ;(Array.isArray(lista) ? lista : []).forEach(d => {
+    const st = d && d.sitio; if (!st) return
+    const alto = parseFloat(st.alto) || 10
+    let n
+    if (typeof d.img === 'string' && /^(data:image\/|\/)/.test(d.img)) { n = document.createElement('img'); n.src = d.img; n.style.height = alto + '%' }
+    else { n = document.createElement('span'); n.textContent = String(d.emoji || ''); n.style.fontSize = (alto * .9) + 'cqh'; n.style.lineHeight = '1' }
+    n.className = 'dec'
+    ;['left', 'right', 'top', 'bottom'].forEach(k => { if (st[k]) n.style[k] = st[k] })
+    ;(st.fondo ? capaFondo : capaDelante).appendChild(n)
+  })
+}
+window.addEventListener('message', e => { if (e.origin === location.origin && e.data?.tipo === 'sie-escenario') pintaDecor(e.data.decor) })
 const W = () => el.clientWidth, H = () => el.clientHeight
 const r = new THREE.WebGLRenderer({ antialias: true, alpha: true })
 r.setPixelRatio(Math.min(devicePixelRatio, 2)); r.setSize(W(), H())
