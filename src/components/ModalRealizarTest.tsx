@@ -8,6 +8,7 @@ import {
   esBaremo, evaluarBaremo, edadEn, textoNorma, soloMide, conOtroLado, ladoOpuesto, asimetriaDe, esPatologia } from '@/lib/tests'
 import { hoyISO, aISO } from '@/lib/fechas'
 import CamaraTest, { protocoloDe, PorLado } from '@/components/CamaraTest'
+import MovilTest from '@/components/MovilTest'
 
 /**
  * Pasar un test, con el mismo aspecto que su ficha de la biblioteca.
@@ -105,6 +106,9 @@ export default function ModalRealizarTest({ test, tv, onCambiar, onCerrar, pie, 
       .then(({ data }) => setDeVald(Array.from(new Set((data || []).map((r: any) => String(r.item)))))))
   }, [test?.id])
   const [camara, setCamara] = useState(false)
+  // EL MÓVIL como inclinómetro: en los de movilidad, para las rotaciones y lo que la cámara no ve bien.
+  const [movil, setMovil] = useState(false)
+  const deMovilidad = test?.capacidad === 'movilidad' || /movilidad|rango/i.test(String(test?.nombre || ''))
   function pasarDeCamara(r: PorLado) {
     const nuevos = { ...(tv.lados || {}) }
     for (const [l, { items: med, obs }] of Object.entries(r)) {
@@ -128,7 +132,7 @@ export default function ModalRealizarTest({ test, tv, onCambiar, onCerrar, pie, 
     }
     const primero = Object.keys(r)[0]
     onCambiar({ ...tv, lados: nuevos, ladoActivo: primero || tv.ladoActivo })
-    setCamara(false)
+    setCamara(false); setMovil(false)
   }
 
   function cambiarLado(k: string) {
@@ -171,7 +175,15 @@ export default function ModalRealizarTest({ test, tv, onCambiar, onCerrar, pie, 
   }, [paciente?.id, test?.id, conMedir, ladoActivo]) // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
-    <div className="modal-bg" onClick={e => { if (e.target === e.currentTarget && !camara) onCerrar() }}>
+    <div className="modal-bg" onClick={e => { if (e.target === e.currentTarget && !camara && !movil) onCerrar() }}>
+      {movil && (
+        <div style={{ position: 'fixed', inset: 0, zIndex: 1000, background: '#F4F3EF', overflow: 'auto', padding: 16 }}>
+          <div style={{ maxWidth: 980, margin: '0 auto' }}>
+            <div style={{ fontSize: 18, fontWeight: 600, marginBottom: 10 }}>📱 {test?.nombre}</div>
+            <MovilTest test={test} accion={{ texto: 'Llevar los datos al test (luego pulsa Guardar)', hacer: pasarDeCamara }} onCerrar={() => setMovil(false)}/>
+          </div>
+        </div>
+      )}
       {camara && prot && (
         <div style={{ position: 'fixed', inset: 0, zIndex: 1000, background: '#F4F3EF', overflow: 'auto', padding: 16 }}>
           <div style={{ maxWidth: 980, margin: '0 auto' }}>
@@ -185,6 +197,7 @@ export default function ModalRealizarTest({ test, tv, onCambiar, onCerrar, pie, 
         <div style={{ padding: '12px 16px', borderBottom: '1px solid var(--bd)', background: 'var(--bl)', display: 'flex', alignItems: 'center', gap: 10 }}>
           <div style={{ flex: 1, fontSize: 15, fontWeight: 400, color: 'var(--n)' }}>{test?.nombre || tv.nombre}</div>
           {prot && <button className="btn btn-sm" onClick={() => setCamara(true)} title="Grabar el test con la cámara del iPad">📷 Con cámara</button>}
+          {deMovilidad && <button className="btn btn-sm" onClick={() => setMovil(true)} title="Medir con el móvil o la tablet apoyado en el segmento (mejor para rotaciones)">📱 Con el móvil</button>}
           <button onClick={onCerrar} style={{ width: 28, height: 28, borderRadius: '50%', border: '1px solid var(--bd)', background: 'var(--w)', cursor: 'pointer', fontSize: 14, color: 'var(--gr)' }}>✕</button>
         </div>
 
