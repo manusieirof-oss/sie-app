@@ -74,7 +74,10 @@ export interface Medida {
   rango?: [number, number]
   /** Lo que se enseña EN DIRECTO mientras se hace (sentadillas): cada dato, bien o mal. */
   vivo?: (c: Cuerpo, ini?: Cuerpo) => { t: string, ok: boolean | null }[]
+  /** Las posiciones posibles (de pie, sentado, tumbado…): cada una con su ítem del test. */
+  posturas?: Postura[]
 }
+export type Postura = { k: string, t: string, item: string, como: string, vista?: Vista }
 
 // Ángulos de uso común, todos con 0 en la posición neutra.
 const flexHombro = (c: Cuerpo) => vis(c.s.hombro, c.s.cadera, c.s.codo) ? ang(v(c.s.hombro, c.s.cadera), v(c.s.hombro, c.s.codo)) : null
@@ -359,4 +362,38 @@ const NUEVO: Record<string, string> = {
 const ANTIGUOS = ['Hombro · movilidad', 'Cadera · movilidad', 'Codo · movilidad', 'Movilidad rodilla - VALD', 'Tobillo · movilidad', 'Movilidad cervical', 'Movilidad del tronco (flexión lateral y rotación)']
 for (const p of PROTOCOLOS) if (ANTIGUOS.includes(p.test)) p.test += ' (antiguo)'
 // Y por si el SQL aún no se ha ejecutado, también con el nombre de antes.
+/* LAS POSICIONES de cada movimiento del DynaMo: se elige en la propia cámara. La primera es la
+   de siempre. Solo se enseñan las que el test tiene como ítem (CamaraTest las filtra). */
+const P = (k: string, t: string, item: string, como: string, vista?: Vista): Postura => ({ k, t, item, como, vista })
+const POSTURAS: Record<string, Postura[]> = {
+  hf: [P('pie', 'De pie', 'Flexión · De pie', 'De pie, de lado. Sube el brazo estirado hacia delante y arriba todo lo que puedas.'),
+    P('sentado', 'Sentado', 'Flexión · Sentado', 'Sentado con la espalda recta, de lado. Sube el brazo estirado hacia delante y arriba.'),
+    P('tumbado', 'Tumbado', 'Flexión · Supino', 'Boca arriba, de lado a la cámara. Lleva el brazo estirado por encima de la cabeza hacia la camilla.')],
+  he: [P('pie', 'De pie', 'Extensión · De pie', 'De pie, de lado. Lleva el brazo estirado hacia atrás sin inclinar el tronco.'),
+    P('sentado', 'Sentado', 'Extensión · Sentado', 'Sentado, de lado. Lleva el brazo estirado hacia atrás sin inclinar el tronco.')],
+  ha: [P('pie', 'De pie', 'Abducción · De pie', 'De pie, de frente. Sube el brazo estirado por el lado hasta arriba.'),
+    P('sentado', 'Sentado', 'Abducción · Sentado', 'Sentado, de frente. Sube el brazo estirado por el lado hasta arriba.'),
+    P('tumbado', 'Tumbado', 'Abducción · Supino', 'Boca arriba, cámara desde arriba o desde los pies. Abre el brazo por el lado hasta arriba.', 'frente')],
+  hre: [P('tumbado', 'Tumbado 90/90', 'Rotación externa · Supino Codo 90° 90° Hombro Abducción', 'Boca arriba, brazo abierto a 90° y codo a 90°. Gira llevando la mano hacia la cabeza.'),
+    P('sentado', 'Sentado', 'Rotación externa · Sentado Codo a 90°', 'Sentado, de frente, codo pegado al cuerpo a 90°. Abre la mano hacia fuera.', 'frente'),
+    P('pie', 'De pie', 'Rotación externa · De pie Codo a 90°', 'De pie, de frente, codo pegado al cuerpo a 90°. Abre la mano hacia fuera.', 'frente')],
+  hri: [P('tumbado', 'Tumbado 90/90', 'Rotación interna · Supino Codo 90° 90° Hombro Abducción', 'Boca arriba, brazo abierto a 90° y codo a 90°. Gira llevando la mano hacia los pies.'),
+    P('sentado', 'Sentado', 'Rotación interna · Sentado Codo a 90°', 'Sentado, de frente, codo pegado al cuerpo a 90°. Lleva la mano hacia la tripa.', 'frente'),
+    P('pie', 'De pie', 'Rotación interna · De pie Codo a 90°', 'De pie, de frente, codo pegado al cuerpo a 90°. Lleva la mano hacia la tripa.', 'frente')],
+  cf: [P('tumbado', 'Tumbado', 'Flexión · Supino', 'Boca arriba, de lado a la cámara. Lleva la rodilla al pecho.'),
+    P('pie', 'De pie', 'Flexión · De pie', 'De pie, de lado. Sube la rodilla hacia el pecho sin echar el tronco atrás.')],
+  ce: [P('prono', 'Boca abajo', 'Extensión · Prono', 'Boca abajo, de lado a la cámara. Levanta la pierna estirada sin despegar la cadera.'),
+    P('pie', 'De pie', 'Extensión · De pie', 'De pie, de lado. Lleva la pierna estirada hacia atrás sin inclinar el tronco.')],
+  cri: [P('prono', 'Boca abajo', 'Rotación interna · Prono', 'Boca abajo con la rodilla a 90°, cámara desde los pies. Deja caer el pie hacia fuera.'),
+    P('sentado', 'Sentado', 'Rotación interna · Sentado', 'Sentado al borde de la camilla, rodillas a 90°, de frente. Lleva el pie hacia fuera.', 'frente')],
+  cre: [P('prono', 'Boca abajo', 'Rotación externa · Prono', 'Boca abajo con la rodilla a 90°, cámara desde los pies. Deja caer el pie hacia dentro.'),
+    P('sentado', 'Sentado', 'Rotación externa · Sentado', 'Sentado al borde de la camilla, rodillas a 90°, de frente. Lleva el pie hacia dentro.', 'frente')],
+  rfs: [P('sentado', 'Sentado', 'Flexión · Sentado', 'Sentado, de lado. Dobla la rodilla todo lo que puedas.'),
+    P('tumbado', 'Tumbado', 'Flexión · Supino', 'Boca arriba, de lado a la cámara. Lleva el talón hacia el glúteo.')],
+}
+for (const d of DYNAMO) for (const m of d.medidas) if (POSTURAS[m.id]) {
+  // La de siempre (la que ya tenía la medida) va primera.
+  const ps = POSTURAS[m.id], i = ps.findIndex(p => p.item === m.item)
+  m.posturas = i > 0 ? [ps[i], ...ps.filter((_, j) => j !== i)] : ps
+}
 PROTOCOLOS.push(...DYNAMO.map(d => ({ ...d, test: NUEVO[d.test] || d.test })), ...DYNAMO)

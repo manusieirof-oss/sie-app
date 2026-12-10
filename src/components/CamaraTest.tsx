@@ -1,7 +1,7 @@
 'use client'
 import { useEffect, useRef, useState } from 'react'
 import { supabase } from '@/lib/supabase'
-import { PROTOCOLOS, Protocolo, Medida, Lado, Cuerpo, Pt, IDX, cuerpo, itemDe, itemPorEdad, mediana } from '@/lib/camara'
+import { PROTOCOLOS, Protocolo, Medida, Lado, Cuerpo, Pt, IDX, Vista, cuerpo, itemDe, itemPorEdad, mediana } from '@/lib/camara'
 
 // CÁMARA DENTRO DE UN TEST.
 //
@@ -22,7 +22,9 @@ import { PROTOCOLOS, Protocolo, Medida, Lado, Cuerpo, Pt, IDX, cuerpo, itemDe, i
 
 const VERSION = '0.10.14'
 const MODELO = 'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_full/float16/1/pose_landmarker_full.task'
-export type Res = { valor?: number, marcas?: Record<string, boolean | undefined>, datos?: string[], foto?: string, serie?: number[] }
+export type Res = { valor?: number, marcas?: Record<string, boolean | undefined>, datos?: string[], foto?: string, serie?: number[]
+  /** El ítem y la postura elegidos en la cámara (si el movimiento tiene varias posturas). */
+  item?: string, postura?: string }
 const LADO_SIE: Record<Lado, string> = { izq: 'izquierdo', der: 'derecho' }
 export const edadDe = (f?: string | null) => { if (!f) return null; const d = new Date(f + 'T12:00:00'), h = new Date(); let e = h.getFullYear() - d.getFullYear(); if (h < new Date(h.getFullYear(), d.getMonth(), d.getDate())) e--; return e }
 
@@ -31,6 +33,16 @@ export const protocoloDe = (test: any) => PROTOCOLOS.find(p => p.test === test?.
 
 /** Por lado del test ('izquierdo' | 'derecho' | 'bilateral'): los ítems con lo medido y una nota. */
 export type PorLado = Record<string, { items: any[], obs: string }>
+
+/** LA CÁMARA ELEGIDA (frontal o trasera) se queda para las siguientes medidas y para la próxima vez. */
+let camaraGuardada: 'environment' | 'user' | null = null
+const camaraInicial = (): 'environment' | 'user' => {
+  if (camaraGuardada) return camaraGuardada
+  try { const c = localStorage.getItem('sie_camara'); if (c === 'user' || c === 'environment') return (camaraGuardada = c) } catch {}
+  return 'environment'
+}
+/** La postura elegida para cada movimiento se recuerda (si se cambia a tumbado, sigue tumbado). */
+const posturaGuardada: Record<string, string> = {}
 
 /** Hablar (instrucciones y cuenta atrás). Sin voz en el aparato, no pasa nada. */
 let voz = true
@@ -58,7 +70,7 @@ export default function CamaraTest({ prot, test, paciente, accion, onCerrar }: {
   const [ladoUnico, setLadoUnico] = useState<Lado>('der')
   const [res, setRes] = useState<Record<string, Res>>({})       // `${medida}|${lado}`
   const [paso, setPaso] = useState<{ m: Medida, lado: Lado } | null>(null)
-  // Se abre directamente en la cámara con la primera medida (la lista queda para el final).
+  // Se abre directamente en la cámara con la primera medida.
   const [arrancado, setArrancado] = useState(false)
   const [ocupado, setOcupado] = useState(false)
   const [aviso, setAviso] = useState('')
@@ -79,17 +91,24 @@ export default function CamaraTest({ prot, test, paciente, accion, onCerrar }: {
   const lados: Lado[] = prot.porLados ? ['der', 'izq'] : [ladoUnico]
   /* EL ORDEN: por postura, para cambiar de posición lo menos posible (todo lo de lado de un
      lado, luego de frente…). */
-  const pasos = prot.medidas.filter(m => elegidas.includes(m.id))
-    .flatMap(m => lados.map(lado => ({ m, lado })))
+  const todos = prot.medidas.flatMap(m => lados.map(lado => ({ m, lado })))
     .sort((a, b) => (a.lado === b.lado ? 0 : a.lado === 'der' ? -1 : 1) || (a.m.vista === b.m.vista ? 0 : a.m.vista === 'lado' ? -1 : 1))
+  const pasos = todos.filter(p => elegidas.includes(p.m.id))
+  const clave = (p: { m: Medida, lado: Lado }) => `${p.m.id}|${p.lado}`
+  const pendientes = pasos.filter(p => !res[clave(p)])
 
-  function itemsDe(lado: Lado, rutas: Record<string, string>) {
+  /** El ítem del test al que va una medida (el de la postura elegida, si la hay). */
+  const itemDeMedida = (items: any[], m: Medida, r?: Res) => {
     const edad = edadDe(paciente?.fecha_nacimiento)
+    const nom = r?.item || m.item
+    return nom === '@edad' ? itemPorEdad(items, edad) : nom ? (itemDe(items, nom) || (m.item ? itemDe(items, m.item) : null)) : null
+  }
+  function itemsDe(lado: Lado, rutas: Record<string, string>) {
     const items = (test?.items || []).map((i: any) => ({ ...i, valor: '', marcado: false }))
     const obs: string[] = []
     for (const m of prot.medidas) {
       const r = res[`${m.id}|${lado}`]; if (!r) continue
-      const it = m.item === '@edad' ? itemPorEdad(items, edad) : m.item ? itemDe(items, m.item) : null
+      const it = itemDeMedida(items, m, r)
       if (it && r.valor != null) it.valor = String(r.valor)
       if (it && rutas[`${m.id}|${lado}`]) it.foto = rutas[`${m.id}|${lado}`]
       const marcas = { ...(r.marcas || {}), ...(m.marcar && r.valor != null ? m.marcar(r.valor) : {}) }
@@ -117,8 +136,41 @@ export default function CamaraTest({ prot, test, paciente, accion, onCerrar }: {
   }
 
   const btn = (on = false): React.CSSProperties => ({ border: 0, borderRadius: 99, padding: '9px 15px', fontSize: 14, cursor: 'pointer', fontFamily: 'inherit', background: on ? '#3E7179' : '#E8E7E1', color: on ? '#fff' : '#333' })
+  const nLado = (l: Lado) => prot.porLados ? (l === 'izq' ? 'izquierdo' : 'derecho') : ''
 
   if (!arrancado && pasos.length) { setArrancado(true); setPaso(pasos[0]) }
+
+  /* LA LISTA DE LA IZQUIERDA (fuera de la cámara): qué hay, qué está hecho y con cuánto.
+     Se puede saltar a cualquiera, quitar los que no se quieran hacer y terminar cuando se quiera. */
+  const Lista = (
+    <div style={{ background: '#fff', border: '1px solid #E4E0D6', borderRadius: 12, padding: 10, alignSelf: 'start' }}>
+      <div style={{ fontSize: 12, fontWeight: 700, color: '#3E7179', textTransform: 'uppercase', letterSpacing: .5, marginBottom: 6 }}>{test?.nombre || prot.test}</div>
+      {!prot.porLados && (
+        <div style={{ fontSize: 11.5, color: '#6B6D6A', marginBottom: 6 }}>Pie de apoyo / lado:{' '}
+          {(['izq', 'der'] as Lado[]).map(l => <button key={l} onClick={() => setLadoUnico(l)} style={{ ...btn(ladoUnico === l), padding: '3px 9px', fontSize: 12, marginLeft: 3 }}>{l === 'izq' ? 'Izq.' : 'Der.'}</button>)}
+        </div>
+      )}
+      <div style={{ display: 'grid', gap: 4 }}>
+        {todos.map(p => {
+          const k = clave(p), r = res[k], dentro = elegidas.includes(p.m.id), ahora = paso && clave(paso) === k
+          return (
+            <div key={k} style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '6px 7px', borderRadius: 8, background: ahora ? '#EBF4F5' : 'transparent', border: ahora ? '1px solid #5FAEB9' : '1px solid transparent', opacity: dentro ? 1 : .45 }}>
+              <input type="checkbox" checked={dentro} title="Hacerlo o no" onChange={e => setElegidas(x => e.target.checked ? [...x, p.m.id] : x.filter(y => y !== p.m.id))}/>
+              <button disabled={!dentro} onClick={() => setPaso(p)} style={{ flex: 1, textAlign: 'left', background: 'none', border: 0, padding: 0, cursor: dentro ? 'pointer' : 'default', fontFamily: 'inherit', fontSize: 13, color: '#2A3B3D' }}>
+                {p.m.nombre}{nLado(p.lado) ? <span style={{ color: '#6B6D6A' }}> · {nLado(p.lado)}</span> : null}
+              </button>
+              <span style={{ fontSize: 12, fontWeight: 700, color: r ? '#2F6B4F' : ahora ? '#3E7179' : '#9CA3AF', whiteSpace: 'nowrap' }}>{r ? `✓ ${resumen(p.m, r)}` : ahora ? '● ahora' : 'pendiente'}</span>
+            </div>
+          )
+        })}
+      </div>
+      <div style={{ display: 'grid', gap: 6, marginTop: 10 }}>
+        {paso && pendientes.some(p => clave(p) !== clave(paso)) && <button style={btn(true)} onClick={() => { const i = pasos.findIndex(p => clave(p) === clave(paso)); setPaso(pasos.slice(i + 1).find(p => !res[clave(p)]) || pendientes.find(p => clave(p) !== clave(paso)) || null) }}>Siguiente ▶</button>}
+        <button style={{ ...btn(true), background: '#2F6B4F' }} disabled={!Object.keys(res).length} onClick={() => setPaso(null)}>✓ Todo listo</button>
+      </div>
+    </div>
+  )
+
   if (paso) {
     const i = pasos.findIndex(x => x.m.id === paso.m.id && x.lado === paso.lado)
     const antes = i > 0 ? pasos[i - 1] : null
@@ -129,56 +181,80 @@ export default function CamaraTest({ prot, test, paciente, accion, onCerrar }: {
     const uni = paso.m.modo === 'crono' ? ' s' : paso.m.modo === 'reps' ? '' : '°'
     const ref = it?.umbral != null && it.umbral !== '' ? `Referencia: ${it.regla === 'menor' ? 'por debajo de ' : ''}${it.umbral}${uni} es hallazgo` : ''
     const refNum = it?.umbral != null && it.umbral !== '' && isFinite(Number(it.umbral)) ? Number(it.umbral) : undefined
+    // Solo las posiciones que este test tiene como ítem (si queda una sola, no se enseña elegir).
+    const mPaso: Medida = paso.m.posturas ? { ...paso.m, posturas: paso.m.posturas.filter(p => { const x = itemDe(test?.items || [], p.item); return x && (x.nombre || '').toLowerCase().trim() === p.item.toLowerCase().trim() }) } : paso.m
     const ant = it ? anterior[`${it.nombre}|${prot.porLados ? LADO_SIE[paso.lado] : 'bilateral'}`] : undefined
-    return <Grabar key={`${paso.m.id}|${paso.lado}`} m={paso.m} lado={paso.lado} num={{ i: Math.max(0, i) + 1, n: pasos.length }} cambio={cambio} referencia={ref} anterior={ant} refNum={refNum} auto={!prot.porLados}
-      onListo={r => {
-        const nuevos = { ...res, [`${paso.m.id}|${paso.lado}`]: r }
-        setRes(nuevos)
-        const sig = pasos.slice(i + 1).find(x => !nuevos[`${x.m.id}|${x.lado}`])
-        setPaso(sig || null)
-      }}
-      onSalir={() => setPaso(null)}/>
+    return (
+      <div style={{ display: 'flex', flexWrap: 'wrap-reverse', gap: 12, alignItems: 'flex-end' }}>
+        <div style={{ flex: '1 1 220px', maxWidth: 300 }}>{Lista}</div>
+        <div style={{ flex: '999 1 420px', minWidth: 0 }}><Grabar key={`${paso.m.id}|${paso.lado}`} m={mPaso} lado={paso.lado} num={{ i: Math.max(0, i) + 1, n: pasos.length }} cambio={cambio} referencia={ref} anterior={ant} refNum={refNum} auto={!prot.porLados}
+          onListo={r => {
+            const nuevos = { ...res, [clave(paso)]: r }
+            setRes(nuevos)
+            const sig = pasos.slice(i + 1).find(x => !nuevos[clave(x)]) || pasos.find(x => !nuevos[clave(x)])
+            setPaso(sig || null)
+          }}
+          onSalir={() => setPaso(null)}/></div>
+      </div>
+    )
   }
 
+  // EL FINAL: los grados de cada movimiento, lado a lado, y guardar.
   return (
     <div style={{ fontFamily: 'system-ui, sans-serif' }}>
-      {prot.nota && <div style={{ fontSize: 13, color: '#6B6D6A', marginBottom: 6 }}>{prot.nota}</div>}
-      {!prot.porLados && (
-        <div style={{ display: 'flex', gap: 6, alignItems: 'center', marginBottom: 8, flexWrap: 'wrap' }}>
-          <span style={{ fontSize: 13, color: '#6B6D6A' }}>Lado que mira a la cámara / pie de apoyo:</span>
-          <button style={btn(ladoUnico === 'izq')} onClick={() => setLadoUnico('izq')}>Izquierdo</button>
-          <button style={btn(ladoUnico === 'der')} onClick={() => setLadoUnico('der')}>Derecho</button>
-        </div>
-      )}
-      <div style={{ display: 'grid', gap: 6 }}>
-        {prot.medidas.map(m => (
-          <div key={m.id} style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', padding: '8px 10px', border: '1px solid #E4E0D6', borderRadius: 8, background: '#fff' }}>
-            <input type="checkbox" checked={elegidas.includes(m.id)} onChange={e => setElegidas(p => e.target.checked ? [...p, m.id] : p.filter(x => x !== m.id))}/>
-            <span style={{ flex: 1, minWidth: 160, fontSize: 14 }}>{m.nombre} <span style={{ color: '#6B6D6A', fontSize: 12 }}>· {m.vista === 'lado' ? 'de lado' : 'de frente'}{m.aprox ? ' · aproximado' : ''}</span></span>
-            {lados.map(l => {
-              const r = res[`${m.id}|${l}`]
-              return (
-                <button key={l} disabled={!elegidas.includes(m.id)} style={{ ...btn(!!r), borderRadius: 8, minWidth: 110 }} onClick={() => setPaso({ m, lado: l })}>
-                  {prot.porLados ? (l === 'izq' ? 'Izq. ' : 'Der. ') : ''}{r ? resumen(m, r) : '● Grabar'}
-                </button>
-              )
-            })}
-          </div>
-        ))}
-      </div>
-      <div style={{ display: 'flex', gap: 8, marginTop: 12, flexWrap: 'wrap' }}>
-        <button style={{ ...btn(true), fontSize: 15, padding: '11px 18px' }} onClick={() => setPaso(pasos.find(p => !res[`${p.m.id}|${p.lado}`]) || null)}>
-          {Object.keys(res).length ? '▶ Seguir con lo que falta' : `▶ Empezar · ${pasos.length} medida${pasos.length === 1 ? '' : 's'} seguidas`}</button>
-        <button style={{ ...btn(true), background: '#2F6B4F' }} disabled={ocupado || !Object.keys(res).length} onClick={aplicar}>{ocupado ? 'Guardando fotos…' : accion.texto}</button>
+      <div style={{ fontSize: 18, fontWeight: 700, marginBottom: 2 }}>{pendientes.length ? 'Te faltan algunas medidas' : '✓ Todo medido'}</div>
+      <div style={{ fontSize: 13, color: '#6B6D6A', marginBottom: 10 }}>{pendientes.length ? `${pendientes.length} sin hacer. Puedes seguir o guardar lo que hay.` : 'Revisa los resultados y guárdalos en el test.'}</div>
+      <Resumen prot={prot} lados={lados} res={res} elegidas={elegidas} test={test} porLados={prot.porLados}
+        onRepetir={(m, l) => setPaso({ m, lado: l })}/>
+      <div style={{ display: 'flex', gap: 8, marginTop: 14, flexWrap: 'wrap' }}>
+        <button style={{ ...btn(true), background: '#2F6B4F', fontSize: 16, padding: '12px 22px' }} disabled={ocupado || !Object.keys(res).length} onClick={aplicar}>{ocupado ? 'Guardando fotos…' : `✓ ${accion.texto}`}</button>
+        {pendientes.length > 0 && <button style={btn(true)} onClick={() => setPaso(pendientes[0])}>▶ Seguir con lo que falta</button>}
         {onCerrar && <button style={btn()} onClick={onCerrar}>Cancelar</button>}
       </div>
-      <div style={{ fontSize: 12, color: '#6B6D6A', marginTop: 8 }}>Van una detrás de otra sin salir de la cámara; cuando haya que cambiar de postura, te lo dice.</div>
       {aviso && <div style={{ marginTop: 10, fontSize: 14, color: '#B05A5A' }}>{aviso}</div>}
-      {Object.keys(res).length > 0 && (
-        <div style={{ marginTop: 10, fontSize: 12.5, color: '#6B6D6A' }}>
-          {Object.entries(res).map(([k, r]) => r.datos?.length ? <div key={k}>{prot.medidas.find(m => k.startsWith(m.id + '|'))?.nombre} ({k.endsWith('izq') ? 'izq.' : 'der.'}): {r.datos.join(' · ')}</div> : null)}
-        </div>
-      )}
+    </div>
+  )
+}
+
+/** EL RESUMEN: cada movimiento con sus dos lados en barras que crecen, la referencia y ↺. */
+function Resumen({ prot, lados, res, elegidas, test, porLados, onRepetir }: {
+  prot: Protocolo, lados: Lado[], res: Record<string, Res>, elegidas: string[], test: any, porLados: boolean, onRepetir: (m: Medida, l: Lado) => void
+}) {
+  const [crece, setCrece] = useState(false)
+  useEffect(() => { const t = setTimeout(() => setCrece(true), 80); return () => clearTimeout(t) }, [])
+  return (
+    <div style={{ display: 'grid', gap: 8 }}>
+      {prot.medidas.filter(m => elegidas.includes(m.id)).map(m => {
+        const it = m.item && m.item !== '@edad' ? itemDe(test?.items || [], m.item) : null
+        const ref = it?.umbral != null && it.umbral !== '' && isFinite(Number(it.umbral)) ? Number(it.umbral) : null
+        const top = m.rango ? m.rango[1] : m.modo === 'crono' ? 60 : m.modo === 'reps' ? 30 : 180
+        const pc = (x: number) => `${Math.max(0, Math.min(100, x / top * 100))}%`
+        return (
+          <div key={m.id} style={{ background: '#fff', border: '1px solid #E4E0D6', borderRadius: 10, padding: '10px 12px' }}>
+            <div style={{ fontSize: 14, fontWeight: 600, marginBottom: 6 }}>{m.nombre}</div>
+            {lados.map(l => {
+              const r = res[`${m.id}|${l}`], v = r?.valor
+              const bajo = ref != null && v != null && m.modo === 'max' ? v < ref : null
+              return (
+                <div key={l} style={{ display: 'grid', gridTemplateColumns: '70px 1fr 90px', gap: 8, alignItems: 'center', marginBottom: 4 }}>
+                  <span style={{ fontSize: 12, color: '#6B6D6A' }}>{porLados ? (l === 'izq' ? 'Izquierdo' : 'Derecho') : 'Resultado'}</span>
+                  {m.modo === 'analisis'
+                    ? <span style={{ fontSize: 13 }}>{r ? resumen(m, r) : '—'}{r?.datos?.length ? <span style={{ color: '#6B6D6A' }}> · {r.datos.join(' · ')}</span> : null}</span>
+                    : <div style={{ position: 'relative', height: 16, background: '#F0EEE8', borderRadius: 8 }}>
+                        {v != null && <div style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: crece ? pc(v) : '0%', transition: 'width .9s cubic-bezier(.2,.8,.2,1)', borderRadius: 8, background: bajo == null ? '#5FAEB9' : bajo ? '#E0894A' : '#4CAF7A' }}/>}
+                        {ref != null && <div title={`Referencia ${ref}`} style={{ position: 'absolute', top: -3, bottom: -3, width: 2, left: pc(ref), background: '#C9A227' }}/>}
+                      </div>}
+                  <span style={{ display: 'flex', gap: 6, alignItems: 'center', justifyContent: 'flex-end' }}>
+                    {m.modo !== 'analisis' && <b style={{ fontSize: 15 }}>{v != null ? resumen(m, r!) : '—'}</b>}
+                    <button title={r ? 'Repetir' : 'Medir'} onClick={() => onRepetir(m, l)} style={{ border: 0, background: '#E8E7E1', borderRadius: 99, padding: '3px 8px', cursor: 'pointer', fontSize: 12 }}>{r ? '↺' : '●'}</button>
+                  </span>
+                </div>
+              )
+            })}
+            {ref != null && m.modo === 'max' && <div style={{ fontSize: 11, color: '#6B6D6A' }}>Línea dorada: referencia {ref}°{porLados && lados.every(l => res[`${m.id}|${l}`]?.valor != null) ? ` · diferencia entre lados ${Math.abs((res[`${m.id}|der`]!.valor! - res[`${m.id}|izq`]!.valor!))}°` : ''}</div>}
+          </div>
+        )
+      })}
     </div>
   )
 }
@@ -245,7 +321,7 @@ function Grabar({ m, lado, num, cambio, referencia, anterior, refNum, auto, onLi
 }) {
   const video = useRef<HTMLVideoElement>(null), lienzo = useRef<HTMLCanvasElement>(null)
   const [estado, setEstado] = useState('Cargando el detector…')
-  const [camara, setCamara] = useState<'environment' | 'user'>('environment')
+  const [camara, setCamara] = useState<'environment' | 'user'>(camaraInicial)
   const [fase, setFase] = useState<Fase>('colocar')
   const [checks, setChecks] = useState<Check[]>([])
   const [cuenta, setCuenta] = useState<number | null>(null)
@@ -260,10 +336,15 @@ function Grabar({ m, lado, num, cambio, referencia, anterior, refNum, auto, onLi
   /** El lado que se mide de verdad: el elegido o, si es automático, el que mira a la cámara. */
   const [ladoV, setLadoV] = useState<Lado>(lado)
   const [vivo, setVivo] = useState<{ t: string, ok: boolean | null }[]>([])
+  /* LA POSTURA (tumbado, de pie, sentado…): se cambia aquí mismo sin salir de la cámara.
+     Cambia cómo se explica, desde dónde se graba y a qué ítem del test va. */
+  const [postura, setPostura] = useState<string>(() => (m.posturas?.some(p => p.k === posturaGuardada[m.id]) ? posturaGuardada[m.id] : m.posturas?.[0]?.k) || '')
+  const pos = m.posturas?.find(p => p.k === postura) || null
+  const vistaV = pos?.vista || m.vista, comoV = pos?.como || m.como
   const [raro, setRaro] = useState(false)
   const g = useRef({ fase: 'colocar' as Fase, ini: null as Cuerpo | null, max: null as number | null, v0: null as number | null, vuelta: 0,
     ventana: [] as number[], fot: [] as Cuerpo[], serie: [] as number[], foto: '' as string, fotos: [] as string[], ultFoto: 0,
-    reps: 0, fase2: '' as '' | 'abajo' | 'arriba', t0: 0, enAire: false, bajadas: 0, fin: false, okDesde: 0, frame: 0, luz: null as number | null, lado: lado as Lado })
+    reps: 0, fase2: '' as '' | 'abajo' | 'arriba', t0: 0, enAire: false, bajadas: 0, fin: false, okDesde: 0, frame: 0, luz: null as number | null, lado: lado as Lado, vista: ((m.posturas?.find(p => p.k === posturaGuardada[m.id]) || m.posturas?.[0])?.vista || m.vista) as Vista })
   const ponFase = (f: Fase) => { g.current.fase = f; setFase(f) }
 
   useEffect(() => { cargarDetector().then(() => setEstado('')).catch(e => setEstado('No se ha podido cargar el detector: ' + e.message)) }, [])
@@ -275,7 +356,7 @@ function Grabar({ m, lado, num, cambio, referencia, anterior, refNum, auto, onLi
     return () => flujo?.getTracks().forEach(t => t.stop())
   }, [camara])
   // Al llegar a cada medida: qué toca y, si hay que cambiar de postura, se dice.
-  useEffect(() => { decir(`${cambio ? cambio + '. ' : ''}${m.nombre}. ${m.como}`) }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { decir(`${cambio ? cambio + '. ' : ''}${m.nombre}. ${comoV}`) }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
   /** Foto del momento: el fotograma con los puntos y el ángulo dibujados (máx. 720 px). */
   function hacerFoto(c: Cuerpo, texto: string) {
@@ -344,7 +425,7 @@ function Grabar({ m, lado, num, cambio, referencia, anterior, refNum, auto, onLi
       }
       /* LADO AUTOMÁTICO (tests de un solo lado, como la sentadilla): de lado se mide el que
          mira a la cámara (está más cerca: z menor). Se fija al empezar. */
-      if (auto && m.vista === 'lado' && (s.fase === 'colocar') && s.frame % 6 === 0) {
+      if (auto && s.vista === 'lado' && (s.fase === 'colocar') && s.frame % 6 === 0) {
         const zi = lm[11]?.z ?? 0, zd = lm[12]?.z ?? 0, l: Lado = zi < zd ? 'izq' : 'der'
         if (l !== s.lado) { s.lado = l; setLadoV(l) }
       }
@@ -360,7 +441,7 @@ function Grabar({ m, lado, num, cambio, referencia, anterior, refNum, auto, onLi
         if (m.vivo && s.frame % 3 === 0) setVivo(m.vivo(c, c))
         if (m.valor && ok) { const x = m.valor(c); if (x != null) setAhora(Math.round(x)) }
         if (s.fase === 'colocar' && s.frame % 6 === 0) {
-          const ch = comprobar(lm, m, s.lado, cv.width, cv.height, s.luz); setChecks(ch)
+          const ch = comprobar(lm, { ...m, vista: s.vista }, s.lado, cv.width, cv.height, s.luz); setChecks(ch)
           if (ch.every(x => x.ok)) { if (!s.okDesde) s.okDesde = performance.now(); else if (performance.now() - s.okDesde > 1200) cuentaAtras() }
           else s.okDesde = 0
         }
@@ -430,19 +511,28 @@ function Grabar({ m, lado, num, cambio, referencia, anterior, refNum, auto, onLi
   return (
     <div style={{ maxWidth: 980, margin: '0 auto', padding: 12, fontFamily: 'system-ui, sans-serif' }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8, flexWrap: 'wrap' }}>
-        <button onClick={onSalir} style={gris}>← Lista</button>
+        <button onClick={onSalir} style={gris}>Resumen</button>
         <span style={{ fontSize: 12, background: '#EBF4F5', color: '#3E7179', borderRadius: 99, padding: '3px 10px', fontWeight: 600 }}>{num.i} de {num.n}</span>
-        <b style={{ fontSize: 17 }}>{m.nombre} · {ladoV === 'izq' ? 'lado izquierdo' : 'lado derecho'}{auto && m.vista === 'lado' ? ' (el que mira a la cámara)' : ''}</b>
+        <b style={{ fontSize: 17 }}>{m.nombre} · {ladoV === 'izq' ? 'lado izquierdo' : 'lado derecho'}{auto && vistaV === 'lado' ? ' (el que mira a la cámara)' : ''}</b>
         <span style={{ flex: 1 }}/>
         <button onClick={() => { voz = !voz; setHablar(voz); if (!voz) window.speechSynthesis?.cancel() }} style={gris} title="Instrucciones habladas">{hablar ? '🔊' : '🔇'}</button>
-        <button onClick={() => setCamara(c => c === 'environment' ? 'user' : 'environment')} style={gris}>Cambiar cámara</button>
+        <button onClick={() => setCamara(c => { const n = c === 'environment' ? 'user' : 'environment'; camaraGuardada = n; try { localStorage.setItem('sie_camara', n) } catch {}; return n })} style={gris}>{camara === 'user' ? 'Cámara frontal' : 'Cámara trasera'} ⇄</button>
       </div>
       {cambio && fase !== 'resultado' && (
         <div style={{ fontSize: 16, fontWeight: 700, background: '#FFF4D9', color: '#7A5A12', border: '2px solid #F2C14E', padding: '10px 14px', borderRadius: 10, marginBottom: 8 }}>↻ {cambio}</div>
       )}
       <div style={{ fontSize: 14, background: '#EBF4F5', color: '#3E7179', padding: '9px 12px', borderRadius: 8, marginBottom: 8 }}>
-        <b>{m.vista === 'lado' ? 'De lado' : 'De frente'}</b>{m.vista === 'lado' ? <>, {ladoV === 'izq' ? 'el lado IZQUIERDO' : 'el lado DERECHO'} hacia la cámara</> : ''}. {m.como}
+        <b>{vistaV === 'lado' ? 'De lado' : 'De frente'}</b>{vistaV === 'lado' ? <>, {ladoV === 'izq' ? 'el lado IZQUIERDO' : 'el lado DERECHO'} hacia la cámara</> : ''}. {comoV}
       </div>
+      {m.posturas && m.posturas.length > 1 && fase !== 'midiendo' && (
+        <div style={{ display: 'flex', gap: 6, alignItems: 'center', marginBottom: 8, flexWrap: 'wrap' }}>
+          <span style={{ fontSize: 13, color: '#6B6D6A' }}>Posición:</span>
+          {m.posturas.map(p => (
+            <button key={p.k} onClick={() => { posturaGuardada[m.id] = p.k; setPostura(p.k); g.current.vista = p.vista || m.vista; g.current.okDesde = 0; decir(p.como) }}
+              style={{ border: 0, borderRadius: 99, padding: '7px 13px', fontSize: 14, cursor: 'pointer', fontFamily: 'inherit', background: postura === p.k ? '#3E7179' : '#E8E7E1', color: postura === p.k ? '#fff' : '#333' }}>{p.t}</button>
+          ))}
+        </div>
+      )}
 
       {fase === 'resultado' && resul ? (
         // 3. RESULTADO
@@ -473,7 +563,7 @@ function Grabar({ m, lado, num, cambio, referencia, anterior, refNum, auto, onLi
               {m.modo !== 'analisis' && <button style={gris} onClick={() => setCorrigiendo(c => !c)}>✎ Corregir a mano</button>}
               <button style={{ ...B, background: '#2F6B4F' }} onClick={() => {
                 const v = corrigiendo && manual.trim() !== '' && isFinite(Number(manual)) ? Number(manual) : resul.valor
-                onListo({ ...resul, valor: v })
+                onListo({ ...resul, valor: v, ...(pos?.item ? { item: pos.item, postura: pos.t } : {}) })
               }}>✓ Vale{num.i < num.n ? ', siguiente' : ''}</button>
             </div>
           </div>
