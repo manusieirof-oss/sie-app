@@ -32,6 +32,9 @@ export default function InicioApp() {
   const [opc, setOpc] = useState<any>(() => guardado('app_opciones') ?? null)
   const [citaAviso, setCitaAviso] = useState<any>(null)
   const [hoja, setHoja] = useState<null | 'avisos' | 'menu' | 'esfuerzo' | 'nopuedo' | 'duele'>(null)
+  // EL LOGO DE SU CENTRO (Ajustes → Clínica), guardado en el móvil para que salga al momento.
+  const [logo, setLogo] = useState(() => { try { return localStorage.getItem('capp_logo') || '' } catch { return '' } })
+  useEffect(() => { supabase.rpc('app_marca').then(({ data }) => { const l = (data as any)?.logo || ''; setLogo(l); try { localStorage.setItem('capp_logo', l) } catch {} }) }, [])
 
   useEffect(() => {
     supabase.auth.getSession().then(async ({ data }) => {
@@ -76,16 +79,17 @@ export default function InicioApp() {
           (paisaje, célula, decorado) vive en la pestaña de la célula. */}
       <main className="capp-ini">
         <div className="capp-ini-top">
-          <div className="grupo">
-            {tiene(yo.activas, 'album') && <Link href="/app/album" className="chip"><Ico n="sobre"/>Álbum{sobre && <sup>1</sup>}</Link>}
-            {tiene(yo.activas, 'circuito') && <Link href="/app/circuito" className="chip"><Ico n="circuito"/>Circuito</Link>}
+          <div className="marca">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            {logo ? <img src={logo} alt={yo.centro || 'Tu centro'}/> : <b>{yo.centro || 'Tu centro'}</b>}
           </div>
           <div className="grupo">
+            {tiene(yo.activas, 'album') && <Link href="/app/album" aria-label="Álbum"><Ico n="sobre"/>{sobre && <sup>1</sup>}</Link>}
+            {tiene(yo.activas, 'circuito') && <Link href="/app/circuito" aria-label="Circuito"><Ico n="circuito"/></Link>}
             {tiene(yo.activas, 'avisos') && <button type="button" onClick={() => setHoja('avisos')} aria-label="Avisos"><Ico n="avisos"/></button>}
             <button type="button" onClick={() => setHoja('menu')} aria-label="Menú"><Ico n="menu"/></button>
           </div>
         </div>
-        <div className="capp-ini-yo"><h1>{yo.nombre}</h1><small>{yo.centro || 'Tu centro'}</small></div>
 
         <div className="capp-ini-centro">
           {opc?.solo_app
