@@ -1131,7 +1131,10 @@ function pintaZonas() {
     + `<button data-v="obj" class="${ver === 'obj' ? 'on' : ''}"><i><img class="ico" src="/app-iconos/objetivos.png" alt=""></i>Objetivos<small>${ok} ${ok === 1 ? 'logrado' : 'logrados'}</small></button>`
     + `<button data-v="deco" class="${ver === 'deco' ? 'on' : ''}"><i><img class="ico" src="/app-iconos/decoracion.png" alt=""></i>Decoración<small>álbum y fondo</small></button>`
     + `<button data-v="movs" class="${ver === 'movs' ? 'on' : ''}"><i><img class="ico" src="/app-iconos/movimientos.png" alt=""></i>Movimientos<small>${MOVS_ON ? MOVS_ON.size : '…'} activos</small></button>`
+    + (Q.get('circ') ? `<button data-ir="circuito"><i><img class="ico" src="/app-iconos/circuito.png" alt=""></i>Circuito<small>tus puntos</small></button>` : '')
+  zonas3.style.gridTemplateColumns = Q.get('circ') ? 'repeat(6,minmax(0,1fr))' : ''
   zonas3.querySelectorAll('button').forEach(b => b.onclick = () => {
+    if (b.dataset.ir) { parent.postMessage({ tipo: 'sie-ir', a: '/app/circuito' }, location.origin); return }
     const v = b.dataset.v; panelEl.classList.remove('v-ropa', 'v-med', 'v-obj', 'v-deco', 'v-movs'); panelEl.classList.add('v-' + v); pintaZonas()
   })
 }

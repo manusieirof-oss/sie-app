@@ -45,11 +45,14 @@ export default function Estado() {
   const [mols, setMols] = useState<any[] | null>(null)
   const [nueva, setNueva] = useState(false)
   const cargar = () => supabase.rpc('app_mis_molestias').then(({ data }) => setMols((data as any[]) || []))
+  // Lo que sus tests dicen que mejore, sus patologías y operaciones (sql/app-27).
+  const [salud, setSalud] = useState<any>(null)
+  useEffect(() => { supabase.rpc('app_mi_salud').then(({ data, error }) => { if (!error) setSalud(data) }) }, [])
   useEffect(() => { cargar() }, [])
   return (
     <>
       <main className="capp-col capp-con-nav">
-        <header className="capp-hola"><h1>¿Qué tal estás?</h1></header>
+        <header className="capp-hola"><h1>¿Cómo estás?</h1></header>
         <p style={{ color: 'var(--gris)', marginTop: -10 }}>¡Cuéntanos qué tal vas! Tu entrenador lo verá para preparar tus clases a tu medida.</p>
         {mols === null ? <div className="capp-vacio">Un momento…</div> : <>
           <section className="capp-sec" style={{ marginTop: 12 }}>
@@ -62,6 +65,16 @@ export default function Estado() {
             {mols.map(m => <Seguir key={m.id} m={m} onHecho={cargar}/>)}
           </section>}
         </>}
+        {salud?.mejorar?.length > 0 && <section className="capp-sec capp-salud">
+          <h3>Lo que tienes que mejorar</h3>
+          <p className="sub">Lo que han dicho tus tests. Lo trabajamos en tus clases.</p>
+          {salud.mejorar.map((m: any, i: number) => <div key={i} className="fila"><b>{m.texto}{m.lado && m.lado !== 'bilateral' ? ` · ${m.lado}` : ''}</b><small>{m.test || 'Test'} · {fecha(m.fecha)}</small></div>)}
+        </section>}
+        {(salud?.patologias?.length > 0 || salud?.operaciones?.length > 0) && <section className="capp-sec capp-salud">
+          <h3>Tu historial</h3>
+          {salud.patologias.map((p: any, i: number) => <div key={'p' + i} className="fila"><b>🩺 {p.nombre}{p.lado && p.lado !== 'bilateral' ? ` · ${p.lado}` : ''}</b>{p.estado && <small>{p.estado}</small>}</div>)}
+          {salud.operaciones.map((o: any, i: number) => <div key={'o' + i} className="fila"><b>🏥 {o.nombre}</b>{o.fecha && <small>{fecha(o.fecha)}</small>}</div>)}
+        </section>}
       </main>
       <Navegacion/>
     </>

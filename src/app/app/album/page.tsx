@@ -6,6 +6,7 @@ import Navegacion from '../Navegacion'
 import Ico from '../Ico'
 import { Cromo, Sello, nivelDe, siguienteDe, tiempo, fecha, mejoras } from './cromos'
 import Carta from './Carta'
+import Historia from './Historia'
 import SobreAnimado from './SobreAnimado'
 import Decorar, { aplicarDecorado } from './Decorar'
 import { dondeEstoy } from '../circuito'
@@ -131,6 +132,7 @@ export default function Album() {
             <div className="capp-hoja" role="dialog" aria-label={abierto.nombre}>
               <button type="button" className="cerrar" onClick={() => { setAbierto(null); setFondoSel(null) }} aria-label="Cerrar">✕</button>
               <Carta c={abierto} grande sello={sello} fondo={fondoSel}/>
+              {abierto.vistas > 0 && <Historia id={abierto.id}/>}
               {abierto.veces > 0 && Object.keys(abierto.fuerzas || {}).length > 0 && (() => {
                 const tot = Math.max(...Object.values(abierto.fuerzas || {})), actual = fondoSel || fondoDe(abierto)
                 const ej = principal(abierto.ejecuciones)

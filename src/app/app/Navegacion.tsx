@@ -9,15 +9,17 @@ import Ico from './Ico'
 // centro), Circuito y Célula (cada una si la tiene). Además se pasa de una a otra
 // DESLIZANDO EL DEDO: la pantalla sigue al dedo y, al soltar, se va hacia el lado y entra la
 // siguiente desde el otro (sin salto). Las de al lado se cargan antes, para que no espere.
-const ORDEN_TODAS = ['/app/album', '/app/cita', '/app', '/app/circuito', '/app/celula']
+const ORDEN_TODAS = ['/app/album', '/app/estado', '/app', '/app/casa', '/app/progreso']
 
 export default function Navegacion() {
   const p = usePathname()
   const activas = useActivas()
   const solo = useSoloApp()
   const router = useRouter()
-  const orden = ORDEN_TODAS.map(h => h === '/app/cita' && solo ? '/app/camino' : h).filter(h => h === '/app/album' ? tiene(activas, 'album') : h === '/app/circuito' ? tiene(activas, 'circuito') : h === '/app/celula' ? tiene(activas, 'avatar') : true)
-  const actual = orden.findIndex(h => h === '/app' ? p === h : (p || '').startsWith(h) || (h === '/app/cita' && (p || '').startsWith('/app/sesion')))
+  void solo
+  const orden = ORDEN_TODAS.filter(h => h === '/app/album' ? tiene(activas, 'album') : true)
+  const ENTRENO = ['/app/casa', '/app/plus', '/app/camino', '/app/entrenar']
+  const actual = orden.findIndex(h => h === '/app' ? p === h : h === '/app/casa' ? ENTRENO.some(x => (p || '').startsWith(x)) : (p || '').startsWith(h))
   const vecinos = useRef<{ izq?: string, der?: string }>({})
   vecinos.current = { izq: actual > 0 ? orden[actual - 1] : undefined, der: actual >= 0 ? orden[actual + 1] : undefined }
 
@@ -84,16 +86,18 @@ export default function Navegacion() {
   }, [router])
 
   const it = (href: string, txt: string, icono: string) => {
-    const on = href === '/app' ? p === href : (p || '').startsWith(href) || (href === '/app/cita' && (p || '').startsWith('/app/sesion'))
+    // El circuito vive dentro de la célula: allí se ve encendida la célula.
+    // Entrenamiento: casa, a distancia (de pago) y sus entrenos.
+    const on = href === '/app' ? p === href : href === '/app/casa' ? ENTRENO.some(x => (p || '').startsWith(x)) : (p || '').startsWith(href)
     return <Link href={href} className={on ? 'on' : ''} aria-current={on ? 'page' : undefined}><i aria-hidden><Ico n={icono}/></i><span>{txt}</span></Link>
   }
   return (
     <nav className="capp-nav juego">
       {tiene(activas, 'album') && it('/app/album', 'Álbum', 'album')}
-      {solo ? it('/app/camino', 'Camino', 'camino') : it('/app/cita', 'Clase', 'clase')}
+      {it('/app/estado', 'Cómo estás', 'quetal')}
       {it('/app', 'Inicio', 'inicio')}
-      {tiene(activas, 'circuito') && it('/app/circuito', 'Circuito', 'circuito')}
-      {tiene(activas, 'avatar') && it('/app/celula', 'Célula', 'celula')}
+      {it('/app/casa', 'Entreno', 'pesas')}
+      {it('/app/progreso', 'Progreso', 'musculo')}
     </nav>
   )
 }

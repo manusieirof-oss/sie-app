@@ -5,6 +5,7 @@ import { rpc, guardado as enMemoria } from '../rapido'
 import { animacionDe, resolverEtiquetas } from '@/lib/anim3d/asignar'
 import Link from 'next/link'
 import Navegacion from '../Navegacion'
+import PestanasEntreno from '../PestanasEntreno'
 import Hoja3D from '../Hoja3D'
 
 // 🏠 EN CASA (sql/app-21). Su semana: clases en el centro y sesiones cortas para casa que
@@ -69,6 +70,7 @@ export default function EnCasa() {
   if (abierta) return (
     <>
       <main className="capp-col capp-con-nav capp-ses">
+        <PestanasEntreno/>
         <header className="capp-hola"><small>🏠 En casa</small><h1>{abierta.nombre}</h1></header>
         {guardado ? <div className="capp-aviso-ok capp-casa-ok"><b>✓ ¡Sesión hecha!</b><p>Suma a tus cromos. ¡Muy bien!</p>
           <button type="button" className="capp-boton" onClick={() => { setAbierta(null); setGuardado(false); setHechas({}) }}>Volver</button></div> : <>
@@ -107,6 +109,7 @@ export default function EnCasa() {
   return (
     <>
       <main className="capp-col capp-con-nav capp-ses">
+        <PestanasEntreno/>
         <header className="capp-hola"><small>Tu semana</small><h1>🏠 En casa</h1></header>
         <div className="capp-casa-semana">{semana.map((x, i) => {
           const c = citasDe(x).length > 0, k = casaDe(x).length > 0

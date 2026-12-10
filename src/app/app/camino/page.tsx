@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { supabase } from '@/lib/supabase'
 import { rpc, guardado } from '../rapido'
 import Navegacion from '../Navegacion'
+import PestanasEntreno from '../PestanasEntreno'
 
 // TU CAMINO (sql/app-23): para quien no viene al centro. Al empezar, 3 preguntas; luego su
 // nivel de estrellas, la mini sesión de hoy con lo que tiene abierto, sus ejercicios (los de
@@ -38,6 +39,7 @@ export default function Camino() {
   return (
     <>
       <main className="capp-col capp-con-nav capp-ses capp-camino">
+        <PestanasEntreno/>
         <header className="capp-hola"><small>Tu camino</small><h1>{'⭐'.repeat(d.nivel)} Nivel {d.nivel}</h1></header>
         <div className="capp-camino-niv"><span className="b"><span style={{ width: pct + '%' }}/></span>
           <em>{d.nivel >= 5 ? '¡Nivel máximo!' : `${d.para_subir} ${d.para_subir === 1 ? 'sesión' : 'sesiones'} para el nivel ${d.nivel + 1}`}</em></div>
@@ -84,6 +86,7 @@ function Empezar({ onHecho }: { onHecho: () => void }) {
   return (
     <>
       <main className="capp-col capp-con-nav capp-ses">
+        <PestanasEntreno/>
         <header className="capp-hola"><small>3 preguntas y tu célula te prepara el camino</small><h1>¡Hola! Empecemos</h1></header>
         <div className="capp-estado-mol"><b>¿Dónde vas a entrenar?</b>
           <div className="capp-camino-donde">{DONDE.map(([k, i, t]) => <button key={k} type="button" className={donde === k ? 'on' : ''} onClick={() => setDonde(k)}><i>{i}</i>{t}</button>)}</div></div>

@@ -1,7 +1,8 @@
 'use client'
 import { useEffect, useState } from 'react'
-import Link from 'next/link'
 import { rpc, guardado } from '../rapido'
+import Navegacion from '../Navegacion'
+import PestanasEntreno from '../PestanasEntreno'
 
 // ENTRENO A DISTANCIA (DE PAGO): lo que ofrece y un botón para pedirlo al centro.
 // Todos lo ven desde el inicio; aún no se contrata desde la app, se habla con el centro.
@@ -17,8 +18,10 @@ export default function Plus() {
   useEffect(() => { rpc('app_opciones').then(({ data }) => setOpc(data || null)) }, [])
   const wa = opc?.whatsapp ? `https://wa.me/${String(opc.whatsapp).replace(/[^0-9]/g, '')}?text=${encodeURIComponent('Hola, me interesa el entreno a distancia de la app')}` : null
   return (
-    <main className="capp-col capp-ses capp-plus">
-      <header className="capp-hola"><small><Link href="/app" style={{ color: 'inherit' }}>← Inicio</Link></small><h1>⭐ Entreno a distancia</h1></header>
+    <>
+    <main className="capp-col capp-con-nav capp-ses capp-plus">
+      <PestanasEntreno/>
+      <header className="capp-hola"><h1>⭐ Entreno a distancia</h1></header>
       <p className="capp-plus-lema">Entrena donde quieras, con tu entrenador detrás.</p>
       <div className="capp-plus-lista">{PUNTOS.map(([i, t, d]) => <div key={t}><i>{i}</i><span><b>{t}</b><small>{d}</small></span></div>)}</div>
       <div className="capp-plus-pide">
@@ -27,5 +30,7 @@ export default function Plus() {
         {wa ? <a className="capp-cita-si" href={wa} target="_blank" rel="noreferrer">Me interesa</a> : <span className="capp-plus-sinwa">Díselo a tu entrenador en tu próxima clase.</span>}
       </div>
     </main>
+    <Navegacion/>
+    </>
   )
 }

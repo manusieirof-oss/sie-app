@@ -39,7 +39,7 @@ export default function Avatar({ grande = false, escena = false }: { grande?: bo
       // En grande, el escenario del tramo del circuito en que va (antes, el fondo del inicio).
       const pa = paisajeDe(c ? dondeEstoy((c as any).puntos).ti : 0)
       const pais = `&cielo=${pa.cielo.join(',')}&suelo=${pa.suelo.join(',')}&deco=${encodeURIComponent(pa.deco.join(','))}`
-      setSrc(`/app-avatar/celula.html?modo=app&pct=${data.pct}${grande ? '&panel=1' + pais : escena ? '&mini=1&escena=1' : '&mini=1'}${cita ? `&cita=${encodeURIComponent(cita)}` : ''}`)
+      setSrc(`/app-avatar/celula.html?modo=app&pct=${data.pct}${grande ? '&panel=1' + pais + (c ? '&circ=1' : '') : escena ? '&mini=1&escena=1' : '&mini=1'}${cita ? `&cita=${encodeURIComponent(cita)}` : ''}`)
     }
     const a0 = guardado('app_avatar'), c0 = guardado('app_circuito')
     if (a0 && c0 !== undefined) poner(a0, c0)
@@ -81,6 +81,7 @@ export default function Avatar({ grande = false, escena = false }: { grande?: bo
         else if (gr) { const q = decorQuitado(); guardarDecorQuitado(q.includes(id) ? q.filter(x => x !== id) : [...q, id]) }
         mandaDeco(); return
       }
+      if (e.data?.tipo === 'sie-ir' && e.data.a === '/app/circuito') { window.location.href = '/app/circuito'; return }
       if (e.data?.tipo === 'sie-mov') { cambiarMov(String(e.data.id || '')); mandaMovs(); return }
       if (e.data?.tipo !== 'sie-listo') return
       mandaMovs()
