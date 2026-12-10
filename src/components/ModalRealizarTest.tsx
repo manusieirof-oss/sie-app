@@ -176,7 +176,7 @@ export default function ModalRealizarTest({ test, tv, onCambiar, onCerrar, pie, 
         <div style={{ position: 'fixed', inset: 0, zIndex: 1000, background: '#F4F3EF', overflow: 'auto', padding: 16 }}>
           <div style={{ maxWidth: 980, margin: '0 auto' }}>
             <div style={{ fontSize: 18, fontWeight: 600, marginBottom: 10 }}>📷 {test?.nombre}</div>
-            <CamaraTest prot={prot} test={test} paciente={paciente} accion={{ texto: 'Pasar al test', hacer: pasarDeCamara }} onCerrar={() => setCamara(false)}/>
+            <CamaraTest prot={prot} test={test} paciente={paciente} accion={{ texto: 'Llevar los datos al test (luego pulsa Guardar)', hacer: pasarDeCamara }} onCerrar={() => setCamara(false)}/>
           </div>
         </div>
       )}
