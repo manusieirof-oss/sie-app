@@ -28,10 +28,11 @@ export default function InicioApp() {
   const [yo, setYo] = useState<any>(() => guardado('app_yo') ?? null)
   const [citas, setCitas] = useState<any>(() => guardado('app_mis_citas') ?? null)
   const [esf, setEsf] = useState(false)
-  const [sobre, setSobre] = useState(() => guardado('app_album')?.sobre === true)
+  // LO SIGUIENTE (14 días): clases del centro y entrenos en casa con su día y su hora.
+  const [agenda, setAgenda] = useState<any[] | null>(() => guardado('app_mi_agenda') ?? null)
   const [opc, setOpc] = useState<any>(() => guardado('app_opciones') ?? null)
   const [citaAviso, setCitaAviso] = useState<any>(null)
-  const [hoja, setHoja] = useState<null | 'avisos' | 'menu' | 'esfuerzo' | 'nopuedo' | 'duele'>(null)
+  const [hoja, setHoja] = useState<null | 'avisos' | 'menu' | 'esfuerzo' | 'nopuedo' | 'duele' | 'agenda'>(null)
   // EL LOGO DE SU CENTRO (Ajustes → Clínica), guardado en el móvil para que salga al momento.
   const [logo, setLogo] = useState(() => { try { return localStorage.getItem('capp_logo') || '' } catch { return '' } })
   useEffect(() => { supabase.rpc('app_marca').then(({ data }) => { const l = (data as any)?.logo || ''; setLogo(l); try { localStorage.setItem('capp_logo', l) } catch {} }) }, [])
@@ -48,7 +49,7 @@ export default function InicioApp() {
       // Lo demás llega después, sin hacer esperar.
       if (tiene(y.activas, 'esfuerzo')) supabase.rpc('app_mi_esfuerzo').then(({ data: e }) => setEsf(!!e && (e as any).esfuerzo == null))
       rpc('app_opciones').then(({ data: o }) => setOpc(o || null))
-      if (tiene(y.activas, 'album')) rpc('app_album').then(({ data: al }) => setSobre((al as any)?.sobre === true))
+      rpc('app_mi_agenda').then(({ data: ag, error }) => { if (!error) setAgenda((ag as any[]) || []) })
     })
   }, [])
 
@@ -64,6 +65,8 @@ export default function InicioApp() {
 
   // Las clases de las que ya avisó que no viene no salen (SIE las pasa a canceladas).
   const prox = citas.proximas.find((c: any) => !(opc?.avisadas || []).includes(c.id))
+  const lista: any[] = agenda ?? (citas.proximas || []).filter((c: any) => !(opc?.avisadas || []).includes(c.id)).map((c: any) => ({ ...c, tipo: 'centro', nombre: c.sesion }))
+  const casaSig = !prox ? lista.find(a => a.tipo === 'casa') : null
   const cerrarHoja = () => { if (hoja === 'esfuerzo') setEsf(false); setHoja(null) }
   // Los botones de abajo: solo los que tiene.
   const abajo: React.ReactNode[] = []
@@ -84,15 +87,13 @@ export default function InicioApp() {
             {logo ? <img src={logo} alt={yo.centro || 'Tu centro'}/> : <b>{yo.centro || 'Tu centro'}</b>}
           </div>
           <div className="grupo">
-            {tiene(yo.activas, 'album') && <Link href="/app/album" aria-label="Álbum"><Ico n="sobre"/>{sobre && <sup>1</sup>}</Link>}
-            {tiene(yo.activas, 'circuito') && <Link href="/app/circuito" aria-label="Circuito"><Ico n="circuito"/></Link>}
             {tiene(yo.activas, 'avisos') && <button type="button" onClick={() => setHoja('avisos')} aria-label="Avisos"><Ico n="avisos"/></button>}
             <button type="button" onClick={() => setHoja('menu')} aria-label="Menú"><Ico n="menu"/></button>
           </div>
         </div>
 
         <div className="capp-ini-centro">
-          {opc?.solo_app
+          {opc?.solo_app && !prox && !lista.length
             ? <Link href="/app/camino" className="capp-ini-mece" aria-label="Empezar tu sesión de hoy">
                 <span className="hilo" aria-hidden/>
                 <div className="capp-billete2">
@@ -104,7 +105,7 @@ export default function InicioApp() {
                 </div>
               </Link>
             : prox
-            ? <Link href="/app/cita" className="capp-ini-mece" aria-label="Ver tus próximas clases">
+            ? <button type="button" onClick={() => setHoja('agenda')} className="capp-ini-mece" aria-label="Ver lo siguiente">
                 <span className="hilo" aria-hidden/>
                 <div className="capp-billete2">
                   <div className="arriba"><span>🎟️ SIE · ENTRADA</span><small>Nº {numero(prox.id)}</small></div>
@@ -117,9 +118,23 @@ export default function InicioApp() {
                   <div className="corte" aria-hidden/>
                   <div className="pie"><span className="cod" aria-hidden/><b>{corta(prox.fecha)}</b></div>
                 </div>
-              </Link>
+              </button>
+            : casaSig
+            ? <button type="button" onClick={() => setHoja('agenda')} className="capp-ini-mece" aria-label="Ver lo siguiente">
+                <span className="hilo" aria-hidden/>
+                <div className="capp-billete2">
+                  <div className="arriba"><span>🎟️ SIE · EN CASA</span><small>🏠</small></div>
+                  <div className="datos">
+                    <div><small>DÍA</small><b>{cuando(casaSig.fecha)}</b></div>
+                    <div><small>HORA</small><b>{casaSig.hora || '—'}</b></div>
+                    <div style={{ gridColumn: '1 / -1' }}><small>SESIÓN</small><b className="ses">{casaSig.nombre || 'Entreno en casa'}</b></div>
+                  </div>
+                  <div className="corte" aria-hidden/>
+                  <div className="pie"><span className="cod" aria-hidden/><b>{corta(casaSig.fecha)}</b></div>
+                </div>
+              </button>
             : <div className="capp-ini-sin"><b>Sin clases próximas</b><span>Pídela en el centro</span></div>}
-          {(opc?.solo_app || prox) && <p className="toca">{opc?.solo_app ? 'Toca la entrada para empezar' : 'Toca la entrada para ver tus próximas clases'}</p>}
+          {(opc?.solo_app || prox || casaSig) && <p className="toca">{opc?.solo_app && !prox && !casaSig ? 'Toca la entrada para empezar' : 'Toca la entrada para ver lo siguiente'}</p>}
         </div>
 
         {abajo.length > 0 && <div className="capp-ini-abajo" style={{ gridTemplateColumns: `repeat(${abajo.length}, minmax(0, 1fr))` }}>{abajo}</div>}
@@ -129,6 +144,21 @@ export default function InicioApp() {
       {hoja && <div className="capp-j-velo" onClick={cerrarHoja}>
         <div className="capp-j-hoja" onClick={e => e.stopPropagation()}>
           {hoja === 'avisos' && <Avisos/>}
+          {hoja === 'agenda' && <section className="capp-agenda">
+            <h3>Lo siguiente</h3>
+            {!lista.length ? <div className="capp-vacio">No tienes nada apuntado en los próximos días.</div>
+              : Object.entries(lista.reduce((g: Record<string, any[]>, a: any) => { (g[a.fecha] = g[a.fecha] || []).push(a); return g }, {})).map(([f, xs]) => (
+                <div key={f} className="dia"><small>{cuando(f)}</small>
+                  {(xs as any[]).map((a: any) => (
+                    <Link key={a.tipo + a.id + f} href={a.tipo === 'casa' ? '/app/casa' : '/app/cita'} className={'item ' + a.tipo} onClick={() => setHoja(null)}>
+                      <i aria-hidden>{a.tipo === 'casa' ? '🏠' : '🏢'}</i>
+                      <span><b>{a.nombre || (a.tipo === 'casa' ? 'Entreno en casa' : 'Entrenamiento')}</b><small>{a.tipo === 'casa' ? 'En casa' : `En el centro${a.sala ? ` · sala ${a.sala}` : ''}`}</small></span>
+                      <em>{a.hora || '—'}</em>
+                    </Link>
+                  ))}
+                </div>
+              ))}
+          </section>}
           {hoja === 'esfuerzo' && <EsfuerzoApp/>}
           {hoja === 'nopuedo' && citaAviso && <NoPuedoIr cita={citaAviso} horas={opc?.horas || 0} onCerrar={() => setHoja(null)} onHecho={() => setOpc((o: any) => ({ ...o, avisadas: [...(o?.avisadas || []), citaAviso.id] }))}/>}
           {hoja === 'menu' && <section className="capp-sec" style={{ marginTop: 0 }}>

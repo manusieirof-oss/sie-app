@@ -22,6 +22,9 @@ export default function Cita() {
   const [citas, setCitas] = useState<any>(() => guardado('app_mis_citas') ?? null)
   const [opc, setOpc] = useState<any>(() => guardado('app_opciones') ?? null)
   const [nopuedo, setNopuedo] = useState(false)
+  // TU REGISTRO: lo que ya has hecho, con su día (clases del centro y entrenos de la app).
+  const [registro, setRegistro] = useState<any[] | null>(() => guardado('app_mi_registro') ?? null)
+  useEffect(() => { rpc('app_mi_registro').then(({ data, error }) => { if (!error) setRegistro((data as any[]) || []) }) }, [])
   useEffect(() => {
     rpc('app_mis_citas').then(({ data }) => setCitas(data || { proximas: [] }))
     rpc('app_opciones').then(({ data }) => setOpc(data || null))
@@ -52,6 +55,17 @@ export default function Cita() {
           <section className="capp-sec">
             <h3>Tus siguientes clases</h3>
             <ul className="capp-lista">{lista.slice(1).map((c: any) => <li key={c.id}><b>{larga(c.fecha)}</b>{c.hora}<span>{c.sesion || ''}</span></li>)}</ul>
+          </section>
+        )}
+        {registro && registro.length > 0 && (
+          <section className="capp-sec capp-registro">
+            <h3>Tu registro</h3>
+            <ul>{registro.map((r: any, i: number) => (
+              <li key={i}><i aria-hidden>{r.tipo === 'clase' ? '🏢' : r.tipo === 'casa' ? '🏠' : '📱'}</i>
+                <span><b>{r.nombre || (r.tipo === 'clase' ? 'Clase en el centro' : 'Entreno')}</b>
+                  <small>{r.tipo === 'clase' ? 'En el centro' : r.tipo === 'casa' ? 'En casa' : 'Con la app'}{r.total ? ` · ${r.hechos}/${r.total} ejercicios` : ''}</small></span>
+                <em>{larga(r.fecha)}</em></li>
+            ))}</ul>
           </section>
         )}
       </main>

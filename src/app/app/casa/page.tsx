@@ -37,6 +37,11 @@ export default function EnCasa() {
     setD((o: any) => ({ ...o, sesiones: o.sesiones.map((x: any) => x.id === s.id ? { ...x, dias } : x) }))
     await supabase.rpc('app_casa_dias', { aid: s.id, dias })
   }
+  // Y LA HORA a la que la hará (sale en el inicio, en «Lo siguiente»).
+  async function cambiarHora(s: any, hora: string) {
+    setD((o: any) => ({ ...o, sesiones: o.sesiones.map((x: any) => x.id === s.id ? { ...x, hora } : x) }))
+    await supabase.rpc('app_casa_hora', { aid: s.id, hora })
+  }
   const res = useMemo(() => resolverEtiquetas(d?.etiquetas || []), [d])
   const animDe = (e: any) => { try { return e?.anim ? animacionDe(e.anim, res) : null } catch { return null } }
 
@@ -123,6 +128,7 @@ export default function EnCasa() {
             <div key={s.id} className="capp-estado-mol">
               <b>{s.nombre}</b><small>⏱ unos {minutosDe(s.partes)} min · te la preparó tu entrenador</small>
               <div className="capp-casa-dias">{DIAS.map((x, i) => <button key={x} type="button" className={(s.dias || []).includes(i + 1) ? 'on' : ''} onClick={() => cambiarDias(s, i + 1)}>{x}</button>)}</div>
+              <label className="capp-casa-hora">🕐 A qué hora <input type="time" value={s.hora || ''} onChange={e => cambiarHora(s, e.target.value)}/></label>
               <button type="button" className="capp-boton" onClick={() => { setAbierta(s); setGuardado(false); setHechas({}) }}>Hacerla ahora</button>
             </div>
           ))}
