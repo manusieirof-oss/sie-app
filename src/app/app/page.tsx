@@ -30,6 +30,7 @@ export default function InicioApp() {
   const [esf, setEsf] = useState(false)
   // LO SIGUIENTE (14 días): clases del centro y entrenos en casa con su día y su hora.
   const [agenda, setAgenda] = useState<any[] | null>(() => guardado('app_mi_agenda') ?? null)
+  const [hecho, setHecho] = useState<any[] | null>(() => guardado('app_mi_registro') ?? null)
   const [opc, setOpc] = useState<any>(() => guardado('app_opciones') ?? null)
   const [citaAviso, setCitaAviso] = useState<any>(null)
   const [hoja, setHoja] = useState<null | 'avisos' | 'menu' | 'esfuerzo' | 'nopuedo' | 'duele' | 'agenda' | 'sobre'>(null)
@@ -54,6 +55,7 @@ export default function InicioApp() {
         let visto = ''; try { visto = localStorage.getItem('capp_sobre_aviso') || '' } catch {}
         if ((al as any)?.sobre === true && visto !== new Date().toDateString()) setHoja(h => h || 'sobre')
       })
+      rpc('app_mi_registro').then(({ data: rg, error }) => { if (!error) setHecho((rg as any[]) || []) })
       rpc('app_mi_agenda').then(({ data: ag, error }) => { if (!error) setAgenda((ag as any[]) || []) })
     })
   }, [])
@@ -159,7 +161,7 @@ export default function InicioApp() {
           {hoja === 'agenda' && <section className="capp-agenda">
             <h3>Lo siguiente</h3>
             {!lista.length ? <div className="capp-vacio">No tienes nada apuntado en los próximos días.</div>
-              : Object.entries(lista.reduce((g: Record<string, any[]>, a: any) => { (g[a.fecha] = g[a.fecha] || []).push(a); return g }, {})).map(([f, xs]) => (
+              : Object.entries(lista.slice(0, 8).reduce((g: Record<string, any[]>, a: any) => { (g[a.fecha] = g[a.fecha] || []).push(a); return g }, {})).map(([f, xs]) => (
                 <div key={f} className="dia"><small>{cuando(f)}</small>
                   {(xs as any[]).map((a: any) => (
                     <Link key={a.tipo + a.id + f} href={a.tipo === 'casa' ? '/app/casa' : '/app/cita'} className={'item ' + a.tipo} onClick={() => setHoja(null)}>
@@ -170,13 +172,19 @@ export default function InicioApp() {
                   ))}
                 </div>
               ))}
+            {hecho && hecho.length > 0 && <>
+              <h3 style={{ marginTop: 16 }}>Lo que has hecho</h3>
+              {hecho.slice(0, 6).map((r: any, i: number) => (
+                <div key={i} className="item hecho"><i aria-hidden><Ico n={r.tipo === 'clase' ? 'clase' : r.tipo === 'casa' ? 'encasa' : 'app'}/></i>
+                  <span><b>{r.nombre || (r.tipo === 'clase' ? 'Clase en el centro' : 'Entreno')}</b><small>{r.tipo === 'clase' ? 'En el centro' : r.tipo === 'casa' ? 'En casa' : 'Con la app'}{r.total ? ` · ${r.hechos}/${r.total}` : ''}</small></span>
+                  <em className="dia">{cuando(r.fecha)}</em></div>
+              ))}
+              <Link href="/app/casa" className="capp-ver-todo" onClick={() => setHoja(null)}>Ver todo en Entreno</Link>
+            </>}
           </section>}
           {hoja === 'esfuerzo' && <EsfuerzoApp/>}
           {hoja === 'nopuedo' && citaAviso && <NoPuedoIr cita={citaAviso} horas={opc?.horas || 0} onCerrar={() => setHoja(null)} onHecho={() => setOpc((o: any) => ({ ...o, avisadas: [...(o?.avisadas || []), citaAviso.id] }))}/>}
           {hoja === 'menu' && <section className="capp-sec" style={{ marginTop: 0 }}>
-            {opc?.molestia && <Link href="/app/estado" className="capp-boton" style={{ display: 'block', textDecoration: 'none', marginBottom: 10 }}>💬 ¿Qué tal estás?</Link>}
-            {tiene(yo.activas, 'avatar') && <Link href="/app/celula" className="capp-boton capp-menu-juego" style={{ display: 'block', textDecoration: 'none', marginBottom: 10 }}>🎮 Tu célula · el juego</Link>}
-            <h3>Tu cuenta</h3>
             <button type="button" className="capp-boton" onClick={async () => { await supabase.auth.signOut(); window.location.href = '/app' }}>Cerrar sesión</button>
           </section>}
           {hoja !== 'nopuedo' && <button type="button" className="cerrar" onClick={cerrarHoja}>Cerrar</button>}

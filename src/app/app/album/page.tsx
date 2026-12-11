@@ -138,40 +138,34 @@ export default function Album() {
               <div className="dentro">
                 <div className="cara" onClick={() => setDetalle(true)}><Carta c={abierto} grande sello={sello} fondo={fondoSel}/></div>
                 <div className="dorso" role="dialog" aria-label={abierto.nombre}>
-                  <div className="cab"><h2>{abierto.nombre}</h2><button type="button" onClick={() => setDetalle(false)} aria-label="Ver el cromo">↺</button></div>
-                  {abierto.vistas > 0 && detalle && <Historia id={abierto.id}/>}
-                  <div className="capp-marcas">
-                    <div><b>{abierto.vistas}</b><span>{abierto.vistas === 1 ? 'vez' : 'veces'}</span></div>
-                    <div><b>{abierto.veces}</b><span>bien hecho</span></div>
-                    {marcas.map(([l, v]) => <div key={l}><b>{v}</b><span>{l}</span></div>)}
+                  <div className="cab">
+                    <span><small>{abierto.zona}</small><b>{abierto.nombre}</b></span>
+                    <button type="button" className={'ic' + (abierto.favorito ? ' on' : '')} onClick={() => favorito(abierto)} aria-label={abierto.favorito ? 'Quitar de favoritos' : 'Añadir a favoritos'}>{abierto.favorito ? '♥' : '♡'}</button>
+                    <button type="button" className="ic" onClick={() => setDetalle(false)} aria-label="Dar la vuelta">⟲</button>
                   </div>
+                  <div className="datos">
+                    <div><b>{abierto.vistas}</b><span>veces</span></div>
+                    <div><b>{abierto.veces}</b><span>bien hechas</span></div>
+                    {marcas.map(([l, v]) => <div key={l}><b>{v}</b><span>{l.toLowerCase()}</span></div>)}
+                    {abierto.primera && <div><b>{new Date(abierto.primera + 'T12:00:00').toLocaleDateString('es-ES', { day: 'numeric', month: 'short', year: '2-digit' }).replace('.', '')}</b><span>desde</span></div>}
+                  </div>
+                  {(() => {
+                    const base = nivel?.desde || 0
+                    if (abierto.veces === 0) return <div className="niv"><span>Por conseguir</span><small>hazlo bien en clase</small></div>
+                    if (!sig) return <div className="niv"><span>{nivel?.nombre}</span><small>nivel máximo</small></div>
+                    return <div className="niv"><span>{nivel?.nombre}</span><div className="b"><i style={{ width: `${Math.round((100 * (abierto.vistas - base)) / Math.max(1, sig.desde - base))}%` }}/></div><small>{sig.nombre} · {sig.desde - abierto.vistas}</small></div>
+                  })()}
+                  {abierto.vistas > 0 && detalle && <Historia id={abierto.id} compacta/>}
                   {abierto.veces > 0 && Object.keys(abierto.fuerzas || {}).length > 0 && (() => {
-                    const tot = Math.max(...Object.values(abierto.fuerzas || {})), actual = fondoSel || fondoDe(abierto)
-                    const ej = principal(abierto.ejecuciones)
-                    return <div className="capp-reparto">
-                      <p className="sub" style={{ marginBottom: 4 }}><b>Cómo lo has trabajado</b>{ej ? ` · sobre todo ${EJECUCIONES[ej].toLowerCase()}` : ''}</p>
-                      {FUERZAS.filter(f => abierto.fuerzas?.[f.id]).map(f => <div key={f.id} className="fila">
-                        <span style={{ width: `${Math.max(4, 60 * (abierto.fuerzas![f.id] / tot))}%`, background: f.color }}/>{f.nombre} · {abierto.fuerzas![f.id]}</div>)}
-                      {Object.keys(abierto.fuerzas || {}).length > 1 && <>
-                        <p className="sub" style={{ margin: '8px 0 0' }}>Fondo de tu cromo:</p>
-                        <div className="capp-fondos">{FUERZAS.filter(f => abierto.fuerzas?.[f.id]).map(f =>
-                          <button key={f.id} type="button" title={f.nombre} className={`f-${f.id}${actual === f.id ? ' on' : ''}`}
-                            onClick={() => { elegirFondo(abierto.id, f.id); setFondoSel(f.id) }}><i className="patron"/></button>)}</div>
-                      </>}
+                    const tot = Object.values(abierto.fuerzas || {}).reduce((s, n) => s + n, 0), actual = fondoSel || fondoDe(abierto)
+                    return <div className="rep">
+                      {FUERZAS.filter(f => abierto.fuerzas?.[f.id]).map(f => <div key={f.id} className="r"><span>{f.nombre}</span><div className="b"><i style={{ width: `${(100 * abierto.fuerzas![f.id]) / tot}%`, background: f.color }}/></div><em>{abierto.fuerzas![f.id]}</em></div>)}
+                      {Object.keys(abierto.fuerzas || {}).length > 1 && <div className="capp-fondos">{FUERZAS.filter(f => abierto.fuerzas?.[f.id]).map(f =>
+                        <button key={f.id} type="button" title={`Fondo: ${f.nombre}`} className={`f-${f.id}${actual === f.id ? ' on' : ''}`}
+                          onClick={() => { elegirFondo(abierto.id, f.id); setFondoSel(f.id) }}><i className="patron"/></button>)}</div>}
                     </div>
                   })()}
-                  <p className="sub">
-                    {abierto.veces === 0
-                      ? `Lo has hecho ${abierto.vistas} ${abierto.vistas === 1 ? 'vez' : 'veces'}, pero aún no te ha tocado: hazlo bien en clase para ganarlo.`
-                      : sig ? `Hazlo ${sig.desde - abierto.vistas} ${sig.desde - abierto.vistas === 1 ? 'vez' : 'veces'} más para llegar a ${sig.nombre}.` : '¡Nivel máximo!'}
-                  </p>
-                  {abierto.veces > 0 && (abierto.brilla
-                    ? <p className="sub"><b>Brilla:</b> lo haces bien y has mejorado ({mejoras(abierto).join(', ')}).</p>
-                    : <p className="sub">{brilloFalta(abierto, nivel?.desde || 0)}</p>)}
-                  {abierto.primera && <p className="sub">Lo conseguiste el {fecha(abierto.primera)}{sello?.nombre ? ` · sello de ${sello.nombre}` : ''}.</p>}
-                  <button type="button" className={`capp-boton${abierto.favorito ? ' on' : ''}`} onClick={() => favorito(abierto)}>
-                    {abierto.favorito ? '♥ En tus favoritos' : '♡ Añadir a favoritos'}
-                  </button>
+                  {abierto.brilla && <p className="brilla">✦ Brilla · {mejoras(abierto).join(' · ')}</p>}
                 </div>
               </div>
             </div>

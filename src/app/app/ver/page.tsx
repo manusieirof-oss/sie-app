@@ -49,6 +49,21 @@ export default function Ver() {
         {(s.operaciones || []).map((o: any, i: number) => <div key={'o' + i} className="fila"><b>Operación: {o.nombre}</b>{o.fecha && <small>{fecha(o.fecha)}</small>}</div>)}
         {(d.molestias || []).map((m: any, i: number) => <div key={'m' + i} className="fila"><b>Molestia: {m.zona}{m.lado && m.lado !== 'bilateral' ? ` · ${m.lado}` : ''}</b>{m.eva != null && <small>{m.eva}/10</small>}</div>)}
       </section>
+      {/* PARA EL PROFESIONAL: qué es esta app y cómo usarla él también. */}
+      <section className="promo">
+        <h2>¿Te interesa esta app?</h2>
+        <p className="sub">Con ella {d.centro || 'el centro'} sigue el entreno de cada persona. Tú también puedes usarla con tus pacientes:</p>
+        <div className="planes">
+          <div><b>Gratis</b><p>Anota el tratamiento y los ejercicios que recomiendas: le saldrán a tu paciente en su app, con tus indicaciones y tu nombre.</p></div>
+          <div><b>Premium</b><p>Prepara tú las sesiones con todo detalle y haz el seguimiento: sabrás si hizo los ejercicios.</p></div>
+          <div><b>Pack negocio</b><p>Todo lo anterior y la gestión de tu centro: agenda, reserva de sesiones, valoraciones y aviso de faltas.</p></div>
+        </div>
+        <div className="contacto">
+          {d.instagram && <a href={`https://instagram.com/${String(d.instagram).replace(/^@/, '')}`} target="_blank" rel="noreferrer">Instagram</a>}
+          {d.web && <a href={d.web} target="_blank" rel="noreferrer">Web</a>}
+          {(d.whatsapp || d.email) && <a className="si" href={d.whatsapp ? `https://wa.me/${String(d.whatsapp).replace(/[^0-9]/g, '')}?text=${encodeURIComponent('Hola, soy profesional y me interesa vuestra app')}` : `mailto:${d.email}?subject=${encodeURIComponent('Me interesa vuestra app')}`} target="_blank" rel="noreferrer">Contáctanos</a>}
+        </div>
+      </section>
       <p className="pie">Datos registrados en {d.centro || 'el centro'}. Solo informativo.</p>
     </main>
   )

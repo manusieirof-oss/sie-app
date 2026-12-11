@@ -55,7 +55,7 @@ export default function Carta({ c, onAbrir, grande = false, sello, fondo }: { c:
   // Lo ha hecho pero nunca bien: se ve, oscuro, como un cromo que aún no le ha tocado.
   if (!n) return (
     <button type="button" className={`cromo oscuro${grande ? ' grande' : ''}`} onClick={onAbrir} aria-label={`${c.nombre}, aún no conseguido`}>
-      <span className="num">{c.numero}</span>
+      <span className="num">{c.numero}</span>{grande && <span className="zona">{c.zona}</span>}
       <span className="foto">{c.imagen ? <img src={c.imagen} alt="" loading="lazy"/> : <span className="sin"/>}</span>
       <span className="nom">{c.nombre}</span>
       <span className="pie">Por conseguir</span>
@@ -67,7 +67,7 @@ export default function Carta({ c, onAbrir, grande = false, sello, fondo }: { c:
     <button ref={ref} type="button" className={`cromo ${n.clase}${c.brilla ? ' brilla' : ''}${grande ? ' grande' : ''}${f ? ' f-' + f : ''}${e ? ' e-' + e : ''}`}
       onClick={() => { pedirMovimiento(); onAbrir?.() }}
       aria-label={`${c.nombre}, ${n.nombre}${c.brilla ? ', ha mejorado' : ''}${sello?.nombre ? `, sello de ${sello.nombre}` : ''}`}>
-      <span className="num">{c.numero}</span>
+      <span className="num">{c.numero}</span>{grande && <span className="zona">{c.zona}</span>}
       {c.favorito && <span className="fav" aria-hidden>♥</span>}
       {fz && <span className="tipo-f">{fz.emoji} {fz.nombre}</span>}
       <span className="foto">{f && <i className="patron" aria-hidden/>}{e === 'iso' && <i className="filo" aria-hidden/>}{c.imagen ? <img src={c.imagen} alt="" loading="lazy"/> : <span className="sin"/>}<Sello_ sello={sello}/></span>

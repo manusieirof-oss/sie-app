@@ -52,7 +52,7 @@ export default function Estado() {
   useEffect(() => { supabase.rpc('app_mi_salud').then(({ data, error }) => { if (!error) setSalud(data) }) }, [])
   // LAS CARPETAS: una cosa cada vez.
   const [carpeta, setCarpeta] = useState<'ultimo' | 'mejorar' | 'historial' | 'compartir'>('compartir')
-  const CARPETAS: [typeof carpeta, string][] = [['compartir', 'Compartir'], ['ultimo', 'Lo último'], ['mejorar', 'Mejorar'], ['historial', 'Historial']]
+  const CARPETAS: [typeof carpeta, string][] = [['compartir', 'Compartir'], ['ultimo', 'Momento actual'], ['mejorar', 'Mejorar'], ['historial', 'Historial']]
   return (
     <>
       <main className="capp-col capp-con-nav capp-estado2">
@@ -147,7 +147,7 @@ function Historial({ salud }: { salud: any }) {
   const c = CARP.find(x => x[0] === k)!, xs: any[] = salud?.[k] || []
   return <>
     <div className="subcarpetas">{CARP.map(([id, t]) => <button key={id} type="button" className={k === id ? 'on' : ''} onClick={() => setK(id)}>{t}<em>{(salud?.[id] || []).length}</em></button>)}</div>
-    {xs.length ? xs.map((x: any, i: number) => <div key={i} className="fila"><b>{c[2](x)}</b>{c[3](x) && <small>{c[3](x)}</small>}</div>)
-      : <p className="vacio">No hay nada apuntado.</p>}
+    <div className="hoja-carpeta">{xs.length ? xs.map((x: any, i: number) => <div key={i} className="fila"><b>{c[2](x)}</b>{c[3](x) && <small>{c[3](x)}</small>}</div>)
+      : <p className="vacio">No hay nada apuntado.</p>}</div>
   </>
 }

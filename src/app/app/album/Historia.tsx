@@ -9,7 +9,7 @@ import { mejorDe, deCasa } from '../series'
 const W = 260, H = 130, PX = 14, PY = 20
 const fecha = (f: string) => new Date(f + 'T12:00:00').toLocaleDateString('es-ES', { month: 'short', year: '2-digit' }).replace('.', '')
 
-export default function Historia({ id }: { id: string }) {
+export default function Historia({ id, compacta = false }: { id: string, compacta?: boolean }) {
   const [d, setD] = useState<any[] | null>(null)
   useEffect(() => { supabase.rpc('app_cromo_historia', { eid: id }).then(({ data, error }) => setD(error ? [] : (data as any[]) || [])) }, [id])
   if (!d) return null
@@ -26,7 +26,7 @@ export default function Historia({ id }: { id: string }) {
   const pts = lista.filter(x => (x as any)[k] > 0).map(x => ({ ...x, v: (x as any)[k] as number }))
   const u = (v: number) => k === 'reps' ? `${Math.round(v)} rep` : k === 'seg' ? `${Math.round(v)} s` : `${(Math.round(v * 2) / 2).toString().replace('.', ',')} kg`
   const que = k === 'rm' ? 'Tu fuerza (máximo estimado)' : k === 'peso' ? 'El peso que mueves' : k === 'reps' ? 'Tus repeticiones' : 'Tu tiempo'
-  if (pts.length < 2) return <div className="capp-hist"><p className="que">{que}</p><p className="poco">Cuando lo hagas unas veces más, aquí verás tu línea.</p></div>
+  if (pts.length < 2) return compacta ? null : <div className="capp-hist"><p className="que">{que}</p><p className="poco">Cuando lo hagas unas veces más, aquí verás tu línea.</p></div>
   const t0 = +new Date(pts[0].f), t1 = +new Date(pts[pts.length - 1].f), vmin = Math.min(...pts.map(p => p.v)), vmax = Math.max(...pts.map(p => p.v))
   const x = (f: string) => PX + (t1 > t0 ? ((+new Date(f) - t0) / (t1 - t0)) : .5) * (W - 2 * PX)
   const y = (v: number) => H - PY - (vmax > vmin ? (v - vmin) / (vmax - vmin) : .5) * (H - 2 * PY)
@@ -38,7 +38,7 @@ export default function Historia({ id }: { id: string }) {
     : fac >= 1.05 ? `En ${meses} ${meses === 1 ? 'mes' : 'meses'} has ganado ${u(ultimo.v - primero.v)}.`
     : 'Sigue así: lo importante es la constancia.'
   return (
-    <div className="capp-hist">
+    <div className={'capp-hist' + (compacta ? ' compacta' : '')}>
       <p className="que">{que}</p>
       <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`${que}: de ${u(primero.v)} a ${u(ultimo.v)}`}>
         <line x1={PX} y1={H - PY} x2={W - PX} y2={H - PY} stroke="#E8DFC4"/>
@@ -53,7 +53,7 @@ export default function Historia({ id }: { id: string }) {
       <div className="ley"><span style={{ color: '#3F8F95' }}>● en el centro</span><span style={{ color: '#C99318' }}>● en casa</span><span style={{ color: '#E2574C' }}>● récord</span></div>
       <div className="datos3"><div><b>{u(primero.v)}</b><small>EL 1.º DÍA</small></div><div><b>{u(ultimo.v)}</b><small>LA ÚLTIMA</small></div>
         <div><b>{fac >= 1.05 ? `×${fac.toFixed(1).replace('.', ',')}` : '='}</b><small>{fac >= 1.05 ? 'MÁS' : 'IGUAL'}</small></div></div>
-      <p className="hito">⭐ {frase}</p>
+      {!compacta && <p className="hito">⭐ {frase}</p>}
     </div>
   )
 }

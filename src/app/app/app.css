@@ -1016,3 +1016,56 @@ button.capp-ini-mece{border:0;background:none;padding:0;cursor:pointer;font:inhe
 /* El sobre en pequeño (próximo sobre) y en el aviso del inicio */
 .capp-proximo2 .mini-sobre{display:inline-block;width:13px;height:18px;border-radius:3px;background:linear-gradient(160deg,#F2C14E,#D9952B);border:1px solid #fff;transform:none;margin:0}
 .capp-aviso-sobre .mini-sobre.grande{width:56px;height:76px;border-radius:9px;background:linear-gradient(160deg,#F2C14E,#D9952B);border:3px solid #fff;box-shadow:0 8px 18px rgba(0,0,0,.2);transform:none;margin:8px 0 4px;animation:capp-menea 2.4s ease-in-out infinite}
+
+/* Más margen arriba (el difuminado de Safari) */
+.capp-col,.capp-alb,.capp-prog2{padding-top:max(44px,calc(env(safe-area-inset-top) + 24px))}
+.capp:has(.capp-alb){background:linear-gradient(180deg,#2C6E76 0,#3F8F95 126px,var(--papel) 126px)}
+/* Hojas de abajo: que no se salgan de la pantalla y se pueda bajar */
+.capp-j-hoja{max-height:86dvh;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.capp-agenda .item.hecho{opacity:.85;border-left-color:#C9D6D4}
+.capp-agenda .item em.dia{font-size:12.5px;font-family:inherit;color:var(--gris)}
+.capp-ver-todo{display:block;text-align:center;margin-top:8px;color:var(--verde);font-weight:800;font-size:14px}
+/* EL CROMO GRANDE, de coleccionista: la sección arriba y el nombre en una placa */
+.capp-flip .cromo.grande .zona{position:absolute;top:12px;left:12px;z-index:4;font:700 10px/1 var(--f-texto),system-ui;letter-spacing:.16em;text-transform:uppercase;color:#fff;background:rgba(0,0,0,.32);padding:5px 8px;border-radius:3px}
+.capp-flip .cromo.grande .nom{margin:7px 7px 3px;padding:8px 10px 7px;text-align:center;font:700 clamp(11px,3.3vw,15px)/1.2 var(--f-texto),system-ui;letter-spacing:.11em;text-transform:uppercase;color:#2B2410;text-shadow:none;background:linear-gradient(180deg,#FFF8E2,#E6D29A);border-radius:3px;box-shadow:inset 0 0 0 1px rgba(90,58,6,.25),inset 0 -2px 0 rgba(90,58,6,.12),0 2px 0 rgba(0,0,0,.25)}
+/* EL DORSO: solo datos, compacto */
+.capp-flip .dorso{border-width:5px;padding:12px;font-size:12.5px}
+.capp-flip .dorso .cab{display:flex;align-items:center;gap:6px;margin-bottom:8px;padding-bottom:8px;border-bottom:1px dashed #E2D3A6}
+.capp-flip .dorso .cab span{flex:1;min-width:0}
+.capp-flip .dorso .cab small{display:block;font-size:9.5px;letter-spacing:.14em;text-transform:uppercase;color:#9a8a5a;font-weight:800}
+.capp-flip .dorso .cab b{display:block;font-size:13px;line-height:1.2;text-transform:uppercase;letter-spacing:.05em;color:var(--tinta)}
+.capp-flip .dorso .cab .ic{width:32px;height:32px;border-radius:50%;border:0;background:#F4EEDB;color:var(--tinta);font-size:16px;cursor:pointer;flex:none}
+.capp-flip .dorso .cab .ic.on{background:#FCE3E1;color:#E2574C}
+.capp-flip .dorso .datos{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin-bottom:8px}
+.capp-flip .dorso .datos div{background:#F4EEDB;border-radius:8px;padding:5px 2px;text-align:center}
+.capp-flip .dorso .datos b{display:block;font:800 14px var(--f-titulo),system-ui;color:var(--tinta)}
+.capp-flip .dorso .datos span{font-size:9px;color:#8a7a45;font-weight:800;text-transform:uppercase;letter-spacing:.04em}
+.capp-flip .dorso .niv{display:flex;align-items:center;gap:6px;font-size:10.5px;font-weight:800;color:#8a7a45;margin-bottom:8px;text-transform:uppercase}
+.capp-flip .dorso .niv .b{flex:1;height:6px;background:#EFE5C8;border-radius:9px;overflow:hidden}.capp-flip .dorso .niv .b i{display:block;height:100%;background:linear-gradient(90deg,#E5C66E,#C99318)}
+.capp-flip .dorso .niv small{font-size:10px;margin-left:auto}
+.capp-flip .dorso .capp-hist.compacta{border:0;background:none;padding:0;margin:0 0 6px}
+.capp-flip .dorso .capp-hist.compacta .que{font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:#9a8a5a}
+.capp-flip .dorso .capp-hist.compacta .ley{font-size:9.5px;margin:0 0 5px}
+.capp-flip .dorso .capp-hist.compacta .datos3 b{font-size:13px}.capp-flip .dorso .capp-hist.compacta .datos3 small{font-size:8.5px}
+.capp-flip .dorso .rep .r{display:flex;align-items:center;gap:6px;font-size:10.5px;font-weight:700;margin:4px 0}
+.capp-flip .dorso .rep .r span{width:84px;flex:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.capp-flip .dorso .rep .r .b{flex:1;height:6px;background:#EFE5C8;border-radius:9px;overflow:hidden}.capp-flip .dorso .rep .r .b i{display:block;height:100%}
+.capp-flip .dorso .rep .r em{font-style:normal;width:22px;text-align:right;color:#8a7a45}
+.capp-flip .dorso .capp-fondos{margin-top:6px}
+.capp-flip .dorso .brilla{font-size:10.5px;font-weight:800;color:#C99318;margin-top:6px}
+/* Historial: archivador con pestañas */
+.capp-estado2 .subcarpetas{display:flex;flex-wrap:wrap;gap:3px;overflow:visible;margin:0;padding:0 4px}
+.capp-estado2 .subcarpetas button{border-radius:10px 10px 0 0;padding:7px 10px 6px;background:#DCE8E6;color:var(--gris);font-size:12px;margin-bottom:-1px}
+.capp-estado2 .subcarpetas button.on{background:var(--blanco);color:var(--tinta);box-shadow:0 -1px 3px rgba(0,0,0,.05)}
+.capp-estado2 .subcarpetas button.on em{background:#EEF5F3}
+.capp-estado2 .hoja-carpeta{background:var(--blanco);border-radius:0 14px 14px 14px;padding:10px;min-height:90px}
+.capp-estado2 .hoja-carpeta .fila{background:#F6FAF9}
+/* El profesional: qué ofrece la app */
+.capp-ver .promo{background:linear-gradient(160deg,#1F4A50,#2C6E76);color:#fff}
+.capp-ver .promo h2{color:#fff}.capp-ver .promo .sub{color:#DDF1EE}
+.capp-ver .promo .planes{display:grid;gap:8px;margin:10px 0}
+.capp-ver .promo .planes div{background:rgba(255,255,255,.1);border-radius:10px;padding:10px 12px}
+.capp-ver .promo .planes b{color:#FFD86B;font-size:14px}.capp-ver .promo .planes p{font-size:13px;margin-top:2px;color:#EAF4F2}
+.capp-ver .promo .contacto{display:flex;gap:8px;flex-wrap:wrap}
+.capp-ver .promo .contacto a{flex:1;text-align:center;padding:10px;border-radius:10px;background:rgba(255,255,255,.14);color:#fff;font-weight:800;text-decoration:none;font-size:14px}
+.capp-ver .promo .contacto a.si{background:#F2B33D;color:#3B2A06}
