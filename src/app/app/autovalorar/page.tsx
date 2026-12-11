@@ -58,11 +58,13 @@ export default function Autovalorar() {
     setTimeout(() => setHecho(''), 3500)
   }
 
+  // En la app del cliente, la cámara frontal por defecto (si no ha elegido otra antes).
+  if (test && prot && medir) { try { if (!localStorage.getItem('sie_camara')) localStorage.setItem('sie_camara', 'user') } catch {} }
   if (test && prot && medir) return (
     <div className="capp-auto-cam" data-sin-deslizar>
       <div className="cab"><button type="button" onClick={() => setMedir(null)} aria-label="Salir">✕</button><b>{test.nombre.replace(' · movilidad', '')}</b></div>
       <CamaraTest prot={{ ...prot, medidas: medibles.filter(m => medir.includes(m.id)) }} test={test} paciente={{ id: null, fecha_nacimiento: null }}
-        accion={{ texto: 'Guardar', hacer: guardar }} onCerrar={() => setMedir(null)}/>
+        accion={{ texto: 'Guardar', hacer: guardar }} onCerrar={() => setMedir(null)} esperar/>
     </div>
   )
 

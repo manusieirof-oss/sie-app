@@ -61,7 +61,8 @@ async function subirFoto(dataUrl: string, pacienteId?: string | null): Promise<s
   } catch { return null }
 }
 
-export default function CamaraTest({ prot, test, paciente, accion, onCerrar }: {
+export default function CamaraTest({ prot, test, paciente, accion, onCerrar, esperar = false }: {
+  esperar?: boolean
   prot: Protocolo, test: any, paciente?: { id?: string | null, fecha_nacimiento?: string | null } | null
   accion: { texto: string, hacer: (r: PorLado) => Promise<void> | void }
   onCerrar?: () => void
@@ -187,7 +188,7 @@ export default function CamaraTest({ prot, test, paciente, accion, onCerrar }: {
     return (
       <div style={{ display: 'flex', flexWrap: 'wrap-reverse', gap: 12, alignItems: 'flex-end' }}>
         <div style={{ flex: '1 1 220px', maxWidth: 300 }}>{Lista}</div>
-        <div style={{ flex: '999 1 420px', minWidth: 0 }}><Grabar key={`${paso.m.id}|${paso.lado}`} m={mPaso} lado={paso.lado} num={{ i: Math.max(0, i) + 1, n: pasos.length }} cambio={cambio} referencia={ref} anterior={ant} refNum={refNum} auto={!prot.porLados}
+        <div style={{ flex: '999 1 420px', minWidth: 0 }}><Grabar key={`${paso.m.id}|${paso.lado}`} m={mPaso} lado={paso.lado} num={{ i: Math.max(0, i) + 1, n: pasos.length }} cambio={cambio} referencia={ref} anterior={ant} refNum={refNum} auto={!prot.porLados} esperar={esperar}
           onListo={r => {
             const nuevos = { ...res, [clave(paso)]: r }
             setRes(nuevos)
@@ -311,7 +312,8 @@ function comprobar(lm: any[], m: Medida, lado: Lado, w: number, h: number, luz: 
   return out
 }
 
-function Grabar({ m, lado, num, cambio, referencia, anterior, refNum, auto, onListo, onSalir }: {
+function Grabar({ m, lado, num, cambio, referencia, anterior, refNum, auto, onListo, onSalir, esperar = false }: {
+  esperar?: boolean
   m: Medida, lado: Lado, num: { i: number, n: number }, cambio: string, referencia: string, anterior?: { fecha: string, valor: number }
   /** El valor de referencia del ítem (para la barra en directo). */
   refNum?: number
@@ -320,9 +322,13 @@ function Grabar({ m, lado, num, cambio, referencia, anterior, refNum, auto, onLi
   onListo: (r: Res) => void, onSalir: () => void
 }) {
   const video = useRef<HTMLVideoElement>(null), lienzo = useRef<HTMLCanvasElement>(null)
+  const flujoRef = useRef<MediaStream | null>(null)
   const [estado, setEstado] = useState('Cargando el detector…')
   const [camara, setCamara] = useState<'environment' | 'user'>(camaraInicial)
   const [fase, setFase] = useState<Fase>('colocar')
+  /* EMPEZAR (app del cliente): hasta pulsarlo no se comprueba nada ni arranca la cuenta atrás.
+     Después salen las comprobaciones en amarillo, se ponen en verde y, con todo en verde, 3-2-1. */
+  const [armado, setArmado] = useState(!esperar)
   const [checks, setChecks] = useState<Check[]>([])
   const [cuenta, setCuenta] = useState<number | null>(null)
   const [ahora, setAhora] = useState<number | null>(null)
@@ -332,7 +338,7 @@ function Grabar({ m, lado, num, cambio, referencia, anterior, refNum, auto, onLi
   const [resul, setResul] = useState<Res | null>(null)
   const [corrigiendo, setCorrigiendo] = useState(false)
   const [manual, setManual] = useState('')
-  const [aspecto, setAspecto] = useState(16 / 9)
+  const [aspecto, setAspecto] = useState(() => typeof window !== 'undefined' && window.innerHeight > window.innerWidth ? 3 / 4 : 16 / 9)
   /** El lado que se mide de verdad: el elegido o, si es automático, el que mira a la cámara. */
   const [ladoV, setLadoV] = useState<Lado>(lado)
   const [vivo, setVivo] = useState<{ t: string, ok: boolean | null }[]>([])
@@ -344,14 +350,19 @@ function Grabar({ m, lado, num, cambio, referencia, anterior, refNum, auto, onLi
   const [raro, setRaro] = useState(false)
   const g = useRef({ fase: 'colocar' as Fase, ini: null as Cuerpo | null, max: null as number | null, v0: null as number | null, vuelta: 0,
     ventana: [] as number[], fot: [] as Cuerpo[], serie: [] as number[], foto: '' as string, fotos: [] as string[], ultFoto: 0,
-    reps: 0, fase2: '' as '' | 'abajo' | 'arriba', t0: 0, enAire: false, bajadas: 0, fin: false, okDesde: 0, frame: 0, luz: null as number | null, lado: lado as Lado, vista: ((m.posturas?.find(p => p.k === posturaGuardada[m.id]) || m.posturas?.[0])?.vista || m.vista) as Vista })
+    reps: 0, fase2: '' as '' | 'abajo' | 'arriba', t0: 0, enAire: false, bajadas: 0, fin: false, okDesde: 0, frame: 0, luz: null as number | null, lado: lado as Lado, armado: !esperar, vista: ((m.posturas?.find(p => p.k === posturaGuardada[m.id]) || m.posturas?.[0])?.vista || m.vista) as Vista })
   const ponFase = (f: Fase) => { g.current.fase = f; setFase(f) }
+  // Al volver del resultado (Repetir) el vídeo es otro: se le vuelve a dar la cámara.
+  useEffect(() => {
+    const v = video.current, f = flujoRef.current
+    if (fase !== 'resultado' && v && f && v.srcObject !== f) { v.srcObject = f; v.play().catch(() => {}) }
+  }, [fase])
 
   useEffect(() => { cargarDetector().then(() => setEstado('')).catch(e => setEstado('No se ha podido cargar el detector: ' + e.message)) }, [])
   useEffect(() => {
     let flujo: MediaStream | null = null
     navigator.mediaDevices?.getUserMedia({ video: { facingMode: camara, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false })
-      .then(s => { flujo = s; if (video.current) { video.current.srcObject = s; video.current.play() } })
+      .then(s => { flujo = s; flujoRef.current = s; if (video.current) { video.current.srcObject = s; video.current.play() } })
       .catch(e => setEstado('Sin acceso a la cámara: ' + e.message))
     return () => flujo?.getTracks().forEach(t => t.stop())
   }, [camara])
@@ -397,7 +408,7 @@ function Grabar({ m, lado, num, cambio, referencia, anterior, refNum, auto, onLi
       if (n > 0) { setCuenta(n); decir(n === 2 ? 'Dos' : 'Uno') } else { clearInterval(t); setCuenta(null); decir('Ya'); empezar() }
     }, 900)
   }
-  function repetir() { g.current.okDesde = 0; setResul(null); setCorrigiendo(false); ponFase('colocar') }
+  function repetir() { g.current.okDesde = 0; g.current.armado = !esperar; setArmado(!esperar); setResul(null); setCorrigiendo(false); ponFase('colocar') }
 
   useEffect(() => {
     let raf = 0, ultimo = -1
@@ -442,7 +453,7 @@ function Grabar({ m, lado, num, cambio, referencia, anterior, refNum, auto, onLi
         if (m.valor && ok) { const x = m.valor(c); if (x != null) setAhora(Math.round(x)) }
         if (s.fase === 'colocar' && s.frame % 6 === 0) {
           const ch = comprobar(lm, { ...m, vista: s.vista }, s.lado, cv.width, cv.height, s.luz); setChecks(ch)
-          if (ch.every(x => x.ok)) { if (!s.okDesde) s.okDesde = performance.now(); else if (performance.now() - s.okDesde > 1200) cuentaAtras() }
+          if (ch.every(x => x.ok) && s.armado) { if (!s.okDesde) s.okDesde = performance.now(); else if (performance.now() - s.okDesde > 1200) cuentaAtras() }
           else s.okDesde = 0
         }
         return
@@ -569,17 +580,17 @@ function Grabar({ m, lado, num, cambio, referencia, anterior, refNum, auto, onLi
           </div>
         </div>
       ) : (
-        <div style={{ position: 'relative', background: '#111', borderRadius: 12, overflow: 'hidden', margin: '0 auto', width: '100%', maxWidth: `calc(62vh * ${aspecto})` }}>
+        <div style={{ position: 'relative', background: '#111', borderRadius: 12, overflow: 'hidden', margin: '0 auto', width: '100%', maxWidth: `calc(62vh * ${aspecto})`, aspectRatio: String(aspecto) }}>
           <video ref={video} playsInline muted
             onLoadedMetadata={e => { const v = e.currentTarget; if (v.videoWidth && v.videoHeight) setAspecto(v.videoWidth / v.videoHeight) }}
-            style={{ width: '100%', display: 'block', transform: camara === 'user' ? 'scaleX(-1)' : undefined }}/>
+            style={{ width: '100%', height: '100%', display: 'block', transform: camara === 'user' ? 'scaleX(-1)' : undefined }}/>
           <canvas ref={lienzo} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', transform: camara === 'user' ? 'scaleX(-1)' : undefined }}/>
           {/* 1. COLOCAR: la silueta guía y las comprobaciones. */}
           {fase === 'colocar' && !estado && (
             <>
               <div style={{ position: 'absolute', top: '4%', bottom: '4%', left: '30%', right: '30%', border: '3px dashed rgba(95,174,185,.8)', borderRadius: 16, pointerEvents: 'none' }}/>
               <div style={{ position: 'absolute', top: 12, left: 12, display: 'grid', gap: 6 }}>
-                {checks.map((x, i) => <div key={i} style={{ background: x.ok ? 'rgba(47,107,79,.92)' : 'rgba(212,162,78,.95)', color: '#fff', borderRadius: 10, padding: '6px 11px', fontSize: 14 }}>{x.ok ? '✓' : '⚠'} {x.t}</div>)}
+                {armado && checks.map((x, i) => <div key={i} style={{ background: x.ok ? 'rgba(47,107,79,.92)' : 'rgba(212,162,78,.95)', color: '#fff', borderRadius: 10, padding: '6px 11px', fontSize: 14 }}>{x.ok ? '✓' : '⚠'} {x.t}</div>)}
               </div>
             </>
           )}
@@ -622,7 +633,8 @@ function Grabar({ m, lado, num, cambio, referencia, anterior, refNum, auto, onLi
           {estado && <div style={{ position: 'absolute', inset: 0, display: 'grid', placeItems: 'center', color: '#fff', padding: 20, textAlign: 'center' }}>{estado}</div>}
           <div style={{ position: 'absolute', left: 0, right: 0, bottom: 14, display: 'flex', justifyContent: 'center', gap: 10 }}>
             {fase === 'colocar' && <button style={{ ...B, background: estado ? '#7d8a8c' : todoVerde ? '#2F6B4F' : '#3E7179', fontSize: 17, padding: '13px 26px', boxShadow: '0 3px 14px rgba(0,0,0,.35)' }}
-              disabled={!!estado} onClick={cuentaAtras}>{estado ? 'Preparando…' : todoVerde ? 'Empezando…' : '● Empezar ya'}</button>}
+              disabled={!!estado || (esperar && armado)} onClick={() => { if (!armado) { g.current.armado = true; g.current.okDesde = 0; setArmado(true); decir('Colócate. Cuando todo esté en verde, empezamos') } else cuentaAtras() }}>
+              {estado ? 'Preparando…' : !armado ? '▶ Empezar' : esperar ? (todoVerde ? 'Empezando…' : 'Colócate hasta que todo esté en verde') : todoVerde ? 'Empezando…' : '● Empezar ya'}</button>}
             {fase === 'midiendo' && <button style={{ ...B, background: '#B05A5A', fontSize: 17, padding: '13px 26px', boxShadow: '0 3px 14px rgba(0,0,0,.35)' }} onClick={terminar}>■ Terminar</button>}
           </div>
         </div>
