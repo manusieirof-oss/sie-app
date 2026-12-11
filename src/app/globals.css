@@ -903,3 +903,6 @@ input[type=number]{-moz-appearance:textfield;appearance:textfield;}
 /* Botones de la cabecera oscura del paciente (Documentos, Firmas): sutiles, borde fino. */
 .btn-cab{font-family:inherit;font-size:12.5px;font-weight:500;padding:6px 12px;border-radius:9px;border:1px solid rgba(255,255,255,.22);background:transparent;color:rgba(255,255,255,.85);display:inline-flex;align-items:center;gap:6px;cursor:pointer;white-space:nowrap}
 .btn-cab:hover{border-color:rgba(255,255,255,.5);color:#fff}
+
+/* Novedades: el número en rojo (pendiente de revisar) */
+.sb-b.rojo{background:#D9443B}

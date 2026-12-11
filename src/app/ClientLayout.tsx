@@ -54,6 +54,8 @@ export default function ClientLayout({ children }: { children: React.ReactNode }
   const [avisosNuevos, setAvisosNuevos] = useState(0)
   /** Bonos activos sin cobrar (pendientes + impagos): el numerito de Cobros. */
   const [porCobrar, setPorCobrar] = useState(0)
+  /** Novedades de la app de clientes sin ver (sql/app-34): el número rojo del pilar. */
+  const [novedades, setNovedades] = useState(0)
   const [menuUsuario, setMenuUsuario] = useState(false)
   const [citaMovil, setCitaMovil] = useState(false)
   /** ¿Ha aceptado el compromiso de confidencialidad vigente? undefined = mirando. */
@@ -217,6 +219,16 @@ export default function ClientLayout({ children }: { children: React.ReactNode }
     if (!user?.id) return
     supabase.from('bonos').select('estado_pago').eq('activo', true).in('estado_pago', ['pendiente', 'impago'])
       .then(({ data }) => setPorCobrar((data || []).length))
+  }, [user, pathname])
+  // NOVEDADES: al cambiar de pantalla, cada minuto y al marcar algo visto en Novedades.
+  useEffect(() => {
+    if (!user?.id) return
+    const mira = () => supabase.from('novedades').select('id', { count: 'exact', head: true }).is('visto_el', null)
+      .then(({ count, error }) => { if (!error) setNovedades(count || 0) })
+    mira()
+    const t = setInterval(mira, 60000)
+    window.addEventListener('sie-novedades', mira)
+    return () => { clearInterval(t); window.removeEventListener('sie-novedades', mira) }
   }, [user, pathname])
 
   /* «NO PUEDO IR» DE LA APP DE CLIENTES (lib/avisosApp): sus citas pasan a canceladas con
@@ -404,10 +416,10 @@ export default function ClientLayout({ children }: { children: React.ReactNode }
 
   // Un pilar de la barra: icono grande, el nombre en una burbuja al pasar el ratón y,
   // si toca, un numerito (Cobros).
-  const enlace = (n: { href: string, icon: string, label: string, n?: number, acc?: Accion }) => (
+  const enlace = (n: { href: string, icon: string, label: string, n?: number, acc?: Accion, rojo?: boolean }) => (
     <Link key={n.href} href={n.href} data-guia={'nav' + n.href} className={`nav-item ${pathname.startsWith(n.href) ? 'active' : ''}`} aria-label={n.label}>
       <Ic name={n.icon} size={21} strokeWidth={1.7}/>
-      {!!n.n && <span className="sb-b">{n.n > 99 ? '99+' : n.n}</span>}
+      {!!n.n && <span className={n.rojo ? 'sb-b rojo' : 'sb-b'}>{n.n > 99 ? '99+' : n.n}</span>}
       <span className="sb-tip">{n.label}</span>
     </Link>
   )
@@ -449,6 +461,7 @@ export default function ClientLayout({ children }: { children: React.ReactNode }
             en informes y facturas; mezclarlos obligaba a elegir entre los dos. */}
         <img src="/marca/sie-logo.svg" alt="SIE" className="sb-marca"/>
         {NAV_DIA.filter(ve).map(enlace)}
+        {enlace({ href: '/novedades', icon: 'campana', label: 'Novedades', n: novedades, rojo: true })}
         {NAV_PROGRAMAR.some(ve) && <span className="sb-sep"/>}
         {NAV_PROGRAMAR.filter(ve).map(enlace)}
         <span className="sb-sep"/>

@@ -20,6 +20,8 @@ export async function GET(req: Request) {
   webpush.setVapidDetails('mailto:info@esieiro.es', pub, priv)
   const adm = createClient(url, servicio, { auth: { persistSession: false, autoRefreshToken: false } })
 
+  // Los mensajes de la app (☰ → Mensajes) para todos los clientes con app (sql/app-34).
+  const { data: creados } = await adm.rpc('app_mensajes_app_hoy')
   const { data, error } = await adm.rpc('app_avisos_hoy')
   if (error) return NextResponse.json({ error: error.message }, { status: 500 })
   let enviados = 0, fallidos = 0
@@ -37,5 +39,5 @@ export async function GET(req: Request) {
     }
     if (alguno) { enviados++; await adm.from('app_avisos_enviados').insert({ paciente_id: a.paciente_id, clave: a.clave }) }
   }
-  return NextResponse.json({ ok: true, enviados, fallidos })
+  return NextResponse.json({ ok: true, enviados, fallidos, mensajes: creados ?? null })
 }

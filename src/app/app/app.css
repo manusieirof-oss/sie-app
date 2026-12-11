@@ -1179,3 +1179,24 @@ html:has(.capp),html:has(.capp) body{height:auto;min-height:100%}
 .capp-boton.conico .capp-ico{filter:brightness(0) invert(1)}
 .capp-auto .sub.conico{display:flex;align-items:center;gap:8px}
 .capp-auto .sub.conico .capp-ico{width:26px;height:26px;flex:none}
+
+/* MENSAJES (☰): número rojo y la conversación */
+.capp-ini-top button.con-num{position:relative}
+.capp-num{position:absolute;top:-5px;right:-6px;min-width:18px;height:18px;border-radius:99px;background:#D9443B;color:#fff;font:800 11px system-ui;display:grid;place-items:center;padding:0 4px;border:2px solid #fff}
+.capp-mensajes h3{margin:0 0 10px;font:800 19px var(--f-titulo),system-ui;color:var(--tinta)}
+.capp-mensajes .tabs{display:flex;gap:6px;margin-bottom:10px}
+.capp-mensajes .tabs button{flex:1;border:0;border-radius:99px;padding:8px 6px;font:700 13px system-ui;background:var(--blanco);color:var(--tinta);cursor:pointer}
+.capp-mensajes .tabs button.on{background:var(--tinta);color:#fff}
+.capp-mensajes .lista{max-height:46vh;overflow:auto;display:grid;gap:8px;padding:2px}
+.capp-mensajes .vacio{color:#6B6D6A;font-size:14px;text-align:center;padding:16px 0}
+.capp-mensajes .msg{padding:10px 12px;border-radius:16px;font-size:14.5px;line-height:1.4;white-space:pre-wrap;max-width:88%}
+.capp-mensajes .msg small{display:block;font-size:11.5px;color:#6B6D6A;margin-bottom:3px}
+.capp-mensajes .msg.entrenador{background:#EBF4F5;justify-self:start}
+.capp-mensajes .msg.app{background:#FFF4D9;justify-self:start}
+.capp-mensajes .msg.cliente{background:var(--tinta);color:#fff;justify-self:end}
+.capp-mensajes .msg.cliente small{color:rgba(255,255,255,.75)}
+.capp-mensajes .msg.nuevo{box-shadow:inset 3px 0 0 #D9443B}
+.capp-mensajes .resp{display:flex;gap:8px;margin:12px 0 4px;align-items:flex-end}
+.capp-mensajes .resp textarea{flex:1;border:1px solid #DDD;border-radius:18px;padding:10px 14px;font:15px system-ui;resize:none;background:#fff}
+.capp-mensajes .resp button{border:0;border-radius:99px;padding:11px 16px;background:var(--tinta);color:#fff;font:700 14px system-ui;cursor:pointer}
+.capp-mensajes .resp button:disabled{opacity:.5}

@@ -9,6 +9,7 @@ import Avisos from './Avisos'
 import Ico from './Ico'
 import EsfuerzoApp from './EsfuerzoApp'
 import { NoPuedoIr } from './AvisarApp'
+import Mensajes from './Mensajes'
 
 // INICIO DE LA APP DE CLIENTES, SERIO: en el centro la entrada de su próxima clase (como en
 // «Tu clase»), meciéndose; arriba álbum, circuito, alertas y menú; abajo en casa, a distancia
@@ -33,6 +34,8 @@ export default function InicioApp() {
   const [hecho, setHecho] = useState<any[] | null>(() => guardado('app_mi_registro') ?? null)
   const [opc, setOpc] = useState<any>(() => guardado('app_opciones') ?? null)
   const [citaAviso, setCitaAviso] = useState<any>(null)
+  /** Mensajes sin leer (de su entrenador o de la app): el número rojo del ☰. */
+  const [sinLeer, setSinLeer] = useState(0)
   const [hoja, setHoja] = useState<null | 'avisos' | 'menu' | 'esfuerzo' | 'nopuedo' | 'duele' | 'agenda' | 'sobre'>(null)
   // EL LOGO DE SU CENTRO (Ajustes → Clínica), guardado en el móvil para que salga al momento.
   const [logo, setLogo] = useState(() => { try { return localStorage.getItem('capp_logo') || '' } catch { return '' } })
@@ -50,6 +53,9 @@ export default function InicioApp() {
       // Lo demás llega después, sin hacer esperar.
       if (tiene(y.activas, 'esfuerzo')) supabase.rpc('app_mi_esfuerzo').then(({ data: e }) => setEsf(!!e && (e as any).esfuerzo == null))
       rpc('app_opciones').then(({ data: o }) => setOpc(o || null))
+      supabase.rpc('app_mensajes_sin_leer').then(({ data: n, error }) => { if (!error) setSinLeer(Number(n) || 0) })
+      // Desde el aviso del móvil de un mensaje: se abre el ☰ con los mensajes.
+      if (new URLSearchParams(window.location.search).get('mensajes')) setHoja('menu')
       // EL DÍA DEL SOBRE: al entrar sale para abrirlo (una vez al día; «Luego» lo deja en el álbum).
       if (tiene(y.activas, 'album')) rpc('app_album').then(({ data: al }) => {
         let visto = ''; try { visto = localStorage.getItem('capp_sobre_aviso') || '' } catch {}
@@ -95,7 +101,7 @@ export default function InicioApp() {
           </div>
           <div className="grupo">
             {tiene(yo.activas, 'avisos') && <button type="button" onClick={() => setHoja('avisos')} aria-label="Avisos"><Ico n="avisos"/></button>}
-            <button type="button" onClick={() => setHoja('menu')} aria-label="Menú"><Ico n="menu"/></button>
+            <button type="button" className="con-num" onClick={() => setHoja('menu')} aria-label="Menú"><Ico n="menu"/>{sinLeer > 0 && <b className="capp-num">{sinLeer > 9 ? '9+' : sinLeer}</b>}</button>
           </div>
         </div>
 
@@ -186,6 +192,7 @@ export default function InicioApp() {
           {hoja === 'esfuerzo' && <EsfuerzoApp/>}
           {hoja === 'nopuedo' && citaAviso && <NoPuedoIr cita={citaAviso} horas={opc?.horas || 0} onCerrar={() => setHoja(null)} onHecho={() => setOpc((o: any) => ({ ...o, avisadas: [...(o?.avisadas || []), citaAviso.id] }))}/>}
           {hoja === 'menu' && <section className="capp-sec" style={{ marginTop: 0 }}>
+            <Mensajes onLeidos={() => setSinLeer(0)}/>
             <button type="button" className="capp-boton" onClick={async () => { await supabase.auth.signOut(); window.location.href = '/app' }}>Cerrar sesión</button>
           </section>}
           {hoja !== 'nopuedo' && <button type="button" className="cerrar" onClick={cerrarHoja}>Cerrar</button>}

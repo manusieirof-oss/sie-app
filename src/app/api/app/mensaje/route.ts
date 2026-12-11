@@ -1,0 +1,53 @@
+import { NextResponse } from 'next/server'
+import { createClient } from '@supabase/supabase-js'
+import webpush from 'web-push'
+
+// MENSAJE DEL EQUIPO A UN CLIENTE (Novedades → 💬). Lo guarda en app_mensajes (lo verá
+// en su app, ☰ → Mensajes) y, si tiene los avisos al móvil puestos, se lo manda también
+// como aviso. Quien lo pide tiene que ser del equipo (con su propio token).
+// Variables en Vercel: las de Supabase y las VAPID de los avisos (sin VAPID se guarda
+// igual, solo que no llega al móvil).
+
+export const dynamic = 'force-dynamic'
+
+export async function POST(req: Request) {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL, anon = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
+  const servicio = process.env.SUPABASE_SERVICE_ROLE_KEY
+  if (!url || !anon || !servicio) return NextResponse.json({ error: 'Falta la configuración de Supabase en el servidor.' }, { status: 500 })
+
+  const auth = req.headers.get('authorization') || ''
+  const tk = auth.startsWith('Bearer ') ? auth.slice(7) : ''
+  if (!tk) return NextResponse.json({ error: 'Sin sesión.' }, { status: 401 })
+  const sb = createClient(url, anon, { global: { headers: { Authorization: `Bearer ${tk}` } }, auth: { persistSession: false, autoRefreshToken: false } })
+  const { data: { user } } = await sb.auth.getUser(tk)
+  if (!user?.id) return NextResponse.json({ error: 'Sesión no válida.' }, { status: 401 })
+  const { data: yo } = await sb.from('perfiles').select('nombre').eq('user_id', user.id).maybeSingle()
+  if (!yo) return NextResponse.json({ error: 'Solo el equipo puede escribir a los clientes.' }, { status: 403 })
+
+  let cuerpo: any = {}
+  try { cuerpo = await req.json() } catch { /* sin cuerpo */ }
+  const pacienteId = String(cuerpo.paciente_id || ''), texto = String(cuerpo.texto || '').trim().slice(0, 1000)
+  if (!pacienteId || !texto) return NextResponse.json({ error: 'Falta el cliente o el mensaje.' }, { status: 400 })
+
+  const adm = createClient(url, servicio, { auth: { persistSession: false, autoRefreshToken: false } })
+  const autor = String(yo.nombre || '').trim() || 'Tu entrenador'
+  const { error } = await adm.from('app_mensajes').insert({ paciente_id: pacienteId, de: 'entrenador', autor, texto })
+  if (error) return NextResponse.json({ error: 'No se ha guardado: ' + error.message }, { status: 500 })
+
+  // Al móvil, si tiene avisos.
+  let movil = false
+  const pub = process.env.VAPID_PUBLIC_KEY || process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY, priv = process.env.VAPID_PRIVATE_KEY
+  if (pub && priv) {
+    webpush.setVapidDetails('mailto:info@esieiro.es', pub, priv)
+    const { data: subs } = await adm.from('app_push').select('endpoint,suscripcion').eq('paciente_id', pacienteId)
+    for (const s of (subs || []) as any[]) {
+      try {
+        await webpush.sendNotification(s.suscripcion, JSON.stringify({ titulo: 'Mensaje de ' + autor.split(' ')[0], cuerpo: texto.slice(0, 140), url: '/app?mensajes=1' }))
+        movil = true
+      } catch (e: any) {
+        if (e?.statusCode === 404 || e?.statusCode === 410) await adm.from('app_push').delete().eq('endpoint', s.endpoint)
+      }
+    }
+  }
+  return NextResponse.json({ ok: true, movil })
+}
