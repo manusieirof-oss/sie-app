@@ -608,7 +608,9 @@ export default function ModoClase({ solo }: { solo?: SoloTaller } = {}) {
          la lista de arriba es de antes y la pisaria. Se cogen los datos vivos. */
       setSeleccion(prev => final.map((f:any) => {
         const vivo = prev.find((x:any) => x.paciente.id === f.paciente.id)
-        return vivo ? { ...vivo, estado: f.estado, sala: f.sala, hora: f.hora, citaId: f.citaId } : f
+        // Si le han cambiado la sesión, manda la nueva (antes se quedaba la de antes, o
+        // ninguna, y al finalizar no se guardaba nada de esa persona).
+        return vivo && (vivo.sesionId || '') === (f.sesionId || '') ? { ...vivo, estado: f.estado, sala: f.sala, hora: f.hora, citaId: f.citaId } : f
       }))
       // Quién trae hoy una sesión distinta de la que se le había planificado.
       setCambios(await cambiosDeCitas(delDia.map(d => d.citaId).filter(Boolean)))
