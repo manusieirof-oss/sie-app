@@ -58,6 +58,10 @@ export default function Album() {
     if (!a) { setFuera(true); return }   // sin la parte 'album' (aún en pruebas)
     setCromos(((a?.cromos || []) as Cromo[]).map((c, i) => ({ ...c, numero: i + 1 })))
     setSobre(a?.sobre === true); setProximo(a?.proximo || ''); setSello(a?.sello || undefined)
+    // Desde el aviso del inicio («¡Tienes un sobre nuevo!»): se abre solo.
+    if (a?.sobre === true && typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('abrir') === '1') {
+      setAbriendo(true); window.history.replaceState(null, '', '/app/album')
+    }
   }
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => { if (!data.session) setFuera(true); else cargar() })
@@ -96,7 +100,7 @@ export default function Album() {
             <span><b>¡Tienes un sobre nuevo!</b>Ábrelo para ver los cromos de esta semana.</span>
           </button>
         ) : proximo && (
-          <p className="capp-proximo2">Próximo sobre · {new Date(proximo).toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric' }).replace('.', '')}</p>
+          <p className="capp-proximo2"><span className="mini-sobre" aria-hidden/>Próximo sobre · {new Date(proximo).toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric' }).replace('.', '')}</p>
         )}
 
         <div className="capp-filtros" role="group" aria-label="Ver">
@@ -124,50 +128,54 @@ export default function Album() {
           abierto.seg_max != null && ['Tiempo máximo', tiempo(abierto.seg_max)],
           abierto.metros_max != null && ['Distancia máxima', `${abierto.metros_max} m`],
         ].filter(Boolean) as [string, string][]
+        const cerrar = () => { setAbierto(null); setFondoSel(null); setDetalle(false) }
+        /* EL CROMO A PANTALLA COMPLETA: se ve solo el cromo (se mueve con el móvil y lleva el
+           sello). Al tocarlo se da la vuelta y por detrás están sus datos. */
         return (
-          <div className="capp-velo" onClick={e => { if (e.target === e.currentTarget) { setAbierto(null); setFondoSel(null) } }}>
-            <div className="capp-hoja" role="dialog" aria-label={abierto.nombre}>
-              <button type="button" className="cerrar" onClick={() => { setAbierto(null); setFondoSel(null) }} aria-label="Cerrar">✕</button>
-              <div className="capp-cromo-solo" onClick={() => setDetalle(true)}><Carta c={abierto} grande sello={sello} fondo={fondoSel}/></div>
-              {!detalle && <button type="button" className="capp-ver-det" onClick={() => setDetalle(true)}>Ver detalles</button>}
-              {detalle && <div className="capp-detalles">
-              {abierto.vistas > 0 && <Historia id={abierto.id}/>}
-              {abierto.veces > 0 && Object.keys(abierto.fuerzas || {}).length > 0 && (() => {
-                const tot = Math.max(...Object.values(abierto.fuerzas || {})), actual = fondoSel || fondoDe(abierto)
-                const ej = principal(abierto.ejecuciones)
-                return <div className="capp-reparto">
-                  <p className="sub" style={{ marginBottom: 4 }}><b>Cómo lo has trabajado</b> (series de cada tipo{ej ? ` · sobre todo ${EJECUCIONES[ej].toLowerCase()}` : ''})</p>
-                  {FUERZAS.filter(f => abierto.fuerzas?.[f.id]).map(f => <div key={f.id} className="fila">
-                    <span style={{ width: `${Math.max(4, 60 * (abierto.fuerzas![f.id] / tot))}%`, background: f.color }}/>{f.emoji} {f.nombre} · {abierto.fuerzas![f.id]}</div>)}
-                  {Object.keys(abierto.fuerzas || {}).length > 1 && <>
-                    <p className="sub" style={{ margin: '8px 0 0' }}>Elige el fondo de tu cromo:</p>
-                    <div className="capp-fondos">{FUERZAS.filter(f => abierto.fuerzas?.[f.id]).map(f =>
-                      <button key={f.id} type="button" title={f.nombre} className={`f-${f.id}${actual === f.id ? ' on' : ''}`}
-                        onClick={() => { elegirFondo(abierto.id, f.id); setFondoSel(f.id) }}><i className="patron"/></button>)}</div>
-                  </>}
+          <div className="capp-cromo-velo" onClick={e => { if (e.target === e.currentTarget) cerrar() }} data-sin-deslizar>
+            <button type="button" className="cerrar" onClick={cerrar} aria-label="Cerrar">✕</button>
+            <div className={'capp-flip' + (detalle ? ' vuelta' : '')}>
+              <div className="dentro">
+                <div className="cara" onClick={() => setDetalle(true)}><Carta c={abierto} grande sello={sello} fondo={fondoSel}/></div>
+                <div className="dorso" role="dialog" aria-label={abierto.nombre}>
+                  <div className="cab"><h2>{abierto.nombre}</h2><button type="button" onClick={() => setDetalle(false)} aria-label="Ver el cromo">↺</button></div>
+                  {abierto.vistas > 0 && detalle && <Historia id={abierto.id}/>}
+                  <div className="capp-marcas">
+                    <div><b>{abierto.vistas}</b><span>{abierto.vistas === 1 ? 'vez' : 'veces'}</span></div>
+                    <div><b>{abierto.veces}</b><span>bien hecho</span></div>
+                    {marcas.map(([l, v]) => <div key={l}><b>{v}</b><span>{l}</span></div>)}
+                  </div>
+                  {abierto.veces > 0 && Object.keys(abierto.fuerzas || {}).length > 0 && (() => {
+                    const tot = Math.max(...Object.values(abierto.fuerzas || {})), actual = fondoSel || fondoDe(abierto)
+                    const ej = principal(abierto.ejecuciones)
+                    return <div className="capp-reparto">
+                      <p className="sub" style={{ marginBottom: 4 }}><b>Cómo lo has trabajado</b>{ej ? ` · sobre todo ${EJECUCIONES[ej].toLowerCase()}` : ''}</p>
+                      {FUERZAS.filter(f => abierto.fuerzas?.[f.id]).map(f => <div key={f.id} className="fila">
+                        <span style={{ width: `${Math.max(4, 60 * (abierto.fuerzas![f.id] / tot))}%`, background: f.color }}/>{f.nombre} · {abierto.fuerzas![f.id]}</div>)}
+                      {Object.keys(abierto.fuerzas || {}).length > 1 && <>
+                        <p className="sub" style={{ margin: '8px 0 0' }}>Fondo de tu cromo:</p>
+                        <div className="capp-fondos">{FUERZAS.filter(f => abierto.fuerzas?.[f.id]).map(f =>
+                          <button key={f.id} type="button" title={f.nombre} className={`f-${f.id}${actual === f.id ? ' on' : ''}`}
+                            onClick={() => { elegirFondo(abierto.id, f.id); setFondoSel(f.id) }}><i className="patron"/></button>)}</div>
+                      </>}
+                    </div>
+                  })()}
+                  <p className="sub">
+                    {abierto.veces === 0
+                      ? `Lo has hecho ${abierto.vistas} ${abierto.vistas === 1 ? 'vez' : 'veces'}, pero aún no te ha tocado: hazlo bien en clase para ganarlo.`
+                      : sig ? `Hazlo ${sig.desde - abierto.vistas} ${sig.desde - abierto.vistas === 1 ? 'vez' : 'veces'} más para llegar a ${sig.nombre}.` : '¡Nivel máximo!'}
+                  </p>
+                  {abierto.veces > 0 && (abierto.brilla
+                    ? <p className="sub"><b>Brilla:</b> lo haces bien y has mejorado ({mejoras(abierto).join(', ')}).</p>
+                    : <p className="sub">{brilloFalta(abierto, nivel?.desde || 0)}</p>)}
+                  {abierto.primera && <p className="sub">Lo conseguiste el {fecha(abierto.primera)}{sello?.nombre ? ` · sello de ${sello.nombre}` : ''}.</p>}
+                  <button type="button" className={`capp-boton${abierto.favorito ? ' on' : ''}`} onClick={() => favorito(abierto)}>
+                    {abierto.favorito ? '♥ En tus favoritos' : '♡ Añadir a favoritos'}
+                  </button>
                 </div>
-              })()}
-              <h2>{abierto.nombre}</h2>
-              <p className="sub">
-                {abierto.veces === 0
-                  ? `Lo has hecho ${abierto.vistas} ${abierto.vistas === 1 ? 'vez' : 'veces'}, pero aún no te ha tocado: hazlo bien en clase para ganar el cromo.`
-                  : sig ? `Hazlo ${sig.desde - abierto.vistas} ${sig.desde - abierto.vistas === 1 ? 'vez' : 'veces'} más para llegar a ${sig.nombre}.` : '¡Nivel máximo!'}
-              </p>
-              {abierto.veces > 0 && (abierto.brilla
-                ? <p className="sub"><b>Brilla:</b> lo haces bien y has mejorado ({mejoras(abierto).join(', ')}).</p>
-                : <p className="sub">{brilloFalta(abierto, nivel?.desde || 0)}</p>)}
-              {abierto.veces > 0 && sello?.nombre && <p className="sub">Lleva el sello de {sello.nombre}: comprobado que lo haces bien. Mueve el cromo para verlo.</p>}
-              <div className="capp-marcas">
-                <div><b>{abierto.vistas}</b><span>{abierto.vistas === 1 ? 'vez' : 'veces'}</span></div>
-                <div><b>{abierto.veces}</b><span>bien hecho</span></div>
-                {marcas.map(([l, v]) => <div key={l}><b>{v}</b><span>{l}</span></div>)}
               </div>
-              {abierto.primera && <p className="sub">Lo conseguiste el {fecha(abierto.primera)}.</p>}
-              <button type="button" className={`capp-boton${abierto.favorito ? ' on' : ''}`} onClick={() => favorito(abierto)}>
-                {abierto.favorito ? '♥ En tus favoritos' : '♡ Añadir a favoritos'}
-              </button>
-              </div>}
             </div>
+            {!detalle && <p className="toca">Toca el cromo para darle la vuelta</p>}
           </div>
         )
       })()}

@@ -66,15 +66,9 @@ export default function Estado() {
             : <p className="vacio">No nos has contado ninguna molestia.</p>}
         </>)}
 
-        {carpeta === 'mejorar' && (salud?.mejorar?.length
-          ? <>{salud.mejorar.map((m: any, i: number) => <div key={i} className="fila"><b>{m.texto}{m.lado && m.lado !== 'bilateral' ? ` · ${m.lado}` : ''}</b><small>{m.test || 'Test'} · {fecha(m.fecha)}</small></div>)}
-              <p className="vacio">Lo han dicho tus tests. Lo trabajamos en tus clases.</p></>
-          : <p className="vacio">Nada pendiente según tus tests.</p>)}
+        {carpeta === 'mejorar' && <Mejorar salud={salud}/>}
 
-        {carpeta === 'historial' && (salud?.patologias?.length || salud?.operaciones?.length
-          ? <>{salud.patologias.map((p: any, i: number) => <div key={'p' + i} className="fila"><b>{p.nombre}{p.lado && p.lado !== 'bilateral' ? ` · ${p.lado}` : ''}</b>{p.estado && <small>{p.estado}</small>}</div>)}
-              {salud.operaciones.map((o: any, i: number) => <div key={'o' + i} className="fila"><b>Operación: {o.nombre}</b>{o.fecha && <small>{fecha(o.fecha)}</small>}</div>)}</>
-          : <p className="vacio">No hay nada en tu historial.</p>)}
+        {carpeta === 'historial' && <Historial salud={salud}/>}
 
         {carpeta === 'compartir' && <Compartir/>}
       </main>
@@ -90,6 +84,7 @@ function Compartir() {
   const [c, setC] = useState<{ token: string, caduca: string } | null>(null)
   const [ocupado, setOcupado] = useState(false)
   const [copiado, setCopiado] = useState(false)
+  const [verQR, setVerQR] = useState(false)
   const url = c ? `${window.location.origin}/app/ver?t=${c.token}` : ''
   async function crear() { setOcupado(true); const { data } = await supabase.rpc('app_compartir_crear'); setOcupado(false); if (data) setC(data as any) }
   async function quitar() { if (!confirm('¿Dejar de compartir? El enlace dejará de funcionar.')) return; await supabase.rpc('app_compartir_quitar'); setC(null) }
@@ -102,7 +97,8 @@ function Compartir() {
     <button type="button" className="capp-boton" disabled={ocupado} onClick={crear}>{ocupado ? 'Creando…' : 'Crear enlace y QR'}</button>
   </div>
   return <div className="compartir">
-    <div className="qr"><QR texto={url} tam={190}/></div>
+    <p className="tit">Tu enlace está listo</p>
+    <p className="enlace">{url.replace(/^https?:\/\//, '')}</p>
     <p className="vale">Válido hasta el {fecha(c.caduca)}</p>
     <div className="botones">
       {typeof navigator !== 'undefined' && (navigator as any).share
@@ -110,6 +106,48 @@ function Compartir() {
         : null}
       <button type="button" className="capp-boton secundario" onClick={() => { navigator.clipboard?.writeText(url).then(() => { setCopiado(true); setTimeout(() => setCopiado(false), 1500) }) }}>{copiado ? '✓ Copiado' : 'Copiar enlace'}</button>
     </div>
+    {verQR ? <div className="qr"><QR texto={url} tam={180}/></div>
+      : <button type="button" className="verqr" onClick={() => setVerQR(true)}>Mostrar QR (si lo tienes delante)</button>}
     <button type="button" className="quitar" onClick={quitar}>Dejar de compartir</button>
   </div>
+}
+
+/* LO QUE TIENES QUE MEJORAR: al tocar una, su próxima valoración (si el centro la ha puesto)
+   y, más adelante, valorarte tú con la cámara. */
+function Mejorar({ salud }: { salud: any }) {
+  const [abierta, setAbierta] = useState<number | null>(null)
+  const xs: any[] = salud?.mejorar || []
+  if (!xs.length) return <p className="vacio">Nada pendiente según tus tests.</p>
+  const valDe = (test: string) => (salud?.valoraciones || []).find((v: any) => (v.tests || []).includes(test)) || (salud?.valoraciones || [])[0]
+  return <>
+    {xs.map((m: any, i: number) => {
+      const v = abierta === i ? valDe(m.test) : null
+      return <div key={i} className={'fila toca' + (abierta === i ? ' abierta' : '')} onClick={() => setAbierta(abierta === i ? null : i)}>
+        <b>{m.texto}{m.lado && m.lado !== 'bilateral' ? ` · ${m.lado}` : ''}</b><small>{m.test || 'Test'} · {fecha(m.fecha)}</small>
+        {abierta === i && <div className="mas">
+          <p>{v ? <>📅 Próxima valoración en el centro: <b>{fecha(v.fecha)}</b></> : 'Aún no tienes fecha para volver a valorarlo. Pregúntalo en tu próxima clase.'}</p>
+          <button type="button" className="capp-boton secundario" disabled>Valorarte tú con la cámara · muy pronto</button>
+        </div>}
+      </div>
+    })}
+    <p className="vacio">Lo han dicho tus tests. Lo trabajamos en tus clases.</p>
+  </>
+}
+
+/* TU HISTORIAL, en carpetas: patologías, operaciones, medicación, alergias e intolerancias. */
+function Historial({ salud }: { salud: any }) {
+  const CARP: [string, string, (x: any) => string, (x: any) => string][] = [
+    ['patologias', 'Patologías', x => `${x.nombre}${x.lado && x.lado !== 'bilateral' ? ` · ${x.lado}` : ''}`, x => x.estado || ''],
+    ['operaciones', 'Operaciones', x => x.nombre, x => x.fecha ? fecha(x.fecha) : ''],
+    ['medicacion', 'Medicación', x => x.nombre, x => x.frecuencia || ''],
+    ['alergias', 'Alergias', x => x.nombre, () => ''],
+    ['intolerancias', 'Intolerancias', x => x.nombre, () => ''],
+  ]
+  const [k, setK] = useState('patologias')
+  const c = CARP.find(x => x[0] === k)!, xs: any[] = salud?.[k] || []
+  return <>
+    <div className="subcarpetas">{CARP.map(([id, t]) => <button key={id} type="button" className={k === id ? 'on' : ''} onClick={() => setK(id)}>{t}<em>{(salud?.[id] || []).length}</em></button>)}</div>
+    {xs.length ? xs.map((x: any, i: number) => <div key={i} className="fila"><b>{c[2](x)}</b>{c[3](x) && <small>{c[3](x)}</small>}</div>)
+      : <p className="vacio">No hay nada apuntado.</p>}
+  </>
 }

@@ -32,7 +32,7 @@ export default function InicioApp() {
   const [agenda, setAgenda] = useState<any[] | null>(() => guardado('app_mi_agenda') ?? null)
   const [opc, setOpc] = useState<any>(() => guardado('app_opciones') ?? null)
   const [citaAviso, setCitaAviso] = useState<any>(null)
-  const [hoja, setHoja] = useState<null | 'avisos' | 'menu' | 'esfuerzo' | 'nopuedo' | 'duele' | 'agenda'>(null)
+  const [hoja, setHoja] = useState<null | 'avisos' | 'menu' | 'esfuerzo' | 'nopuedo' | 'duele' | 'agenda' | 'sobre'>(null)
   // EL LOGO DE SU CENTRO (Ajustes → Clínica), guardado en el móvil para que salga al momento.
   const [logo, setLogo] = useState(() => { try { return localStorage.getItem('capp_logo') || '' } catch { return '' } })
   useEffect(() => { supabase.rpc('app_marca').then(({ data }) => { const l = (data as any)?.logo || ''; setLogo(l); try { localStorage.setItem('capp_logo', l) } catch {} }) }, [])
@@ -49,6 +49,11 @@ export default function InicioApp() {
       // Lo demás llega después, sin hacer esperar.
       if (tiene(y.activas, 'esfuerzo')) supabase.rpc('app_mi_esfuerzo').then(({ data: e }) => setEsf(!!e && (e as any).esfuerzo == null))
       rpc('app_opciones').then(({ data: o }) => setOpc(o || null))
+      // EL DÍA DEL SOBRE: al entrar sale para abrirlo (una vez al día; «Luego» lo deja en el álbum).
+      if (tiene(y.activas, 'album')) rpc('app_album').then(({ data: al }) => {
+        let visto = ''; try { visto = localStorage.getItem('capp_sobre_aviso') || '' } catch {}
+        if ((al as any)?.sobre === true && visto !== new Date().toDateString()) setHoja(h => h || 'sobre')
+      })
       rpc('app_mi_agenda').then(({ data: ag, error }) => { if (!error) setAgenda((ag as any[]) || []) })
     })
   }, [])
@@ -67,7 +72,8 @@ export default function InicioApp() {
   const prox = citas.proximas.find((c: any) => !(opc?.avisadas || []).includes(c.id))
   const lista: any[] = agenda ?? (citas.proximas || []).filter((c: any) => !(opc?.avisadas || []).includes(c.id)).map((c: any) => ({ ...c, tipo: 'centro', nombre: c.sesion }))
   const casaSig = !prox ? lista.find(a => a.tipo === 'casa') : null
-  const cerrarHoja = () => { if (hoja === 'esfuerzo') setEsf(false); setHoja(null) }
+  const cerrarHoja = () => {
+    if (hoja === 'sobre') { try { localStorage.setItem('capp_sobre_aviso', new Date().toDateString()) } catch {} } if (hoja === 'esfuerzo') setEsf(false); setHoja(null) }
   // Los botones de abajo: solo los que tiene.
   const abajo: React.ReactNode[] = []
   if (esf) abajo.push(<button key="esf" type="button" onClick={() => setHoja('esfuerzo')} className="peq"><Ico n="costo"/><small>¿Cuánto<br/>te costó?</small><sup>!</sup></button>)
@@ -144,6 +150,12 @@ export default function InicioApp() {
       {hoja && <div className="capp-j-velo" onClick={cerrarHoja}>
         <div className="capp-j-hoja" onClick={e => e.stopPropagation()}>
           {hoja === 'avisos' && <Avisos/>}
+          {hoja === 'sobre' && <section className="capp-aviso-sobre">
+            <span className="mini-sobre grande" aria-hidden/>
+            <h3>¡Tienes un sobre nuevo!</h3>
+            <p>Ábrelo y mira qué cromos te han tocado esta semana.</p>
+            <Link href="/app/album?abrir=1" className="capp-boton" onClick={() => { try { localStorage.setItem('capp_sobre_aviso', new Date().toDateString()) } catch {} }}>Abrir el sobre</Link>
+          </section>}
           {hoja === 'agenda' && <section className="capp-agenda">
             <h3>Lo siguiente</h3>
             {!lista.length ? <div className="capp-vacio">No tienes nada apuntado en los próximos días.</div>

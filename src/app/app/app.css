@@ -966,3 +966,53 @@ button.capp-ini-mece{border:0;background:none;padding:0;cursor:pointer;font:inhe
 .capp-prog2 .semanas .cols i:last-child{background:#3F8F95}
 @keyframes capp-sube-col{from{height:0}}
 .capp-prog2 .semanas small{display:block;font-size:10.5px;color:var(--gris);margin-top:3px}
+
+/* Toda la app: que nada quede debajo del borde de arriba (en Safari se ve difuminado). */
+.capp-col{padding-top:max(30px,calc(env(safe-area-inset-top) + 14px))}
+.capp-alb,.capp-prog2{padding-top:max(30px,calc(env(safe-area-inset-top) + 14px))}
+.capp:has(.capp-alb){background:linear-gradient(180deg,#2C6E76 0,#3F8F95 112px,var(--papel) 112px)}
+/* Álbum: sin número; sobre con su logo */
+.cromo .num{display:none}
+.capp-proximo2{display:inline-flex;align-items:center;gap:6px}
+.capp-proximo2 .mini-sobre{transform:scale(.55);margin:-8px -6px}
+/* El cromo a pantalla completa, con la vuelta */
+.capp-cromo-velo{position:fixed;inset:0;z-index:45;background:radial-gradient(circle at 50% 40%,rgba(31,74,80,.92),rgba(10,30,33,.97));display:flex;flex-direction:column;align-items:center;justify-content:center;padding:20px;animation:capp-velo .25s ease-out}
+.capp-cromo-velo .cerrar{position:absolute;top:max(14px,env(safe-area-inset-top));right:14px;width:40px;height:40px;border-radius:50%;border:0;background:rgba(255,255,255,.14);color:#fff;font-size:18px;cursor:pointer;z-index:2}
+.capp-flip{width:min(86vw,calc(78dvh / 1.4),420px);aspect-ratio:3/4.2;perspective:1400px}
+.capp-flip .dentro{position:relative;width:100%;height:100%;transform-style:preserve-3d;transition:transform .6s cubic-bezier(.3,.7,.2,1)}
+.capp-flip.vuelta .dentro{transform:rotateY(180deg)}
+.capp-flip .cara,.capp-flip .dorso{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.capp-flip .cara{animation:capp-cromo-sale .45s cubic-bezier(.2,.9,.3,1.2)}
+@keyframes capp-cromo-sale{from{transform:scale(.6);opacity:0}to{transform:none;opacity:1}}
+.capp-flip .cromo.grande{width:100%;height:100%;margin:0}
+.capp-flip .cromo.grande .nom{font-size:clamp(14px,4.4vw,21px);padding-top:8px}
+.capp-flip .cromo.grande .pie{display:none}
+.capp-flip .dorso{transform:rotateY(180deg);background:#FFFDF6;border-radius:16px;border:6px solid #E5C66E;overflow:auto;padding:14px;text-align:left;box-shadow:0 20px 50px rgba(0,0,0,.45)}
+.capp-flip .dorso .cab{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.capp-flip .dorso h2{flex:1;font-size:17px;line-height:1.15}
+.capp-flip .dorso .cab button{width:34px;height:34px;border-radius:50%;border:0;background:#F4EEDB;color:var(--tinta);font-size:17px;cursor:pointer}
+.capp-flip .dorso .sub{font-size:13px;color:var(--gris);margin:6px 0}
+.capp-flip .dorso .capp-marcas{margin:8px 0}
+.capp-flip .dorso .capp-hist{margin:6px 0}
+.capp-cromo-velo .toca{color:#DDF1EE;font-size:13px;font-weight:700;margin-top:14px}
+/* Aviso del sobre en el inicio */
+.capp-aviso-sobre{text-align:center;padding:6px 0 4px}
+.capp-aviso-sobre h3{margin:10px 0 4px}.capp-aviso-sobre p{color:var(--gris);margin-bottom:12px}
+.capp-aviso-sobre .mini-sobre.grande{display:inline-block;transform:scale(1.6);margin:14px 0 6px}
+.capp-aviso-sobre .capp-boton{display:block;text-decoration:none}
+/* ¿Cómo estás?: mejorar, historial y enlace */
+.capp-estado2 .fila.toca{cursor:pointer}
+.capp-estado2 .fila.abierta{box-shadow:0 0 0 2px #A8CDD1}
+.capp-estado2 .fila .mas{margin-top:8px;font-size:13.5px}
+.capp-estado2 .fila .mas p{margin-bottom:8px}
+.capp-estado2 .fila .mas .capp-boton{font-size:13px;padding:9px;width:100%;opacity:.6}
+.capp-estado2 .subcarpetas{display:flex;gap:6px;overflow-x:auto;margin-bottom:10px;padding-bottom:2px}
+.capp-estado2 .subcarpetas button{flex:none;border:0;border-radius:99px;padding:7px 12px;background:var(--blanco);color:var(--gris);font:800 12.5px inherit;font-family:inherit;cursor:pointer;display:flex;gap:5px;align-items:center}
+.capp-estado2 .subcarpetas button em{font-style:normal;background:#EEF5F3;border-radius:99px;padding:0 6px;font-size:11px}
+.capp-estado2 .subcarpetas button.on{background:var(--tinta);color:#fff}.capp-estado2 .subcarpetas button.on em{background:rgba(255,255,255,.2)}
+.capp-estado2 .compartir .enlace{font-size:12px;word-break:break-all;background:#EEF5F3;border-radius:10px;padding:8px;color:var(--tinta);margin:4px 0}
+.capp-estado2 .compartir .verqr{margin-top:12px;border:0;background:none;color:var(--verde);font:700 13px inherit;font-family:inherit;text-decoration:underline;cursor:pointer;display:block;width:100%}
+.capp-estado2 .compartir .qr{margin-top:12px}
+/* El sobre en pequeño (próximo sobre) y en el aviso del inicio */
+.capp-proximo2 .mini-sobre{display:inline-block;width:13px;height:18px;border-radius:3px;background:linear-gradient(160deg,#F2C14E,#D9952B);border:1px solid #fff;transform:none;margin:0}
+.capp-aviso-sobre .mini-sobre.grande{width:56px;height:76px;border-radius:9px;background:linear-gradient(160deg,#F2C14E,#D9952B);border:3px solid #fff;box-shadow:0 8px 18px rgba(0,0,0,.2);transform:none;margin:8px 0 4px;animation:capp-menea 2.4s ease-in-out infinite}
