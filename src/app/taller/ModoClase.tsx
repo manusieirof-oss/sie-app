@@ -539,7 +539,10 @@ export default function ModoClase({ solo }: { solo?: SoloTaller } = {}) {
         const ya = previos.find((s:any) => s.paciente.id === d.pacienteId)
         // Lo suyo se queda como esté; de la agenda se toma lo que pueda haber cambiado
         // (marcado como falta, cambiado de sala).
-        if (ya) return ({ ...ya, estado: d.estado, sala: d.sala, hora: d.hora, duracion: d.duracion, citaId: d.citaId, pulsometro: !!(d.sesion as any)?.pulsometro })
+        /* SALVO SI LE HAN CAMBIADO LA SESIÓN (desde la ficha, el calendario u otra tablet):
+           entonces se rehace con la nueva. Antes se quedaba con la de antes (o sin sesión)
+           y había que recargar la página para verla. */
+        if (ya && (ya.sesionId || '') === (d.sesion?.id || '')) return ({ ...ya, estado: d.estado, sala: d.sala, hora: d.hora, duracion: d.duracion, citaId: d.citaId, pulsometro: !!(d.sesion as any)?.pulsometro })
         // La sesión de hoy es el plan CON lo ajustado para este día. Lo preparado
         // semanas antes tiene que llegar a la sala solo; si hubiera que acordarse
         // de mirarlo, no serviría de nada haberlo preparado.
