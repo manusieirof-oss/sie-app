@@ -53,7 +53,7 @@ export default function Progreso() {
           : !c ? <div className="capp-vacio">Un momento…</div> : <>
           <div className="res"><span><b>{c.sesiones}</b> días</span><span><b>{c.sesiones - c.enCasa}</b> en el centro</span><span><b>{c.enCasa}</b> en casa</span><span className="per">últimos 3 meses</span></div>
           <div className="velo" data-sin-deslizar
-            onTouchStart={e => { x0.current = e.touches[0].clientX }}
+            onTouchStart={e => { x0.current = (e.target as HTMLElement).closest?.('.movs') ? null : e.touches[0].clientX }}
             onTouchEnd={e => { if (x0.current == null) return; const dx = e.changedTouches[0].clientX - x0.current; x0.current = null; if (Math.abs(dx) > 50) pasa(dx < 0 ? 1 : -1) }}>
             <div className="cab">
               <button type="button" onClick={() => pasa(-1)} aria-label="Anterior">‹</button>
