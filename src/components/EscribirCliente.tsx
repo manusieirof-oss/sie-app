@@ -30,14 +30,14 @@ export function Escribir({ pacienteId, novedadId, nombre, onEnviado }: { pacient
       const r = await fetch('/api/app/mensaje', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${s.session?.access_token || ''}` }, body: JSON.stringify({ paciente_id: pacienteId, novedad_id: novedadId || null, texto: txt.trim() }) })
       const j = await r.json().catch(() => ({}))
       if (!r.ok) throw new Error(j.error || 'No se ha podido enviar.')
-      setTxt(''); setAviso(j.movil ? '✓ Enviado. Le ha llegado también al móvil.' : '✓ Enviado. Lo verá al abrir su app.')
-      setTimeout(() => onEnviado?.(), 1200)
+      setTxt(''); setAviso(j.movil ? '✓ Enviado. Le ha llegado también al móvil.' : '✓ Enviado. Lo verá al abrir su app.' + (j.motivo ? ' (Al móvil no: ' + j.motivo + ')' : ''))
+      setTimeout(() => onEnviado?.(), j.movil ? 1500 : 6000)
     } catch (e: any) { setAviso(e.message || String(e)) }
     setEnviando(false)
   }
   return (
     <div style={{ marginTop: 10, borderTop: '1px solid var(--bd)', paddingTop: 10 }}>
-      {hist && hist.length > 0 && <div style={{ display: 'grid', gap: 5, marginBottom: 8 }}>
+      {!novedadId && hist && hist.length > 0 && <div style={{ display: 'grid', gap: 5, marginBottom: 8 }}>
         {hist.map(m => <div key={m.id} style={{ justifySelf: m.de === 'cliente' ? 'start' : 'end', maxWidth: '80%', background: m.de === 'cliente' ? '#F0EAF6' : '#EBF4F5', borderRadius: 12, padding: '6px 10px', fontSize: 13, whiteSpace: 'pre-wrap' }}>
           <div style={{ fontSize: 11, color: 'var(--grl)' }}>{m.de === 'cliente' ? nombre : (m.autor || 'Equipo')} · {cuando(m.creado)}</div>{m.texto}</div>)}
       </div>}

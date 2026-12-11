@@ -34,20 +34,26 @@ export async function POST(req: Request) {
   const { error } = await adm.from('app_mensajes').insert({ paciente_id: pacienteId, de: 'entrenador', autor, texto, novedad_id: novedadId })
   if (error) return NextResponse.json({ error: 'No se ha guardado: ' + error.message }, { status: 500 })
 
-  // Al móvil, si tiene avisos.
-  let movil = false
-  const pub = process.env.VAPID_PUBLIC_KEY || process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY, priv = process.env.VAPID_PRIVATE_KEY
-  if (pub && priv) {
-    webpush.setVapidDetails('mailto:info@esieiro.es', pub, priv)
-    const { data: subs } = await adm.from('app_push').select('endpoint,suscripcion').eq('paciente_id', pacienteId)
-    for (const s of (subs || []) as any[]) {
-      try {
-        await webpush.sendNotification(s.suscripcion, JSON.stringify({ titulo: 'Mensaje de ' + autor.split(' ')[0], cuerpo: texto.slice(0, 140), url: '/app?mensajes=1' }))
-        movil = true
-      } catch (e: any) {
-        if (e?.statusCode === 404 || e?.statusCode === 410) await adm.from('app_push').delete().eq('endpoint', s.endpoint)
+  // Al móvil, si tiene avisos. El mensaje YA está guardado: pase lo que pase aquí, se
+  // contesta «ok» y se dice por qué no llegó al móvil (motivo), para poder arreglarlo.
+  let movil = false, motivo = ''
+  try {
+    const pub = process.env.VAPID_PUBLIC_KEY || process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY, priv = process.env.VAPID_PRIVATE_KEY
+    if (!pub || !priv) motivo = 'Faltan las claves de los avisos en Vercel (VAPID).'
+    else {
+      webpush.setVapidDetails('mailto:info@esieiro.es', pub, priv)
+      const { data: subs } = await adm.from('app_push').select('endpoint,suscripcion').eq('paciente_id', pacienteId)
+      if (!subs?.length) motivo = 'No tiene los avisos activados en su móvil (la campana de su app).'
+      for (const s of (subs || []) as any[]) {
+        try {
+          await webpush.sendNotification(s.suscripcion, JSON.stringify({ titulo: 'Mensaje de ' + autor.split(' ')[0], cuerpo: texto.slice(0, 140), url: '/app?mensajes=1' }))
+          movil = true
+        } catch (e: any) {
+          if (e?.statusCode === 404 || e?.statusCode === 410) { await adm.from('app_push').delete().eq('endpoint', s.endpoint); motivo = 'Su móvil ya no acepta avisos: que los vuelva a activar.' }
+          else motivo = 'El aviso no salió: ' + (e?.statusCode ? e.statusCode + ' ' : '') + String(e?.body || e?.message || e).slice(0, 160)
+        }
       }
     }
-  }
-  return NextResponse.json({ ok: true, movil })
+  } catch (e: any) { motivo = 'El aviso no salió: ' + String(e?.message || e).slice(0, 160) }
+  return NextResponse.json({ ok: true, movil, motivo })
 }
