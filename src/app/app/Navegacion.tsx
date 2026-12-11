@@ -96,8 +96,8 @@ export default function Navegacion() {
       {tiene(activas, 'album') && it('/app/album', 'Álbum', 'album')}
       {it('/app/estado', 'Cómo estás', 'quetal')}
       {it('/app', 'Inicio', 'inicio')}
-      {it('/app/casa', 'Entreno', 'pesas')}
-      {it('/app/progreso', 'Progreso', 'musculo')}
+      {it('/app/casa', 'Entreno', 'entreno')}
+      {it('/app/progreso', 'Progreso', 'progreso')}
     </nav>
   )
 }
