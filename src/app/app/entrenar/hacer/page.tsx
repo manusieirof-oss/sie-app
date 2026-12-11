@@ -1,4 +1,5 @@
 'use client'
+import { RirElegir, EsfuerzoElegir } from '../../Feedback'
 import { Suspense, useEffect, useState } from 'react'
 import { useSearchParams } from 'next/navigation'
 import { supabase } from '@/lib/supabase'
@@ -8,7 +9,7 @@ import { camposDe, ETIQUETA, EjBib } from '../comun'
 // es la del centro), sus series para anotar y «Hecho». Al acabar, «Sesión hecha»: antes
 // le pide anotar lo de los que marcó hechos. Se guarda con app_guardar_entreno.
 
-interface Item { id: string, nombre: string, imagen: string | null, medida: string, pauta?: string, hecho: boolean, series: Record<string, string>[] }
+interface Item { id: string, nombre: string, imagen: string | null, medida: string, pauta?: string, hecho: boolean, series: Record<string, string>[], rir?: number | null }
 const ll = (x: any) => x !== '' && x != null
 
 function Hacer() {
@@ -18,6 +19,7 @@ function Hacer() {
   const [falta, setFalta] = useState<string[]>([])
   const [hecho, setHecho] = useState(false)
   const [guardando, setGuardando] = useState(false)
+  const [eid, setEid] = useState<string | null>(null)
 
   useEffect(() => {
     (async () => {
@@ -59,14 +61,18 @@ function Hacer() {
       orig: de === 'centro' ? 'centro' : 'propia', sid: de === 'centro' || de === 'hoy' ? null : de, nom: nombre,
       items: (items || []).map(x => ({ ejercicio_id: x.id, hecho: x.hecho, series: x.hecho ? x.series.filter(s => Object.values(s).some(ll)) : [] })),
     })
+    // Las repes en la recámara de cada ejercicio (si las puso).
+    const rirs = Object.fromEntries((items || []).filter(x => x.hecho && x.rir != null).map(x => [x.id, x.rir]))
+    if (data && Object.keys(rirs).length) await supabase.rpc('app_entreno_feedback', { eid: data, esf: null, rirs })
     setGuardando(false)
-    if (data) setHecho(true); else alert('No se ha podido guardar. Inténtalo otra vez.')
+    if (data) { setEid(String(data)); setHecho(true) } else alert('No se ha podido guardar. Inténtalo otra vez.')
   }
 
   if (hecho) return (
     <div className="capp-centro" style={{ textAlign: 'center' }}>
       <h1>¡Sesión hecha!</h1>
       <p>Has hecho {(items || []).filter(x => x.hecho).length} de {(items || []).length} ejercicios. Sumarán veces a tus cromos en el sobre del miércoles.</p>
+      <EsfuerzoElegir entrenoId={eid}/>
       <a href={de === 'hoy' ? '/app/camino' : '/app/casa'} className="capp-boton" style={{ textDecoration: 'none' }}>Volver</a>
     </div>
   )
@@ -99,6 +105,7 @@ function Hacer() {
                 ))}
                 <button type="button" className="mas" onClick={() => cambiar(i, y => ({ ...y, series: [...y.series, { ...y.series[y.series.length - 1] }] }))}>+ Serie</button>
               </div>
+              <RirElegir valor={x.rir} onCambio={v => cambiar(i, y => ({ ...y, rir: v }))}/>
             </>}
           </section>
         )

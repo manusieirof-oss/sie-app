@@ -27,7 +27,7 @@ export default function EsfuerzoCita({ citaId }: { citaId: string }) {
   }
   return <span style={{ position: 'relative', display: 'inline-flex' }}>
     <button type="button" onClick={() => setAbierto(a => !a)} title="Cuánto le ha costado la clase (0 nada · 10 máximo). Lo puede decir él desde su app."
-      style={{ fontSize: 11, padding: '3px 10px', borderRadius: 99, border: '1px solid var(--bd)', background: v != null ? 'var(--gl)' : '#fff', color: 'var(--gd)', cursor: 'pointer', fontFamily: 'inherit', whiteSpace: 'nowrap' }}>
+      style={{ fontSize: v != null ? 15 : 11, fontWeight: v != null ? 700 : 400, padding: v != null ? '5px 14px' : '3px 10px', borderRadius: 99, border: '1px solid var(--bd)', background: v != null ? 'var(--gl)' : '#fff', color: 'var(--gd)', cursor: 'pointer', fontFamily: 'inherit', whiteSpace: 'nowrap' }}>
       Le costó: {v != null ? <b>{v}/10</b> : '—'}{v != null && de === 'app' ? ' · lo dijo él' : ''}</button>
     {abierto && <span style={{ position: 'absolute', top: '110%', left: 0, zIndex: 50, background: '#fff', border: '1px solid var(--bd)', borderRadius: 10, padding: 6, display: 'flex', gap: 3, boxShadow: '0 6px 18px rgba(0,0,0,.12)' }}>
       {Array.from({ length: 11 }, (_, n) => <button key={n} type="button" onClick={() => poner(n)}

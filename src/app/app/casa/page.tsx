@@ -1,4 +1,5 @@
 'use client'
+import { RirElegir, EsfuerzoElegir } from '../Feedback'
 import { useEffect, useMemo, useState } from 'react'
 import { supabase } from '@/lib/supabase'
 import { rpc, guardado as enMemoria } from '../rapido'
@@ -59,13 +60,19 @@ export default function EnCasa() {
   const hecha = (f: Date, s: any) => (d.hechas || []).some((h: any) => h.fecha === iso(f) && h.sesion_id === s.sesion_id)
   const f = semana[dia]
 
+  // Repes en la recámara por ejercicio y el entreno guardado (para «¿cuánto te ha costado?»).
+  const [rir, setRir] = useState<Record<string, number | null>>({})
+  const [eid, setEid] = useState<string | null>(null)
   async function terminar() {
     const items = (abierta.partes || []).flatMap((p: any) => p.ejercicios || []).filter((e: any) => e.id).map((e: any) => {
       const vals = hechas[e.id] || []
       return { ejercicio_id: e.id, hecho: vals.some(v => ll(v)), series: vals.filter(v => ll(v)).map(v => porTiempo(e) ? { segundos: Number(v) } : { reps: Number(v), peso: ll(e.peso) ? Number(e.peso) : undefined }) }
     })
     const { data } = await supabase.rpc('app_guardar_casa', { aid: abierta.id, items })
-    if (data) { setGuardado(true); cargar() }
+    // Las repes en la recámara de cada ejercicio (si las puso).
+    const rirs = Object.fromEntries(Object.entries(rir).filter(([, v]) => v != null))
+    if (data && Object.keys(rirs).length) await supabase.rpc('app_entreno_feedback', { eid: data, esf: null, rirs })
+    if (data) { setEid(String(data)); setGuardado(true); cargar() }
   }
 
   // HACIENDO UNA SESIÓN
@@ -75,6 +82,7 @@ export default function EnCasa() {
         <PestanasEntreno/>
         <header className="capp-hola"><small>🏠 En casa</small><h1>{abierta.nombre}</h1></header>
         {guardado ? <div className="capp-aviso-ok capp-casa-ok"><b>✓ ¡Sesión hecha!</b><p>Suma a tus cromos. ¡Muy bien!</p>
+          <EsfuerzoElegir entrenoId={eid}/>
           <button type="button" className="capp-boton" onClick={() => { setAbierta(null); setGuardado(false); setHechas({}) }}>Volver</button></div> : <>
           {(abierta.partes || []).map((p: any, i: number) => (
             <section key={i} className="capp-parte">
@@ -93,6 +101,7 @@ export default function EnCasa() {
                       onChange={ev => poner(j, ev.target.value.replace(/[^0-9]/g, ''))}/><small>{porTiempo(e) ? 's' : 'rep'}</small></label>))}
                     <button type="button" className="todo" onClick={() => setHechas(h => ({ ...h, [e.id]: Array.from({ length: n }, () => String(porTiempo(e) ? e.tiempo || '' : e.reps || '')) }))}>✓ Como me tocaba</button>
                   </div>
+                  {!porTiempo(e) && vals.some(v => ll(v)) && <RirElegir valor={rir[e.id]} onCambio={v => setRir(r => ({ ...r, [e.id]: v }))}/>}
                 </div>
               })}
             </section>

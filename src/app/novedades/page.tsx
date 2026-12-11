@@ -23,12 +23,13 @@ const TIPOS: Record<string, { ico: string, fondo: string }> = {
   molestia: { ico: '⚠', fondo: '#FFF4D9' },
   como: { ico: '↗', fondo: '#FFF4D9' },
   mensaje: { ico: '💬', fondo: '#F0EAF6' },
+  esfuerzo: { ico: '💪', fondo: '#EBF4F5' },
 }
 const FILTROS = [
   { k: 'cita', t: 'Citas' }, { k: 'entreno', t: 'Entrenos' }, { k: 'medida', t: 'Medidas' },
   { k: 'molestia', t: 'Molestias' }, { k: 'mensaje', t: 'Mensajes' },
 ]
-const grupo = (tipo: string) => tipo === 'como' ? 'molestia' : tipo === 'entreno_no' ? 'entreno' : tipo
+const grupo = (tipo: string) => tipo === 'como' ? 'molestia' : tipo === 'entreno_no' || tipo === 'esfuerzo' ? 'entreno' : tipo
 const primero = (n: string) => (n || '').trim().split(/\s+/)[0] || 'Alguien'
 
 export default function NovedadesPage() {
@@ -96,6 +97,7 @@ export default function NovedadesPage() {
                   <Link href={`/pacientes/${x.paciente_id}`} style={{ fontWeight: 700, color: 'var(--n)' }}>{x.nombre || 'Cliente'}</Link> · {x.titulo}
                 </div>
                 {x.detalle && <div style={{ fontSize: 13, color: 'var(--gr)', marginTop: 2, whiteSpace: 'pre-wrap' }}>{x.detalle}</div>}
+                {x.entreno && <Paquete e={x.entreno}/>}
                 <div style={{ fontSize: 12, color: 'var(--grl)', marginTop: 3 }}>{cuando(x.creado)}{x.visto_el ? ` · lo viste ${cuando(x.visto_el).toLowerCase()}` : ''}</div>
                 {resp.map((r, i) => <div key={i} style={{ marginTop: 6, fontSize: 13, background: '#EBF4F5', borderRadius: 10, padding: '6px 10px', whiteSpace: 'pre-wrap' }}>
                   <b>{primero(r.autor)} ha respondido</b> <span style={{ fontSize: 11.5, color: 'var(--grl)' }}>· {cuando(r.creado)}</span><br/>{r.texto}</div>)}
@@ -112,4 +114,26 @@ export default function NovedadesPage() {
       })}
     </div>
   )
+}
+
+/** EL ENTRENO COMO UN PAQUETE: cuánto le costó, en grande, y al abrirlo sus ejercicios
+ *  con lo que hizo y las repes que le quedaban (RIR). */
+function Paquete({ e }: { e: any }) {
+  const [abierto, setAbierto] = useState(false)
+  const ejs: any[] = e.ejercicios || [], hechos = ejs.filter(x => x.hecho)
+  const serie = (s: any) => [s.peso && `${s.peso} kg`, s.reps && `${s.reps} rep`, s.segundos && `${s.segundos} s`, s.metros && `${s.metros} m`, s.banda].filter(Boolean).join(' × ')
+  const color = e.esfuerzo == null ? '' : e.esfuerzo >= 8 ? '#B03A32' : e.esfuerzo >= 5 ? '#B9852A' : '#2F6B4F'
+  return <div style={{ marginTop: 6 }}>
+    <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+      {e.esfuerzo != null && <span style={{ fontSize: 15, fontWeight: 800, color, background: '#F6F5F1', borderRadius: 10, padding: '4px 10px' }}>Le costó {e.esfuerzo}/10</span>}
+      <button className="btn btn-t btn-sm" onClick={() => setAbierto(a => !a)}>{abierto ? '▾' : '▸'} {hechos.length} de {ejs.length} ejercicios</button>
+    </div>
+    {abierto && <div style={{ marginTop: 6, display: 'grid', gap: 4 }}>
+      {ejs.map((x, i) => <div key={i} style={{ fontSize: 12.5, color: x.hecho ? 'var(--n)' : 'var(--grl)', display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+        <span>{x.hecho ? '✓' : '✕'}</span><b style={{ fontWeight: 600 }}>{x.nombre}</b>
+        {x.hecho && (x.series || []).length > 0 && <span style={{ color: 'var(--gr)' }}>{(x.series || []).map(serie).filter(Boolean).join(' · ')}</span>}
+        {x.rir != null && <span style={{ color: 'var(--gd)', fontWeight: 600 }}>· le quedaban {x.rir >= 5 ? '5+' : x.rir} rep</span>}
+      </div>)}
+    </div>}
+  </div>
 }
