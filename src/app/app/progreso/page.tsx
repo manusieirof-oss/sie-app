@@ -5,7 +5,8 @@ import Navegacion from '../Navegacion'
 import { PATRONES, SEMANAS, calcularProgreso } from '../calcProgreso'
 import Link from 'next/link'
 import Figura from '../Figura'
-import { zonaDe } from '../autoTests'
+import { zonaDe, ZONAS_CAMARA } from '../autoTests'
+import Ico from '../Ico'
 
 // TU PROGRESO: una gráfica cada vez, como un velo que se pasa (flechas o deslizando sobre
 // ella). En músculos y articulaciones: series o porcentaje, y al tocar uno, sus últimas
@@ -92,40 +93,101 @@ export default function Progreso() {
   )
 }
 
-/* MOVILIDAD: lo último de cada movimiento (lo medido en el centro y lo que te has medido tú),
-   con el muñeco: derecho en verde, izquierdo en dorado y la zona hasta lo normal sombreada. */
+/* MOVILIDAD: una tarjeta por zona (Hombro, Cadera…). Dentro se elige el movimiento y se ve
+   el muñeco con lo último y la GRÁFICA de todas las veces que se ha medido: derecho en
+   verde, izquierdo en dorado discontinuo y la franja de lo normal. Punto relleno = en el
+   centro; punto hueco = medido por el cliente. Datos: app_mi_movilidad() (sql/app-33). */
+type Punto = { f: string, v: number, cli: boolean }
+type Mov = { item: string, ref: number | null, der: Punto[], izq: Punto[], uno: Punto[] }
+const dmy = (f: string) => new Date(f + 'T12:00:00').toLocaleDateString('es-ES', { day: 'numeric', month: 'short' }).replace('.', '')
+
 function Movilidad() {
   const [d, setD] = useState<any[] | null>(() => guardado('app_mi_movilidad') ?? null)
+  const [abierta, setAbierta] = useState<string | null>(null)
+  const [elegido, setElegido] = useState<Record<string, string>>({})
   useEffect(() => { rpc('app_mi_movilidad').then(({ data, error }) => { if (!error) setD((data as any[]) || []) }) }, [])
   if (!d) return <p className="vacio">Un momento…</p>
-  // Por test e ítem: lo último de cada lado y lo de antes (para ver si mejora).
-  const g: Record<string, { test: string, item: string, ref: number | null, der: number[], izq: number[], uno: number[], f: string, cli: boolean }> = {}
-  for (const r of Array.isArray(d) ? d : []) for (const it of r.items || []) {
-    const v = parseFloat(String(it.valor).replace(',', '.')); if (!isFinite(v)) continue
-    if (it.unidad && !/°|grad/i.test(String(it.unidad))) continue
-    const nom = String(it.nombre || 'Movimiento'), k = r.test + '|' + nom, x = g[k] || (g[k] = { test: r.test, item: nom, ref: null, der: [], izq: [], uno: [], f: r.fecha, cli: false })
-    const u = parseFloat(String(it.umbral ?? '').replace(',', '.')); if (isFinite(u)) x.ref = u
-    ;(r.lado === 'derecho' ? x.der : r.lado === 'izquierdo' ? x.izq : x.uno).push(v); x.f = r.fecha; x.cli = r.origen === 'cliente'
+
+  // Zona → movimiento → puntos por lado (ya vienen ordenados por fecha).
+  const zonas: Record<string, { ico: string, movs: Record<string, Mov> }> = {}
+  for (const r of Array.isArray(d) ? d : []) {
+    const z = zonaDe(r.test); if (!z) continue
+    for (const it of r.items || []) {
+      const v = parseFloat(String(it.valor).replace(',', '.')); if (!isFinite(v)) continue
+      if (it.unidad && !/°|grad/i.test(String(it.unidad))) continue
+      const nom = String(it.nombre || 'Movimiento').split('·')[0].trim()
+      const zz = zonas[z.zona] || (zonas[z.zona] = { ico: z.ico, movs: {} })
+      const m = zz.movs[nom] || (zz.movs[nom] = { item: nom, ref: null, der: [], izq: [], uno: [] })
+      const u = parseFloat(String(it.umbral ?? '').replace(',', '.')); if (isFinite(u)) m.ref = u
+      const p = { f: r.fecha, v, cli: r.origen === 'cliente' }
+      ;(r.lado === 'derecho' ? m.der : r.lado === 'izquierdo' ? m.izq : m.uno).push(p)
+    }
   }
-  const xs = Object.values(g)
-  if (!xs.length) return <><p className="vacio">Aún no hay medidas de movilidad.</p><Link href="/app/autovalorar" className="capp-boton" style={{ display: 'block', textAlign: 'center', textDecoration: 'none', marginTop: 8 }}>Autovalórate con la cámara</Link></>
-  const ult = (a: number[]) => a.length ? a[a.length - 1] : null
-  const dif = (a: number[]) => a.length > 1 ? Math.round(a[a.length - 1] - a[a.length - 2]) : null
+  const orden = ZONAS_CAMARA.map(z => z.zona).filter(z => zonas[z])
+  if (!orden.length) return <><p className="vacio">Aún no hay medidas de movilidad.</p><Link href="/app/autovalorar" className="capp-boton" style={{ display: 'block', textAlign: 'center', textDecoration: 'none', marginTop: 8 }}>Autovalórate con la cámara</Link></>
+  const abiertaYa = abierta ?? orden[0]
+  const ult = (a: Punto[]) => a.length ? a[a.length - 1].v : null
+  const dif = (a: Punto[]) => a.length > 1 ? Math.round(a[a.length - 1].v - a[0].v) : null
+  const difTxt = (n: number | null) => n == null ? '' : n > 0 ? `+${n}°` : n < 0 ? `${n}°` : '='
+
   return <>
-    {xs.map(x => {
-      const zona = zonaDe(x.test)?.zona || 'Hombro', der = ult(x.der) ?? ult(x.uno), izq = ult(x.izq)
-      const dd = dif(x.der.length ? x.der : x.uno), di = dif(x.izq)
-      return <div key={x.test + x.item} className="movi">
-        <div className="fig"><Figura zona={zona} mov={x.item} der={der} izq={izq} norma={x.ref}/></div>
-        <div className="txt">
-          <small>{zona}</small><b>{x.item.split('·')[0].trim()}</b>
-          {der != null && <p><i className="c-der"/>{x.der.length ? 'Der.' : 'Valor'} <strong>{Math.round(der)}°</strong>{dd ? <em className={dd > 0 ? 'up' : 'dn'}> {dd > 0 ? '+' : ''}{dd}°</em> : null}</p>}
-          {izq != null && <p><i className="c-izq"/>Izq. <strong>{Math.round(izq)}°</strong>{di ? <em className={di > 0 ? 'up' : 'dn'}> {di > 0 ? '+' : ''}{di}°</em> : null}</p>}
-          {x.ref != null && <p className="ref">Normal: {x.ref}°</p>}
-          <p className="ref">{new Date(x.f + 'T12:00:00').toLocaleDateString('es-ES', { day: 'numeric', month: 'short' })}{x.cli ? ' · medido por ti' : ' · en el centro'}</p>
+    {orden.map(zn => {
+      const zz = zonas[zn], nombres = Object.keys(zz.movs)
+      const sel = zz.movs[elegido[zn]] ? elegido[zn] : nombres[0], m = zz.movs[sel]
+      const principal = m.der.length ? m.der : m.uno
+      if (zn !== abiertaYa) {
+        const dd = dif(principal)
+        return <button key={zn} type="button" className="movz cerrada" onClick={() => setAbierta(zn)}>
+          <Ico n={zz.ico}/><b>{zn}</b><span>· {nombres.length} {nombres.length === 1 ? 'movimiento' : 'movimientos'}</span>
+          <em className={dd && dd > 0 ? 'up' : dd && dd < 0 ? 'dn' : ''}>{difTxt(dd)} ›</em>
+        </button>
+      }
+      const der = ult(principal), izq = ult(m.izq), dd = dif(principal), di = dif(m.izq)
+      return <div key={zn} className="movz">
+        <div className="zt"><Ico n={zz.ico}/><b>{zn}</b></div>
+        {nombres.length > 1 && <div className="movs">{nombres.map(n => <button key={n} type="button" className={n === sel ? 'on' : ''} onClick={() => setElegido(e => ({ ...e, [zn]: n }))}>{n}</button>)}</div>}
+        <div className="top">
+          <div className="fig"><Figura zona={zn} mov={sel} der={der} izq={izq} norma={m.ref}/></div>
+          <div className="val">
+            {der != null && <p><i className="c-der"/>{m.der.length ? 'Der.' : 'Valor'} <strong>{Math.round(der)}°</strong>{dd ? <em className={dd > 0 ? 'up' : 'dn'}> {difTxt(dd)}</em> : null}</p>}
+            {izq != null && <p><i className="c-izq"/>Izq. <strong>{Math.round(izq)}°</strong>{di ? <em className={di > 0 ? 'up' : 'dn'}> {difTxt(di)}</em> : null}</p>}
+            {m.ref != null && <p className="ref">Normal: {m.ref}°</p>}
+          </div>
         </div>
+        <Grafica m={m}/>
+        <div className="ley"><span><i className="c-der"/>{m.der.length ? 'Derecho' : 'Valor'}</span>{m.izq.length > 0 && <span><i className="c-izq"/>Izquierdo</span>}<span>● en el centro · ○ medido por ti</span></div>
       </div>
     })}
     <Link href="/app/autovalorar" className="capp-ver-todo">Medirme ahora con la cámara</Link>
   </>
+}
+
+/** La gráfica de un movimiento: una línea por lado a lo largo de las fechas. */
+function Grafica({ m }: { m: Mov }) {
+  const W = 300, H = 150, x0 = 34, x1 = 290, y0 = 12, y1 = 118
+  const lados = [{ ps: m.der.length ? m.der : m.uno, c: '#3F8F95', dash: undefined as string | undefined }, { ps: m.izq, c: '#E0A12E', dash: '6 4' }].filter(l => l.ps.length)
+  const todos = lados.flatMap(l => l.ps)
+  if (!todos.length) return null
+  const ts = todos.map(p => new Date(p.f + 'T12:00:00').getTime()), tMin = Math.min(...ts), tMax = Math.max(...ts)
+  const vs = todos.map(p => p.v).concat(m.ref != null ? [m.ref] : [])
+  let vMin = Math.floor((Math.min(...vs) - 8) / 10) * 10, vMax = Math.ceil((Math.max(...vs) + 8) / 10) * 10
+  if (vMax - vMin < 30) { vMin -= 10; vMax += 10 }
+  const X = (f: string) => tMax === tMin ? (x0 + x1) / 2 : x0 + 10 + ((new Date(f + 'T12:00:00').getTime() - tMin) / (tMax - tMin)) * (x1 - x0 - 20)
+  const Y = (v: number) => y1 - ((v - vMin) / (vMax - vMin)) * (y1 - y0)
+  const marcas = [vMin, Math.round((vMin + vMax) / 2), vMax]
+  // Las fechas de abajo: como mucho 4, sin repetir.
+  const fechas = Array.from(new Set(todos.map(p => p.f))).sort()
+  const etq = fechas.length <= 4 ? fechas : [0, 1, 2, 3].map(i => fechas[Math.round((i * (fechas.length - 1)) / 3)])
+  return (
+    <svg viewBox={`0 0 ${W} ${H}`} width="100%" className="graf" aria-hidden>
+      {m.ref != null && m.ref <= vMax && <><rect x={x0} y={y0} width={x1 - x0} height={Math.max(0, Y(m.ref) - y0)} fill="#F2C14E" opacity={.18}/>
+        <text x={x1 - 4} y={Y(m.ref) - 4} fontSize={9} fill="#9A7A2A" textAnchor="end">normal</text></>}
+      {marcas.map(v => <g key={v}><line x1={x0} x2={x1} y1={Y(v)} y2={Y(v)} stroke="#E7E4DC"/><text x={2} y={Y(v) + 3} fontSize={9} fill="#9A9C97">{v}°</text></g>)}
+      {etq.map(f => <text key={f} x={X(f)} y={H - 10} fontSize={9} fill="#9A9C97" textAnchor="middle">{dmy(f)}</text>)}
+      {lados.map((l, i) => <g key={i}>
+        {l.ps.length > 1 && <polyline points={l.ps.map(p => `${X(p.f)},${Y(p.v)}`).join(' ')} fill="none" stroke={l.c} strokeWidth={3} strokeDasharray={l.dash} strokeLinejoin="round"/>}
+        {l.ps.map((p, j) => <circle key={j} cx={X(p.f)} cy={Y(p.v)} r={4.5} fill={p.cli ? '#fff' : l.c} stroke={l.c} strokeWidth={2.5}/>)}
+      </g>)}
+    </svg>
+  )
 }

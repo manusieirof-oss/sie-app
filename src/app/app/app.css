@@ -1200,3 +1200,27 @@ html:has(.capp),html:has(.capp) body{height:auto;min-height:100%}
 .capp-mensajes .resp textarea{flex:1;border:1px solid #DDD;border-radius:18px;padding:10px 14px;font:15px system-ui;resize:none;background:#fff}
 .capp-mensajes .resp button{border:0;border-radius:99px;padding:11px 16px;background:var(--tinta);color:#fff;font:700 14px system-ui;cursor:pointer}
 .capp-mensajes .resp button:disabled{opacity:.5}
+
+/* MOVILIDAD por zonas, con gráfica */
+.capp-prog2 .movz{display:block;width:100%;background:#fff;border:1px solid #EEF2F1;border-radius:16px;padding:12px;margin-bottom:10px;text-align:left;font-family:inherit;color:var(--tinta)}
+.capp-prog2 .movz .zt{display:flex;align-items:center;gap:8px;font:800 16px var(--f-titulo),system-ui;margin-bottom:10px}
+.capp-prog2 .movz .zt .capp-ico{width:28px;height:28px}
+.capp-prog2 .movz.cerrada{display:flex;align-items:center;gap:8px;cursor:pointer;font-size:14px}
+.capp-prog2 .movz.cerrada .capp-ico{width:24px;height:24px}
+.capp-prog2 .movz.cerrada span{color:var(--gris);font-size:13px;flex:1}
+.capp-prog2 .movz.cerrada em{font-style:normal;font-weight:800;font-size:13px}
+.capp-prog2 .movz em.up{color:#2F6B4F}.capp-prog2 .movz em.dn{color:#B05A5A}
+.capp-prog2 .movz .movs{display:flex;gap:6px;overflow-x:auto;margin-bottom:10px;padding-bottom:2px}
+.capp-prog2 .movz .movs button{white-space:nowrap;border:0;border-radius:99px;padding:7px 12px;font:700 12.5px system-ui;background:#EEECE6;color:var(--tinta);cursor:pointer}
+.capp-prog2 .movz .movs button.on{background:var(--tinta);color:#fff}
+.capp-prog2 .movz .top{display:flex;gap:10px;align-items:center;margin-bottom:4px}
+.capp-prog2 .movz .fig{width:70px;height:90px;flex:none;background:#F6FAF9;border-radius:12px;padding:3px}
+.capp-prog2 .movz .val{flex:1;font-size:13px}
+.capp-prog2 .movz .val p{display:flex;align-items:center;gap:5px;margin:3px 0}
+.capp-prog2 .movz .val strong{font:800 17px var(--f-titulo),system-ui}
+.capp-prog2 .movz .val em{font-style:normal;font-size:12.5px;font-weight:800}
+.capp-prog2 .movz .val .ref{font-size:11.5px;color:var(--gris)}
+.capp-prog2 .movz .graf{display:block}
+.capp-prog2 .movz .ley{display:flex;gap:12px;flex-wrap:wrap;font-size:11.5px;color:var(--gris);margin-top:2px}
+.capp-prog2 .movz .ley span{display:flex;align-items:center;gap:5px}
+.capp-prog2 .movz i.c-der,.capp-prog2 .movz i.c-izq{width:12px;height:4px;border-radius:2px;display:inline-block}.capp-prog2 .movz i.c-der{background:#3F8F95}.capp-prog2 .movz i.c-izq{background:repeating-linear-gradient(90deg,#E0A12E 0 5px,transparent 5px 7px)}
