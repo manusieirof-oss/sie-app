@@ -835,3 +835,26 @@ button.capp-ini-mece{border:0;background:none;padding:0;cursor:pointer;font:inhe
 .capp-pest-entreno a.on{background:#3F8F95;color:#fff}
 /* La célula, arriba a la derecha: el juego, aparte */
 .capp-ini-top .grupo a.juego{background:linear-gradient(#FFD86B,#F2B33D);box-shadow:0 3px 0 #B8862F}
+
+/* Inicio (5): fondo con detalle — dos focos de cine sobre la entrada y un brillo dorado abajo */
+.capp:has(.capp-ini){background:radial-gradient(120% 60% at 50% 105%,rgba(242,179,61,.22),transparent 60%),radial-gradient(90% 50% at 50% 42%,rgba(127,211,196,.18),transparent 70%),linear-gradient(180deg,#173B40 0%,#1F4A50 40%,#2A6870 100%)}
+.capp-ini{position:relative;isolation:isolate}
+.capp-ini-fondo{position:absolute;inset:0;z-index:-1;pointer-events:none;overflow:hidden}
+.capp-ini-fondo::before{content:'';position:absolute;inset:0;opacity:.07;background-image:repeating-linear-gradient(135deg,#fff 0 1px,transparent 1px 14px)}
+.capp-ini-fondo .foco{position:absolute;top:-10%;width:46%;height:75%;background:linear-gradient(180deg,rgba(255,236,190,.28),rgba(255,236,190,0) 85%);filter:blur(6px);animation:capp-foco 7s ease-in-out infinite}
+.capp-ini-fondo .foco.a{left:2%;transform-origin:20% 0;clip-path:polygon(35% 0,60% 0,100% 100%,0 100%);transform:rotate(-14deg)}
+.capp-ini-fondo .foco.b{right:2%;transform-origin:80% 0;clip-path:polygon(40% 0,65% 0,100% 100%,0 100%);transform:rotate(14deg);animation-delay:-3.5s}
+@keyframes capp-foco{0%,100%{opacity:.75}50%{opacity:1}}
+@media (prefers-reduced-motion:reduce){.capp-ini-fondo .foco{animation:none}}
+/* Entreno: lo que has hecho, al bajar */
+.capp-hecho{margin-top:22px}
+.capp-hecho .desliza{text-align:center;color:var(--gris);font-weight:800;font-size:13px;margin-bottom:8px}
+.capp-hecho .hecho{display:flex;align-items:center;gap:10px;background:var(--blanco);border-radius:14px;padding:10px 12px;margin-bottom:6px;color:var(--tinta)}
+.capp-hecho .hecho i{font-style:normal;font-size:19px}
+.capp-hecho .hecho span{flex:1;min-width:0}.capp-hecho .hecho b{display:block;font-size:14px}.capp-hecho .hecho small{color:var(--gris);font-size:12px}
+.capp-hecho .hecho em{font-style:normal;font-size:12px;font-weight:700;color:var(--gris);white-space:nowrap}
+.capp-ini-pant{min-height:calc(100dvh - 118px - env(safe-area-inset-bottom))}
+/* Barra de abajo, más seria: iconos en blanco y la pestaña activa en color sobre fondo claro */
+.capp-nav.juego a .capp-ico{filter:brightness(0) invert(1);opacity:.78}
+.capp-nav.juego a.on .capp-ico{filter:none;opacity:1}
+.capp-nav.juego a.on i{background:#EAF4F2!important}

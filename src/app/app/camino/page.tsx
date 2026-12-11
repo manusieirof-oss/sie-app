@@ -5,6 +5,7 @@ import { supabase } from '@/lib/supabase'
 import { rpc, guardado } from '../rapido'
 import Navegacion from '../Navegacion'
 import PestanasEntreno from '../PestanasEntreno'
+import RegistroHecho from '../RegistroHecho'
 
 // TU CAMINO (sql/app-23): para quien no viene al centro. Al empezar, 3 preguntas; luego su
 // nivel de estrellas, la mini sesión de hoy con lo que tiene abierto, sus ejercicios (los de
@@ -70,6 +71,7 @@ export default function Camino() {
             <ul><li>Programa hecho por tu entrenador</li><li>Le mandas vídeos y te corrige</li><li>Comentarios y ajustes cada semana</li></ul>
             {wa('Hola, me interesa la versión completa de la app') && <a className="capp-boton" style={{ display: 'block', textAlign: 'center', textDecoration: 'none', marginTop: 8 }} href={wa('Hola, me interesa la versión completa de la app')!} target="_blank" rel="noreferrer">Me interesa</a>}</div>
         </section>
+        <RegistroHecho/>
       </main>
       <Navegacion/>
     </>

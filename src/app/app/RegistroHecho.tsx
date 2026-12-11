@@ -1,0 +1,24 @@
+'use client'
+import { useEffect, useState } from 'react'
+import { rpc, guardado } from './rapido'
+
+// LO QUE HAS HECHO (en Entreno, al bajar): clases del centro y entrenos de la app, con su día.
+// Datos: app_mi_registro() (sql/app-26).
+const dia = (f: string) => new Date(f + 'T12:00:00').toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric', month: 'short' }).replace(/\./g, '')
+
+export default function RegistroHecho() {
+  const [r, setR] = useState<any[] | null>(() => guardado('app_mi_registro') ?? null)
+  useEffect(() => { rpc('app_mi_registro').then(({ data, error }) => { if (!error) setR((data as any[]) || []) }) }, [])
+  if (!r || !r.length) return null
+  return (
+    <section className="capp-hecho">
+      <p className="desliza">▼ Lo que has hecho</p>
+      {r.slice(0, 30).map((x: any, i: number) => (
+        <div key={i} className="hecho"><i aria-hidden>{x.tipo === 'clase' ? '🏢' : x.tipo === 'casa' ? '🏠' : '📱'}</i>
+          <span><b>{x.nombre || (x.tipo === 'clase' ? 'Clase en el centro' : 'Entreno')}</b>
+            <small>{x.tipo === 'clase' ? 'En el centro' : x.tipo === 'casa' ? 'En casa' : 'Con la app'}{x.total ? ` · ${x.hechos}/${x.total} ejercicios` : ''}</small></span>
+          <em>{dia(x.fecha)}</em></div>
+      ))}
+    </section>
+  )
+}

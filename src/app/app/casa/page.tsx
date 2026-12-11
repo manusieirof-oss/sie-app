@@ -6,6 +6,7 @@ import { animacionDe, resolverEtiquetas } from '@/lib/anim3d/asignar'
 import Link from 'next/link'
 import Navegacion from '../Navegacion'
 import PestanasEntreno from '../PestanasEntreno'
+import RegistroHecho from '../RegistroHecho'
 import Hoja3D from '../Hoja3D'
 
 // 🏠 EN CASA (sql/app-21). Su semana: clases en el centro y sesiones cortas para casa que
@@ -152,6 +153,7 @@ export default function EnCasa() {
           <button type="button" className="capp-estado-nueva" onClick={() => setPrefs(!prefs)}>🧰 Mi casa: material y tiempo</button>
           {prefs && <Prefs p={d.prefs} onHecho={() => { setPrefs(false); cargar() }}/>}
         </section>
+        <RegistroHecho/>
       </main>
       <Navegacion/>
     </>

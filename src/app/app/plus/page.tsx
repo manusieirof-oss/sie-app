@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import { rpc, guardado } from '../rapido'
 import Navegacion from '../Navegacion'
 import PestanasEntreno from '../PestanasEntreno'
+import RegistroHecho from '../RegistroHecho'
 
 // ENTRENO A DISTANCIA (DE PAGO): lo que ofrece y un botón para pedirlo al centro.
 // Todos lo ven desde el inicio; aún no se contrata desde la app, se habla con el centro.
@@ -29,6 +30,7 @@ export default function Plus() {
         <small>Pregunta en tu centro{opc?.centro ? ` (${opc.centro})` : ''} y te lo activan.</small>
         {wa ? <a className="capp-cita-si" href={wa} target="_blank" rel="noreferrer">Me interesa</a> : <span className="capp-plus-sinwa">Díselo a tu entrenador en tu próxima clase.</span>}
       </div>
+      <RegistroHecho/>
     </main>
     <Navegacion/>
     </>

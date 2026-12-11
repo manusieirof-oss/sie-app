@@ -30,8 +30,6 @@ export default function InicioApp() {
   const [esf, setEsf] = useState(false)
   // LO SIGUIENTE (14 días): clases del centro y entrenos en casa con su día y su hora.
   const [agenda, setAgenda] = useState<any[] | null>(() => guardado('app_mi_agenda') ?? null)
-  // LO QUE HA HECHO (clases y entrenos), al bajar.
-  const [registro, setRegistro] = useState<any[] | null>(() => guardado('app_mi_registro') ?? null)
   const [opc, setOpc] = useState<any>(() => guardado('app_opciones') ?? null)
   const [citaAviso, setCitaAviso] = useState<any>(null)
   const [hoja, setHoja] = useState<null | 'avisos' | 'menu' | 'esfuerzo' | 'nopuedo' | 'duele' | 'agenda'>(null)
@@ -52,7 +50,6 @@ export default function InicioApp() {
       if (tiene(y.activas, 'esfuerzo')) supabase.rpc('app_mi_esfuerzo').then(({ data: e }) => setEsf(!!e && (e as any).esfuerzo == null))
       rpc('app_opciones').then(({ data: o }) => setOpc(o || null))
       rpc('app_mi_agenda').then(({ data: ag, error }) => { if (!error) setAgenda((ag as any[]) || []) })
-      rpc('app_mi_registro').then(({ data: rg, error }) => { if (!error) setRegistro((rg as any[]) || []) })
     })
   }, [])
 
@@ -81,6 +78,7 @@ export default function InicioApp() {
           su próxima clase, meciéndose; abajo, lo de casa, a distancia y cómo está. El juego
           (paisaje, célula, decorado) vive en la pestaña de la célula. */}
       <main className="capp-ini">
+        <div className="capp-ini-fondo" aria-hidden><i className="foco a"/><i className="foco b"/></div>
         <div className="capp-ini-pant">
         <div className="capp-ini-top">
           <div className="marca">
@@ -88,7 +86,6 @@ export default function InicioApp() {
             {logo ? <img src={logo} alt={yo.centro || 'Tu centro'}/> : <b>{yo.centro || 'Tu centro'}</b>}
           </div>
           <div className="grupo">
-            {tiene(yo.activas, 'avatar') && <Link href="/app/celula" aria-label="Tu célula (el juego)" className="juego"><Ico n="celula"/></Link>}
             {tiene(yo.activas, 'avisos') && <button type="button" onClick={() => setHoja('avisos')} aria-label="Avisos"><Ico n="avisos"/></button>}
             <button type="button" onClick={() => setHoja('menu')} aria-label="Menú"><Ico n="menu"/></button>
           </div>
@@ -141,15 +138,6 @@ export default function InicioApp() {
 
         {abajo.length > 0 && <div className="capp-ini-abajo" style={{ gridTemplateColumns: `repeat(${abajo.length}, minmax(0, 1fr))` }}>{abajo}</div>}
         </div>
-        {registro && registro.length > 0 && <section className="capp-ini-reg">
-          <p className="desliza">▼ Lo que has hecho</p>
-          {registro.slice(0, 20).map((r: any, i: number) => (
-            <div key={i} className="hecho"><i aria-hidden>{r.tipo === 'clase' ? '🏢' : r.tipo === 'casa' ? '🏠' : '📱'}</i>
-              <span><b>{r.nombre || (r.tipo === 'clase' ? 'Clase en el centro' : 'Entreno')}</b>
-                <small>{r.tipo === 'clase' ? 'En el centro' : r.tipo === 'casa' ? 'En casa' : 'Con la app'}{r.total ? ` · ${r.hechos}/${r.total}` : ''}</small></span>
-              <em>{new Date(r.fecha + 'T12:00:00').toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric', month: 'short' }).replace(/\./g, '')}</em></div>
-          ))}
-        </section>}
       </main>
       <Navegacion/>
 
@@ -175,6 +163,7 @@ export default function InicioApp() {
           {hoja === 'nopuedo' && citaAviso && <NoPuedoIr cita={citaAviso} horas={opc?.horas || 0} onCerrar={() => setHoja(null)} onHecho={() => setOpc((o: any) => ({ ...o, avisadas: [...(o?.avisadas || []), citaAviso.id] }))}/>}
           {hoja === 'menu' && <section className="capp-sec" style={{ marginTop: 0 }}>
             {opc?.molestia && <Link href="/app/estado" className="capp-boton" style={{ display: 'block', textDecoration: 'none', marginBottom: 10 }}>💬 ¿Qué tal estás?</Link>}
+            {tiene(yo.activas, 'avatar') && <Link href="/app/celula" className="capp-boton capp-menu-juego" style={{ display: 'block', textDecoration: 'none', marginBottom: 10 }}>🎮 Tu célula · el juego</Link>}
             <h3>Tu cuenta</h3>
             <button type="button" className="capp-boton" onClick={async () => { await supabase.auth.signOut(); window.location.href = '/app' }}>Cerrar sesión</button>
           </section>}
