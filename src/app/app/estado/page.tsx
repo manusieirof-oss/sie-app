@@ -51,8 +51,8 @@ export default function Estado() {
   const [salud, setSalud] = useState<any>(null)
   useEffect(() => { supabase.rpc('app_mi_salud').then(({ data, error }) => { if (!error) setSalud(data) }) }, [])
   // LAS CARPETAS: una cosa cada vez.
-  const [carpeta, setCarpeta] = useState<'ultimo' | 'mejorar' | 'historial' | 'compartir'>('ultimo')
-  const CARPETAS: [typeof carpeta, string][] = [['ultimo', 'Lo último'], ['mejorar', 'Mejorar'], ['historial', 'Historial'], ['compartir', 'Compartir']]
+  const [carpeta, setCarpeta] = useState<'ultimo' | 'mejorar' | 'historial' | 'compartir'>('compartir')
+  const CARPETAS: [typeof carpeta, string][] = [['compartir', 'Compartir'], ['ultimo', 'Lo último'], ['mejorar', 'Mejorar'], ['historial', 'Historial']]
   return (
     <>
       <main className="capp-col capp-con-nav capp-estado2">
@@ -94,7 +94,11 @@ function Compartir() {
   async function crear() { setOcupado(true); const { data } = await supabase.rpc('app_compartir_crear'); setOcupado(false); if (data) setC(data as any) }
   async function quitar() { if (!confirm('¿Dejar de compartir? El enlace dejará de funcionar.')) return; await supabase.rpc('app_compartir_quitar'); setC(null) }
   if (!c) return <div className="compartir">
-    <p>Crea un enlace para que tu fisio, médico u otro entrenador vea tu historial, lo que entrenas y tus tests.</p>
+    <p className="tit">¿Te va a ver otro profesional?</p>
+    <p>Crea un enlace y mándaselo a tu fisio, médico o entrenador. Verá un resumen de:</p>
+    <ul className="que"><li><b>Tu entreno</b>: qué patrones, músculos y articulaciones trabajas y cómo.</li>
+      <li><b>Lo que tienes que mejorar</b>: lo que hemos valorado en el centro.</li>
+      <li><b>Tu historial</b>: patologías, operaciones y molestias.</li></ul>
     <button type="button" className="capp-boton" disabled={ocupado} onClick={crear}>{ocupado ? 'Creando…' : 'Crear enlace y QR'}</button>
   </div>
   return <div className="compartir">

@@ -85,11 +85,10 @@ export default function Album() {
   return (
     <>
       <main className="capp-col capp-con-nav capp-alb">
-        <header className="capp-hola">
-          <small>{tiene} {tiene === 1 ? 'cromo conseguido' : 'cromos conseguidos'}{cromos.length - tiene ? `, ${cromos.length - tiene} por conseguir` : ''}</small>
-          <h1>Tu álbum</h1>
-        </header>
-        <div className="capp-progreso" aria-hidden><span style={{ width: `${cromos.length ? tiene / cromos.length * 100 : 0}%` }}/></div>
+        <div className="capp-alb-cab">
+          <div className="capp-progreso" aria-label={`${tiene} de ${cromos.length} cromos`}><span style={{ width: `${cromos.length ? tiene / cromos.length * 100 : 0}%` }}/></div>
+          <b>{tiene}/{cromos.length}</b>
+        </div>
 
         {sobre ? (
           <button type="button" className="capp-hay-sobre" onClick={() => setAbriendo(true)}>
@@ -111,14 +110,9 @@ export default function Album() {
           {filtro === 'favoritos' ? 'Aún no tienes favoritos. Abre un cromo y toca el corazón.' : 'Todavía no tienes cromos que brillen. Brilla cuando, con color, lo haces bien tantas veces como pide su color y has mejorado.'}
         </div>}
 
-        {zonas.map(([zona, lista]) => (
-          <section key={zona} className="capp-pagina">
-            <h2>{zona}<span>{lista.filter(c => c.veces > 0).length}/{lista.length}</span></h2>
-            <div className="capp-rejilla">
-              {lista.map(c => <Carta key={c.id} c={c} sello={sello} onAbrir={() => { setAbierto(c); setDetalle(false) }}/>)}
-            </div>
-          </section>
-        ))}
+        {zonas.length > 0 && <div className="capp-rejilla capp-solo-cromos">
+          {zonas.flatMap(([, lista]) => lista).map(c => <Carta key={c.id} c={c} sello={sello} onAbrir={() => { setAbierto(c); setDetalle(false) }}/>)}
+        </div>}
       </main>
 
       {abierto && (() => {

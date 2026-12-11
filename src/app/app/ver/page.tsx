@@ -1,7 +1,7 @@
 'use client'
 import { useEffect, useMemo, useState } from 'react'
 import { supabase } from '@/lib/supabase'
-import { PATRONES, calcularProgreso, kg } from '../calcProgreso'
+import { PATRONES, calcularProgreso } from '../calcProgreso'
 
 // LO QUE VE SU SANITARIO (fisio, médico, otro entrenador) al abrir el enlace o el QR que le
 // mandó el cliente. Sin entrar: el enlace lleva un código largo al azar que caduca a los 30
@@ -31,37 +31,24 @@ export default function Ver() {
         <div><small>Informe compartido por</small><h1>{d.nombre}</h1><small>Válido hasta el {fecha(d.caduca)}</small></div>
       </header>
 
-      <section><h2>Molestias actuales</h2>
-        {d.molestias?.length ? d.molestias.map((m: any, i: number) => <div key={i} className="fila"><b>{m.zona}{m.lado && m.lado !== 'bilateral' ? ` · ${m.lado}` : ''}</b>{m.eva != null && <small>{m.eva}/10</small>}</div>) : <p className="vacio">Ninguna.</p>}
+      {c && <section><h2>1 · Su entreno (últimos 3 meses)</h2>
+        <p className="sub">{c.sesiones} días entrenados ({c.sesiones - c.enCasa} en el centro, {c.enCasa} en casa). Las barras son las series de cada cosa.</p>
+        <h3>Patrones de movimiento</h3>
+        {(() => { const max = Math.max(1, ...PATRONES.map(p => c.pat.cur[p.k] || 0)); return PATRONES.map(p => <div key={p.k} className="pb"><span>{p.t}</span><div className="b"><i style={{ width: `${(100 * (c.pat.cur[p.k] || 0)) / max}%` }}/></div><em>{c.pat.cur[p.k] || 0}</em></div>) })()}
+        {Object.keys(c.cap).length > 0 && <><h3>Tipo de trabajo</h3>{barras(c.cap)}</>}
+        <h3>Músculos</h3>{barras(c.mus)}
+        <h3>Articulaciones</h3>{barras(c.zon)}
+      </section>}
+      <section><h2>2 · Lo que tiene que mejorar</h2>
+        <p className="sub">Lo valorado en el centro con sus tests.</p>
+        {s.mejorar?.length ? s.mejorar.map((m: any, i: number) => <div key={i} className="fila"><b>{m.texto}{m.lado && m.lado !== 'bilateral' ? ` · ${m.lado}` : ''}</b><small>{m.test || 'Test'} · {fecha(m.fecha)}</small></div>) : <p className="vacio">Nada pendiente.</p>}
       </section>
-      <section><h2>Historial</h2>
-        {!s.patologias?.length && !s.operaciones?.length && <p className="vacio">Nada registrado.</p>}
+      <section><h2>3 · Historial</h2>
+        {!s.patologias?.length && !s.operaciones?.length && !d.molestias?.length && <p className="vacio">Nada registrado.</p>}
         {(s.patologias || []).map((p: any, i: number) => <div key={'p' + i} className="fila"><b>{p.nombre}{p.lado && p.lado !== 'bilateral' ? ` · ${p.lado}` : ''}</b>{p.estado && <small>{p.estado}</small>}</div>)}
         {(s.operaciones || []).map((o: any, i: number) => <div key={'o' + i} className="fila"><b>Operación: {o.nombre}</b>{o.fecha && <small>{fecha(o.fecha)}</small>}</div>)}
+        {(d.molestias || []).map((m: any, i: number) => <div key={'m' + i} className="fila"><b>Molestia: {m.zona}{m.lado && m.lado !== 'bilateral' ? ` · ${m.lado}` : ''}</b>{m.eva != null && <small>{m.eva}/10</small>}</div>)}
       </section>
-      {s.mejorar?.length > 0 && <section><h2>Lo que está mejorando</h2>
-        {s.mejorar.map((m: any, i: number) => <div key={i} className="fila"><b>{m.texto}{m.lado && m.lado !== 'bilateral' ? ` · ${m.lado}` : ''}</b><small>{m.test || 'Test'} · {fecha(m.fecha)}</small></div>)}
-      </section>}
-      {c && <>
-        <section><h2>Entrenamiento · últimos 3 meses</h2>
-          <p className="sub">{c.sesiones} días entrenados ({c.sesiones - c.enCasa} en el centro, {c.enCasa} en casa). Series por patrón:</p>
-          {(() => { const max = Math.max(1, ...PATRONES.map(p => c.pat.cur[p.k] || 0)); return PATRONES.map(p => <div key={p.k} className="pb"><span>{p.t}</span><div className="b"><i style={{ width: `${(100 * (c.pat.cur[p.k] || 0)) / max}%` }}/></div><em>{c.pat.cur[p.k] || 0}</em></div>) })()}
-        </section>
-        <section><h2>Músculos</h2>{barras(c.mus)}</section>
-        <section><h2>Articulaciones</h2>{barras(c.zon)}</section>
-        {Object.values(c.fuerza).some(f => f.cur > 0) && <section><h2>Fuerza máxima estimada</h2>
-          {Object.entries(c.fuerza).filter(([, f]) => f.cur > 0).sort((a, b) => b[1].cur - a[1].cur).slice(0, 10).map(([id, f]) =>
-            <div key={id} className="fila"><b>{c.ej[id]?.n || 'Ejercicio'}</b><small>{kg(f.cur)}{f.prev > 0 ? ` (antes ${kg(f.prev)})` : ''}</small></div>)}
-        </section>}
-      </>}
-      {d.tests?.length > 0 && <section><h2>Tests</h2>
-        {d.tests.map((t: any, i: number) => (
-          <div key={i} className="test"><b>{t.nombre}{t.lado && t.lado !== 'bilateral' ? ` · ${t.lado}` : ''}</b><small>{fecha(t.fecha)}</small>
-            <ul>{(Array.isArray(t.items) ? t.items : []).filter((it: any) => (it?.valor ?? '') !== '' || it?.marcado).map((it: any, j: number) =>
-              <li key={j}>{it.nombre}: <b>{(it.valor ?? '') !== '' ? `${it.valor}${it.unidad ? ' ' + it.unidad : ''}` : 'sí'}</b></li>)}</ul>
-          </div>
-        ))}
-      </section>}
       <p className="pie">Datos registrados en {d.centro || 'el centro'}. Solo informativo.</p>
     </main>
   )
