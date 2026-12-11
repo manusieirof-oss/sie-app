@@ -15,6 +15,7 @@ import { Escribir, cuando } from '@/components/EscribirCliente'
 const TIPOS: Record<string, { t: string, ico: string, fondo: string }> = {
   cita: { t: 'Citas', ico: '✖', fondo: '#FDE7E5' },
   entreno: { t: 'Entrenos', ico: '🏠', fondo: '#E7F2EC' },
+  entreno_no: { t: 'Entrenos', ico: '✕', fondo: '#FDE7E5' },
   medida: { t: 'Medidas', ico: '📷', fondo: '#EBF4F5' },
   molestia: { t: 'Molestias', ico: '⚠', fondo: '#FFF4D9' },
   como: { t: 'Molestias', ico: '↗', fondo: '#FFF4D9' },
@@ -24,7 +25,7 @@ const FILTROS = [
   { k: 'cita', t: 'Citas' }, { k: 'entreno', t: 'Entrenos' }, { k: 'medida', t: 'Medidas' },
   { k: 'molestia', t: 'Molestias' }, { k: 'mensaje', t: 'Mensajes' },
 ]
-const grupo = (tipo: string) => tipo === 'como' ? 'molestia' : tipo
+const grupo = (tipo: string) => tipo === 'como' ? 'molestia' : tipo === 'entreno_no' ? 'entreno' : tipo
 const nombre = (p: any) => p ? `${p.nombre || ''} ${p.apellidos || ''}`.trim() : 'Cliente'
 
 export default function NovedadesPage() {

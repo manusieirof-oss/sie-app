@@ -225,11 +225,13 @@ export default function ClientLayout({ children }: { children: React.ReactNode }
     if (!user?.id) return
     const mira = () => supabase.from('novedades').select('id', { count: 'exact', head: true }).is('visto_el', null)
       .then(({ count, error }) => { if (!error) setNovedades(count || 0) })
-    mira()
-    const t = setInterval(mira, 60000)
+    // Los entrenos de casa sin marcar 24 h después pasan a Novedades (sql/app-35).
+    const revisa = () => supabase.rpc('novedades_revisar_casa').then(({ data }) => { if (Number(data) > 0) mira() })
+    mira(); revisa()
+    const t = setInterval(mira, 60000), t2 = setInterval(revisa, 600000)
     window.addEventListener('sie-novedades', mira)
-    return () => { clearInterval(t); window.removeEventListener('sie-novedades', mira) }
-  }, [user, pathname])
+    return () => { clearInterval(t); clearInterval(t2); window.removeEventListener('sie-novedades', mira) }
+  }, [user])
 
   /* «NO PUEDO IR» DE LA APP DE CLIENTES (lib/avisosApp): sus citas pasan a canceladas con
      las reglas de siempre. Lo hace cualquier SIE abierto del equipo, al entrar y cada minuto. */

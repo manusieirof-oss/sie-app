@@ -22,6 +22,7 @@ export async function GET(req: Request) {
 
   // Los mensajes de la app (☰ → Mensajes) para todos los clientes con app (sql/app-34).
   const { data: creados } = await adm.rpc('app_mensajes_app_hoy')
+  await adm.rpc('novedades_revisar_casa')   // entrenos de casa sin marcar (sql/app-35)
   const { data, error } = await adm.rpc('app_avisos_hoy')
   if (error) return NextResponse.json({ error: error.message }, { status: 500 })
   let enviados = 0, fallidos = 0
