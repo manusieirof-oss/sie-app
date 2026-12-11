@@ -303,7 +303,7 @@ export default function SaludTab({ id, pac, deportesPac, molestias, patologias, 
   })()
   const testsPositivos = gruposTests.filter(g=>g[0].resultado==='positivo')
   const testsNegativos = gruposTests.filter(g=>g[0].resultado==='negativo')
-  const nombreTest = (t:any) => (t.tests?.nombre||'Test') + (t.lado && t.lado!=='bilateral' ? ' · '+cap(t.lado) : '')
+  const nombreTest = (t:any) => (t.tests?.nombre||'Test') + (t.lado && t.lado!=='bilateral' ? ' · '+cap(t.lado) : '') + (t.origen==='cliente' ? ' · 📱 lo midió el cliente' : '')
 
   // Molestias y patologías llevadas al cuerpo. La patología guarda su zona desde que se
   // asigna; el `|| p.nombre` es solo para las filas anteriores a ese cambio.

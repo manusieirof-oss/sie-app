@@ -100,10 +100,10 @@ function Movilidad() {
   if (!d) return <p className="vacio">Un momento…</p>
   // Por test e ítem: lo último de cada lado y lo de antes (para ver si mejora).
   const g: Record<string, { test: string, item: string, ref: number | null, der: number[], izq: number[], uno: number[], f: string, cli: boolean }> = {}
-  for (const r of d) for (const it of r.items || []) {
+  for (const r of Array.isArray(d) ? d : []) for (const it of r.items || []) {
     const v = parseFloat(String(it.valor).replace(',', '.')); if (!isFinite(v)) continue
     if (it.unidad && !/°|grad/i.test(String(it.unidad))) continue
-    const k = r.test + '|' + it.nombre, x = g[k] || (g[k] = { test: r.test, item: it.nombre, ref: null, der: [], izq: [], uno: [], f: r.fecha, cli: false })
+    const nom = String(it.nombre || 'Movimiento'), k = r.test + '|' + nom, x = g[k] || (g[k] = { test: r.test, item: nom, ref: null, der: [], izq: [], uno: [], f: r.fecha, cli: false })
     const u = parseFloat(String(it.umbral ?? '').replace(',', '.')); if (isFinite(u)) x.ref = u
     ;(r.lado === 'derecho' ? x.der : r.lado === 'izquierdo' ? x.izq : x.uno).push(v); x.f = r.fecha; x.cli = r.origen === 'cliente'
   }
@@ -116,7 +116,7 @@ function Movilidad() {
       const zona = zonaDe(x.test)?.zona || 'Hombro', der = ult(x.der) ?? ult(x.uno), izq = ult(x.izq)
       const dd = dif(x.der.length ? x.der : x.uno), di = dif(x.izq)
       return <div key={x.test + x.item} className="movi">
-        <div className="fig"><Figura zona={zona} mov={x.item} der={der} izq={izq} ref={x.ref}/></div>
+        <div className="fig"><Figura zona={zona} mov={x.item} der={der} izq={izq} norma={x.ref}/></div>
         <div className="txt">
           <small>{zona}</small><b>{x.item.split('·')[0].trim()}</b>
           {der != null && <p><i className="c-der"/>{x.der.length ? 'Der.' : 'Valor'} <strong>{Math.round(der)}°</strong>{dd ? <em className={dd > 0 ? 'up' : 'dn'}> {dd > 0 ? '+' : ''}{dd}°</em> : null}</p>}

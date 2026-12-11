@@ -10,7 +10,8 @@ const ART: Record<string, T> = {
 const rad = (g: number) => (g * Math.PI) / 180
 const pt = (a: T, ang: number, l = a.L) => [a.x + Math.cos(rad(ang)) * l, a.y + Math.sin(rad(ang)) * l]
 
-export default function Figura({ zona, mov, der, izq, ref }: { zona: string, mov: string, der?: number | null, izq?: number | null, ref?: number | null }) {
+// OJO: la normalidad se llama «norma» (no «ref»: en React «ref» es especial y rompía la pantalla).
+export default function Figura({ zona, mov, der, izq, norma }: { zona: string, mov: string, der?: number | null, izq?: number | null, norma?: number | null }) {
   const a = ART[zona] || ART.Hombro
   // Hacia delante (+x) por defecto; la extensión, la flexión plantar y la flexión de rodilla, hacia atrás.
   const atras = /extensi|plantar/i.test(mov) || (zona === 'Rodilla' && /flexi/i.test(mov))
@@ -29,7 +30,7 @@ export default function Figura({ zona, mov, der, izq, ref }: { zona: string, mov
         {(zona === 'Tobillo') && <><line x1={50} y1={70} x2={50} y2={112}/><line x1={46} y1={114} x2={66} y2={114}/></>}
         {zona === 'Codo' && <line x1={50} y1={34} x2={50} y2={56}/>}
       </g>
-      {ref != null && ref > 0 && <path d={arco(Math.min(ref, 200))} fill="#F2C14E" opacity={.22}/>}
+      {norma != null && norma > 0 && <path d={arco(Math.min(norma, 200))} fill="#F2C14E" opacity={.22}/>}
       {izq != null && seg(izq, '#E0A12E', '5 3')}
       {der != null && seg(der, '#3F8F95')}
       <circle cx={a.x} cy={a.y} r={3.5} fill="#1F4A50"/>
