@@ -5,6 +5,8 @@ import Navegacion from '../Navegacion'
 import { MeDuele } from '../AvisarApp'
 import QR from '../QR'
 import Ico from '../Ico'
+import Link from 'next/link'
+import { ZONAS_CAMARA, esTestCamara } from '../autoTests'
 
 // CUÉNTANOS CÓMO ESTÁS (sql/app-18). Sin hacer hincapié en dolores: lo que nos contó,
 // para decir si va mejor, igual o peor (con cuánto y una nota) o que ya no le molesta, y
@@ -172,16 +174,20 @@ function Compartir({ salud }: { salud: any }) {
 function Mejorar({ salud }: { salud: any }) {
   const [abierta, setAbierta] = useState<number | null>(null)
   const xs: any[] = salud?.mejorar || []
-  if (!xs.length) return <p className="vacio">Nada pendiente según tus tests.</p>
+  const auto = <div className="autoval"><b>Autovalórate</b><p>Mide tu movilidad con la cámara, en un par de minutos.</p>
+    <div className="zonas">{ZONAS_CAMARA.map(z => <Link key={z.test} href={`/app/autovalorar?test=${encodeURIComponent(z.test)}`}><Ico n={z.ico}/>{z.zona}</Link>)}</div></div>
+  if (!xs.length) return <>{auto}<p className="vacio">Nada pendiente según tus tests.</p></>
   const valDe = (test: string) => (salud?.valoraciones || []).find((v: any) => (v.tests || []).includes(test)) || (salud?.valoraciones || [])[0]
   return <>
+    {auto}
     {xs.map((m: any, i: number) => {
       const v = abierta === i ? valDe(m.test) : null
       return <div key={i} className={'fila toca' + (abierta === i ? ' abierta' : '')} onClick={() => setAbierta(abierta === i ? null : i)}>
         <b>{m.texto}{m.lado && m.lado !== 'bilateral' ? ` · ${m.lado}` : ''}</b><small>{m.test || 'Test'} · {fecha(m.fecha)}</small>
         {abierta === i && <div className="mas">
           <p>{v ? <>📅 Próxima valoración en el centro: <b>{fecha(v.fecha)}</b></> : 'Aún no tienes fecha para volver a valorarlo. Pregúntalo en tu próxima clase.'}</p>
-          <button type="button" className="capp-boton secundario" disabled>Valorarte tú con la cámara · muy pronto</button>
+          {esTestCamara(m.test) ? <Link href={`/app/autovalorar?test=${encodeURIComponent(m.test)}`} className="capp-boton" onClick={e => e.stopPropagation()}>Valorarlo ahora con la cámara</Link>
+            : <p className="vacio">Este se valora en el centro.</p>}
         </div>}
       </div>
     })}

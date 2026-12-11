@@ -3,11 +3,14 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { rpc, guardado } from '../rapido'
 import Navegacion from '../Navegacion'
 import { PATRONES, SEMANAS, calcularProgreso } from '../calcProgreso'
+import Link from 'next/link'
+import Figura from '../Figura'
+import { zonaDe } from '../autoTests'
 
 // TU PROGRESO: una gráfica cada vez, como un velo que se pasa (flechas o deslizando sobre
 // ella). En músculos y articulaciones: series o porcentaje, y al tocar uno, sus últimas
 // 12 semanas. La fuerza de cada ejercicio va en su cromo (álbum). Datos: app_mi_progreso().
-const VELOS = ['Patrones de movimiento', 'Cómo entrenas', 'Músculos', 'Articulaciones']
+const VELOS = ['Patrones de movimiento', 'Movilidad', 'Cómo entrenas', 'Músculos', 'Articulaciones']
 const COLORES = ['#3F8F95', '#F2B33D', '#8FC5A6', '#A9B6D8', '#E0894A', '#C792C8', '#9A9C97']
 
 /** Barras de músculos o articulaciones: series o %, y al tocar una, su gráfica semanal. */
@@ -71,19 +74,58 @@ export default function Progreso() {
               })}<p className="nota">El % compara con los 3 meses anteriores. En naranja, lo que menos trabajas.</p></>
             })()}
 
-            {v === 1 && (() => {
+            {v === 1 && <Movilidad/>}
+            {v === 2 && (() => {
               const xs = Object.entries(c.cap).sort((a, b) => b[1] - a[1]), tot = xs.reduce((s, x) => s + x[1], 0)
               if (!xs.length) return <p className="vacio">Aún no hay clases con tipo de trabajo.</p>
               return <><div className="pila">{xs.map(([k, n], i) => <i key={k} style={{ width: `${(100 * n) / tot}%`, background: COLORES[i % COLORES.length] }}/>)}</div>
                 {xs.map(([k, n], i) => <div key={k} className="leyp"><i style={{ background: COLORES[i % COLORES.length] }}/>{k.charAt(0).toUpperCase() + k.slice(1)}<em>{Math.round((100 * n) / tot)}%</em></div>)}</>
             })()}
 
-            {v === 2 && <Lista o={c.mus} sem={c.musSem}/>}
-            {v === 3 && <Lista o={c.zon} sem={c.zonSem}/>}
+            {v === 3 && <Lista o={c.mus} sem={c.musSem}/>}
+            {v === 4 && <Lista o={c.zon} sem={c.zonSem}/>}
           </div>
         </>}
       </main>
       <Navegacion/>
     </>
   )
+}
+
+/* MOVILIDAD: lo último de cada movimiento (lo medido en el centro y lo que te has medido tú),
+   con el muñeco: derecho en verde, izquierdo en dorado y la zona hasta lo normal sombreada. */
+function Movilidad() {
+  const [d, setD] = useState<any[] | null>(() => guardado('app_mi_movilidad') ?? null)
+  useEffect(() => { rpc('app_mi_movilidad').then(({ data, error }) => { if (!error) setD((data as any[]) || []) }) }, [])
+  if (!d) return <p className="vacio">Un momento…</p>
+  // Por test e ítem: lo último de cada lado y lo de antes (para ver si mejora).
+  const g: Record<string, { test: string, item: string, ref: number | null, der: number[], izq: number[], uno: number[], f: string, cli: boolean }> = {}
+  for (const r of d) for (const it of r.items || []) {
+    const v = parseFloat(String(it.valor).replace(',', '.')); if (!isFinite(v)) continue
+    if (it.unidad && !/°|grad/i.test(String(it.unidad))) continue
+    const k = r.test + '|' + it.nombre, x = g[k] || (g[k] = { test: r.test, item: it.nombre, ref: null, der: [], izq: [], uno: [], f: r.fecha, cli: false })
+    const u = parseFloat(String(it.umbral ?? '').replace(',', '.')); if (isFinite(u)) x.ref = u
+    ;(r.lado === 'derecho' ? x.der : r.lado === 'izquierdo' ? x.izq : x.uno).push(v); x.f = r.fecha; x.cli = r.origen === 'cliente'
+  }
+  const xs = Object.values(g)
+  if (!xs.length) return <><p className="vacio">Aún no hay medidas de movilidad.</p><Link href="/app/autovalorar" className="capp-boton" style={{ display: 'block', textAlign: 'center', textDecoration: 'none', marginTop: 8 }}>Autovalórate con la cámara</Link></>
+  const ult = (a: number[]) => a.length ? a[a.length - 1] : null
+  const dif = (a: number[]) => a.length > 1 ? Math.round(a[a.length - 1] - a[a.length - 2]) : null
+  return <>
+    {xs.map(x => {
+      const zona = zonaDe(x.test)?.zona || 'Hombro', der = ult(x.der) ?? ult(x.uno), izq = ult(x.izq)
+      const dd = dif(x.der.length ? x.der : x.uno), di = dif(x.izq)
+      return <div key={x.test + x.item} className="movi">
+        <div className="fig"><Figura zona={zona} mov={x.item} der={der} izq={izq} ref={x.ref}/></div>
+        <div className="txt">
+          <small>{zona}</small><b>{x.item.split('·')[0].trim()}</b>
+          {der != null && <p><i className="c-der"/>{x.der.length ? 'Der.' : 'Valor'} <strong>{Math.round(der)}°</strong>{dd ? <em className={dd > 0 ? 'up' : 'dn'}> {dd > 0 ? '+' : ''}{dd}°</em> : null}</p>}
+          {izq != null && <p><i className="c-izq"/>Izq. <strong>{Math.round(izq)}°</strong>{di ? <em className={di > 0 ? 'up' : 'dn'}> {di > 0 ? '+' : ''}{di}°</em> : null}</p>}
+          {x.ref != null && <p className="ref">Normal: {x.ref}°</p>}
+          <p className="ref">{new Date(x.f + 'T12:00:00').toLocaleDateString('es-ES', { day: 'numeric', month: 'short' })}{x.cli ? ' · medido por ti' : ' · en el centro'}</p>
+        </div>
+      </div>
+    })}
+    <Link href="/app/autovalorar" className="capp-ver-todo">Medirme ahora con la cámara</Link>
+  </>
 }
