@@ -186,7 +186,7 @@ function Mejorar({ salud }: { salud: any }) {
         <b>{m.texto}{m.lado && m.lado !== 'bilateral' ? ` · ${m.lado}` : ''}</b><small>{m.test || 'Test'} · {fecha(m.fecha)}</small>
         {abierta === i && <div className="mas">
           <p>{v ? <>📅 Próxima valoración en el centro: <b>{fecha(v.fecha)}</b></> : 'Aún no tienes fecha para volver a valorarlo. Pregúntalo en tu próxima clase.'}</p>
-          {esTestCamara(m.test) ? <Link href={`/app/autovalorar?test=${encodeURIComponent(m.test)}`} className="capp-boton" onClick={e => e.stopPropagation()}>Valorarlo ahora con la cámara</Link>
+          {esTestCamara(m.test) ? <Link href={`/app/autovalorar?test=${encodeURIComponent(m.test)}`} className="capp-boton conico" onClick={e => e.stopPropagation()}><Ico n="camara"/> Valorarlo ahora con la cámara</Link>
             : <p className="vacio">Este se valora en el centro.</p>}
         </div>}
       </div>

@@ -1175,3 +1175,7 @@ html:has(.capp),html:has(.capp) body{height:auto;min-height:100%}
 .capp-prog2 .movi .txt em{font-style:normal;font-size:11.5px;font-weight:800}
 .capp-prog2 .movi .txt .ref{font-size:11px;color:var(--gris)}
 .capp-prog2 .movi i{width:12px;height:4px;border-radius:2px;display:inline-block}.capp-prog2 .movi i.c-der{background:#3F8F95}.capp-prog2 .movi i.c-izq{background:#E0A12E}
+/* Iconos de la cámara: sobre el botón oscuro, en blanco; en el texto de Autovalorar, a su lado */
+.capp-boton.conico .capp-ico{filter:brightness(0) invert(1)}
+.capp-auto .sub.conico{display:flex;align-items:center;gap:8px}
+.capp-auto .sub.conico .capp-ico{width:26px;height:26px;flex:none}

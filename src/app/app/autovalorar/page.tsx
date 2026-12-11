@@ -77,7 +77,7 @@ export default function Autovalorar() {
       {hecho && <p className="hecho">{hecho}</p>}
 
       {!test && <>
-        <p className="sub">Mide tu movilidad con la cámara del móvil, en un par de minutos.</p>
+        <p className="sub conico"><Ico n="camara"/> Mide tu movilidad con la cámara del móvil, en un par de minutos.</p>
         <div className="zonas">{ZONAS_CAMARA.map(z => {
           const t = (d.tests || []).find((x: any) => x.nombre === z.test); if (!t) return null
           const ult = (d.ultimos || []).filter((u: any) => u.test_id === t.id).map((u: any) => u.fecha).sort().pop()

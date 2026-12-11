@@ -6,7 +6,7 @@ export const ZONAS_CAMARA: { test: string, zona: string, ico: string }[] = [
   { test: 'Rodilla · movilidad', zona: 'Rodilla', ico: 'zona_rodilla' },
   { test: 'Tobillo · movilidad', zona: 'Tobillo', ico: 'zona_pie' },
   { test: 'Codo · movilidad', zona: 'Codo', ico: 'zona_codo' },
-  { test: 'Tronco · movilidad', zona: 'Tronco', ico: 'zona_cuerpo' },
+  { test: 'Tronco · movilidad', zona: 'Tronco', ico: 'columna' },
   { test: 'Cervical · movilidad', zona: 'Cuello', ico: 'zona_cuello' },
 ]
 export const esTestCamara = (nombre?: string | null) => ZONAS_CAMARA.some(z => z.test === nombre)

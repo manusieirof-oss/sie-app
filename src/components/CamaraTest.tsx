@@ -44,6 +44,11 @@ const camaraInicial = (): 'environment' | 'user' => {
 /** La postura elegida para cada movimiento se recuerda (si se cambia a tumbado, sigue tumbado). */
 const posturaGuardada: Record<string, string> = {}
 
+/** ICONOS DE LA APP DEL CLIENTE (solo con «esperar»; en SIE se queda como estaba). blanco = sobre botón de color. */
+const IcoC = ({ n, blanco }: { n: string, blanco?: boolean }) =>
+  <img src={`/app-iconos/${n}.png`} alt="" style={{ width: '1.3em', height: '1.3em', verticalAlign: '-0.3em', marginRight: 6, filter: blanco ? 'brightness(0) invert(1)' : undefined }}/>
+const icoCheck = (t: string) => /de lado/i.test(t) ? 'de_lado' : /frente/i.test(t) ? 'de_frente' : /luz/i.test(t) ? 'luz' : ''
+
 /** Hablar (instrucciones y cuenta atrás). Sin voz en el aparato, no pasa nada. */
 let voz = true
 function decir(t: string) {
@@ -208,7 +213,7 @@ export default function CamaraTest({ prot, test, paciente, accion, onCerrar, esp
       <Resumen prot={prot} lados={lados} res={res} elegidas={elegidas} test={test} porLados={prot.porLados}
         onRepetir={(m, l) => setPaso({ m, lado: l })}/>
       <div style={{ display: 'flex', gap: 8, marginTop: 14, flexWrap: 'wrap' }}>
-        <button style={{ ...btn(true), background: '#2F6B4F', fontSize: 16, padding: '12px 22px' }} disabled={ocupado || !Object.keys(res).length} onClick={aplicar}>{ocupado ? 'Guardando fotos…' : `✓ ${accion.texto}`}</button>
+        <button style={{ ...btn(true), background: '#2F6B4F', fontSize: 16, padding: '12px 22px' }} disabled={ocupado || !Object.keys(res).length} onClick={aplicar}>{ocupado ? 'Guardando fotos…' : esperar ? <><IcoC n="guardar" blanco/>{accion.texto}</> : `✓ ${accion.texto}`}</button>
         {pendientes.length > 0 && <button style={btn(true)} onClick={() => setPaso(pendientes[0])}>▶ Seguir con lo que falta</button>}
         {onCerrar && <button style={btn()} onClick={onCerrar}>Cancelar</button>}
       </div>
@@ -533,7 +538,7 @@ function Grabar({ m, lado, num, cambio, referencia, anterior, refNum, auto, onLi
         <div style={{ fontSize: 16, fontWeight: 700, background: '#FFF4D9', color: '#7A5A12', border: '2px solid #F2C14E', padding: '10px 14px', borderRadius: 10, marginBottom: 8 }}>↻ {cambio}</div>
       )}
       <div style={{ fontSize: 14, background: '#EBF4F5', color: '#3E7179', padding: '9px 12px', borderRadius: 8, marginBottom: 8 }}>
-        <b>{vistaV === 'lado' ? 'De lado' : 'De frente'}</b>{vistaV === 'lado' ? <>, {ladoV === 'izq' ? 'el lado IZQUIERDO' : 'el lado DERECHO'} hacia la cámara</> : ''}. {comoV}
+        {esperar && <IcoC n={vistaV === 'lado' ? 'de_lado' : 'de_frente'}/>}<b>{vistaV === 'lado' ? 'De lado' : 'De frente'}</b>{vistaV === 'lado' ? <>, {ladoV === 'izq' ? 'el lado IZQUIERDO' : 'el lado DERECHO'} hacia la cámara</> : ''}. {comoV}
       </div>
       {m.posturas && m.posturas.length > 1 && fase !== 'midiendo' && (
         <div style={{ display: 'flex', gap: 6, alignItems: 'center', marginBottom: 8, flexWrap: 'wrap' }}>
@@ -570,7 +575,7 @@ function Grabar({ m, lado, num, cambio, referencia, anterior, refNum, auto, onLi
               </div>
             )}
             <div style={{ display: 'flex', gap: 8, marginTop: 12, flexWrap: 'wrap' }}>
-              <button style={gris} onClick={repetir}>↺ Repetir</button>
+              <button style={gris} onClick={repetir}>{esperar ? <IcoC n="repetir"/> : '↺ '}Repetir</button>
               {m.modo !== 'analisis' && <button style={gris} onClick={() => setCorrigiendo(c => !c)}>✎ Corregir a mano</button>}
               <button style={{ ...B, background: '#2F6B4F' }} onClick={() => {
                 const v = corrigiendo && manual.trim() !== '' && isFinite(Number(manual)) ? Number(manual) : resul.valor
@@ -590,7 +595,7 @@ function Grabar({ m, lado, num, cambio, referencia, anterior, refNum, auto, onLi
             <>
               <div style={{ position: 'absolute', top: '4%', bottom: '4%', left: '30%', right: '30%', border: '3px dashed rgba(95,174,185,.8)', borderRadius: 16, pointerEvents: 'none' }}/>
               <div style={{ position: 'absolute', top: 12, left: 12, display: 'grid', gap: 6 }}>
-                {armado && checks.map((x, i) => <div key={i} style={{ background: x.ok ? 'rgba(47,107,79,.92)' : 'rgba(212,162,78,.95)', color: '#fff', borderRadius: 10, padding: '6px 11px', fontSize: 14 }}>{x.ok ? '✓' : '⚠'} {x.t}</div>)}
+                {armado && checks.map((x, i) => <div key={i} style={{ background: x.ok ? 'rgba(47,107,79,.92)' : 'rgba(212,162,78,.95)', color: '#fff', borderRadius: 10, padding: '6px 11px', fontSize: 14 }}>{esperar && icoCheck(x.t) ? <IcoC n={icoCheck(x.t)} blanco/> : (x.ok ? '✓ ' : '⚠ ')}{x.t}</div>)}
               </div>
             </>
           )}
@@ -634,12 +639,19 @@ function Grabar({ m, lado, num, cambio, referencia, anterior, refNum, auto, onLi
           <div style={{ position: 'absolute', left: 0, right: 0, bottom: 14, display: 'flex', justifyContent: 'center', gap: 10 }}>
             {fase === 'colocar' && <button style={{ ...B, background: estado ? '#7d8a8c' : todoVerde ? '#2F6B4F' : '#3E7179', fontSize: 17, padding: '13px 26px', boxShadow: '0 3px 14px rgba(0,0,0,.35)' }}
               disabled={!!estado || (esperar && armado)} onClick={() => { if (!armado) { g.current.armado = true; g.current.okDesde = 0; setArmado(true); decir('Colócate. Cuando todo esté en verde, empezamos') } else cuentaAtras() }}>
-              {estado ? 'Preparando…' : !armado ? '▶ Empezar' : esperar ? (todoVerde ? 'Empezando…' : 'Colócate hasta que todo esté en verde') : todoVerde ? 'Empezando…' : '● Empezar ya'}</button>}
+              {estado ? 'Preparando…' : !armado ? (esperar ? <><IcoC n="empezar" blanco/>Empezar</> : '▶ Empezar') : esperar ? (todoVerde ? 'Empezando…' : 'Colócate hasta que todo esté en verde') : todoVerde ? 'Empezando…' : '● Empezar ya'}</button>}
             {fase === 'midiendo' && <button style={{ ...B, background: '#B05A5A', fontSize: 17, padding: '13px 26px', boxShadow: '0 3px 14px rgba(0,0,0,.35)' }} onClick={terminar}>■ Terminar</button>}
           </div>
         </div>
       )}
-      {fase === 'colocar' && (
+      {fase === 'colocar' && esperar && (
+        <div style={{ fontSize: 14, color: '#4A4D4A', marginTop: 10, lineHeight: 1.5, display: 'grid', gap: 8 }}>
+          <div><IcoC n="movil_apoyado"/>Apoya el móvil de pie a <b>2–3 m</b>, a la <b>altura de la cadera</b>.</div>
+          <div><IcoC n="luz"/>Con <b>luz de frente</b>, no detrás. Ropa ajustada y fondo despejado.</div>
+          <div><IcoC n="empezar"/>Pulsa <b>Empezar</b> y colócate: cuando todo esté en verde, empieza solo (3-2-1).</div>
+        </div>
+      )}
+      {fase === 'colocar' && !esperar && (
         <div style={{ fontSize: 13, color: '#6B6D6A', marginTop: 8, lineHeight: 1.7 }}>
           📏 Tablet a <b>2,5–3 m</b>, a la <b>altura de la cadera</b> · 📐 La cámara <b>perpendicular</b> al movimiento · 👕 Ropa ajustada, fondo despejado · 🔆 Luz de frente, no detrás.
           <br/>Cuando todo esté en verde empieza solo (3-2-1). {m.modo === 'max' ? 'Se para solo al volver a la postura de salida.' : ''}
