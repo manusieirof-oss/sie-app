@@ -7,6 +7,7 @@ retomar sin acordarse de nada.
 
 | Carpeta | Qué guarda |
 |---|---|
+| `PROYECTO.md` | **El proyecto final y la hoja de ruta**: qué tiene que llegar a ser la app (usuarios y profesionales), estado, orden de trabajo y precios de referencia. |
 | `PENDIENTES.md` | Decisiones tomadas y lo que queda por hacer. **Es el documento vivo**: si dudas de por qué algo está hecho de una manera, mira aquí primero. |
 | `propuestas/` | La lista razonada de cada bloque de ejercicios antes de crearlo: qué entra, qué se queda fuera y por qué. |
 | `encargos/` | Los textos para pegar en Canva. Uno por bloque, con el estilo, los colores y los errores a evitar. |
