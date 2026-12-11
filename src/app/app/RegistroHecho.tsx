@@ -1,6 +1,7 @@
 'use client'
 import { useEffect, useState } from 'react'
 import { rpc, guardado } from './rapido'
+import Ico from './Ico'
 
 // LO QUE HAS HECHO (en Entreno, al bajar): clases del centro y entrenos de la app, con su día.
 // Datos: app_mi_registro() (sql/app-26).
@@ -14,7 +15,7 @@ export default function RegistroHecho() {
     <section className="capp-hecho">
       <p className="desliza">▼ Lo que has hecho</p>
       {r.slice(0, 30).map((x: any, i: number) => (
-        <div key={i} className="hecho"><i aria-hidden>{x.tipo === 'clase' ? '🏢' : x.tipo === 'casa' ? '🏠' : '📱'}</i>
+        <div key={i} className="hecho"><i aria-hidden><Ico n={x.tipo === 'clase' ? 'clase' : x.tipo === 'casa' ? 'encasa' : 'app'}/></i>
           <span><b>{x.nombre || (x.tipo === 'clase' ? 'Clase en el centro' : 'Entreno')}</b>
             <small>{x.tipo === 'clase' ? 'En el centro' : x.tipo === 'casa' ? 'En casa' : 'Con la app'}{x.total ? ` · ${x.hechos}/${x.total} ejercicios` : ''}</small></span>
           <em>{dia(x.fecha)}</em></div>

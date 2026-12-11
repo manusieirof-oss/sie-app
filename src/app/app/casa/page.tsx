@@ -5,6 +5,7 @@ import { rpc, guardado as enMemoria } from '../rapido'
 import { animacionDe, resolverEtiquetas } from '@/lib/anim3d/asignar'
 import Link from 'next/link'
 import Navegacion from '../Navegacion'
+import Ico from '../Ico'
 import PestanasEntreno from '../PestanasEntreno'
 import RegistroHecho from '../RegistroHecho'
 import Hoja3D from '../Hoja3D'
@@ -132,7 +133,7 @@ export default function EnCasa() {
             <div key={s.id} className="capp-estado-mol">
               <b>{s.nombre}</b><small>⏱ unos {minutosDe(s.partes)} min · te la preparó tu entrenador</small>
               <div className="capp-casa-dias">{DIAS.map((x, i) => <button key={x} type="button" className={(s.dias || []).includes(i + 1) ? 'on' : ''} onClick={() => cambiarDias(s, i + 1)}>{x}</button>)}</div>
-              <label className="capp-casa-hora">🕐 A qué hora <input type="time" value={s.hora || ''} onChange={e => cambiarHora(s, e.target.value)}/></label>
+              <label className="capp-casa-hora"><Ico n="hora"/> A qué hora <input type="time" value={s.hora || ''} onChange={e => cambiarHora(s, e.target.value)}/></label>
               <button type="button" className="capp-boton" onClick={() => { setAbierta(s); setGuardado(false); setHechas({}) }}>Hacerla ahora</button>
             </div>
           ))}

@@ -19,6 +19,7 @@ import { FUERZAS, EJECUCIONES, principal, fondoDe, elegirFondo } from './cromosF
 
 type Filtro = 'todos' | 'favoritos' | 'brillan'
 // Un icono para cada página del álbum (por su articulación).
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
 const iconoZona = (z: string) => 'zona_' + (/tobillo|pie/i.test(z) ? 'pie' : /rodilla/i.test(z) ? 'rodilla' : /cadera|pelvis/i.test(z) ? 'cadera' : /hombro/i.test(z) ? 'hombro' : /codo/i.test(z) ? 'codo' : /mu[ñn]eca|mano|dedo/i.test(z) ? 'mano' : /cervical|cuello/i.test(z) ? 'cuello' : /columna|lumbar|dorsal|tor/i.test(z) ? 'columna' : 'cuerpo')
 
 /** Qué le falta para que brille: color, hacerlo bien las veces de su color y mejorar. */
@@ -35,6 +36,8 @@ export default function Album() {
   const [fuera, setFuera] = useState(false)
   const [filtro, setFiltro] = useState<Filtro>('todos')
   const [abierto, setAbierto] = useState<Cromo | null>(null)
+  // Al abrir un cromo se ve solo el cromo; al tocarlo, sus detalles.
+  const [detalle, setDetalle] = useState(false)
   // El sobre de la semana: si hay uno esperando, y cuándo llega el siguiente.
   const [sobre, setSobre] = useState(() => guardado('app_album')?.sobre === true)
   const [proximo, setProximo] = useState('')
@@ -94,7 +97,7 @@ export default function Album() {
             <span><b>¡Tienes un sobre nuevo!</b>Ábrelo para ver los cromos de esta semana.</span>
           </button>
         ) : proximo && (
-          <p className="capp-proximo">Próximo sobre: {new Date(proximo).toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' })} a las 12:00</p>
+          <p className="capp-proximo2">Próximo sobre · {new Date(proximo).toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric' }).replace('.', '')}</p>
         )}
 
         <div className="capp-filtros" role="group" aria-label="Ver">
@@ -110,9 +113,9 @@ export default function Album() {
 
         {zonas.map(([zona, lista]) => (
           <section key={zona} className="capp-pagina">
-            <h2><i aria-hidden><Ico n={iconoZona(zona)}/></i>{zona}<span>{lista.filter(c => c.veces > 0).length}/{lista.length}</span></h2>
+            <h2>{zona}<span>{lista.filter(c => c.veces > 0).length}/{lista.length}</span></h2>
             <div className="capp-rejilla">
-              {lista.map(c => <Carta key={c.id} c={c} sello={sello} onAbrir={() => setAbierto(c)}/>)}
+              {lista.map(c => <Carta key={c.id} c={c} sello={sello} onAbrir={() => { setAbierto(c); setDetalle(false) }}/>)}
             </div>
           </section>
         ))}
@@ -131,7 +134,9 @@ export default function Album() {
           <div className="capp-velo" onClick={e => { if (e.target === e.currentTarget) { setAbierto(null); setFondoSel(null) } }}>
             <div className="capp-hoja" role="dialog" aria-label={abierto.nombre}>
               <button type="button" className="cerrar" onClick={() => { setAbierto(null); setFondoSel(null) }} aria-label="Cerrar">✕</button>
-              <Carta c={abierto} grande sello={sello} fondo={fondoSel}/>
+              <div className="capp-cromo-solo" onClick={() => setDetalle(true)}><Carta c={abierto} grande sello={sello} fondo={fondoSel}/></div>
+              {!detalle && <button type="button" className="capp-ver-det" onClick={() => setDetalle(true)}>Ver detalles</button>}
+              {detalle && <div className="capp-detalles">
               {abierto.vistas > 0 && <Historia id={abierto.id}/>}
               {abierto.veces > 0 && Object.keys(abierto.fuerzas || {}).length > 0 && (() => {
                 const tot = Math.max(...Object.values(abierto.fuerzas || {})), actual = fondoSel || fondoDe(abierto)
@@ -167,6 +172,7 @@ export default function Album() {
               <button type="button" className={`capp-boton${abierto.favorito ? ' on' : ''}`} onClick={() => favorito(abierto)}>
                 {abierto.favorito ? '♥ En tus favoritos' : '♡ Añadir a favoritos'}
               </button>
+              </div>}
             </div>
           </div>
         )

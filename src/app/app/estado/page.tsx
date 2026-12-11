@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import { supabase } from '@/lib/supabase'
 import Navegacion from '../Navegacion'
 import { MeDuele } from '../AvisarApp'
+import QR from '../QR'
 
 // CUÉNTANOS CÓMO ESTÁS (sql/app-18). Sin hacer hincapié en dolores: lo que nos contó,
 // para decir si va mejor, igual o peor (con cuánto y una nota) o que ya no le molesta, y
@@ -45,38 +46,66 @@ export default function Estado() {
   const [mols, setMols] = useState<any[] | null>(null)
   const [nueva, setNueva] = useState(false)
   const cargar = () => supabase.rpc('app_mis_molestias').then(({ data }) => setMols((data as any[]) || []))
-  // Lo que sus tests dicen que mejore, sus patologías y operaciones (sql/app-27).
+  useEffect(() => { cargar() }, [])
+  // Lo que sus tests dicen que mejore, sus patologías y operaciones (sql/app-27/28).
   const [salud, setSalud] = useState<any>(null)
   useEffect(() => { supabase.rpc('app_mi_salud').then(({ data, error }) => { if (!error) setSalud(data) }) }, [])
-  useEffect(() => { cargar() }, [])
+  // LAS CARPETAS: una cosa cada vez.
+  const [carpeta, setCarpeta] = useState<'ultimo' | 'mejorar' | 'historial' | 'compartir'>('ultimo')
+  const CARPETAS: [typeof carpeta, string][] = [['ultimo', 'Lo último'], ['mejorar', 'Mejorar'], ['historial', 'Historial'], ['compartir', 'Compartir']]
   return (
     <>
-      <main className="capp-col capp-con-nav">
+      <main className="capp-col capp-con-nav capp-estado2">
         <header className="capp-hola"><h1>¿Cómo estás?</h1></header>
-        <p style={{ color: 'var(--gris)', marginTop: -10 }}>¡Cuéntanos qué tal vas! Tu entrenador lo verá para preparar tus clases a tu medida.</p>
-        {mols === null ? <div className="capp-vacio">Un momento…</div> : <>
-          <section className="capp-sec" style={{ marginTop: 12 }}>
-            {!nueva ? <button type="button" className="capp-estado-nueva" onClick={() => setNueva(true)}>
-              ＋ Contarnos algo nuevo</button>
-              : <MeDuele onHecho={() => { cargar(); setTimeout(() => setNueva(false), 1800) }}/>}
-          </section>
-          {mols.length > 0 && <section className="capp-sec" style={{ marginTop: 16 }}>
-            <h3>Lo último que nos contaste</h3>
-            {mols.map(m => <Seguir key={m.id} m={m} onHecho={cargar}/>)}
-          </section>}
-        </>}
-        {salud?.mejorar?.length > 0 && <section className="capp-sec capp-salud">
-          <h3>Lo que tienes que mejorar</h3>
-          <p className="sub">Lo que han dicho tus tests. Lo trabajamos en tus clases.</p>
-          {salud.mejorar.map((m: any, i: number) => <div key={i} className="fila"><b>{m.texto}{m.lado && m.lado !== 'bilateral' ? ` · ${m.lado}` : ''}</b><small>{m.test || 'Test'} · {fecha(m.fecha)}</small></div>)}
-        </section>}
-        {(salud?.patologias?.length > 0 || salud?.operaciones?.length > 0) && <section className="capp-sec capp-salud">
-          <h3>Tu historial</h3>
-          {salud.patologias.map((p: any, i: number) => <div key={'p' + i} className="fila"><b>🩺 {p.nombre}{p.lado && p.lado !== 'bilateral' ? ` · ${p.lado}` : ''}</b>{p.estado && <small>{p.estado}</small>}</div>)}
-          {salud.operaciones.map((o: any, i: number) => <div key={'o' + i} className="fila"><b>🏥 {o.nombre}</b>{o.fecha && <small>{fecha(o.fecha)}</small>}</div>)}
-        </section>}
+        <div className="carpetas" role="tablist">{CARPETAS.map(([k, t]) => <button key={k} type="button" role="tab" aria-selected={carpeta === k} className={carpeta === k ? 'on' : ''} onClick={() => setCarpeta(k)}>{t}</button>)}</div>
+
+        {carpeta === 'ultimo' && (mols === null ? <div className="capp-vacio">Un momento…</div> : <>
+          {!nueva ? <button type="button" className="capp-estado-nueva" onClick={() => setNueva(true)}>＋ Contarnos algo nuevo</button>
+            : <MeDuele onHecho={() => { cargar(); setTimeout(() => setNueva(false), 1800) }}/>}
+          {mols.length > 0 ? <><h3>Lo último que nos contaste</h3>{mols.map(m => <Seguir key={m.id} m={m} onHecho={cargar}/>)}</>
+            : <p className="vacio">No nos has contado ninguna molestia.</p>}
+        </>)}
+
+        {carpeta === 'mejorar' && (salud?.mejorar?.length
+          ? <>{salud.mejorar.map((m: any, i: number) => <div key={i} className="fila"><b>{m.texto}{m.lado && m.lado !== 'bilateral' ? ` · ${m.lado}` : ''}</b><small>{m.test || 'Test'} · {fecha(m.fecha)}</small></div>)}
+              <p className="vacio">Lo han dicho tus tests. Lo trabajamos en tus clases.</p></>
+          : <p className="vacio">Nada pendiente según tus tests.</p>)}
+
+        {carpeta === 'historial' && (salud?.patologias?.length || salud?.operaciones?.length
+          ? <>{salud.patologias.map((p: any, i: number) => <div key={'p' + i} className="fila"><b>{p.nombre}{p.lado && p.lado !== 'bilateral' ? ` · ${p.lado}` : ''}</b>{p.estado && <small>{p.estado}</small>}</div>)}
+              {salud.operaciones.map((o: any, i: number) => <div key={'o' + i} className="fila"><b>Operación: {o.nombre}</b>{o.fecha && <small>{fecha(o.fecha)}</small>}</div>)}</>
+          : <p className="vacio">No hay nada en tu historial.</p>)}
+
+        {carpeta === 'compartir' && <Compartir/>}
       </main>
       <Navegacion/>
     </>
   )
+}
+
+/* COMPARTIR CON TU SANITARIO: un enlace y su QR para tu fisio, médico u otro entrenador.
+   Ven tu historial, lo que entrenas (patrones, músculos, articulaciones), tu fuerza y tus
+   tests. Caduca a los 30 días; lo puedes quitar cuando quieras (sql/app-28). */
+function Compartir() {
+  const [c, setC] = useState<{ token: string, caduca: string } | null>(null)
+  const [ocupado, setOcupado] = useState(false)
+  const [copiado, setCopiado] = useState(false)
+  const url = c ? `${window.location.origin}/app/ver?t=${c.token}` : ''
+  async function crear() { setOcupado(true); const { data } = await supabase.rpc('app_compartir_crear'); setOcupado(false); if (data) setC(data as any) }
+  async function quitar() { if (!confirm('¿Dejar de compartir? El enlace dejará de funcionar.')) return; await supabase.rpc('app_compartir_quitar'); setC(null) }
+  if (!c) return <div className="compartir">
+    <p>Crea un enlace para que tu fisio, médico u otro entrenador vea tu historial, lo que entrenas y tus tests.</p>
+    <button type="button" className="capp-boton" disabled={ocupado} onClick={crear}>{ocupado ? 'Creando…' : 'Crear enlace y QR'}</button>
+  </div>
+  return <div className="compartir">
+    <div className="qr"><QR texto={url} tam={190}/></div>
+    <p className="vale">Válido hasta el {fecha(c.caduca)}</p>
+    <div className="botones">
+      {typeof navigator !== 'undefined' && (navigator as any).share
+        ? <button type="button" className="capp-boton" onClick={() => (navigator as any).share({ title: 'Mi informe de entreno', url }).catch(() => {})}>Enviar</button>
+        : null}
+      <button type="button" className="capp-boton secundario" onClick={() => { navigator.clipboard?.writeText(url).then(() => { setCopiado(true); setTimeout(() => setCopiado(false), 1500) }) }}>{copiado ? '✓ Copiado' : 'Copiar enlace'}</button>
+    </div>
+    <button type="button" className="quitar" onClick={quitar}>Dejar de compartir</button>
+  </div>
 }

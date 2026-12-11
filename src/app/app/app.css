@@ -858,3 +858,74 @@ button.capp-ini-mece{border:0;background:none;padding:0;cursor:pointer;font:inhe
 .capp-nav.juego a .capp-ico{filter:brightness(0) invert(1);opacity:.78}
 .capp-nav.juego a.on .capp-ico{filter:none;opacity:1}
 .capp-nav.juego a.on i{background:#EAF4F2!important}
+
+/* Iconos nuevos dentro de listas y pestañas */
+.capp-hecho .hecho i .capp-ico,.capp-agenda .item i .capp-ico{width:26px;height:26px}
+.capp-pest-entreno a{display:flex;align-items:center;justify-content:center;gap:6px}
+.capp-pest-entreno a .capp-ico{width:20px;height:20px;filter:brightness(0) invert(1);opacity:.75}
+.capp-pest-entreno a.on .capp-ico{opacity:1}
+.capp-casa-hora .capp-ico{width:20px;height:20px}
+/* Álbum: solo el cromo; los detalles al tocarlo. Próximo sobre, discreto. */
+.capp-proximo2{display:inline-block;font-size:12px;font-weight:700;color:#DDF1EE;background:rgba(14,52,57,.35);border-radius:99px;padding:4px 10px;margin:2px 0 8px}
+.capp-cromo-solo{cursor:pointer}
+.capp-ver-det{display:block;margin:12px auto 0;border:0;background:none;color:var(--verde);font:800 14px inherit;font-family:inherit;text-decoration:underline;cursor:pointer}
+.capp-detalles{animation:capp-sube .3s ease-out}
+/* ¿Cómo estás?: más pequeño y en carpetas */
+.capp-estado2 .capp-hola h1{font-size:24px}
+.capp-estado2{font-size:15px}
+.capp-estado2 .carpetas{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;background:#E2ECEA;border-radius:14px;padding:4px;margin:0 0 14px}
+.capp-estado2 .carpetas button{border:0;background:none;border-radius:11px;padding:8px 2px;font:800 12.5px inherit;font-family:inherit;color:var(--gris);cursor:pointer}
+.capp-estado2 .carpetas button.on{background:var(--blanco);color:var(--tinta);box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.capp-estado2 h3{font-size:15px;margin:14px 0 8px}
+.capp-estado2 .fila{background:var(--blanco);border-radius:12px;padding:9px 12px;margin-bottom:6px}
+.capp-estado2 .fila b{display:block;font-size:14px}.capp-estado2 .fila small{color:var(--gris);font-size:12px}
+.capp-estado2 .vacio{color:var(--gris);font-size:13.5px;margin:8px 2px}
+.capp-estado2 .capp-estado-mol{padding:10px 12px}
+.capp-estado2 .capp-estado-mol b{font-size:15px}
+.capp-estado2 .capp-estado-nueva{font-size:15px;padding:12px}
+.capp-estado2 .compartir{background:var(--blanco);border-radius:16px;padding:16px;text-align:center}
+.capp-estado2 .compartir p{font-size:14px;color:var(--gris);margin-bottom:12px}
+.capp-estado2 .compartir .qr{display:inline-block;padding:8px;border-radius:12px;border:1px solid #E2ECEA}
+.capp-estado2 .compartir .vale{font-size:12.5px;margin:6px 0 10px}
+.capp-estado2 .compartir .botones{display:flex;gap:8px;justify-content:center}
+.capp-estado2 .compartir .botones .capp-boton{flex:1;font-size:14px;padding:10px}
+.capp-estado2 .compartir .quitar{margin-top:12px;border:0;background:none;color:#B05A5A;font:700 13px inherit;font-family:inherit;text-decoration:underline;cursor:pointer}
+/* Progreso: una gráfica cada vez (velo) y letra más pequeña */
+.capp-prog2 .capp-hola h1{font-size:24px}
+.capp-prog2 .res{display:flex;gap:12px;justify-content:center;font-size:12.5px;color:var(--gris);margin-bottom:10px}
+.capp-prog2 .res b{color:var(--tinta);font-size:15px}
+.capp-prog2 .velo{background:var(--blanco);border-radius:18px;padding:12px 14px 14px;touch-action:pan-y}
+.capp-prog2 .velo .cab{display:flex;align-items:center;gap:6px}
+.capp-prog2 .velo .cab h3{flex:1;text-align:center;font-size:15px;margin:0}
+.capp-prog2 .velo .cab button{width:34px;height:34px;border-radius:50%;border:0;background:#EEF5F3;color:var(--tinta);font-size:20px;line-height:1;cursor:pointer}
+.capp-prog2 .puntos{display:flex;justify-content:center;gap:5px;margin:6px 0 10px}
+.capp-prog2 .puntos i{width:6px;height:6px;border-radius:50%;background:#D6E2E0}.capp-prog2 .puntos i.on{background:var(--tinta);width:16px;border-radius:4px}
+.capp-prog2 .pb{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:700;margin:7px 0}
+.capp-prog2 .pb span{width:118px;flex:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.capp-prog2 .pb .b{flex:1;height:10px;background:#EDEBE4;border-radius:9px;overflow:hidden}
+.capp-prog2 .pb .b i{display:block;height:100%;border-radius:9px;background:#3F8F95;animation:capp-crece .7s ease-out}
+.capp-prog2 .pb em{font-style:normal;width:44px;text-align:right;font-size:11.5px;color:var(--gris)}
+.capp-prog2 .up{color:#2F6B4F!important}.capp-prog2 .dn{color:#B05A5A!important}
+.capp-prog2 .fm{display:flex;align-items:center;gap:8px;padding:7px 0;border-top:1px solid #EEF2F1;font-size:12.5px}
+.capp-prog2 .fm:first-of-type{border-top:0}.capp-prog2 .fm b{flex:1;min-width:0}.capp-prog2 .fm strong{font:800 14px var(--f-titulo),system-ui}.capp-prog2 .fm small{width:52px;text-align:right;font-weight:800;color:var(--gris)}
+.capp-prog2 .pila{display:flex;height:14px;border-radius:9px;overflow:hidden;margin:4px 0 10px}
+.capp-prog2 .leyp{display:flex;align-items:center;gap:8px;font-size:12.5px;font-weight:700;margin:5px 0}
+.capp-prog2 .leyp i{width:10px;height:10px;border-radius:3px}.capp-prog2 .leyp em{margin-left:auto;font-style:normal;color:var(--gris)}
+.capp-prog2 .nota,.capp-prog2 .vacio{font-size:11.5px;color:var(--gris);margin-top:8px}
+/* Lo que ve el sanitario */
+.capp-ver{max-width:640px}
+.capp-ver .cab{display:flex;gap:14px;align-items:center;margin-bottom:16px}
+.capp-ver .cab img{max-height:54px;max-width:140px;object-fit:contain}
+.capp-ver .cab h1{font-size:22px}.capp-ver .cab small{display:block;color:var(--gris);font-size:12px}
+.capp-ver section{background:var(--blanco);border-radius:14px;padding:12px 14px;margin-bottom:10px}
+.capp-ver h2{font-size:15px;margin:0 0 8px}
+.capp-ver .sub{font-size:12.5px;color:var(--gris);margin-bottom:6px}
+.capp-ver .fila{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-top:1px solid #EEF2F1;font-size:13.5px}
+.capp-ver .fila:first-of-type{border-top:0}.capp-ver .fila small{color:var(--gris);white-space:nowrap}
+.capp-ver .pb{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:700;margin:6px 0}
+.capp-ver .pb span{width:150px;flex:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.capp-ver .pb .b{flex:1;height:9px;background:#EDEBE4;border-radius:9px;overflow:hidden}.capp-ver .pb .b i{display:block;height:100%;background:#3F8F95;border-radius:9px}
+.capp-ver .pb em{font-style:normal;width:36px;text-align:right;color:var(--gris)}
+.capp-ver .test{padding:7px 0;border-top:1px solid #EEF2F1;font-size:13.5px}.capp-ver .test:first-of-type{border-top:0}
+.capp-ver .test small{color:var(--gris);margin-left:8px}.capp-ver .test ul{margin:4px 0 0 18px;font-size:12.5px}
+.capp-ver .vacio{color:var(--gris);font-size:13px}.capp-ver .pie{text-align:center;color:var(--gris);font-size:11.5px;margin:12px 0 30px}

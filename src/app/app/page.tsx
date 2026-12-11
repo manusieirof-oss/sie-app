@@ -151,7 +151,7 @@ export default function InicioApp() {
                 <div key={f} className="dia"><small>{cuando(f)}</small>
                   {(xs as any[]).map((a: any) => (
                     <Link key={a.tipo + a.id + f} href={a.tipo === 'casa' ? '/app/casa' : '/app/cita'} className={'item ' + a.tipo} onClick={() => setHoja(null)}>
-                      <i aria-hidden>{a.tipo === 'casa' ? '🏠' : '🏢'}</i>
+                      <i aria-hidden><Ico n={a.tipo === 'casa' ? 'encasa' : 'clase'}/></i>
                       <span><b>{a.nombre || (a.tipo === 'casa' ? 'Entreno en casa' : 'Entrenamiento')}</b><small>{a.tipo === 'casa' ? 'En casa' : `En el centro${a.sala ? ` · sala ${a.sala}` : ''}`}</small></span>
                       <em>{a.hora || '—'}</em>
                     </Link>
