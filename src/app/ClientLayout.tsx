@@ -223,8 +223,8 @@ export default function ClientLayout({ children }: { children: React.ReactNode }
   // NOVEDADES: al cambiar de pantalla, cada minuto y al marcar algo visto en Novedades.
   useEffect(() => {
     if (!user?.id) return
-    const mira = () => supabase.from('novedades').select('id', { count: 'exact', head: true }).is('visto_el', null)
-      .then(({ count, error }) => { if (!error) setNovedades(count || 0) })
+    // Las mías sin ver: «visto» es de cada uno (sql/app-37).
+    const mira = () => supabase.rpc('novedades_sin_ver').then(({ data, error }) => { if (!error) setNovedades(Number(data) || 0) })
     // Los entrenos de casa sin marcar 24 h después pasan a Novedades (sql/app-35).
     const revisa = () => supabase.rpc('novedades_revisar_casa').then(({ data }) => { if (Number(data) > 0) mira() })
     mira(); revisa()

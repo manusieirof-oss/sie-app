@@ -193,6 +193,9 @@ export default function InicioApp() {
           {hoja === 'nopuedo' && citaAviso && <NoPuedoIr cita={citaAviso} horas={opc?.horas || 0} onCerrar={() => setHoja(null)} onHecho={() => setOpc((o: any) => ({ ...o, avisadas: [...(o?.avisadas || []), citaAviso.id] }))}/>}
           {hoja === 'menu' && <section className="capp-sec" style={{ marginTop: 0 }}>
             <Mensajes onLeidos={() => setSinLeer(0)}/>
+            <Link href="/app/celula" className="capp-menu-celula" onClick={() => setHoja(null)}>
+              <Ico n="celula"/><span><b>Tu célula</b><small>Logra recompensas con tus entrenamientos</small></span><em>›</em>
+            </Link>
             <button type="button" className="capp-boton" onClick={async () => { await supabase.auth.signOut(); window.location.href = '/app' }}>Cerrar sesión</button>
           </section>}
           {hoja !== 'nopuedo' && <button type="button" className="cerrar" onClick={cerrarHoja}>Cerrar</button>}

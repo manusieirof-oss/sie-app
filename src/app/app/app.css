@@ -1238,3 +1238,11 @@ html:has(.capp),html:has(.capp) body{height:auto;min-height:100%}
 .capp-prog2 .const .col i.hecho{background:#3F8F95;left:3px;right:3px}
 .capp-prog2 .const .col i.hecho.ok{background:#2F6B4F}
 .capp-prog2 .const small{display:block;font-size:11px;color:var(--gris);text-align:center}
+
+/* ☰: la entrada al juego de la célula */
+.capp-menu-celula{display:flex;align-items:center;gap:12px;margin-top:14px;background:var(--blanco);border-radius:16px;padding:12px 14px;text-decoration:none;color:var(--tinta)}
+.capp-menu-celula .capp-ico{width:42px;height:42px}
+.capp-menu-celula span{flex:1;display:flex;flex-direction:column}
+.capp-menu-celula b{font:800 16px var(--f-titulo),system-ui}
+.capp-menu-celula small{font-size:13px;color:#6B6D6A}
+.capp-menu-celula em{font-style:normal;font-size:22px;color:#9A9C97}

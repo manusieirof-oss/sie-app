@@ -4,7 +4,7 @@ import webpush from 'web-push'
 
 // MENSAJE DEL EQUIPO A UN CLIENTE (Novedades → 💬). Lo guarda en app_mensajes (lo verá
 // en su app, ☰ → Mensajes) y, si tiene los avisos al móvil puestos, se lo manda también
-// como aviso. Quien lo pide tiene que ser del equipo (con su propio token).
+// como aviso. Solo dirección y encargada (rol admin), con su propio token (sql/app-37).
 // Variables en Vercel: las de Supabase y las VAPID de los avisos (sin VAPID se guarda
 // igual, solo que no llega al móvil).
 
@@ -21,17 +21,17 @@ export async function POST(req: Request) {
   const sb = createClient(url, anon, { global: { headers: { Authorization: `Bearer ${tk}` } }, auth: { persistSession: false, autoRefreshToken: false } })
   const { data: { user } } = await sb.auth.getUser(tk)
   if (!user?.id) return NextResponse.json({ error: 'Sesión no válida.' }, { status: 401 })
-  const { data: yo } = await sb.from('perfiles').select('nombre').eq('user_id', user.id).maybeSingle()
-  if (!yo) return NextResponse.json({ error: 'Solo el equipo puede escribir a los clientes.' }, { status: 403 })
+  const { data: yo } = await sb.from('perfiles').select('nombre,rol').eq('user_id', user.id).maybeSingle()
+  if (yo?.rol !== 'admin') return NextResponse.json({ error: 'Responder a los clientes es de dirección y encargada.' }, { status: 403 })
 
   let cuerpo: any = {}
   try { cuerpo = await req.json() } catch { /* sin cuerpo */ }
-  const pacienteId = String(cuerpo.paciente_id || ''), texto = String(cuerpo.texto || '').trim().slice(0, 1000)
+  const pacienteId = String(cuerpo.paciente_id || ''), novedadId = cuerpo.novedad_id ? String(cuerpo.novedad_id) : null, texto = String(cuerpo.texto || '').trim().slice(0, 1000)
   if (!pacienteId || !texto) return NextResponse.json({ error: 'Falta el cliente o el mensaje.' }, { status: 400 })
 
   const adm = createClient(url, servicio, { auth: { persistSession: false, autoRefreshToken: false } })
   const autor = String(yo.nombre || '').trim() || 'Tu entrenador'
-  const { error } = await adm.from('app_mensajes').insert({ paciente_id: pacienteId, de: 'entrenador', autor, texto })
+  const { error } = await adm.from('app_mensajes').insert({ paciente_id: pacienteId, de: 'entrenador', autor, texto, novedad_id: novedadId })
   if (error) return NextResponse.json({ error: 'No se ha guardado: ' + error.message }, { status: 500 })
 
   // Al móvil, si tiene avisos.
