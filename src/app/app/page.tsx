@@ -194,7 +194,8 @@ export default function InicioApp() {
           {hoja === 'menu' && <section className="capp-sec" style={{ marginTop: 0 }}>
             <Mensajes onLeidos={() => setSinLeer(0)}/>
             <Link href="/app/celula" className="capp-menu-celula" onClick={() => setHoja(null)}>
-              <Ico n="celula"/><span><b>Tu célula</b><small>Logra recompensas con tus entrenamientos</small></span><em>›</em>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src="/app-avatar/celula-mini.png" alt="" className="cab"/><span><b>Tu célula</b><small>Logra recompensas con tus entrenamientos</small></span><em>›</em>
             </Link>
             <button type="button" className="capp-boton" onClick={async () => { await supabase.auth.signOut(); window.location.href = '/app' }}>Cerrar sesión</button>
           </section>}

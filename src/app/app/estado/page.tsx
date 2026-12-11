@@ -51,6 +51,10 @@ function Seguir({ m, onHecho }: { m: any, onHecho: () => void }) {
 export default function Estado() {
   const [mols, setMols] = useState<any[] | null>(null)
   const [nueva, setNueva] = useState(false)
+  // «ME HA VUELTO»: las molestias que ya tenía curadas (sql/app-38).
+  const [vuelve, setVuelve] = useState<null | 'elegir' | { zona: string, lado: string | null }>(null)
+  const [pasadas, setPasadas] = useState<any[] | null>(null)
+  useEffect(() => { supabase.rpc('app_mis_molestias_pasadas').then(({ data, error }) => { if (!error) setPasadas((data as any[]) || []) }) }, [])
   const cargar = () => supabase.rpc('app_mis_molestias').then(({ data }) => setMols((data as any[]) || []))
   useEffect(() => { cargar() }, [])
   // Lo que sus tests dicen que mejore, sus patologías y operaciones (sql/app-27/28).
@@ -65,8 +69,20 @@ export default function Estado() {
         <div className="carpetas" role="tablist">{CARPETAS.map(([k, t]) => <button key={k} type="button" role="tab" aria-selected={carpeta === k} className={carpeta === k ? 'on' : ''} onClick={() => setCarpeta(k)}>{t}</button>)}</div>
 
         {carpeta === 'ultimo' && (mols === null ? <div className="capp-vacio">Un momento…</div> : <>
-          {!nueva ? <button type="button" className="capp-estado-nueva" onClick={() => setNueva(true)}>＋ Contarnos algo nuevo</button>
-            : <MeDuele onHecho={() => { cargar(); setTimeout(() => setNueva(false), 1800) }}/>}
+          {!nueva && !vuelve && <div className="capp-estado-dos">
+            <button type="button" className="capp-estado-nueva" onClick={() => setNueva(true)}>＋ Contarnos algo nuevo</button>
+            {pasadas && pasadas.length > 0 && <button type="button" className="capp-estado-nueva vuelve" onClick={() => setVuelve('elegir')}>↺ Me ha vuelto</button>}
+          </div>}
+          {nueva && <MeDuele onHecho={() => { cargar(); setTimeout(() => setNueva(false), 1800) }}/>}
+          {vuelve === 'elegir' && <section className="capp-vuelve">
+            <h3>¿Qué te ha vuelto?</h3>
+            <p>Elige la molestia que ya tenías curada.</p>
+            {(pasadas || []).map((p, i) => <button key={i} type="button" onClick={() => setVuelve({ zona: p.zona, lado: p.lado })}>
+              <b>{p.zona}{p.lado && p.lado !== 'bilateral' ? ` · ${p.lado}` : ''}</b>
+              {p.curada && <small>Curada el {new Date(p.curada + 'T12:00:00').toLocaleDateString('es-ES', { day: 'numeric', month: 'short' })}</small>}</button>)}
+            <button type="button" className="cancelar" onClick={() => setVuelve(null)}>Cancelar</button>
+          </section>}
+          {vuelve && vuelve !== 'elegir' && <MeDuele recaida inicial={vuelve} onHecho={() => { cargar(); supabase.rpc('app_mis_molestias_pasadas').then(({ data }) => setPasadas((data as any[]) || [])); setTimeout(() => setVuelve(null), 1800) }}/>}
           {mols.length > 0 ? <><h3>Lo último que nos contaste</h3>{mols.map(m => <Seguir key={m.id} m={m} onHecho={cargar}/>)}</>
             : <p className="vacio">No nos has contado ninguna molestia.</p>}
         </>)}

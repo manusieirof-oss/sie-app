@@ -637,7 +637,7 @@ main.capp-entra-izq{animation:capp-entra-izq .28s ease-out}
 
 /* Cargando: sin textos que salen y se van (la pantalla espera en blanco, con su color) */
 .capp-cargando{min-height:100dvh;background:var(--papel)}
-.capp-cargando.juego{background:linear-gradient(180deg,#5FB6E0,#9AD7EE 45%,#D8F1E4 62%,#9BD39B 62%,#6FB872)}
+.capp-cargando.juego{background:#173B40}
 /* ¿Qué tal estás?: mejor, igual, peor, ya estoy bien */
 .capp-como{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:10px 0}
 .capp-como button{border:0;border-radius:14px;padding:8px 2px;background:var(--papel);font:700 12px inherit;font-family:inherit;color:var(--tinta);cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px}
@@ -1246,3 +1246,23 @@ html:has(.capp),html:has(.capp) body{height:auto;min-height:100%}
 .capp-menu-celula b{font:800 16px var(--f-titulo),system-ui}
 .capp-menu-celula small{font-size:13px;color:#6B6D6A}
 .capp-menu-celula em{font-style:normal;font-size:22px;color:#9A9C97}
+
+/* CÓMO ESTÁS: «Contarnos algo nuevo» y «Me ha vuelto», uno al lado del otro */
+.capp-estado-dos{display:flex;gap:8px}
+.capp-estado-dos .capp-estado-nueva{flex:1;margin:0}
+.capp-estado-nueva.vuelve{background:#FFF4D9;color:#7A5A12}
+.capp-vuelve h3{margin:4px 0}.capp-vuelve p{margin:0 0 10px;color:#6B6D6A;font-size:14px}
+.capp-vuelve button{display:flex;flex-direction:column;align-items:flex-start;width:100%;border:0;border-radius:14px;background:var(--blanco);padding:12px 14px;margin-bottom:8px;font-family:inherit;color:var(--tinta);cursor:pointer;text-align:left}
+.capp-vuelve button b{font-size:15px}.capp-vuelve button small{font-size:12.5px;color:#6B6D6A}
+.capp-vuelve button.cancelar{align-items:center;background:transparent;color:#6B6D6A}
+/* PROGRESO: el velo pequeño para elegir el movimiento */
+.capp-prog2 .movz .movs-velo{display:block;overflow:visible;margin-bottom:8px}
+.capp-prog2 .movz .movs-velo .fila{display:flex;align-items:center;gap:6px;background:#F3F6F5;border-radius:99px;padding:3px}
+.capp-prog2 .movz .movs-velo .fila b{flex:1;text-align:center;font:800 14px var(--f-titulo),system-ui;cursor:pointer}
+.capp-prog2 .movz .movs-velo .fila button{width:30px;height:30px;border-radius:50%;border:0;background:#fff;color:var(--tinta);font-size:18px;line-height:1;cursor:pointer;padding:0}
+.capp-prog2 .movz .movs-velo .pts{display:flex;justify-content:center;gap:5px;margin-top:6px}
+.capp-prog2 .movz .movs-velo .pts i{width:6px;height:6px;border-radius:50%;background:#D5DEDC}
+.capp-prog2 .movz .movs-velo .pts i.on{background:var(--tinta);width:16px;border-radius:3px}
+/* ☰: la cabecita de la célula */
+.capp-menu-celula img.cab{width:46px;height:44px;object-fit:contain}
+.capp-estado2 .capp-estado-nueva.vuelve{border-color:#E0A12E}

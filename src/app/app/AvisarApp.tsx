@@ -40,11 +40,12 @@ export function NoPuedoIr({ cita, horas, onHecho, onCerrar }: { cita: { id: stri
 const LADOS: [string, string][] = [['izquierdo', 'Izquierda'], ['derecho', 'Derecha'], ['bilateral', 'Las dos']]
 const DESDE = ['Desde hoy', 'Hace unos días', 'Hace semanas']
 /** MARCAR UNA ZONA en el muñeco 3D: dónde, qué lado, cuánto, desde cuándo y qué le pasa. */
-export function MeDuele({ onHecho }: { onHecho?: () => void }) {
-  const [zona, setZona] = useState<string | null>(null)
+export function MeDuele({ onHecho, inicial, recaida = false }: { onHecho?: () => void, inicial?: { zona: string, lado?: string | null }, recaida?: boolean }) {
+  // «ME HA VUELTO»: la zona y el lado de la molestia que tuvo, ya puestos.
+  const [zona, setZona] = useState<string | null>(() => inicial ? (ZONAS_CUERPO.find(x => x.nombre === inicial.zona)?.id ?? null) : null)
   const [cerca, setCerca] = useState<string[]>([])
   const [todas, setTodas] = useState(false)
-  const [lado, setLado] = useState('')
+  const [lado, setLado] = useState(inicial?.lado || '')
   const [eva, setEva] = useState<number | null>(null)
   const [desde, setDesde] = useState('')
   const [texto, setTexto] = useState('')
@@ -54,7 +55,7 @@ export function MeDuele({ onHecho }: { onHecho?: () => void }) {
   async function enviar() {
     if (!z) { setError('Toca en el muñeco la zona.'); return }
     setEstado('enviando'); setError('')
-    const { data, error } = await supabase.rpc('app_avisar_molestia', { zona: z.nombre, lado: lado || null, eva: eva ?? 0, desde, texto: texto.trim() })
+    const { data, error } = await supabase.rpc('app_avisar_molestia', { zona: z.nombre, lado: lado || null, eva: eva ?? 0, desde, texto: recaida ? 'Le ha vuelto (recaída)' + (texto.trim() ? ' · ' + texto.trim() : '') : texto.trim() })
     if (error || data !== 'ok') { setError(error ? 'No se ha podido enviar. Inténtalo otra vez.' : String(data)); setEstado(''); return }
     setEstado('ok'); onHecho?.()
   }

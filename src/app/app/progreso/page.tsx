@@ -220,7 +220,13 @@ function Tarjetas({ g, orden }: { g: Record<string, Grupo>, orden: string[] }) {
       const muneco = zz.zona && esGrados(m.uni)
       return <div key={zn} className="movz">
         <div className="zt"><Ico n={zz.ico}/><b>{zn}</b></div>
-        {nombres.length > 1 && <div className="movs">{nombres.map(n => <button key={n} type="button" className={n === sel ? 'on' : ''} onClick={() => setElegido(e => ({ ...e, [zn]: n }))}>{n}</button>)}</div>}
+        {nombres.length > 1 && (() => {
+          const i = nombres.indexOf(sel), ir = (k: number) => setElegido(e => ({ ...e, [zn]: nombres[(i + k + nombres.length) % nombres.length] }))
+          return <div className="movs movs-velo">
+            <div className="fila"><button type="button" onClick={() => ir(-1)} aria-label="Anterior">‹</button><b onClick={() => ir(1)}>{sel}</b><button type="button" onClick={() => ir(1)} aria-label="Siguiente">›</button></div>
+            <div className="pts">{nombres.map((n, j) => <i key={n} className={j === i ? 'on' : ''}/>)}</div>
+          </div>
+        })()}
         <div className="top">
           {muneco && <div className="fig"><Figura zona={zz.zona!} mov={sel} der={der} izq={izq} norma={m.ref}/></div>}
           <div className="val">
