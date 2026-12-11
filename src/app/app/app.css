@@ -1111,3 +1111,19 @@ html:has(.capp),html:has(.capp) body{height:auto;min-height:100%}
 .capp-estado2 .compartir .privacidad .acepto input{width:18px;height:18px;accent-color:#3E7179}
 .capp-ver .cab .consent{color:#2F6B4F!important;font-weight:700;margin-top:2px}
 .capp-ver .fila .nota{font-weight:400;color:var(--gris)}
+
+/* ¿Cómo estás? · cómo va: botones más finos con iconos de línea */
+.capp-estado2 .capp-como{gap:5px;margin:8px 0}
+.capp-estado2 .capp-como button{flex-direction:row;justify-content:center;gap:4px;padding:8px 2px;border-radius:10px;font-size:11.5px;background:#F6FAF9;border:1px solid #E2ECEA;color:var(--gris)}
+.capp-estado2 .capp-como .c-mejor{color:#2F8F5B}.capp-estado2 .capp-como .c-peor{color:#C8692A}.capp-estado2 .capp-como .c-curada{color:#3E7179}
+.capp-estado2 .capp-como button.on{color:#fff;border-color:transparent}
+.capp-estado2 .capp-como .c-mejor.on{background:#2F8F5B}.capp-estado2 .capp-como .c-igual.on{background:#6B7775}.capp-estado2 .capp-como .c-peor.on{background:#C8692A}.capp-estado2 .capp-como .c-curada.on{background:#3E7179}
+.capp-estado2 .capp-avisar-eva button{font-size:12px;border:1px solid #E2ECEA}
+/* Ojo sencillo */
+.capp-estado2 .cosa .ojo{color:var(--tinta);display:grid;place-items:center}
+.capp-estado2 .cosa.oculta .ojo{color:#B05A5A}
+.capp-estado2 .leyenda{display:flex;align-items:center;gap:4px;flex-wrap:wrap}.capp-estado2 .leyenda svg{width:14px;height:14px}
+.capp-estado2 .compartir .suelta .ojo{display:grid;place-items:center;color:var(--tinta)}
+.capp-estado2 .compartir .suelta.oculto .ojo{color:#B05A5A}
+.capp-estado2 .compartir .botones{flex-wrap:wrap}
+.capp-estado2 .compartir .capp-boton.wa{background:#25D366;color:#fff;text-decoration:none;text-align:center}

@@ -9,7 +9,10 @@ import QR from '../QR'
 // para decir si va mejor, igual o peor (con cuánto y una nota) o que ya no le molesta, y
 // marcar una zona nueva en el muñeco 3D. Todo llega a su ficha (Salud · Actualmente).
 
-const COMO: [string, string, string][] = [['mejor', '↑', 'Mejor'], ['igual', '=', 'Igual'], ['peor', '↓', 'Peor'], ['curada', '✓', 'Ya estoy bien']]
+const COMO: [string, string, string][] = [['mejor', 'M5 12l7-7 7 7M12 5v14', 'Mejor'], ['igual', 'M5 9h14M5 15h14', 'Igual'], ['peor', 'M5 12l7 7 7-7M12 19V5', 'Peor'], ['curada', 'M5 12.5l4.5 4.5L19 7', 'Ya estoy bien']]
+const Trazo = ({ d }: { d: string }) => <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d={d}/></svg>
+const OJO = 'M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12zM12 9.2a2.8 2.8 0 1 0 0 5.6 2.8 2.8 0 0 0 0-5.6z'
+const OJO_NO = 'M3 3l18 18M10.6 5.1A9.9 9.9 0 0 1 12 5c6.5 0 10 7 10 7a17 17 0 0 1-3.2 4.1M6.6 6.6C3.7 8.4 2 12 2 12s3.5 7 10 7c1.7 0 3.2-.5 4.5-1.2'
 const fecha = (f: string) => new Date(f.slice(0, 10) + 'T12:00:00').toLocaleDateString('es-ES', { day: 'numeric', month: 'short' }).replace('.', '')
 const ladoTxt = (l?: string | null) => l === 'izquierdo' ? ' izquierda' : l === 'derecho' ? ' derecha' : l === 'bilateral' ? ' (las dos)' : ''
 
@@ -30,7 +33,7 @@ function Seguir({ m, onHecho }: { m: any, onHecho: () => void }) {
       <b>{m.zona}{ladoTxt(m.lado)}</b>
       <small>Desde el {fecha(m.desde || new Date().toISOString())}{m.eva != null ? ` · la última vez ${m.eva}/10` : ''}</small>
       {ok ? <p className="ok">✓ {ok}</p> : <>
-        <div className="capp-como">{COMO.map(([k, s, t]) => <button key={k} type="button" className={`c-${k}${como === k ? ' on' : ''}`} onClick={() => setComo(como === k ? '' : k)}><b>{s}</b>{t}</button>)}</div>
+        <div className="capp-como">{COMO.map(([k, s, t]) => <button key={k} type="button" className={`c-${k}${como === k ? ' on' : ''}`} onClick={() => setComo(como === k ? '' : k)}><Trazo d={s}/>{t}</button>)}</div>
         {como && <>
           {como !== 'curada' && <><p style={{ margin: '4px 0' }}>¿Cuánto lo notas ahora? (0-10)</p>
             <div className="capp-avisar-eva">{Array.from({ length: 11 }, (_, n) => <button key={n} type="button" className={eva === n ? 'on' : ''} onClick={() => setEva(n)}>{n}</button>)}</div></>}
@@ -122,7 +125,7 @@ function Compartir({ salud }: { salud: any }) {
       {HIST.flatMap(([k, t]) => (salud?.[k] || []).map((x: any) => {
         const id = `${k}|${x.nombre}`, oculto = items.includes(id)
         return <button key={id} type="button" className={'suelta' + (oculto ? ' oculto' : '')} onClick={() => setItems(alterna(items, id))}>
-          <span>{oculto ? '🙈' : '👁'}</span><b>{x.nombre}</b><em>{t}</em></button>
+          <span className="ojo"><Trazo d={oculto ? OJO_NO : OJO}/></span><b>{x.nombre}</b><em>{t}</em></button>
       }))}
     </div>}
     <div className="privacidad">
@@ -151,8 +154,9 @@ function Compartir({ salud }: { salud: any }) {
     <p className="enlace">{url.replace(/^https?:\/\//, '')}</p>
     <p className="vale">{c.acepta_el ? `Con tu consentimiento del ${fecha(c.acepta_el)} · ` : ''}válido hasta el {fecha(c.caduca)}</p>
     <div className="botones">
+      <a className="capp-boton wa" href={`https://wa.me/?text=${encodeURIComponent('Te comparto mi informe de entreno: ' + url)}`} target="_blank" rel="noreferrer">WhatsApp</a>
       {typeof navigator !== 'undefined' && (navigator as any).share
-        ? <button type="button" className="capp-boton" onClick={() => (navigator as any).share({ title: 'Mi informe de entreno', url }).catch(() => {})}>Enviar</button> : null}
+        ? <button type="button" className="capp-boton secundario" onClick={() => (navigator as any).share({ title: 'Mi informe de entreno', text: 'Te comparto mi informe de entreno', url }).catch(() => {})}>Otras apps</button> : null}
       <button type="button" className="capp-boton secundario" onClick={() => { navigator.clipboard?.writeText(url).then(() => { setCopiado(true); setTimeout(() => setCopiado(false), 1500) }) }}>{copiado ? '✓ Copiado' : 'Copiar enlace'}</button>
     </div>
     {verQR ? <div className="qr"><QR texto={url} tam={180}/></div>
@@ -205,11 +209,11 @@ function Historial({ salud }: { salud: any }) {
             const id = `${k}|${x.nombre}`, d = det(k, x), oc = ocultos.includes(id)
             return <div key={i} className={'cosa' + (oc ? ' oculta' : '')}>
               <div className="lin"><button type="button" className="nom" onClick={() => setCosa(cosa === id ? null : id)}>{x.nombre}{d.length ? <i>{cosa === id ? '▴' : '▾'}</i> : null}</button>
-                <button type="button" className="ojo" onClick={() => ojo(id)} aria-label={oc ? 'Se compartirá' : 'No compartir'}>{oc ? '🙈' : '👁'}</button></div>
+                <button type="button" className="ojo" onClick={() => ojo(id)} aria-label={oc ? 'No se comparte (tocar para compartir)' : 'Se comparte (tocar para no compartir)'}><Trazo d={oc ? OJO_NO : OJO}/></button></div>
               {cosa === id && d.length > 0 && <ul>{d.map((l, j) => <li key={j}>{l}</li>)}</ul>}
             </div>
           })}
-          {xs.length > 0 && <p className="vacio">👁 se comparte · 🙈 no se comparte</p>}
+          {xs.length > 0 && <p className="vacio leyenda"><Trazo d={OJO}/> se comparte · <Trazo d={OJO_NO}/> no se comparte</p>}
         </div>}
       </div>
     })}
