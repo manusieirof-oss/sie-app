@@ -42,7 +42,7 @@ A y C funcionan sobre lo que ya hay y no la necesitan.
 
 | Parte | Hecho | Lo que falta |
 |---|---|---|
-| A · Cliente del centro | ~80 % | Autovalorarse con la cámara, avisos al móvil fiables, pulir Entreno |
+| A · Cliente del centro | ~90 % | Hecho en dic.: autovalorarse con la cámara, Novedades y Mensajes, recaída, Progreso en dos pestañas. Falta: esfuerzo de la sesión y RIR por ejercicio (lo ve el centro en grande), Novedades de un entreno con su detalle dentro, avisos al móvil fiables, pulir Entreno |
 | C · A distancia | ~40 % | Cobro online, programa semanal, feedback por vídeo |
 | B · Usuario libre | ~25 % | Registro abierto, entreno propio completo, vincularse a un centro con código |
 | Profesional invitado | ~20 % | Hoy solo lee; falta cuenta propia y poder escribir |
