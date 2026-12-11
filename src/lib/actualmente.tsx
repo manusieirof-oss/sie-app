@@ -30,9 +30,14 @@ export function llevaTexto(desde?: string | null) {
 const LADO_TXT: Record<string, string> = { izquierdo: 'izquierdo', derecho: 'derecho', bilateral: 'los dos lados' }
 /** «Dolor lateral de hombro · derecho»: el nombre (de la biblioteca) y su lado si lo tiene. */
 export const textoActualmente = (a: any) => {
+  if (esDeApp(a)) return limpiarApp(a?.descripcion) + ' · 📱 desde la app'
   const n = (a?.descripcion || '').trim() || LBL_ALERTA[a?.tipo] || a?.tipo || ''
   return a?.lado ? `${n} · ${LADO_TXT[a.lado] || a.lado}` : n
 }
+/** LO QUE EL CLIENTE AVISA DESDE SU APP (sql/app-17): «Desde la app · Rodilla izquierdo · 6/10 · …».
+ *  Sale igual que lo que apuntamos nosotros, con «📱 desde la app» para saber de dónde viene. */
+export const esDeApp = (x: any) => /^Desde la app ·/.test(String(x?.descripcion || x?.observaciones || '').trim())
+export const limpiarApp = (t: any) => String(t || '').trim().replace(/^Desde la app · /, '')
 
 /** LA FRANJA: cuánto lleva así. Con fecha prevista de fin, hasta dónde va; sin ella, solo lo que lleva. */
 export function FranjaActualmente({ a, ancho = 260, claro = false }: { a: any, ancho?: number, claro?: boolean }) {

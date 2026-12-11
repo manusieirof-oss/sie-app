@@ -82,12 +82,15 @@ export default function NovedadesPage() {
       {error && <div style={{ color: 'var(--red)', fontSize: 13, marginBottom: 10 }}>{error}</div>}
       {items && lista.length === 0 && <div style={{ color: 'var(--gr)', fontSize: 14, padding: '30px 0', textAlign: 'center' }}>{filtro === 'vistos' ? 'Aún no has marcado nada como visto.' : 'Todo al día. 👌'}</div>}
       {lista.map(x => {
-        const tp = TIPOS[x.tipo] || { ico: '•', fondo: '#EEE' }
+        // CÓMO ESTÁ: mejor ↑ verde · igual = · peor ↓ rojo · ya no le molesta ✓.
+        const como = x.tipo === 'como' ? (/ya no le molesta/.test(x.titulo) ? { ico: '✓', fondo: '#DDEFE3', c: '#2F6B4F' } : /está mejor/.test(x.titulo) ? { ico: '↑', fondo: '#E7F2EC', c: '#2F6B4F' }
+          : /está peor/.test(x.titulo) ? { ico: '↓', fondo: '#FDE7E5', c: '#B03A32' } : /está igual/.test(x.titulo) ? { ico: '=', fondo: '#EEECE6', c: '#555' } : null) : null
+        const tp = como || TIPOS[x.tipo] || { ico: '•', fondo: '#EEE' }
         const resp: any[] = x.respuestas || []
         return (
           <div key={x.id} style={{ background: 'var(--w)', border: '1px solid var(--bd)', borderLeft: x.visto_el ? '1px solid var(--bd)' : '4px solid #D9443B', borderRadius: 12, padding: '11px 13px', marginBottom: 8 }}>
             <div style={{ display: 'flex', gap: 12, alignItems: 'flex-start' }}>
-              <div style={{ width: 34, height: 34, borderRadius: '50%', background: tp.fondo, display: 'grid', placeItems: 'center', fontSize: 16, flex: 'none' }}>{tp.ico}</div>
+              <div style={{ width: 34, height: 34, borderRadius: '50%', background: tp.fondo, display: 'grid', placeItems: 'center', fontSize: 16, fontWeight: 800, color: (tp as any).c, flex: 'none' }}>{tp.ico}</div>
               <div style={{ flex: 1, minWidth: 0 }}>
                 <div style={{ fontSize: 14.5, color: 'var(--n)', lineHeight: 1.35 }}>
                   <Link href={`/pacientes/${x.paciente_id}`} style={{ fontWeight: 700, color: 'var(--n)' }}>{x.nombre || 'Cliente'}</Link> · {x.titulo}

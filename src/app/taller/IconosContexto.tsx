@@ -1,4 +1,5 @@
 'use client'
+import { esDeApp, limpiarApp } from '@/lib/actualmente'
 import { useEffect, useRef, useState } from 'react'
 import { supabase } from '@/lib/supabase'
 import { Ic } from '@/lib/icons'
@@ -59,8 +60,8 @@ function Boton({ g, abierto, onPulsar }: { g: Grupo, abierto: boolean, onPulsar:
           letterSpacing: .4, marginBottom: 6 }}>{g.label}</div>
         {g.items.map((it: any, i: number) => (
           <div key={i} style={{ fontSize: 12, color: 'var(--n)', padding: '4px 0', lineHeight: 1.45 }}>
-            · {it.nombre || it.titulo || it.texto || it.descripcion || '—'}
-            {it.zona && <span style={{ color: 'var(--grl)' }}> · {it.zona}</span>}
+            · {esDeApp(it) ? <>{limpiarApp(it.descripcion || it.observaciones)} <span style={{ color: 'var(--gr)' }}>· 📱 desde la app</span></> : <>{it.nombre || it.titulo || it.texto || it.descripcion || '—'}
+            {it.zona && <span style={{ color: 'var(--grl)' }}> · {it.zona}</span>}</>}
           </div>
         ))}
       </Flotante>
@@ -169,8 +170,8 @@ export function TextoContexto({ ctx = {} }: { ctx?: any }) {
         <span key={g.k + i} style={{ fontSize: 12.5, lineHeight: 1.35, padding: '4px 10px', borderRadius: 10,
           background: g.fondo, color: 'var(--n)', border: '1px solid transparent', maxWidth: 420 }}>
           <b style={{ color: g.color, fontWeight: 600, fontSize: 11, textTransform: 'uppercase', letterSpacing: .3, marginRight: 6 }}>{g.label}</b>
-          {it.nombre || it.titulo || it.texto || it.descripcion || '—'}
-          {it.zona && <span style={{ color: 'var(--gr)' }}> · {it.zona}</span>}
+          {esDeApp(it) ? <>{limpiarApp(it.descripcion || it.observaciones)}<span style={{ color: 'var(--gr)' }}> · 📱 desde la app</span></> : <>{it.nombre || it.titulo || it.texto || it.descripcion || '—'}
+          {it.zona && <span style={{ color: 'var(--gr)' }}> · {it.zona}</span>}</>}
         </span>
       )))}
     </div>
