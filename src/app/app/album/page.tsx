@@ -140,8 +140,8 @@ export default function Album() {
                 <div className="dorso" role="dialog" aria-label={abierto.nombre}>
                   <div className="cab">
                     <span><small>{abierto.zona}</small><b>{abierto.nombre}</b></span>
-                    <button type="button" className={'ic' + (abierto.favorito ? ' on' : '')} onClick={() => favorito(abierto)} aria-label={abierto.favorito ? 'Quitar de favoritos' : 'Añadir a favoritos'}>{abierto.favorito ? '♥' : '♡'}</button>
-                    <button type="button" className="ic" onClick={() => setDetalle(false)} aria-label="Dar la vuelta">⟲</button>
+                    <button type="button" className={'ic' + (abierto.favorito ? ' on' : '')} onClick={() => favorito(abierto)} aria-label={abierto.favorito ? 'Quitar de favoritos' : 'Añadir a favoritos'}><Ico n="favorito"/></button>
+                    <button type="button" className="ic" onClick={() => setDetalle(false)} aria-label="Dar la vuelta"><Ico n="girar"/></button>
                   </div>
                   <div className="datos">
                     <div><b>{abierto.vistas}</b><span>veces</span></div>

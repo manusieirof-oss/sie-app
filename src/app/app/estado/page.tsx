@@ -4,6 +4,7 @@ import { supabase } from '@/lib/supabase'
 import Navegacion from '../Navegacion'
 import { MeDuele } from '../AvisarApp'
 import QR from '../QR'
+import Ico from '../Ico'
 
 // CUÉNTANOS CÓMO ESTÁS (sql/app-18). Sin hacer hincapié en dolores: lo que nos contó,
 // para decir si va mejor, igual o peor (con cuánto y una nota) o que ya no le molesta, y
@@ -33,7 +34,7 @@ function Seguir({ m, onHecho }: { m: any, onHecho: () => void }) {
       <b>{m.zona}{ladoTxt(m.lado)}</b>
       <small>Desde el {fecha(m.desde || new Date().toISOString())}{m.eva != null ? ` · la última vez ${m.eva}/10` : ''}</small>
       {ok ? <p className="ok">✓ {ok}</p> : <>
-        <div className="capp-como">{COMO.map(([k, s, t]) => <button key={k} type="button" className={`c-${k}${como === k ? ' on' : ''}`} onClick={() => setComo(como === k ? '' : k)}><Trazo d={s}/>{t}</button>)}</div>
+        <div className="capp-como">{COMO.map(([k, s, t]) => <button key={k} type="button" className={`c-${k}${como === k ? ' on' : ''}`} onClick={() => setComo(como === k ? '' : k)}><Ico n={k}/>{t}</button>)}</div>
         {como && <>
           {como !== 'curada' && <><p style={{ margin: '4px 0' }}>¿Cuánto lo notas ahora? (0-10)</p>
             <div className="capp-avisar-eva">{Array.from({ length: 11 }, (_, n) => <button key={n} type="button" className={eva === n ? 'on' : ''} onClick={() => setEva(n)}>{n}</button>)}</div></>}
@@ -125,11 +126,11 @@ function Compartir({ salud }: { salud: any }) {
       {HIST.flatMap(([k, t]) => (salud?.[k] || []).map((x: any) => {
         const id = `${k}|${x.nombre}`, oculto = items.includes(id)
         return <button key={id} type="button" className={'suelta' + (oculto ? ' oculto' : '')} onClick={() => setItems(alterna(items, id))}>
-          <span className="ojo"><Trazo d={oculto ? OJO_NO : OJO}/></span><b>{x.nombre}</b><em>{t}</em></button>
+          <span className="ojo"><Ico n={oculto ? 'ojo_no' : 'ojo'}/></span><b>{x.nombre}</b><em>{t}</em></button>
       }))}
     </div>}
     <div className="privacidad">
-      <b>Tu privacidad</b>
+      <b className="conico"><Ico n="privacidad"/> Tu privacidad</b>
       <ul><li>Solo se ve lo que has elegido.</li><li>El enlace caduca a los 30 días.</li><li>Puedes dejar de compartirlo en cualquier momento.</li><li>Responsable de tus datos: {centro}.</li></ul>
       <p className="txt">{texto}</p>
       <label className="acepto"><input type="checkbox" checked={acepto} onChange={e => setAcepto(e.target.checked)}/> Estoy de acuerdo</label>
@@ -150,7 +151,7 @@ function Compartir({ salud }: { salud: any }) {
   </div>
 
   return <div className="compartir">
-    <p className="tit">Tu enlace está listo</p>
+    <p className="tit conico"><Ico n="compartir"/> Tu enlace está listo</p>
     <p className="enlace">{url.replace(/^https?:\/\//, '')}</p>
     <p className="vale">{c.acepta_el ? `Con tu consentimiento del ${fecha(c.acepta_el)} · ` : ''}válido hasta el {fecha(c.caduca)}</p>
     <div className="botones">
@@ -160,7 +161,7 @@ function Compartir({ salud }: { salud: any }) {
       <button type="button" className="capp-boton secundario" onClick={() => { navigator.clipboard?.writeText(url).then(() => { setCopiado(true); setTimeout(() => setCopiado(false), 1500) }) }}>{copiado ? '✓ Copiado' : 'Copiar enlace'}</button>
     </div>
     {verQR ? <div className="qr"><QR texto={url} tam={180}/></div>
-      : <button type="button" className="verqr" onClick={() => setVerQR(true)}>Mostrar QR (si lo tienes delante)</button>}
+      : <button type="button" className="verqr" onClick={() => setVerQR(true)}><Ico n="qr"/> Mostrar QR (si lo tienes delante)</button>}
     <button type="button" className="verqr" onClick={empezar}>Cambiar lo que se ve (crea un enlace nuevo)</button>
     <button type="button" className="quitar" onClick={quitar}>Dejar de compartir</button>
   </div>
@@ -203,17 +204,17 @@ function Historial({ salud }: { salud: any }) {
     {HIST.map(([k, t]) => {
       const xs: any[] = salud?.[k] || []
       return <div key={k} className={'carpeta' + (abierta === k ? ' abierta' : '')}>
-        <button type="button" className="tapa" onClick={() => setAbierta(abierta === k ? null : k)}><span>{t}</span><em>{xs.length}</em><i>{abierta === k ? '▴' : '▾'}</i></button>
+        <button type="button" className="tapa" onClick={() => setAbierta(abierta === k ? null : k)}><Ico n="carpeta"/><span>{t}</span><em>{xs.length}</em><i>{abierta === k ? '▴' : '▾'}</i></button>
         {abierta === k && <div className="dentro">
           {!xs.length ? <p className="vacio">No hay nada apuntado.</p> : xs.map((x: any, i: number) => {
             const id = `${k}|${x.nombre}`, d = det(k, x), oc = ocultos.includes(id)
             return <div key={i} className={'cosa' + (oc ? ' oculta' : '')}>
               <div className="lin"><button type="button" className="nom" onClick={() => setCosa(cosa === id ? null : id)}>{x.nombre}{d.length ? <i>{cosa === id ? '▴' : '▾'}</i> : null}</button>
-                <button type="button" className="ojo" onClick={() => ojo(id)} aria-label={oc ? 'No se comparte (tocar para compartir)' : 'Se comparte (tocar para no compartir)'}><Trazo d={oc ? OJO_NO : OJO}/></button></div>
+                <button type="button" className="ojo" onClick={() => ojo(id)} aria-label={oc ? 'No se comparte (tocar para compartir)' : 'Se comparte (tocar para no compartir)'}><Ico n={oc ? 'ojo_no' : 'ojo'}/></button></div>
               {cosa === id && d.length > 0 && <ul>{d.map((l, j) => <li key={j}>{l}</li>)}</ul>}
             </div>
           })}
-          {xs.length > 0 && <p className="vacio leyenda"><Trazo d={OJO}/> se comparte · <Trazo d={OJO_NO}/> no se comparte</p>}
+          {xs.length > 0 && <p className="vacio leyenda"><Ico n="ojo"/> se comparte · <Ico n="ojo_no"/> no se comparte</p>}
         </div>}
       </div>
     })}
