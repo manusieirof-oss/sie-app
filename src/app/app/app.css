@@ -1069,3 +1069,45 @@ button.capp-ini-mece{border:0;background:none;padding:0;cursor:pointer;font:inhe
 .capp-ver .promo .contacto{display:flex;gap:8px;flex-wrap:wrap}
 .capp-ver .promo .contacto a{flex:1;text-align:center;padding:10px;border-radius:10px;background:rgba(255,255,255,.14);color:#fff;font-weight:800;text-decoration:none;font-size:14px}
 .capp-ver .promo .contacto a.si{background:#F2B33D;color:#3B2A06}
+
+/* El difuminado de arriba de Safari toma el color de fondo de la página: que sea el de cada pantalla */
+html:has(.capp-ini),html:has(.capp-ini) body{background:#173B40}
+html:has(.capp-alb),html:has(.capp-alb) body{background:#2C6E76}
+html:has(.capp-cita),html:has(.capp-cita) body{background:#1F4A50}
+html:has(.capp),html:has(.capp) body{height:auto;min-height:100%}
+.capp-ini{padding-top:max(40px,calc(env(safe-area-inset-top) + 26px))}
+/* Hojas de abajo: ✕ siempre a la vista */
+.capp-hoja-x{position:sticky;top:0;float:right;margin:-8px -6px 0 0;width:36px;height:36px;border-radius:50%;border:0;background:var(--blanco);color:var(--tinta);font-size:16px;box-shadow:0 2px 8px rgba(0,0,0,.12);cursor:pointer;z-index:2}
+/* ¿Cómo estás? sin título (las carpetas arriba) */
+.capp-estado2 .carpetas{margin-top:0}
+/* Historial: carpetas una debajo de otra */
+.capp-estado2 .archivador{display:grid;gap:8px}
+.capp-estado2 .carpeta{background:var(--blanco);border-radius:14px;overflow:hidden;border-left:5px solid #A8CDD1}
+.capp-estado2 .carpeta.abierta{border-left-color:var(--tinta)}
+.capp-estado2 .carpeta .tapa{width:100%;display:flex;align-items:center;gap:8px;border:0;background:none;padding:12px 14px;font:800 14px inherit;font-family:inherit;color:var(--tinta);cursor:pointer;text-align:left}
+.capp-estado2 .carpeta .tapa span{flex:1}.capp-estado2 .carpeta .tapa em{font-style:normal;font-size:12px;background:#EEF5F3;border-radius:99px;padding:1px 8px;color:var(--gris)}
+.capp-estado2 .carpeta .tapa i{font-style:normal;color:var(--gris)}
+.capp-estado2 .carpeta .dentro{padding:0 12px 10px}
+.capp-estado2 .cosa{background:#F6FAF9;border-radius:10px;padding:8px 10px;margin-bottom:6px}
+.capp-estado2 .cosa.oculta{opacity:.5}
+.capp-estado2 .cosa .lin{display:flex;align-items:center;gap:8px}
+.capp-estado2 .cosa .nom{flex:1;border:0;background:none;padding:0;text-align:left;font:700 14px inherit;font-family:inherit;color:var(--tinta);cursor:pointer;display:flex;justify-content:space-between;gap:6px}
+.capp-estado2 .cosa .nom i{font-style:normal;color:var(--gris)}
+.capp-estado2 .cosa .ojo{border:0;background:none;font-size:17px;cursor:pointer;padding:2px}
+.capp-estado2 .cosa ul{margin:6px 0 0 16px;font-size:13px;color:var(--gris)}
+/* Compartir: elegir y consentimiento */
+.capp-estado2 .compartir.elegir{text-align:left}
+.capp-estado2 .compartir .op{display:flex;gap:10px;align-items:flex-start;background:#F6FAF9;border-radius:10px;padding:9px 10px;margin-bottom:6px;cursor:pointer}
+.capp-estado2 .compartir .op input{margin-top:3px;width:18px;height:18px;accent-color:#3E7179}
+.capp-estado2 .compartir .op b{display:block;font-size:14px}.capp-estado2 .compartir .op small{font-size:12px;color:var(--gris)}
+.capp-estado2 .compartir .sueltas{margin:10px 0}.capp-estado2 .compartir .sueltas>small{display:block;font-size:12px;color:var(--gris);margin-bottom:6px}
+.capp-estado2 .compartir .suelta{display:flex;align-items:center;gap:8px;width:100%;border:0;background:#fff;border:1px solid #E2ECEA;border-radius:10px;padding:7px 10px;margin-bottom:5px;font-family:inherit;cursor:pointer;text-align:left}
+.capp-estado2 .compartir .suelta b{flex:1;font-size:13.5px;color:var(--tinta)}.capp-estado2 .compartir .suelta em{font-style:normal;font-size:11px;color:var(--gris)}
+.capp-estado2 .compartir .suelta.oculto{opacity:.55;text-decoration:line-through}
+.capp-estado2 .compartir .privacidad{background:#FFF8E6;border:1px solid #F0DFAE;border-radius:12px;padding:10px 12px;margin:12px 0;font-size:13px}
+.capp-estado2 .compartir .privacidad ul{margin:4px 0 6px 18px}
+.capp-estado2 .compartir .privacidad .txt{font-size:12px;color:#6A5214;margin:6px 0}
+.capp-estado2 .compartir .privacidad .acepto{display:flex;gap:8px;align-items:center;font-weight:800;color:var(--tinta)}
+.capp-estado2 .compartir .privacidad .acepto input{width:18px;height:18px;accent-color:#3E7179}
+.capp-ver .cab .consent{color:#2F6B4F!important;font-weight:700;margin-top:2px}
+.capp-ver .fila .nota{font-weight:400;color:var(--gris)}

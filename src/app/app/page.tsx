@@ -151,6 +151,7 @@ export default function InicioApp() {
 
       {hoja && <div className="capp-j-velo" onClick={cerrarHoja}>
         <div className="capp-j-hoja" onClick={e => e.stopPropagation()}>
+          <button type="button" className="capp-hoja-x" onClick={cerrarHoja} aria-label="Cerrar">✕</button>
           {hoja === 'avisos' && <Avisos/>}
           {hoja === 'sobre' && <section className="capp-aviso-sobre">
             <span className="mini-sobre grande" aria-hidden/>

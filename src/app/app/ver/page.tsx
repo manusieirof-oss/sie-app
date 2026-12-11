@@ -28,7 +28,7 @@ export default function Ver() {
       <header className="cab">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         {d.logo ? <img src={d.logo} alt={d.centro || ''}/> : <b>{d.centro}</b>}
-        <div><small>Informe compartido por</small><h1>{d.nombre}</h1><small>Válido hasta el {fecha(d.caduca)}</small></div>
+        <div><small>Informe compartido por</small><h1>{d.nombre}</h1><small>Válido hasta el {fecha(d.caduca)}</small>{d.acepta_el && <small className="consent">Compartido con el consentimiento de {d.nombre} el {fecha(d.acepta_el)}</small>}</div>
       </header>
 
       {c && <section><h2>1 · Su entreno (últimos 3 meses)</h2>
@@ -39,16 +39,22 @@ export default function Ver() {
         <h3>Músculos</h3>{barras(c.mus)}
         <h3>Articulaciones</h3>{barras(c.zon)}
       </section>}
-      <section><h2>2 · Lo que tiene que mejorar</h2>
+      {!(d.ocultas || []).includes('mejorar') && <section><h2>2 · Lo que tiene que mejorar</h2>
         <p className="sub">Lo valorado en el centro con sus tests.</p>
         {s.mejorar?.length ? s.mejorar.map((m: any, i: number) => <div key={i} className="fila"><b>{m.texto}{m.lado && m.lado !== 'bilateral' ? ` · ${m.lado}` : ''}</b><small>{m.test || 'Test'} · {fecha(m.fecha)}</small></div>) : <p className="vacio">Nada pendiente.</p>}
-      </section>
-      <section><h2>3 · Historial</h2>
-        {!s.patologias?.length && !s.operaciones?.length && !d.molestias?.length && <p className="vacio">Nada registrado.</p>}
-        {(s.patologias || []).map((p: any, i: number) => <div key={'p' + i} className="fila"><b>{p.nombre}{p.lado && p.lado !== 'bilateral' ? ` · ${p.lado}` : ''}</b>{p.estado && <small>{p.estado}</small>}</div>)}
-        {(s.operaciones || []).map((o: any, i: number) => <div key={'o' + i} className="fila"><b>Operación: {o.nombre}</b>{o.fecha && <small>{fecha(o.fecha)}</small>}</div>)}
-        {(d.molestias || []).map((m: any, i: number) => <div key={'m' + i} className="fila"><b>Molestia: {m.zona}{m.lado && m.lado !== 'bilateral' ? ` · ${m.lado}` : ''}</b>{m.eva != null && <small>{m.eva}/10</small>}</div>)}
-      </section>
+      </section>}
+      {!(d.ocultas || []).includes('historial') && <section><h2>3 · Historial</h2>
+        {(() => {
+          const G: [string, string][] = [['patologias', 'Patologías'], ['operaciones', 'Operaciones'], ['medicacion', 'Medicación'], ['alergias', 'Alergias'], ['intolerancias', 'Intolerancias']]
+          const hay = G.some(([k]) => (s[k] || []).length) || (d.molestias || []).length
+          if (!hay) return <p className="vacio">Nada registrado.</p>
+          return <>{G.filter(([k]) => (s[k] || []).length).map(([k, t]) => <div key={k}><h3>{t}</h3>
+            {s[k].map((x: any, i: number) => <div key={i} className="fila"><b>{x.nombre}{x.lado && x.lado !== 'bilateral' ? ` · ${x.lado}` : ''}{x.nota ? <span className="nota"> — {x.nota}</span> : null}</b>
+              <small>{[x.estado, x.frecuencia, x.fecha ? fecha(x.fecha) : ''].filter(Boolean).join(' · ')}</small></div>)}</div>)}
+            {(d.molestias || []).length > 0 && <><h3>Molestias actuales</h3>{d.molestias.map((m: any, i: number) => <div key={i} className="fila"><b>{m.zona}{m.lado && m.lado !== 'bilateral' ? ` · ${m.lado}` : ''}</b>{m.eva != null && <small>{m.eva}/10</small>}</div>)}</>}
+          </>
+        })()}
+      </section>}
       {/* PARA EL PROFESIONAL: qué es esta app y cómo usarla él también. */}
       <section className="promo">
         <h2>¿Te interesa esta app?</h2>

@@ -56,7 +56,6 @@ export default function Estado() {
   return (
     <>
       <main className="capp-col capp-con-nav capp-estado2">
-        <header className="capp-hola"><h1>¿Cómo estás?</h1></header>
         <div className="carpetas" role="tablist">{CARPETAS.map(([k, t]) => <button key={k} type="button" role="tab" aria-selected={carpeta === k} className={carpeta === k ? 'on' : ''} onClick={() => setCarpeta(k)}>{t}</button>)}</div>
 
         {carpeta === 'ultimo' && (mols === null ? <div className="capp-vacio">Un momento…</div> : <>
@@ -70,44 +69,95 @@ export default function Estado() {
 
         {carpeta === 'historial' && <Historial salud={salud}/>}
 
-        {carpeta === 'compartir' && <Compartir/>}
+        {carpeta === 'compartir' && <Compartir salud={salud}/>}
       </main>
       <Navegacion/>
     </>
   )
 }
 
-/* COMPARTIR CON TU SANITARIO: un enlace y su QR para tu fisio, médico u otro entrenador.
-   Ven tu historial, lo que entrenas (patrones, músculos, articulaciones), tu fuerza y tus
-   tests. Caduca a los 30 días; lo puedes quitar cuando quieras (sql/app-28). */
-function Compartir() {
-  const [c, setC] = useState<{ token: string, caduca: string } | null>(null)
+/* COMPARTIR CON TU SANITARIO: un enlace (y su QR si se tiene delante) para tu fisio, médico
+   u otro entrenador. Antes de crearlo eliges qué se ve (apartados y cosas sueltas de tu
+   historial) y das tu consentimiento, que queda guardado con la fecha. Cada enlace nuevo
+   anula el anterior. Caduca a los 30 días y lo puedes quitar cuando quieras (sql/app-31). */
+const OCULTOS_K = 'capp_ocultar'
+const leerOcultos = (): string[] => { try { return JSON.parse(localStorage.getItem(OCULTOS_K) || '[]') } catch { return [] } }
+const guardarOcultos = (xs: string[]) => { try { localStorage.setItem(OCULTOS_K, JSON.stringify(xs)) } catch {} }
+const HIST: [string, string][] = [['patologias', 'Patologías'], ['operaciones', 'Operaciones'], ['medicacion', 'Medicación'], ['alergias', 'Alergias'], ['intolerancias', 'Intolerancias']]
+
+function Compartir({ salud }: { salud: any }) {
+  const [c, setC] = useState<any>(undefined)
+  const [paso, setPaso] = useState<'ver' | 'elegir'>('ver')
+  const [secs, setSecs] = useState<string[]>([])      // apartados que NO se comparten
+  const [items, setItems] = useState<string[]>([])    // cosas sueltas que no se comparten
+  const [acepto, setAcepto] = useState(false)
   const [ocupado, setOcupado] = useState(false)
   const [copiado, setCopiado] = useState(false)
   const [verQR, setVerQR] = useState(false)
-  const url = c ? `${window.location.origin}/app/ver?t=${c.token}` : ''
-  async function crear() { setOcupado(true); const { data } = await supabase.rpc('app_compartir_crear'); setOcupado(false); if (data) setC(data as any) }
+  const [centro, setCentro] = useState('el centro')
+  useEffect(() => {
+    supabase.rpc('app_compartir_actual').then(({ data }) => setC(data || null))
+    supabase.rpc('app_opciones').then(({ data }) => { if ((data as any)?.centro) setCentro((data as any).centro) })
+  }, [])
+  const url = c?.token ? `${window.location.origin}/app/ver?t=${c.token}` : ''
+  const texto = `Autorizo a ${centro} a mostrar, mediante este enlace, la información que he elegido (resumen de mi entreno, lo que tengo que mejorar y mi historial de salud, salvo lo que he ocultado) a la persona con la que lo comparta. Sé que cualquiera que tenga el enlace podrá verla hasta que caduque (30 días) y que puedo dejar de compartirlo cuando quiera desde la app.`
+  const empezar = () => { setSecs([]); setItems(leerOcultos()); setAcepto(false); setPaso('elegir') }
+  async function crear() {
+    setOcupado(true)
+    const { data } = await supabase.rpc('app_compartir_crear', { acepta: `${texto} [${new Date().toLocaleString('es-ES')}]`, ocultar: { secciones: secs, items } })
+    setOcupado(false)
+    if (data) { setC({ ...(data as any), acepta_el: new Date().toISOString() }); setPaso('ver'); setVerQR(false) }
+  }
   async function quitar() { if (!confirm('¿Dejar de compartir? El enlace dejará de funcionar.')) return; await supabase.rpc('app_compartir_quitar'); setC(null) }
+  const alterna = (xs: string[], x: string) => xs.includes(x) ? xs.filter(y => y !== x) : [...xs, x]
+  if (c === undefined) return <p className="vacio">Un momento…</p>
+
+  if (paso === 'elegir') return <div className="compartir elegir">
+    <p className="tit">¿Qué quieres compartir?</p>
+    {([['entreno', 'Tu entreno', 'Patrones, músculos y articulaciones que trabajas'], ['mejorar', 'Lo que tienes que mejorar', 'Lo valorado en el centro'], ['historial', 'Tu historial', 'Patologías, operaciones, medicación, alergias…']] as [string, string, string][]).map(([k, t, d]) => (
+      <label key={k} className="op"><input type="checkbox" checked={!secs.includes(k)} onChange={() => setSecs(alterna(secs, k))}/><span><b>{t}</b><small>{d}</small></span></label>
+    ))}
+    {!secs.includes('historial') && HIST.some(([k]) => (salud?.[k] || []).length) && <div className="sueltas">
+      <small>Toca el ojo para no compartir algo concreto:</small>
+      {HIST.flatMap(([k, t]) => (salud?.[k] || []).map((x: any) => {
+        const id = `${k}|${x.nombre}`, oculto = items.includes(id)
+        return <button key={id} type="button" className={'suelta' + (oculto ? ' oculto' : '')} onClick={() => setItems(alterna(items, id))}>
+          <span>{oculto ? '🙈' : '👁'}</span><b>{x.nombre}</b><em>{t}</em></button>
+      }))}
+    </div>}
+    <div className="privacidad">
+      <b>Tu privacidad</b>
+      <ul><li>Solo se ve lo que has elegido.</li><li>El enlace caduca a los 30 días.</li><li>Puedes dejar de compartirlo en cualquier momento.</li><li>Responsable de tus datos: {centro}.</li></ul>
+      <p className="txt">{texto}</p>
+      <label className="acepto"><input type="checkbox" checked={acepto} onChange={e => setAcepto(e.target.checked)}/> Estoy de acuerdo</label>
+    </div>
+    <div className="botones">
+      <button type="button" className="capp-boton secundario" onClick={() => setPaso('ver')}>Cancelar</button>
+      <button type="button" className="capp-boton" disabled={!acepto || ocupado || secs.length === 3} onClick={crear}>{ocupado ? 'Creando…' : 'Aceptar y crear enlace'}</button>
+    </div>
+  </div>
+
   if (!c) return <div className="compartir">
     <p className="tit">¿Te va a ver otro profesional?</p>
     <p>Crea un enlace y mándaselo a tu fisio, médico o entrenador. Verá un resumen de:</p>
     <ul className="que"><li><b>Tu entreno</b>: qué patrones, músculos y articulaciones trabajas y cómo.</li>
       <li><b>Lo que tienes que mejorar</b>: lo que hemos valorado en el centro.</li>
-      <li><b>Tu historial</b>: patologías, operaciones y molestias.</li></ul>
-    <button type="button" className="capp-boton" disabled={ocupado} onClick={crear}>{ocupado ? 'Creando…' : 'Crear enlace y QR'}</button>
+      <li><b>Tu historial</b>: patologías, operaciones, medicación, alergias…</li></ul>
+    <button type="button" className="capp-boton" onClick={empezar}>Elegir qué compartir</button>
   </div>
+
   return <div className="compartir">
     <p className="tit">Tu enlace está listo</p>
     <p className="enlace">{url.replace(/^https?:\/\//, '')}</p>
-    <p className="vale">Válido hasta el {fecha(c.caduca)}</p>
+    <p className="vale">{c.acepta_el ? `Con tu consentimiento del ${fecha(c.acepta_el)} · ` : ''}válido hasta el {fecha(c.caduca)}</p>
     <div className="botones">
       {typeof navigator !== 'undefined' && (navigator as any).share
-        ? <button type="button" className="capp-boton" onClick={() => (navigator as any).share({ title: 'Mi informe de entreno', url }).catch(() => {})}>Enviar</button>
-        : null}
+        ? <button type="button" className="capp-boton" onClick={() => (navigator as any).share({ title: 'Mi informe de entreno', url }).catch(() => {})}>Enviar</button> : null}
       <button type="button" className="capp-boton secundario" onClick={() => { navigator.clipboard?.writeText(url).then(() => { setCopiado(true); setTimeout(() => setCopiado(false), 1500) }) }}>{copiado ? '✓ Copiado' : 'Copiar enlace'}</button>
     </div>
     {verQR ? <div className="qr"><QR texto={url} tam={180}/></div>
       : <button type="button" className="verqr" onClick={() => setVerQR(true)}>Mostrar QR (si lo tienes delante)</button>}
+    <button type="button" className="verqr" onClick={empezar}>Cambiar lo que se ve (crea un enlace nuevo)</button>
     <button type="button" className="quitar" onClick={quitar}>Dejar de compartir</button>
   </div>
 }
@@ -134,20 +184,34 @@ function Mejorar({ salud }: { salud: any }) {
   </>
 }
 
-/* TU HISTORIAL, en carpetas: patologías, operaciones, medicación, alergias e intolerancias. */
+/* TU HISTORIAL: una carpeta por tipo (se abre al tocarla) y, dentro, cada cosa con sus
+   detalles al tocarla. El ojo la marca para NO compartirla cuando mandes tu enlace. */
 function Historial({ salud }: { salud: any }) {
-  const CARP: [string, string, (x: any) => string, (x: any) => string][] = [
-    ['patologias', 'Patologías', x => `${x.nombre}${x.lado && x.lado !== 'bilateral' ? ` · ${x.lado}` : ''}`, x => x.estado || ''],
-    ['operaciones', 'Operaciones', x => x.nombre, x => x.fecha ? fecha(x.fecha) : ''],
-    ['medicacion', 'Medicación', x => x.nombre, x => x.frecuencia || ''],
-    ['alergias', 'Alergias', x => x.nombre, () => ''],
-    ['intolerancias', 'Intolerancias', x => x.nombre, () => ''],
-  ]
-  const [k, setK] = useState('patologias')
-  const c = CARP.find(x => x[0] === k)!, xs: any[] = salud?.[k] || []
-  return <>
-    <div className="subcarpetas">{CARP.map(([id, t]) => <button key={id} type="button" className={k === id ? 'on' : ''} onClick={() => setK(id)}>{t}<em>{(salud?.[id] || []).length}</em></button>)}</div>
-    <div className="hoja-carpeta">{xs.length ? xs.map((x: any, i: number) => <div key={i} className="fila"><b>{c[2](x)}</b>{c[3](x) && <small>{c[3](x)}</small>}</div>)
-      : <p className="vacio">No hay nada apuntado.</p>}</div>
-  </>
+  const [abierta, setAbierta] = useState<string | null>(null)
+  const [cosa, setCosa] = useState<string | null>(null)
+  const [ocultos, setOcultos] = useState<string[]>(() => typeof window === 'undefined' ? [] : leerOcultos())
+  const ojo = (id: string) => { const n = ocultos.includes(id) ? ocultos.filter(x => x !== id) : [...ocultos, id]; setOcultos(n); guardarOcultos(n) }
+  const det = (k: string, x: any) => [
+    x.lado && x.lado !== 'bilateral' ? `Lado: ${x.lado}` : '', x.zona ? `Zona: ${x.zona}` : '', x.estado ? `Estado: ${x.estado}` : '',
+    x.fecha ? `Fecha: ${fecha(x.fecha)}` : '', x.frecuencia ? `Cuándo: ${x.frecuencia}` : '', x.nota || '',
+  ].filter(Boolean)
+  return <div className="archivador">
+    {HIST.map(([k, t]) => {
+      const xs: any[] = salud?.[k] || []
+      return <div key={k} className={'carpeta' + (abierta === k ? ' abierta' : '')}>
+        <button type="button" className="tapa" onClick={() => setAbierta(abierta === k ? null : k)}><span>{t}</span><em>{xs.length}</em><i>{abierta === k ? '▴' : '▾'}</i></button>
+        {abierta === k && <div className="dentro">
+          {!xs.length ? <p className="vacio">No hay nada apuntado.</p> : xs.map((x: any, i: number) => {
+            const id = `${k}|${x.nombre}`, d = det(k, x), oc = ocultos.includes(id)
+            return <div key={i} className={'cosa' + (oc ? ' oculta' : '')}>
+              <div className="lin"><button type="button" className="nom" onClick={() => setCosa(cosa === id ? null : id)}>{x.nombre}{d.length ? <i>{cosa === id ? '▴' : '▾'}</i> : null}</button>
+                <button type="button" className="ojo" onClick={() => ojo(id)} aria-label={oc ? 'Se compartirá' : 'No compartir'}>{oc ? '🙈' : '👁'}</button></div>
+              {cosa === id && d.length > 0 && <ul>{d.map((l, j) => <li key={j}>{l}</li>)}</ul>}
+            </div>
+          })}
+          {xs.length > 0 && <p className="vacio">👁 se comparte · 🙈 no se comparte</p>}
+        </div>}
+      </div>
+    })}
+  </div>
 }
