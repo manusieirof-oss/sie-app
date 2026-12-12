@@ -34,7 +34,7 @@ export async function GET(req: Request) {
         alguno = true
       } catch (e: any) {
         // 404/410: ese móvil ya no existe o quitó los avisos. Fuera.
-        if (e?.statusCode === 404 || e?.statusCode === 410) await adm.from('app_push').delete().eq('endpoint', sub.endpoint)
+        if (e?.statusCode === 404 || e?.statusCode === 410 || /VapidPkHashMismatch|mismatch/i.test(String(e?.body || ''))) await adm.from('app_push').delete().eq('endpoint', sub.endpoint)
         else fallidos++
       }
     }

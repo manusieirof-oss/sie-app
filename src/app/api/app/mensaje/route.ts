@@ -50,6 +50,7 @@ export async function POST(req: Request) {
           movil = true
         } catch (e: any) {
           if (e?.statusCode === 404 || e?.statusCode === 410) { await adm.from('app_push').delete().eq('endpoint', s.endpoint); motivo = 'Su móvil ya no acepta avisos: que los vuelva a activar.' }
+          else if (/VapidPkHashMismatch|mismatch/i.test(String(e?.body || ''))) { await adm.from('app_push').delete().eq('endpoint', s.endpoint); motivo = 'Su móvil se apuntó con una clave antigua: que abra la app y vuelva a activar los avisos.' }
           else motivo = 'El aviso no salió: ' + (e?.statusCode ? e.statusCode + ' ' : '') + String(e?.body || e?.message || e).slice(0, 160)
         }
       }
