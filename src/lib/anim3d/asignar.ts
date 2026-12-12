@@ -29,12 +29,15 @@ type Regla = [RegExp, (n: string, v: string) => AnimEjercicio | null]
 
 const tiene = (s: string, re: RegExp) => re.test(s)
 
+/** Gimnasio sin una animación fiel todavía (poleas que tapan, barras olímpicas, gestos que no
+ *  están): ni por el nombre ni por el borrador de sus etiquetas. */
+const SIN_ANIMACION = /^press de pecho en polea|^elevacion frontal con barra|^curl de biceps en polea (alta|por detras)|^press frances en polea|^sentadilla sumo con barra|^lenador|^cargada (de potencia|colgante) con barra|^envion|^push press|^remo al menton|^encogimiento de hombros (con mancuernas|en multipower|en polea)|^curl de biceps en banco scott/
+
 const REGLAS: Regla[] = [
   // ── EJERCICIOS DE GIMNASIO (sql/gimnasio-ejercicios.sql) ──
   // Las MÁQUINAS aún no se dibujan: sin animación (mejor la foto que una que no es).
   [/maquina|contractor|silla romana/, () => null],
-  // Sin una animación fiel todavía (poleas que tapan, barras olímpicas, gestos que no están):
-  [/^press de pecho en polea|^elevacion frontal con barra|^curl de biceps en polea (alta|por detras)|^press frances en polea|^sentadilla sumo con barra|^lenador|^cargada (de potencia|colgante) con barra|^envion|^push press|^remo al menton|^encogimiento de hombros (con mancuernas|en multipower|en polea)|^curl de biceps en banco scott/, () => null],
+  [SIN_ANIMACION, () => null],
   [/^press militar en multipower/, () => ({ mov: 'press_hombros', p: { carga: 'barra', posicion: 'sentado' } })],
   [/^press de banca declinado|^press declinado con mancuernas/, n => ({ mov: 'press_banca', p: { carga: /mancuerna/.test(n) ? 'mancuernas' : 'barra', banco: 'declinado' } })],
   [/^press inclinado en multipower/, () => ({ mov: 'press_banca', p: { carga: 'barra', banco: 'inclinado' } })],
@@ -293,7 +296,7 @@ export function animacionDe(ej: { nombre?: string, animacion?: AnimEjercicio | n
 export function animacionAuto(ej: any, etiqueta: ResolverEtiqueta): AnimEjercicio | null {
   // Las máquinas del gimnasio aún no se dibujan: el borrador saldría con mancuernas o en el suelo.
   const n = norm(ej?.nombre || '')
-  if (/maquina|contractor|silla romana/.test(n) && !/^jalon al pecho en maquina/.test(n)) return null
+  if ((/maquina|contractor|silla romana/.test(n) && !/^jalon al pecho en maquina/.test(n)) || SIN_ANIMACION.test(n)) return null
   const g = desdeEtiquetas(ej, etiqueta)
   return g ? { mov: g.mov, p: { ...paramsPorDefecto(g.mov), ...g.p } } : null
 }
