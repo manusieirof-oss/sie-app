@@ -30,6 +30,54 @@ type Regla = [RegExp, (n: string, v: string) => AnimEjercicio | null]
 const tiene = (s: string, re: RegExp) => re.test(s)
 
 const REGLAS: Regla[] = [
+  // ── EJERCICIOS DE GIMNASIO (sql/gimnasio-ejercicios.sql) ──
+  // Las MÁQUINAS aún no se dibujan: sin animación (mejor la foto que una que no es).
+  [/maquina|contractor|silla romana/, () => null],
+  // Sin una animación fiel todavía (poleas que tapan, barras olímpicas, gestos que no están):
+  [/^press de pecho en polea|^elevacion frontal con barra|^curl de biceps en polea (alta|por detras)|^press frances en polea|^sentadilla sumo con barra|^lenador|^cargada (de potencia|colgante) con barra|^envion|^push press|^remo al menton|^encogimiento de hombros (con mancuernas|en multipower|en polea)|^curl de biceps en banco scott/, () => null],
+  [/^press militar en multipower/, () => ({ mov: 'press_hombros', p: { carga: 'barra', posicion: 'sentado' } })],
+  [/^press de banca declinado|^press declinado con mancuernas/, n => ({ mov: 'press_banca', p: { carga: /mancuerna/.test(n) ? 'mancuernas' : 'barra', banco: 'declinado' } })],
+  [/^press inclinado en multipower/, () => ({ mov: 'press_banca', p: { carga: 'barra', banco: 'inclinado' } })],
+  [/^press de banca en multipower/, () => ({ mov: 'press_banca', p: { carga: 'barra' } })],
+  [/^press de banca inclinado con barra/, () => ({ mov: 'press_banca', p: { carga: 'barra', banco: 'inclinado' } })],
+  [/^press inclinado con mancuernas/, () => ({ mov: 'press_banca', p: { carga: 'mancuernas', banco: 'inclinado' } })],
+  [/^cruces de pectoral en polea (alta|media)|^cruces de pectoral inclinado en polea baja/, () => ({ mov: 'generico', p: { gesto: 'hombro_aduc_h', pos: 'de_pie', mat: 'polea', lado: 'bi' } })],
+  [/^press de pecho en polea de pie/, () => ({ mov: 'generico', p: { gesto: 'press_pecho', pos: 'de_pie', mat: 'polea', lado: 'bi' } })],
+  [/^press svend/, () => ({ mov: 'generico', p: { gesto: 'press_pecho', pos: 'de_pie', mat: 'disco', lado: 'bi' } })],
+  [/^jalon con brazos rectos en polea/, () => ({ mov: 'generico', p: { gesto: 'hombro_ext', pos: 'de_pie', mat: 'polea', lado: 'bi' } })],
+  [/^remo en barra t|^remo pendlay|^remo en multipower/, () => ({ mov: 'remo', p: { tipo: 'barra' } })],
+  [/^remo con kettlebell/, () => ({ mov: 'remo', p: { tipo: 'mancuernas' } })],
+  [/^remo alto en polea/, () => ({ mov: 'face_pull', p: {} })],
+  [/^pajaros en banco inclinado con mancuernas/, () => ({ mov: 'pajaro', p: { carga: 'mancuernas' } })],
+  [/^peso muerto con barra hexagonal/, () => ({ mov: 'peso_muerto', p: { tipo: 'convencional', carga: 'barra' } })],
+  [/^peso muerto rumano en multipower|^peso muerto piernas rigidas/, () => ({ mov: 'peso_muerto', p: { tipo: 'rumano', carga: 'barra' } })],
+  [/^peso muerto con kettlebell/, () => ({ mov: 'peso_muerto', p: { tipo: 'convencional', carga: 'kettlebell' } })],
+  [/^buenos dias en multipower/, () => ({ mov: 'peso_muerto', p: { tipo: 'buenos_dias', carga: 'barra' } })],
+  [/^press arnold/, () => ({ mov: 'press_hombros', p: { carga: 'mancuernas', posicion: 'sentado' } })],
+  [/^elevacion lateral en polea/, () => ({ mov: 'elevacion_brazos', p: { tipo: 'lateral', carga: 'banda' } })],
+  [/^elevacion frontal con disco/, () => ({ mov: 'elevacion_brazos', p: { tipo: 'frontal', carga: 'disco' } })],
+  [/^elevacion frontal en polea/, () => ({ mov: 'elevacion_brazos', p: { tipo: 'frontal', carga: 'banda' } })],
+  [/^elevacion frontal con barra/, () => ({ mov: 'generico', p: { gesto: 'hombro_flex', pos: 'de_pie', mat: 'barra', lado: 'bi' } })],
+  [/^rotacion externa en polea/, () => ({ mov: 'rotacion_hombro', p: { tipo: 'externa', posicion: 'pegado' } })],
+  [/^rotacion interna en polea/, () => ({ mov: 'rotacion_hombro', p: { tipo: 'interna', posicion: 'pegado' } })],
+  [/^curl de biceps concentrado/, () => ({ mov: 'generico', p: { gesto: 'codo_flex', pos: 'sentado', mat: 'mancuerna', lado: 'uni' } })],
+  [/^curl de biceps en polea por detras/, () => ({ mov: 'curl', p: { carga: 'polea' } })],
+  [/^curl de biceps con kettlebell/, () => ({ mov: 'generico', p: { gesto: 'codo_flex', pos: 'de_pie', mat: 'kettlebell', lado: 'bi' } })],
+  [/^extension de triceps sobre la cabeza en polea/, () => ({ mov: 'triceps', p: { tipo: 'cabeza' } })],
+  [/^patada de triceps en polea/, () => ({ mov: 'patada_triceps', p: { brazos: 'una', carga: 'goma' } })],
+  [/^sentadilla en multipower/, () => ({ mov: 'sentadilla', p: { carga: 'barra_trasera' } })],
+  [/^zancada bulgara en multipower/, () => ({ mov: 'zancada', p: { tipo: 'bulgara', carga: 'barra_trasera' } })],
+  [/^zancada en multipower/, () => ({ mov: 'zancada', p: { tipo: 'estatica', carga: 'barra_trasera' } })],
+  [/^hip thrust en multipower/, () => ({ mov: 'puente', p: { tipo: 'hip_thrust', carga: 'barra' } })],
+  [/^curl femoral tumbado con mancuerna/, () => ({ mov: 'generico', p: { gesto: 'rodilla_flex', pos: 'prono', mat: 'mancuerna', lado: 'bi' } })],
+  [/^aduccion de cadera en polea/, () => ({ mov: 'generico', p: { gesto: 'cadera_aduc', pos: 'de_pie', mat: 'polea', lado: 'uni' } })],
+  [/^elevacion de puntas con disco/, () => ({ mov: 'generico', p: { gesto: 'tobillo_dorsi', pos: 'sentado', mat: 'disco', lado: 'bi' } })],
+  [/^abdominal crunch declinado/, () => ({ mov: 'crunch', p: { manos: 'pecho' } })],
+  [/^lenador en polea/, n => ({ mov: 'rotacion_torso', p: { posicion: 'de_pie', material: 'goma' } })],
+  [/^rotacion de tronco con landmine/, () => ({ mov: 'patron', p: { tipo: 'landmine_giro' } })],
+  [/^rollout con barra/, () => ({ mov: 'core', p: { tipo: 'rueda_rodillas' } })],
+  [/^curl de muneca con barra/, () => ({ mov: 'generico', p: { gesto: 'muneca_flex', pos: 'sentado', mat: 'barra', lado: 'bi' } })],
+  [/^curl de muneca inverso con barra/, () => ({ mov: 'generico', p: { gesto: 'muneca_ext', pos: 'sentado', mat: 'barra', lado: 'bi' } })],
   // ── Ejercicios sin foto de la biblioteca: funcionales, estiramientos, cervical ──
   // Van primero porque algunos nombres empiezan igual que reglas de más abajo.
   [/^sedestacion al borde de la camilla/, (_, v) => ({ mov: 'sedestacion_camilla', p: { manos: !v || tiene(v, /apoyo de manos/) ? 'apoyo' : 'sin' } })],
@@ -243,6 +291,9 @@ export function animacionDe(ej: { nombre?: string, animacion?: AnimEjercicio | n
 }
 /** El borrador que sale de sus etiquetas (posición, anatomía, material, lado), o null. */
 export function animacionAuto(ej: any, etiqueta: ResolverEtiqueta): AnimEjercicio | null {
+  // Las máquinas del gimnasio aún no se dibujan: el borrador saldría con mancuernas o en el suelo.
+  const n = norm(ej?.nombre || '')
+  if (/maquina|contractor|silla romana/.test(n) && !/^jalon al pecho en maquina/.test(n)) return null
   const g = desdeEtiquetas(ej, etiqueta)
   return g ? { mov: g.mov, p: { ...paramsPorDefecto(g.mov), ...g.p } } : null
 }

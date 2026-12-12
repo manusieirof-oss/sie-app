@@ -566,17 +566,27 @@ const pressBanca: Movimiento = {
   params: [
     { id: 'carga', nombre: 'Carga', opciones: [['barra', 'Barra'], ['mancuernas', 'Mancuernas']] },
     { id: 'brazos', nombre: 'Brazos', opciones: [['dos', 'Los dos'], ['alterno', 'Alternos']] },
+    { id: 'banco', nombre: 'Banco', opciones: [['plano', 'Plano'], ['inclinado', 'Inclinado'], ['declinado', 'Declinado']] },
   ],
   crear(p) {
-    const barra = (p.carga || 'barra') === 'barra'
+    const barra = (p.carga || 'barra') === 'barra', banco = p.banco || 'plano'
+    // INCLINADO: recostado ~40° (muslos horizontales); el brazo empuja algo más hacia la cara.
+    // DECLINADO: la cabeza más baja que la cadera y las rodillas enganchadas arriba.
+    const cuerpo: Pose = banco === 'inclinado' ? une({ raiz: [-50, 0, 0] }, sim('muslo', [-40, 0, 10]), sim('pierna', [88, 0, 0]))
+      : banco === 'declinado' ? une({ raiz: [-104, 0, 0] }, sim('muslo', [-28, 0, 8]), sim('pierna', [96, 0, 0]), sim('pie', [10, 0, 0])) : EN_BANCO
+    const empuje = banco === 'inclinado' ? -112 : banco === 'declinado' ? -72 : -90
     const ab = (s: 'D' | 'I'): Pose => ({ ['brazo' + s]: [-6, 0, (s === 'D' ? 1 : -1) * 72], ['antebrazo' + s]: [-90, 0, 0] })
-    const ar = (s: 'D' | 'I'): Pose => ({ ['brazo' + s]: [-90, 0, (s === 'D' ? 1 : -1) * (barra ? 14 : 6)], ['antebrazo' + s]: [-2, 0, 0] })
+    const ar = (s: 'D' | 'I'): Pose => ({ ['brazo' + s]: [empuje, 0, (s === 'D' ? 1 : -1) * (barra ? 14 : 6)], ['antebrazo' + s]: [-2, 0, 0] })
     const claves = p.brazos === 'alterno'
-      ? alterna(une(EN_BANCO, ab('D'), ab('I')), ar('D'), ar('I'), '⬆️ Empuja un brazo', '⬆️ Ahora el otro')
-      : rep(une(EN_BANCO, ar('D'), ar('I')), une(EN_BANCO, ab('D'), ab('I')), '⬇️ Baja hasta el pecho', '⬆️ Empuja hacia el techo')
+      ? alterna(une(cuerpo, ab('D'), ab('I')), ar('D'), ar('I'), '⬆️ Empuja un brazo', '⬆️ Ahora el otro')
+      : rep(une(cuerpo, ar('D'), ar('I')), une(cuerpo, ab('D'), ab('I')), banco === 'inclinado' ? '⬇️ Baja a la parte alta del pecho' : banco === 'declinado' ? '⬇️ Baja a la parte baja del pecho' : '⬇️ Baja hasta el pecho', '⬆️ Empuja hacia el techo')
+    const bancoProps: Prop[] = banco === 'inclinado'
+      ? [{ tipo: 'banco', bajo: 'pecho', clave: 0, hueco: 10, off: [0, 0, -6], rot: [40, 0, 0] }, { tipo: 'banco', bajo: 'cadera', clave: 0, hueco: 9, off: [0, 0, 8] }]
+      : banco === 'declinado' ? [{ tipo: 'banco', bajo: 'pecho', clave: 0, hueco: 9, off: [0, 0, 8], rot: [-14, 0, 0] }] : [BANCO_ESPALDA]
+    const apoyo: Apoyo = banco === 'inclinado' ? { a: ['pieD', 'pieI'], aY: 4 } : banco === 'declinado' ? { a: ['cadera'], aY: 33, b: ['pecho'], bY: 25 } : APOYO_BANCO
     return {
-      dur: p.brazos === 'alterno' ? 4.2 : 3.2, claves, apoyo: APOYO_BANCO, cam: { alto: 30, dist: 230, y: 28 },
-      props: [BANCO_ESPALDA, ...(barra ? [{ tipo: 'barra', entre: ['manoD', 'manoI'] } as Prop] : MANCUERNAS)],
+      dur: p.brazos === 'alterno' ? 4.2 : 3.2, claves, apoyo, cam: { alto: 30, dist: 230, y: banco === 'inclinado' ? 38 : 28 },
+      props: [...bancoProps, ...(barra ? [{ tipo: 'barra', entre: ['manoD', 'manoI'] } as Prop] : MANCUERNAS)],
       musculos: [['pectoral', 'Pectoral'], ['triceps', 'Tríceps'], ['deltoides', 'Deltoides anterior']],
     }
   },
