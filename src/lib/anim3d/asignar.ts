@@ -31,7 +31,7 @@ const tiene = (s: string, re: RegExp) => re.test(s)
 
 /** Gimnasio sin una animación fiel todavía (poleas que tapan, barras olímpicas, gestos que no
  *  están): ni por el nombre ni por el borrador de sus etiquetas. */
-const SIN_ANIMACION = /^press de pecho en polea|^elevacion frontal con barra|^curl de biceps en polea (alta|por detras)|^press frances en polea|^sentadilla sumo con barra|^lenador|^cargada (de potencia|colgante) con barra|^envion|^push press|^remo al menton|^encogimiento de hombros (con mancuernas|en multipower|en polea)|^curl de biceps en banco scott/
+const SIN_ANIMACION = /^elevacion frontal con barra|^curl de biceps en polea (alta|por detras)|^press frances en polea|^sentadilla sumo con barra|^lenador|^cargada (de potencia|colgante) con barra|^envion|^push press|^remo al menton|^encogimiento de hombros (con mancuernas|en multipower|en polea)|^curl de biceps en banco scott/
 
 const REGLAS: Regla[] = [
   // ── EJERCICIOS DE GIMNASIO (sql/gimnasio-ejercicios.sql) ──
@@ -80,7 +80,7 @@ const REGLAS: Regla[] = [
   [/^peso muerto piernas rigidas/, () => ({ mov: 'peso_muerto', p: { tipo: 'rumano', carga: 'barra' } })],
   [/^peso muerto con kettlebell/, () => ({ mov: 'peso_muerto', p: { tipo: 'convencional', carga: 'kettlebell' } })],
   [/^press arnold/, () => ({ mov: 'press_hombros', p: { carga: 'mancuernas', posicion: 'sentado' } })],
-  [/^elevacion lateral en polea/, () => ({ mov: 'elevacion_brazos', p: { tipo: 'lateral', carga: 'banda' } })],
+  [/^elevacion lateral en polea/, () => ({ mov: 'generico', p: { gesto: 'hombro_abd', pos: 'de_pie', mat: 'polea', lado: 'uni' } })],
   [/^elevacion frontal con disco/, () => ({ mov: 'elevacion_brazos', p: { tipo: 'frontal', carga: 'disco' } })],
   [/^elevacion frontal en polea/, () => ({ mov: 'elevacion_brazos', p: { tipo: 'frontal', carga: 'banda' } })],
   [/^elevacion frontal con barra/, () => ({ mov: 'generico', p: { gesto: 'hombro_flex', pos: 'de_pie', mat: 'barra', lado: 'bi' } })],

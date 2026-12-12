@@ -274,8 +274,14 @@ export async function crearVisor(el: HTMLElement, eventos: { fase?: (t: string) 
       // en el anclaje). El grupo se queda en el origen; propsEntre coloca cada pieza.
       case 'polea': {
         g.add(cil(.45, 1, new THREE.MeshLambertMaterial({ color: 0x24282A })))
-        const t = new THREE.Group(); const c = caja(9, 210, 9, mGris); c.position.y = 105; t.add(c)
-        const r = cil(4, 2, mGris); r.rotation.x = Math.PI / 2; t.add(r); r.name = 'roldana'
+        // La torre como la de los gimnasios: dos montantes finos con el carril de la roldana,
+        // la columna de pesas abajo y un pie; algo transparente para que no tape a la persona.
+        const t = new THREE.Group()
+        ;[-1, 1].forEach(k => { const c = caja(3, 205, 3, mGrisT); c.position.set(k * 7, 102, 0); t.add(c) })
+        const top = caja(18, 3, 6, mGrisT); top.position.y = 205; t.add(top)
+        const pes = caja(12, 40, 8, mGrisT); pes.position.y = 22; t.add(pes)
+        const pie = caja(22, 2, 26, mGrisT); pie.position.y = 1; t.add(pie)
+        const r = cil(4, 2.4, mGris); r.rotation.x = Math.PI / 2; t.add(r); r.name = 'roldana'
         g.add(t); break
       }
       // Rueda abdominal: la rueda (eje a lo ancho) y el mango para las dos manos.
