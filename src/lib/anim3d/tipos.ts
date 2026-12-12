@@ -35,6 +35,7 @@ export interface Apoyo {
 export type TipoProp =
   | 'banco' | 'cajon' | 'silla' | 'pared' | 'esterilla'
   | 'mancuerna' | 'kettlebell' | 'disco' | 'barra' | 'deslizador' | 'cuna' | 'pelota' | 'banda' | 'baston' | 'camilla' | 'aro' | 'fitball' | 'balon' | 'taco' | 'roller' | 'cuerda' | 'goma' | 'polea' | 'rueda' | 'bosu' | 'espaldera' | 'saco'
+  | 'maquina' | 'rodillo' | 'asa' | 'plataforma'
 
 /**
  * Material y mobiliario.
@@ -46,6 +47,8 @@ export type TipoProp =
  */
 export interface Prop {
   tipo: TipoProp
+  /** Máquina de gimnasio: cuál (asiento, extension, curl_sentado, remo, tumbado, prensa, multipower…). */
+  modelo?: string
   en?: string
   entre?: [string, string]
   bajo?: string

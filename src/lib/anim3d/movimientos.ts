@@ -1788,8 +1788,114 @@ function conLadoProps(props: Prop[], p: Record<string, string>): Prop[] {
   return props.map(o => ({ ...o, en: h(o.en), bajo: h(o.bajo), entre: o.entre ? [h(o.entre[0])!, h(o.entre[1])!] : undefined, off: o.off ? [-o.off[0], o.off[1], o.off[2]] : undefined }))
 }
 
+
+// ── MÁQUINAS DE GIMNASIO ─────────────────────────────────────────────────────
+// El armazón (motor.ts · hazMaquina) va fijo bajo la cadera; lo que se mueve (rodillo,
+// asas) va con el cuerpo. Mismas posturas que el resto: sentado, tumbado…
+const maquina: Movimiento = {
+  id: 'maquina', nombre: 'Máquina de gimnasio',
+  params: [
+    { id: 'tipo', nombre: 'Máquina', opciones: [['extension', 'Extensión de cuádriceps'], ['curl_sentado', 'Curl femoral sentado'], ['curl_tumbado', 'Curl femoral tumbado'],
+      ['press_pecho', 'Press de pecho'], ['contractor', 'Contractor de pecho'], ['pajaros', 'Contractor inverso (pájaros)'], ['remo', 'Remo sentado'], ['press_hombro', 'Press de hombro'],
+      ['prensa', 'Prensa de piernas'], ['hack', 'Sentadilla hack'], ['talones_pie', 'Elevación de talones de pie'], ['abductora', 'Abducción de cadera'], ['aductora', 'Aducción de cadera'], ['talones_sentado', 'Elevación de talones sentado'], ['curl_biceps', 'Curl de bíceps'], ['triceps', 'Extensión de tríceps']] },
+  ],
+  crear(p) {
+    const tipo = p.tipo || 'extension'
+    const SENT: Pose = une(sim('muslo', [-88, 0, 9]), sim('pierna', [84, 0, 0]))
+    const manosAgarre: Pose = une(sim('brazo', [-8, 0, 20]), sim('antebrazo', [-35, 0, 0]))   // agarrado a las asas del asiento
+    let claves: Clave[], props: Prop[] = [], apoyo: Apoyo = PIES_SENTADO, musculos: [string, string][] = [], dur = 3, cam = { alto: 10, dist: 260, y: 42 }
+    const asiento = (modelo: string, hueco = 8): Prop => ({ tipo: 'maquina', modelo, bajo: 'cadera', clave: 0, hueco })
+    switch (tipo) {
+      case 'extension': case 'curl_sentado': {
+        const dobl = une(manosAgarre, sim('muslo', [-88, 0, 6]), sim('pierna', [86, 0, 0])), estir = une(manosAgarre, sim('muslo', [-88, 0, 6]), sim('pierna', [4, 0, 0]))
+        claves = tipo === 'extension' ? rep(dobl, estir, '⬆️ Estira las rodillas', '⬇️ Baja despacio') : rep(estir, dobl, '⬇️ Dobla las rodillas hacia atrás', '⬆️ Vuelve despacio')
+        apoyo = { a: ['cadera'], aY: 54 }
+        props = [asiento(tipo === 'extension' ? 'extension' : 'curl_sentado'), { tipo: 'rodillo', entre: ['pieD', 'pieI'], off: [0, tipo === 'extension' ? 9 : 10, tipo === 'extension' ? 4 : -5] }]
+        musculos = tipo === 'extension' ? [['cuadriceps', 'Cuádriceps']] : [['isquios', 'Isquiotibiales'], ['gemelo', 'Gemelo']]
+        break
+      }
+      case 'curl_tumbado': {
+        const base: Pose = une({ raiz: [90, 0, 0], cabeza: [-25, 0, 0] }, sim('brazo', [-150, 0, 20]), sim('antebrazo', [-60, 0, 0]))
+        claves = rep(une(base, sim('pierna', [4, 0, 0])), une(base, sim('pierna', [110, 0, 0])), '⬆️ Lleva los talones hacia el glúteo', '⬇️ Baja despacio')
+        apoyo = { a: ['cadera'], aY: 58 }; cam = { alto: 26, dist: 260, y: 50 }
+        props = [asiento('tumbado', 9), { tipo: 'rodillo', entre: ['pieD', 'pieI'], off: [0, 9, -2] }]
+        musculos = [['isquios', 'Isquiotibiales'], ['gemelo', 'Gemelo']]
+        break
+      }
+      case 'abductora': case 'aductora': {
+        const juntas = une(SENT, sim('brazo', [-8, 0, 20]), sim('antebrazo', [-35, 0, 0])), abiertas = une(juntas, sim('muslo', [-88, 0, 36]), sim('pierna', [84, 0, 0]))
+        claves = tipo === 'abductora' ? rep(juntas, abiertas, '↔️ Abre las piernas', '⬅️ Cierra despacio') : rep(abiertas, juntas, '➡️ Cierra las piernas', '↔️ Abre despacio')
+        props = [asiento('asiento')]
+        musculos = tipo === 'abductora' ? [['gluteo', 'Glúteo medio']] : [['aductores', 'Aductores']]
+        break
+      }
+      case 'prensa': {
+        const brazosP: Pose = une(sim('brazo', [-10, 0, 22]), sim('antebrazo', [-20, 0, 0]))
+        const arriba = une({ raiz: [-58, 0, 0] }, brazosP, sim('muslo', [-80, 0, 10]), sim('pierna', [6, 0, 0]), sim('pie', [-30, 0, 0]))
+        const abajo = une({ raiz: [-58, 0, 0] }, brazosP, sim('muslo', [-128, 0, 14]), sim('pierna', [108, 0, 0]), sim('pie', [-10, 0, 0]))
+        claves = rep(arriba, abajo, '⬇️ Baja la plataforma doblando las rodillas', '⬆️ Empuja sin bloquear las rodillas')
+        apoyo = { a: ['cadera'], aY: 46 }; cam = { alto: 18, dist: 340, y: 55 }
+        props = [asiento('prensa', 9), { tipo: 'plataforma', entre: ['pieD', 'pieI'], off: [0, 4, 6], rot: [-45, 0, 0] }]
+        musculos = [['cuadriceps', 'Cuádriceps'], ['gluteo', 'Glúteo mayor'], ['aductores', 'Aductores']]
+        break
+      }
+      case 'hack': {
+        const s0 = sentadilla.crear({ carga: 'ninguna' })
+        claves = s0.claves.map(c => ({ ...c, p: une(c.p, sim('brazo', [-150, 0, 40]), sim('antebrazo', [-120, 0, 0])) }))
+        apoyo = s0.apoyo!; cam = s0.cam as any
+        props = [{ tipo: 'maquina', modelo: 'hack', bajo: 'pecho', clave: 0, hueco: -10 }]
+        musculos = [['cuadriceps', 'Cuádriceps'], ['gluteo', 'Glúteo mayor']]
+        break
+      }
+      case 'talones_pie': {
+        const t0 = talones.crear({ tipo: 'suelo' })
+        claves = t0.claves.map(c => ({ ...c, p: une(c.p, sim('brazo', [-150, 0, 38]), sim('antebrazo', [-130, 0, 0])) }))
+        apoyo = t0.apoyo!; cam = t0.cam as any
+        props = [{ tipo: 'maquina', modelo: 'talones_pie', bajo: 'pecho', clave: 0, hueco: -14 }]
+        musculos = [['gemelo', 'Gemelo y sóleo']]
+        break
+      }
+      case 'talones_sentado': {
+        const ab = une(SENT, sim('brazo', [-30, 0, 10]), sim('antebrazo', [-60, 0, 0]), sim('pie', [10, 0, 0])), ar = une(ab, sim('pie', [-28, 0, 0]))
+        claves = rep(ab, ar, '⬆️ Sube los talones', '⬇️ Baja despacio'); props = [asiento('talones_sentado')]
+        musculos = [['gemelo', 'Sóleo y gemelo']]
+        break
+      }
+      default: {
+        // De brazos, sentado con los pies en el suelo.
+        const G: Record<string, [Pose, Pose, string, string, [string, string][]]> = {
+          press_pecho: [{ brazoD: [-22, 0, 48], antebrazoD: [-105, 0, 0] }, { brazoD: [-90, 0, 8], antebrazoD: [-2, 0, 0] }, '⬆️ Empuja al frente', '⬇️ Vuelve despacio', [['pectoral', 'Pectoral'], ['triceps', 'Tríceps']]],
+          contractor: [{ brazoD: [-10, 0, 88], antebrazoD: [-15, 0, 0] }, { brazoD: [-88, 0, 4], antebrazoD: [-15, 0, -6] }, '➡️ Junta los brazos por delante', '⬅️ Abre despacio', [['pectoral', 'Pectoral'], ['deltoides', 'Deltoides anterior']]],
+          pajaros: [{ brazoD: [-88, 0, 4], antebrazoD: [-6, 0, 0] }, { brazoD: [-15, 0, 86], antebrazoD: [-6, 0, 0] }, '⬅️ Abre los brazos hacia atrás', '➡️ Vuelve despacio', [['deltoides', 'Deltoides posterior'], ['trapecio', 'Romboides']]],
+          remo: [{ brazoD: [-80, 0, 8], antebrazoD: [-5, 0, 0] }, { brazoD: [20, 0, 14], antebrazoD: [-100, 0, 0] }, '⬅️ Tira con los codos hacia atrás', '➡️ Estira despacio', [['dorsal', 'Dorsal'], ['trapecio', 'Romboides'], ['biceps', 'Bíceps']]],
+          press_hombro: [{ brazoD: [-18, 0, 84], antebrazoD: [0, 0, 96] }, { brazoD: [-6, 0, 168], antebrazoD: [0, 0, 8] }, '⬆️ Empuja hacia arriba', '⬇️ Baja despacio', [['deltoides', 'Deltoides'], ['triceps', 'Tríceps']]],
+          curl_biceps: [{ brazoD: [-40, 0, 14], antebrazoD: [-8, 0, 0] }, { brazoD: [-40, 0, 14], antebrazoD: [-130, 0, 0] }, '⬆️ Dobla los codos', '⬇️ Baja despacio', [['biceps', 'Bíceps']]],
+          triceps: [{ brazoD: [-40, 0, 14], antebrazoD: [-120, 0, 0] }, { brazoD: [-40, 0, 14], antebrazoD: [-6, 0, 0] }, '⬇️ Estira los codos', '⬆️ Vuelve despacio', [['triceps', 'Tríceps']]],
+        }
+        const [ini, fin, f1, f2, mus] = G[tipo] || G.press_pecho
+        const a = une(SENT, ini, espejo(ini)), b = une(SENT, fin, espejo(fin))
+        claves = rep(a, b, f1, f2)
+        props = [asiento(tipo === 'remo' ? 'remo' : 'asiento')]
+        musculos = mus
+      }
+    }
+    return { dur, claves, apoyo, cam, props, musculos }
+  },
+}
+
+// ── EN EL MULTIPOWER: el mismo ejercicio con barra, entre los dos raíles de la barra guiada.
+const guiada: Movimiento = {
+  id: 'guiada', nombre: 'En el multipower',
+  params: [{ id: 'base', nombre: 'Ejercicio', opciones: [['sentadilla', 'Sentadilla'], ['press_banca', 'Press de banca'], ['press_hombros', 'Press militar'], ['zancada', 'Zancada'], ['peso_muerto', 'Peso muerto'], ['puente', 'Hip thrust'], ['remo', 'Remo']] }],
+  crear(p) {
+    const base = MOVIMIENTOS[p.base || 'sentadilla'] || sentadilla
+    const a = base.crear(p)
+    return { ...a, props: [...(a.props || []), { tipo: 'maquina', modelo: 'multipower', bajo: 'pecho', clave: 0 }] }
+  },
+}
+
 export const MOVIMIENTOS: Record<string, Movimiento> = Object.fromEntries(
-  [sentadilla, zancada, pesoMuerto, pressHombros, puente, birdDog, ...MOVIMIENTOS_MAS, generico, masaje, core, flexionBrazos, varios, patron].map(m => [m.id, m]))
+  [maquina, guiada, sentadilla, zancada, pesoMuerto, pressHombros, puente, birdDog, ...MOVIMIENTOS_MAS, generico, masaje, core, flexionBrazos, varios, patron].map(m => [m.id, m]))
 
 /** Valores por defecto de los parámetros de un movimiento (la primera opción de cada uno). */
 export function paramsPorDefecto(mov: string): Record<string, string> {

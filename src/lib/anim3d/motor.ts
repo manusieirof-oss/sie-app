@@ -197,6 +197,53 @@ export async function crearVisor(el: HTMLElement, eventos: { fase?: (t: string) 
   const mTapiz = new THREE.MeshLambertMaterial({ color: 0xCFCBBF }), mPared = new THREE.MeshLambertMaterial({ color: 0xE4E1D8, transparent: true, opacity: .85 })
   const sol = new THREE.DirectionalLight(0xffffff, 1.2); sol.position.set(-40, 90, 60)
   escena.add(new THREE.HemisphereLight(0xffffff, 0xcfd8d6, 1.6), sol)
+  const mPad = new THREE.MeshLambertMaterial({ color: 0x4E5452 })
+  /** EL ARMAZÓN DE UNA MÁQUINA (fijo en el suelo, bajo la cadera). La persona mira a +z;
+      `s` = altura del asiento (o del apoyo) que pide su postura. Piezas sencillas:
+      base, columna, asiento, respaldo, torres detrás y la columna de pesas a un lado. */
+  function hazMaquina(modelo: string, s: number): THREE.Object3D {
+    const g = new THREE.Group()
+    const caja = (w: number, h: number, d: number, m: THREE.Material, x = 0, y = 0, z = 0, rx = 0) => { const c = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); c.position.set(x, y, z); c.rotation.x = rx; g.add(c); return c }
+    const cil = (r: number, h: number, m: THREE.Material, x = 0, y = 0, z = 0) => { const c = new THREE.Mesh(new THREE.CylinderGeometry(r, r, h, 16), m); c.position.set(x, y, z); g.add(c); return c }
+    const torres = (z = -34, alto = 175) => { [-1, 1].forEach(k => caja(6, alto, 6, mGris, k * 27, alto / 2, z)); caja(60, 6, 6, mGris, 0, alto, z) }
+    const pesas = (x = 46, z = -26) => { caja(18, 64, 12, mPad, x, 34, z); cil(.8, 150, mGris, x - 5, 75, z); cil(.8, 150, mGris, x + 5, 75, z); caja(24, 4, 18, mGris, x, 2, z); caja(24, 4, 18, mGris, x, 150, z) }
+    const asiento = (atras = -14, inclina = -8) => {
+      caja(56, 3, 72, mGris, 0, 1.5, -6)
+      caja(7, Math.max(1, s - 4), 7, mGris, 0, (s - 4) / 2, 4)
+      caja(40, 6, 40, mPad, 0, s - 3, 6)
+      const r = new THREE.Group(); r.position.set(0, s, atras); r.rotation.x = THREE.MathUtils.degToRad(inclina); g.add(r)
+      const re = new THREE.Mesh(new THREE.BoxGeometry(38, 48, 6), mPad); re.position.y = 26; r.add(re)
+    }
+    switch (modelo) {
+      case 'extension': asiento(-16, -12); torres(); pesas(); caja(6, 26, 6, mGris, 24, s - 13, 22); break
+      case 'curl_sentado': asiento(-16, -14); torres(); pesas(); caja(40, 6, 14, mPad, 0, s + 17, 26); caja(6, 22, 6, mGris, 24, s + 6, 26); break
+      case 'remo': asiento(-40, 0); torres(-50); pesas(46, -40); caja(30, 30, 6, mGrisT, 0, s + 32, 26); caja(5, s + 18, 5, mGris, 0, (s + 18) / 2, 32); break
+      case 'talones_sentado': asiento(-60, 0); caja(40, 6, 16, mPad, 0, s + 18, 30); caja(6, s + 15, 6, mGris, 24, (s + 15) / 2, 30); caja(46, 6, 26, mGris, 0, 3, 46); break
+      case 'tumbado': caja(40, 7, 120, mPad, 0, s - 3.5, 0); caja(8, s - 7, 8, mGris, 0, (s - 7) / 2, -30); caja(8, s - 7, 8, mGris, 0, (s - 7) / 2, 30); caja(50, 3, 90, mGris, 0, 1.5, 0); torres(-70); pesas(46, -60); break
+      // PRENSA: asiento reclinado y dos raíles a 45° hacia delante y arriba (la plataforma va con los pies).
+      case 'prensa': {
+        caja(70, 4, 190, mGris, 0, 2, 50)
+        caja(40, 6, 44, mPad, 0, s - 3, 0); caja(8, s - 6, 8, mGris, 0, (s - 6) / 2, 0)
+        const r = new THREE.Group(); r.position.set(0, s, -10); r.rotation.x = THREE.MathUtils.degToRad(-52); g.add(r)
+        const re = new THREE.Mesh(new THREE.BoxGeometry(38, 56, 6), mPad); re.position.y = 28; r.add(re)
+        ;[-1, 1].forEach(k => { caja(5, 5, 160, mGris, k * 30, s + 12, 74, THREE.MathUtils.degToRad(45)); caja(6, s + 68, 6, mGris, k * 30, (s + 68) / 2, 130) })
+        break
+      }
+      // HACK: respaldo inclinado y hombreras sobre raíles; la base inclinada bajo los pies.
+      case 'hack': {
+        caja(70, 4, 150, mGris, 0, 2, -10)
+        ;[-1, 1].forEach(k => { const b = caja(5, 200, 5, mGris, k * 30, 95, -40, THREE.MathUtils.degToRad(-20)); b.position.z = -45 })
+        const r = new THREE.Group(); r.position.set(0, s * .2, -22); r.rotation.x = THREE.MathUtils.degToRad(-14); g.add(r)
+        const re = new THREE.Mesh(new THREE.BoxGeometry(38, 80, 7), mGrisT); re.position.y = s; r.add(re)
+        caja(56, 4, 40, mGris, 0, 4, 12, THREE.MathUtils.degToRad(12))
+        break
+      }
+      case 'talones_pie': torres(-30, 190); pesas(46, -26); caja(56, 6, 30, mGris, 0, 3, 8); caja(56, 5, 8, mPad, 0, s, -6); break
+      case 'multipower': [-1, 1].forEach(k => { caja(6, 215, 6, mGris, k * 62, 107, 0); caja(6, 4, 70, mGris, k * 62, 2, 0) }); caja(130, 6, 6, mGris, 0, 215, 0); break
+      default: asiento(); torres(); pesas()
+    }
+    return g
+  }
   function hazProp(p: Prop): THREE.Object3D {
     const g = new THREE.Group()
     const cil = (r: number, h: number, m: THREE.Material) => new THREE.Mesh(new THREE.CylinderGeometry(r, r, h, 20), m)
@@ -242,6 +289,11 @@ export async function crearVisor(el: HTMLElement, eventos: { fase?: (t: string) 
       case 'aro': { const r = new THREE.Mesh(new THREE.TorusGeometry(9, .9, 10, 32), mGris); g.add(r); break }
       case 'baston': { const b = cil(.6, 90, mMadera); b.rotation.z = Math.PI / 2; g.add(b); break }
       case 'banda': { const b = cil(.5, 1, mGris); b.rotation.z = Math.PI / 2; g.add(b); g.userData.estira = true; break }
+      // MÁQUINAS DE GIMNASIO: el rodillo que empuja la pierna, el asa de la mano y la plataforma
+      // de los pies se mueven con el cuerpo; el armazón (hazMaquina) se queda fijo.
+      case 'rodillo': { const c = cil(3.6, 38, mPad); c.rotation.z = Math.PI / 2; g.add(c); break }
+      case 'asa': { const c = cil(1.1, 13, mGris); g.add(c); break }
+      case 'plataforma': { const c = caja(48, 2.5, 34, mGris); g.add(c); break }
     }
     return g
   }
@@ -376,7 +428,17 @@ export async function crearVisor(el: HTMLElement, eventos: { fase?: (t: string) 
     prepara(a)
     // Props: los "bajo" se colocan una vez, mirando la pose de su clave.
     for (const def of a.props || []) {
-      const obj = hazProp(def)
+      let obj = hazProp(def)
+      if (def.tipo === 'maquina' && def.bajo && hueso[def.bajo]) {
+        const k = Math.max(0, Math.min(a.claves.length - 1, def.clave ?? 0)), u = a.claves[k].t
+        aplica(poseEn(a.claves, u).p); colocaEn(u)
+        const w = hueso[def.bajo].getWorldPosition(new THREE.Vector3()), off = def.off || [0, 0, 0]
+        obj = hazMaquina(def.modelo || 'asiento', Math.max(4, w.y - (def.hueco ?? 8)))
+        obj.position.set(w.x + off[0], 0, w.z + off[2])
+        if (def.rot) obj.rotation.set(rad(def.rot[0]), rad(def.rot[1]), rad(def.rot[2]))
+        escena.add(obj); props.push({ def, obj }); continue
+      }
+      if (def.entre && def.rot) obj.rotation.set(rad(def.rot[0]), rad(def.rot[1]), rad(def.rot[2]))
       if (def.en && hueso[def.en]) { hueso[def.en].add(obj); if (def.off) obj.position.add(new THREE.Vector3(...def.off)); if (def.rot) obj.rotation.set(rad(def.rot[0]), rad(def.rot[1]), rad(def.rot[2])) }
       else if (def.bajo && hueso[def.bajo]) {
         const k = Math.max(0, Math.min(a.claves.length - 1, def.clave ?? 0)), u = a.claves[k].t
@@ -454,7 +516,7 @@ export async function crearVisor(el: HTMLElement, eventos: { fase?: (t: string) 
       hueso[def.entre[0]].getWorldPosition(_a); hueso[def.entre[1]].getWorldPosition(_b)
       obj.position.copy(_a).add(_b).multiplyScalar(.5)
       // El bastón (pica) también se orienta de una mano a la otra: en diagonal a la espalda, o en la barra de dominadas.
-      if (def.tipo === 'barra' || def.tipo === 'banda' || def.tipo === 'baston' || def.tipo === 'rueda' || def.tipo === 'saco') {
+      if (def.tipo === 'barra' || def.tipo === 'banda' || def.tipo === 'baston' || def.tipo === 'rueda' || def.tipo === 'saco' || def.tipo === 'rodillo') {
         // Orientada de una mano a la otra (la barra mide lo suyo; la banda, lo que haya).
         const dir = _b.clone().sub(_a), L = dir.length(); dir.normalize()
         obj.quaternion.setFromUnitVectors(new THREE.Vector3(1, 0, 0), dir)
