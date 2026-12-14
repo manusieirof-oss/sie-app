@@ -757,6 +757,11 @@ export default function ModoClase({ solo }: { solo?: SoloTaller } = {}) {
   useEffect(() => { cargarMetodos().then(setMetodos).catch(() => {}) }, [])
   /** Panel de pulsómetros abierto (el ❤ de la cabecera). */
   const [pulsoAbierto, setPulsoAbierto] = useState(false)
+  /** Rehacer la clase de UNA persona con lo último de su sesión y su cita (p. ej. al activar rotar). */
+  const recargarPersona = (pid: string) => {
+    seleccionRef.current = seleccionRef.current.map((x:any) => x.paciente.id === pid ? { ...x, sesionId: '§rehacer' } : x)
+    traerDeAgenda()
+  }
   const trasCita = (aviso?: string) => {
     setCitaVelo(null); setAnadiendoPac(false)
     if (aviso) alert(aviso)
@@ -2228,7 +2233,7 @@ export default function ModoClase({ solo }: { solo?: SoloTaller } = {}) {
       })()}
 
       {/* CUERPO */}
-      <ClaseEnCurso puedeBiblio={puede('biblioteca')} trasCita={trasCita} {...{ abrirSustituir, abrirTest, act, addSerie, alternarNoHecho, alternarPlegada, aplicarMetodoParte, apuntarHoja, cambiaEj, cambiaSes, cambios, aceptarMedida, setMaterial, sugPorPaciente, cargarCatalogo, claveHechos, confirmar, confirmarSerie, desmarcarEj, ctxPorPaciente, desplegar, editaAgenda, editaPlan, enOtros, etiquetas, fecha, haceTests, hechosHoja, hojaAct, hojas, hora, leerNoHechos, listaTests, marcarTodosItems, metodos, moverEnParte, mutarSerie, nombrePac, objetivosLib, objsPorPaciente, ordenando, perdido, plegadas, quitarSerie, reordenarParte, repPorPaciente, sala, seleccion, setActivo, setAnadiendo, setAnadiendoPac, setCitaVelo, setComent, setLado, setAgarre, setListaTests, setOrdenando, setRegimen, setVista, setVolumen, sinTest, solo, sustituir, testsHoy, toggleItem, toggleObjetivo, trayendo, vista }} />
+      <ClaseEnCurso puedeBiblio={puede('biblioteca')} trasCita={trasCita} recargarPersona={recargarPersona} {...{ abrirSustituir, abrirTest, act, addSerie, alternarNoHecho, alternarPlegada, aplicarMetodoParte, apuntarHoja, cambiaEj, cambiaSes, cambios, aceptarMedida, setMaterial, sugPorPaciente, cargarCatalogo, claveHechos, confirmar, confirmarSerie, desmarcarEj, ctxPorPaciente, desplegar, editaAgenda, editaPlan, enOtros, etiquetas, fecha, haceTests, hechosHoja, hojaAct, hojas, hora, leerNoHechos, listaTests, marcarTodosItems, metodos, moverEnParte, mutarSerie, nombrePac, objetivosLib, objsPorPaciente, ordenando, perdido, plegadas, quitarSerie, reordenarParte, repPorPaciente, sala, seleccion, setActivo, setAnadiendo, setAnadiendoPac, setCitaVelo, setComent, setLado, setAgarre, setListaTests, setOrdenando, setRegimen, setVista, setVolumen, sinTest, solo, sustituir, testsHoy, toggleItem, toggleObjetivo, trayendo, vista }} />
 
       {/* ELEGIR EL EJERCICIO QUE SE HACE HOY EN SU LUGAR */}
       {citaVelo && (() => { const it = seleccion.find((x:any) => x.paciente.id === citaVelo); return it ? (

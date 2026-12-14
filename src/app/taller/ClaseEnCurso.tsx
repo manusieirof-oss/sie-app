@@ -4,6 +4,7 @@ import ChipPulso, { NombrePulso } from '@/components/ChipPulso'
 import CaraPaciente from '@/components/CaraPaciente'
 import MetodoParte from './MetodoParte'
 import RoscoProgreso from './RoscoProgreso'
+import BotonRotar from './BotonRotar'
 import { usePlegarAcabadas } from './plegarSolo'
 import { cargarMetodos, aplicarMetodo, METODOS_DEFECTO, type ValoresMetodo } from '@/lib/metodos'
 import { pulsoActivo, hayPulso } from '@/lib/pulsoVivo'
@@ -56,7 +57,7 @@ import { CAMPOS_MEDIDA, CAMPOS_SERIE, serieLlena, antesDeClase, sinEjerciciosBor
 // el archivo grande se queda con el estado y este solo pinta. Lo que necesita le llega
 // por props desde alli.
 export default function ClaseEnCurso(p: any) {
-  const { puedeBiblio, trasCita } = p
+  const { puedeBiblio, trasCita, recargarPersona } = p
   const { abrirSustituir, abrirTest, act, addSerie, alternarNoHecho, alternarPlegada, aplicarMetodoParte, apuntarHoja, cambiaEj, cambiaSes, cambios, aceptarMedida, setMaterial, sugPorPaciente, cargarCatalogo, claveHechos, confirmar, confirmarSerie, desmarcarEj, ctxPorPaciente, desplegar, editaAgenda, editaPlan, enOtros, etiquetas, fecha, haceTests, hechosHoja, hojaAct, hojas, hora, leerNoHechos, listaTests, marcarTodosItems, metodos, moverEnParte, mutarSerie, nombrePac, objetivosLib, objsPorPaciente, ordenando, perdido, plegadas, quitarSerie, reordenarParte, repPorPaciente, sala, seleccion, setActivo, setAnadiendo, setAnadiendoPac, setCitaVelo, setComent, setLado, setAgarre, setListaTests, setOrdenando, setRegimen, setVista, setVolumen, sinTest, solo, sustituir, testsHoy, toggleItem, toggleObjetivo, trayendo, vista } = p
   // Al acabar una parte (todo hecho o «No lo hizo»), se recoge sola. Ver plegarSolo.
   usePlegarAcabadas(act ? [{ datos: act.datos || [], nh: act.sesionId ? leerNoHechos(act.paciente.id, act.sesionId) : [],
@@ -267,6 +268,12 @@ export default function ClaseEnCurso(p: any) {
                   habia que tocarlos uno a uno para leerlas. Ver `TextoContexto`. */}
               <TextoContexto ctx={ctxPorPaciente[act.paciente.id] || {}}/>
             </div>
+            {/* ROTAR VARIANTES: el mismo botón que en el editor de la sesión. Ver BotonRotar. */}
+            {act.sesionId && !hojaAct && editaPlan && (
+              <BotonRotar key={act.sesionId} sesionId={act.sesionId} pacienteId={act.paciente.id} citaId={act.citaId}
+                apuntado={(act.datos || []).some((e: any) => e.guardado || Object.keys(e.hoy || {}).length > 0)}
+                onRecargar={() => recargarPersona?.(act.paciente.id)}/>
+            )}
             {/* CUÁNTO DE SU SESIÓN SUELE HACER: media hecha frente a lo previsto. Ver RoscoProgreso. */}
             {act.sesionId && (act.datos||[]).length > 0 && (
               <RoscoProgreso key={act.paciente.id + act.sesionId} pacienteId={act.paciente.id} sesionId={act.sesionId} datos={act.datos} fecha={fecha} noHechos={leerNoHechos(act.paciente.id, act.sesionId)}/>
