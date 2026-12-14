@@ -1,4 +1,5 @@
 'use client'
+import PuntoReval from '@/components/PuntoReval'
 import ChipPulso, { NombrePulso } from '@/components/ChipPulso'
 import CaraPaciente from '@/components/CaraPaciente'
 import MetodoParte from './MetodoParte'
@@ -91,6 +92,7 @@ export default function FichasPersonas(p: any) {
               {s.hora&&!hora&&<span style={{fontSize:8,opacity:.75}}>{s.hora}</span>}
               {!s.sesionId&&<span style={{fontSize:8,opacity:.9}} title="Sin sesión">◦</span>}
               <span style={{fontSize:12.5,fontWeight:500,textDecoration:s.estado==='falta'?'line-through':'none',opacity:s.estado==='falta'?.55:1}}>{nombreCorto(s.paciente)}</span>
+              <PuntoReval fecha={s.paciente?.proxima_revaloracion}/>
               {!s.finalizado&&progreso(s)&&<span style={{fontSize:8,opacity:.8}}>{progreso(s)}</span>}
               <ChipPulso pid={s.paciente?.id}/>
               {/* Su sesión pide pulsómetro: un corazón pequeño, para ponérselo al llegar. */}

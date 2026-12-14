@@ -1,4 +1,5 @@
 import { supabase } from './supabase'
+import { fechasReval } from './revaloracion'
 import { soloVigentes } from './linaje'
 
 /**
@@ -150,6 +151,8 @@ export async function pacientesDelDia(fecha: string, sala?: string, hora?: strin
 
   const porPaciente: Record<string, any[]> = {}
   ;(todas || []).forEach((s: any) => { (porPaciente[s.paciente_id] ||= []).push(s) })
+  // PRÓXIMA REVALORACIÓN: para el puntito rojo junto al nombre (lib/revaloracion).
+  const rev = await fechasReval(supabase, ids as string[])
 
   return delDia.map((c: any) => {
     const suyas = porPaciente[c.paciente_id] || []
@@ -157,7 +160,8 @@ export async function pacientesDelDia(fecha: string, sala?: string, hora?: strin
     const deLaCita = Array.isArray(c.sesiones) ? c.sesiones[0] : c.sesiones
 
     const { sesion, origen } = sesionQueToca(deLaCita, vigentes)
-    const p = Array.isArray(c.pacientes) ? c.pacientes[0] : c.pacientes
+    const p0 = Array.isArray(c.pacientes) ? c.pacientes[0] : c.pacientes
+    const p = p0 ? { ...p0, proxima_revaloracion: rev[c.paciente_id] ?? null } : p0
 
     return {
       citaId: c.id,

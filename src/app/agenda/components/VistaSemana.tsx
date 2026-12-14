@@ -1,4 +1,5 @@
 'use client'
+import PuntoReval from '@/components/PuntoReval'
 import { colorHueco } from '@/lib/semaforoAgenda'
 import { tituloActualmente } from '@/lib/actualmente'
 import AvisoTareas from './AvisoTareas'
@@ -85,7 +86,7 @@ export default function VistaSemana({ fecha, hoy, citas, getFechasSemana, setFec
           <div key={c.id} className="sem-pac" onClick={()=>setEditandoCita&&setEditandoCita({...c})}
             title={`${getNombreCorto(c)} · ${nombreTipo(c.tipo)}`}>
             <span className="ag-punto" style={{background:colorTipo(c.tipo),width:6,height:6}}/>
-            <span className="sem-nom">{getNombreCorto(c)}</span>
+            <span className="sem-nom">{getNombreCorto(c)}</span><PuntoReval fecha={c.pacientes?.proxima_revaloracion}/>
             {alertasPaciente.some((a:any)=>a.paciente_id===c.paciente_id)&&<span style={{display:'inline-flex',color:'var(--red)',flexShrink:0}} title={tituloActualmente(alertasPaciente, c.paciente_id)}><Ic name="alerta" size={10}/></span>}
             {c._ultimaBono&&<span title="Gasta la última sesión de su bono: toca renovar" className="sem-ult">últ.</span>}
           </div>

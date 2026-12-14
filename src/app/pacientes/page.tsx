@@ -1,4 +1,6 @@
 'use client'
+import ProximaRevaloracion from '@/components/ProximaRevaloracion'
+import { estadoReval, textoReval, ordenReval, COLOR_REVAL } from '@/lib/revaloracion'
 import { usePuede } from '@/lib/permisos'
 import { useEffect, useState } from 'react'
 import CaraPaciente from '@/components/CaraPaciente'
@@ -66,6 +68,8 @@ export default function PacientesPage() {
   const [tiposClase, setTiposClase] = useState<any[]>(TIPOS_CLASE_FALLBACK)
   const [modal, setModal] = useState(false)
   const [menuPago, setMenuPago] = useState<any>(null)
+  /** Cambiar la fecha de la próxima revaloración desde la lista. */
+  const [menuReval, setMenuReval] = useState<any>(null)
   // Cobro abierto desde el chip de la cuota. El modal es el mismo que usa el
   // pilar Cobros: un solo camino de escritura, varias puertas de entrada.
   const [cobrando, setCobrando] = useState<any>(null)
@@ -293,7 +297,7 @@ export default function PacientesPage() {
    * El bono y las citas no están en la fila del paciente: salen de otras listas, así que
    * hay que ordenarlos por el valor calculado y no por un campo de la tabla.
    */
-  const COLS_ORDEN = ['nombre','cactus','estado','bono','tipo','citas','pago'] as const
+  const COLS_ORDEN = ['nombre','cactus','estado','bono','tipo','citas','pago','reval'] as const
   const ordenados = [...filtrados].sort((a,b)=>{
     const dir = orden.asc ? 1 : -1
     const valor = (p:any) => {
@@ -306,6 +310,8 @@ export default function PacientesPage() {
         // Sin citas va primero al ordenar ascendente: es lo que hay que mirar.
         case 'citas':  return citasPac[p.id]?.citas ?? -1
         case 'pago':   return estadoPagoDe(getBonoActual(p.id)) || ''
+        // Las vencidas primero (la más antigua antes); sin fecha, al final.
+        case 'reval':  return ordenReval(p.proxima_revaloracion)
         default:       return `${p.nombre} ${p.apellidos}`.toLowerCase()
       }
     }
@@ -505,8 +511,8 @@ export default function PacientesPage() {
       {/* TABLA */}
       {loading ? <div className="loading">Cargando pacientes...</div> : (
         <div style={{background:'var(--w)',border:'1px solid var(--bd)',borderRadius:'var(--rl)',overflow:'hidden'}}>
-          <div style={{display:'grid',gridTemplateColumns:ronda?'1fr 74px 95px 100px 120px 90px 105px 170px':'1fr 74px 95px 100px 120px 90px 105px',background:'var(--bl)',borderBottom:'1px solid var(--bd)'}}>
-            {['Paciente','Cactus','Estado','Bono','Tipo clase','Citas','Cuota actual',...(ronda?[ronda.nombre]:[])].map((h,i)=>{
+          <div style={{display:'grid',gridTemplateColumns:ronda?'1fr 74px 95px 100px 120px 90px 105px 150px 170px':'1fr 74px 95px 100px 120px 90px 105px 150px',background:'var(--bl)',borderBottom:'1px solid var(--bd)'}}>
+            {['Paciente','Cactus','Estado','Bono','Tipo clase','Citas','Cuota actual','Revaloración',...(ronda?[ronda.nombre]:[])].map((h,i)=>{
               // La columna de la ronda no ordena: es una respuesta de este mes, no un dato
               // del paciente, y ordenar por ella descolocaría la lista cada semana.
               const col = COLS_ORDEN[i]
@@ -539,7 +545,7 @@ export default function PacientesPage() {
             const fondo = pago==='impago' ? 'var(--redl)' : nuevo ? '#F3F9EE' : 'var(--w)'
             const fondoHover = pago==='impago' ? '#fce8e8' : nuevo ? '#E9F3E1' : 'var(--gl)'
             return (
-              <Link key={p.id} data-guia="pac-fila" id={idFila('pacientes', p.id)} href={`/pacientes/${p.id}`} style={{textDecoration:'none',display:'grid',gridTemplateColumns:ronda?'1fr 74px 95px 100px 120px 90px 105px 170px':'1fr 74px 95px 100px 120px 90px 105px',borderBottom:'1px solid var(--bl)',alignItems:'center',cursor:'pointer',background:fondo,transition:'background .1s',
+              <Link key={p.id} data-guia="pac-fila" id={idFila('pacientes', p.id)} href={`/pacientes/${p.id}`} style={{textDecoration:'none',display:'grid',gridTemplateColumns:ronda?'1fr 74px 95px 100px 120px 90px 105px 150px 170px':'1fr 74px 95px 100px 120px 90px 105px 150px',borderBottom:'1px solid var(--bl)',alignItems:'center',cursor:'pointer',background:fondo,transition:'background .1s',
                 // Marca lateral, no borde: un borde de verdad correría las columnas y
                 // desalinearía la fila del nuevo respecto a todas las demás.
                 // Reciente: solo la marca, más clara, y sin fondo. Se lee como "aún algo
@@ -708,6 +714,20 @@ export default function PacientesPage() {
                     <span style={{fontSize:11,color:'var(--grl)'}}>Sin cuota</span>
                   )}
                 </div>
+                {/* PRÓXIMA REVALORACIÓN: rojo vencida, naranja en 7 días, verde con fecha, gris sin fecha.
+                    Tocar la cambia. Ver lib/revaloracion. */}
+                <div style={{padding:'8px 10px',borderLeft:'1px solid var(--bl)'}}>
+                  {(() => {
+                    const est = estadoReval(p.proxima_revaloracion), c = COLOR_REVAL[est]
+                    return (
+                      <button type="button" title={p.proxima_revaloracion ? 'Próxima revaloración. Tocar para cambiarla' : 'Sin fecha de revaloración. Tocar para ponerla'}
+                        onClick={e=>{e.preventDefault();e.stopPropagation();const r=(e.currentTarget as HTMLElement).getBoundingClientRect();setMenuReval({ paciente:p, x:Math.min(r.left, window.innerWidth-560), y:r.bottom+4 })}}
+                        style={{fontSize:11,fontWeight:600,padding:'3px 9px',borderRadius:99,border:0,cursor:'pointer',whiteSpace:'nowrap',background:c.bg,color:c.fg,fontFamily:'inherit'}}>
+                        {textoReval(p.proxima_revaloracion)}
+                      </button>
+                    )
+                  })()}
+                </div>
                 {ronda && (()=>{
                   const r = respuestas[p.id]
                   // Cada estado, su propio relleno. Ver `.chip-rd-*` en globals.css.
@@ -844,6 +864,22 @@ export default function PacientesPage() {
           solo puede pasar por un sitio. El menú abre el mismo modal de cobro que
           usa el pilar Cobros. Lo que sí se decide aquí es el juicio sobre lo que
           sigue sin pagarse: pendiente o impago. */}
+      {menuReval && (
+        <>
+          <div style={{position:'fixed',inset:0,zIndex:59}} onClick={()=>setMenuReval(null)}/>
+          <div className="menu-flot" style={{left:Math.max(8,menuReval.x),top:menuReval.y,padding:'12px 14px',maxWidth:560}}>
+            <ProximaRevaloracion titulo={`Revaloración · ${menuReval.paciente.nombre}`} ayuda=""
+              valor={menuReval.paciente.proxima_revaloracion || undefined}
+              onCambio={async v => {
+                if (v === undefined) return
+                const m = menuReval; setMenuReval(null)
+                const { error } = await supabase.from('pacientes').update({ proxima_revaloracion: v || null }).eq('id', m.paciente.id)
+                if (error) { alert('No se ha guardado: ' + error.message); return }
+                setPacientes((ps:any[]) => ps.map(x => x.id === m.paciente.id ? { ...x, proxima_revaloracion: v || null } : x))
+              }}/>
+          </div>
+        </>
+      )}
       {menuPago && (
         <>
           <div style={{position:'fixed',inset:0,zIndex:59}} onClick={()=>setMenuPago(null)}/>

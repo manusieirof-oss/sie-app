@@ -1,4 +1,5 @@
 'use client'
+import PuntoReval from '@/components/PuntoReval'
 import { useRouter } from 'next/navigation'
 import { usePuede } from '@/lib/permisos'
 import { tituloActualmente } from '@/lib/actualmente'
@@ -181,6 +182,7 @@ export default function VistaDia({ fecha, hoy, fechaDisplay, citas, totalPersona
         title={nombreTipo(c.tipo)}>
         <span className="ag-av"><CaraPaciente p={c.pacientes}/></span>
         <span className="ag-nom">{c.pacientes?.nombre} {c.pacientes?.apellidos}</span>
+        <PuntoReval fecha={c.pacientes?.proxima_revaloracion}/>
         {falta&&<span className="ag-tag" style={{background:'var(--redl)',color:'var(--red)'}}>falta</span>}
         {lente!=='normal' && datoLente(c)}
         {/* ACTUALMENTE: el triangulito, y al pasar, qué le pasa y cuánto lleva. */}

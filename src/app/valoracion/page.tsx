@@ -528,6 +528,12 @@ export default function ValoracionPage() {
         if (!rf.ok) alert('Aviso: la foto no se ha guardado (' + rf.error + '). Se puede subir desde su ficha.')
         else setFoto(null)
       }
+      // PRÓXIMA REVALORACIÓN (si se eligió: fecha o «sin fecha»).
+      const proxRev = (form as any).proxima_revaloracion as string | undefined
+      if (proxRev !== undefined) {
+        const { error: eRev } = await supabase.from('pacientes').update({ proxima_revaloracion: proxRev || null }).eq('id', pacienteId)
+        if (eRev) alert('Aviso: la fecha de la próxima revaloración no se ha guardado (' + eRev.message + '). Se puede poner desde la lista de pacientes.')
+      }
       await supabase.from('eventos_paciente').insert({ paciente_id:pacienteId, tipo:esRevaloracion?'revaloracion':'valoracion_inicial', titulo:esRevaloracion?'Revaloración':'Valoración inicial', descripcion:form.anamnesis||null, fecha:hoyISO() })
       // Ya no se salta solo a la ficha. Lo que toca justo después de valorar es ponerle
       // las citas y repartirle las sesiones, y si se encadenan dos valoraciones seguidas
@@ -622,7 +628,7 @@ export default function ValoracionPage() {
       {paso==='Tests'&&<PasoTests testsLib={testsLib.filter((t:any)=>t.archivado_el == null)} etiquetasLib={etiquetasLib} testsValoracion={testsValoracion} setTestsValoracion={setTestsValoracion} testActivo={testActivo} setTestActivo={setTestActivo}
         paciente={{ id: form.paciente_id, sexo: form.sexo, fecha_nacimiento: form.fecha_nacimiento }}/>}
       {paso==='Plan'&&<PasoPlan form={form} up={up} tiposClaseOpts={tiposClaseOpts} bonosOpts={bonosOpts}/>}
-      {paso==='Resumen'&&<PasoResumen form={form} testsValoracion={testsValoracion} guardando={guardando} finalizar={finalizar} firmaAceptada={firmaAceptada} imagenesAceptada={imagenesAceptada} firmaCanvas={firmaCanvas} tiposClaseOpts={tiposClaseOpts} modo={modo} clinica={clinica}/>}
+      {paso==='Resumen'&&<PasoResumen up={up} form={form} testsValoracion={testsValoracion} guardando={guardando} finalizar={finalizar} firmaAceptada={firmaAceptada} imagenesAceptada={imagenesAceptada} firmaCanvas={firmaCanvas} tiposClaseOpts={tiposClaseOpts} modo={modo} clinica={clinica}/>}
       </div>
 
       {/* La anamnesis acompaña en todos los pasos menos en el suyo. */}

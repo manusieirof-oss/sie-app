@@ -1,4 +1,5 @@
 'use client'
+import ProximaRevaloracion from '@/components/ProximaRevaloracion'
 import { Ic } from '@/lib/icons'
 import { nombreTipoClase } from '@/lib/tipos'
 import { textoEscala } from '@/components/EscalaSlider'
@@ -128,7 +129,7 @@ function secciones(form: any, testsValoracion: any[], tiposClaseOpts: any[], esR
  */
 const AVISO_INFORME = 'Este documento recoge las mediciones y observaciones realizadas durante la valoración en la clínica, y sirve para diseñar y seguir el programa de entrenamiento. Tiene carácter informativo y de uso interno: no es un informe médico ni un diagnóstico, y no tiene validez oficial fuera de la clínica.'
 
-export default function PasoResumen({ form, testsValoracion, guardando, finalizar, firmaAceptada, imagenesAceptada, firmaCanvas, tiposClaseOpts = [], modo = 'inicial', clinica = {} }: any) {
+export default function PasoResumen({ up, form, testsValoracion, guardando, finalizar, firmaAceptada, imagenesAceptada, firmaCanvas, tiposClaseOpts = [], modo = 'inicial', clinica = {} }: any) {
   const esRevaloracion = modo === 'revaloracion'
   const secs = secciones(form, testsValoracion, tiposClaseOpts, esRevaloracion)
   const nombre = `${form.nombre || ''} ${form.apellidos || ''}`.trim() || 'Paciente'
@@ -264,6 +265,12 @@ export default function PasoResumen({ form, testsValoracion, guardando, finaliza
         </div>
       )}
 
+      {/* PRÓXIMA REVALORACIÓN: queda en su ficha y en la lista de pacientes (lib/revaloracion). */}
+      {up && (
+        <div style={{ background: 'var(--w)', border: '1px solid var(--bd)', borderRadius: 'var(--rl)', padding: '14px 16px', marginBottom: 14 }}>
+          <ProximaRevaloracion valor={form.proxima_revaloracion} onCambio={v => up('proxima_revaloracion', v)}/>
+        </div>
+      )}
       <button className="btn btn-p" style={{ width: '100%', justifyContent: 'center', padding: '13px', fontSize: 14 }} onClick={finalizar} disabled={guardando}>
         {guardando ? 'Guardando…' : esRevaloracion ? '✓ Guardar revaloración' : '✓ Guardar valoración'}
       </button>

@@ -1,4 +1,5 @@
 'use client'
+import { fechasReval } from '@/lib/revaloracion'
 import { useEffect, useRef, useState } from 'react'
 import { cambiarEstadoDeCita, moverCita, eliminarCitaDel } from '@/lib/gestionCita'
 import { supabase } from '@/lib/supabase'
@@ -207,6 +208,9 @@ export default function AgendaPage() {
         if (f) m[r.sesion_id] = { n: (Number(f.orden) || 0) + 1, nombre: f.nombre, ciclo: s?.nombre || '', color: s?.color || '#5A969E' } })
       todas.forEach(c => { if (c.sesion_id && m[c.sesion_id]) c._fase = m[c.sesion_id] })
     }
+    // PRÓXIMA REVALORACIÓN: para el puntito rojo de quien la tiene vencida.
+    const rev = await fechasReval(supabase, todas.map(c => c.paciente_id))
+    todas.forEach(c => { if (c.pacientes) c.pacientes.proxima_revaloracion = rev[c.paciente_id] ?? null })
     setCitas(todas)
     const { data: alPac } = await supabase.from('alertas_paciente').select('*').eq('activa',true)
     setAlertasPaciente(alPac||[])
