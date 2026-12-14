@@ -269,7 +269,8 @@ export default function ClaseEnCurso(p: any) {
               <TextoContexto ctx={ctxPorPaciente[act.paciente.id] || {}}/>
             </div>
             {/* ROTAR VARIANTES: el mismo botón que en el editor de la sesión. Ver BotonRotar. */}
-            {act.sesionId && !hojaAct && editaPlan && (
+            {/* Lo ve quien puede cambiar ejercicios (nivel 2): solo cambia entre los de la misma familia. */}
+            {act.sesionId && !hojaAct && cambiaEj && (
               <BotonRotar key={act.sesionId} sesionId={act.sesionId} pacienteId={act.paciente.id} citaId={act.citaId}
                 apuntado={(act.datos || []).some((e: any) => e.guardado || Object.keys(e.hoy || {}).length > 0)}
                 onRecargar={() => recargarPersona?.(act.paciente.id)}/>
