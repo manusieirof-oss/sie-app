@@ -1,0 +1,153 @@
+'use client'
+import { useEffect, useRef, useState } from 'react'
+import dynamic from 'next/dynamic'
+import type { AnimEjercicio } from '@/lib/anim3d/tipos'
+import { RirElegir, EsfuerzoElegir } from './Feedback'
+
+const Animacion3D = dynamic(() => import('@/components/Animacion3D'), { ssr: false })
+
+/**
+ * ENTRENANDO: la sesión, un ejercicio cada vez (Entreno · «▶ Empezar»).
+ * Arriba la animación 3D (o la foto); debajo sus series, ya rellenas con lo de la última
+ * vez (o lo que le toca), y «✓ Serie hecha». Al marcarla salta el DESCANSO con cuenta atrás
+ * (+15 s / saltar) y aviso al acabar. Al terminar un ejercicio, las repes en la recámara;
+ * al terminar la sesión se guarda (onTerminar) y se pregunta cuánto le ha costado.
+ */
+export type EjEntreno = {
+  id: string, nombre: string, imagen?: string | null, anim?: AnimEjercicio | null
+  series: number, reps?: number | null, segundos?: number | null, peso?: number | null, banda?: string | null
+  prescripcion?: { lado?: string | null, regimen?: string | null, agarre?: string | null } | null
+}
+export type SerieHecha = { reps?: number, peso?: number, segundos?: number }
+export type Resultado = { id: string, hecho: boolean, series: SerieHecha[], rir: number | null }
+const DESCANSO = 60
+
+/** Pitido corto y vibración al acabar el descanso (si el móvil lo permite). */
+function aviso() {
+  try { navigator.vibrate?.([200, 100, 200]) } catch {}
+  try {
+    const C = (window as any).AudioContext || (window as any).webkitAudioContext; if (!C) return
+    const c = new C(), o = c.createOscillator(), g = c.createGain(); o.frequency.value = 880; o.connect(g); g.connect(c.destination)
+    g.gain.setValueAtTime(.25, c.currentTime); g.gain.exponentialRampToValueAtTime(.001, c.currentTime + .5); o.start(); o.stop(c.currentTime + .5)
+  } catch {}
+}
+const mmss = (s: number) => `${Math.floor(s / 60)}:${String(Math.max(0, s) % 60).padStart(2, '0')}`
+
+export default function Entrenando({ nombre, ejercicios, ultimo, logo, onTerminar, onSalir }: {
+  nombre: string, ejercicios: EjEntreno[], ultimo: Record<string, SerieHecha>, logo?: string | null
+  onTerminar: (r: Resultado[]) => Promise<string | null>, onSalir: () => void
+}) {
+  // Lo de cada ejercicio: sus series (la de arriba hecha o no) y su RIR.
+  const inicial = (e: EjEntreno): SerieHecha => {
+    const u = ultimo[e.id] || {}
+    // Lo que le toca (si su entrenador lo puso); si no, lo de la última vez.
+    return e.segundos ? { segundos: e.segundos || u.segundos } : { reps: e.reps || u.reps || 10, ...(e.peso || u.peso ? { peso: e.peso || u.peso || 0 } : {}) }
+  }
+  const [res, setRes] = useState<Resultado[]>(() => ejercicios.map(e => ({ id: e.id, hecho: false, series: [], rir: null })))
+  const [i, setI] = useState(0)
+  const [valor, setValor] = useState<SerieHecha>(() => ejercicios[0] ? inicial(ejercicios[0]) : {})
+  const [fase, setFase] = useState<'serie' | 'descanso' | 'rir' | 'guardando' | 'fin'>('serie')
+  const [quedan, setQuedan] = useState(DESCANSO)
+  const [eid, setEid] = useState<string | null>(null)
+  const [error, setError] = useState('')
+  const t0 = useRef(Date.now()), [reloj, setReloj] = useState(0)
+  useEffect(() => { const t = setInterval(() => setReloj(Math.round((Date.now() - t0.current) / 1000)), 1000); return () => clearInterval(t) }, [])
+  // La cuenta atrás del descanso.
+  useEffect(() => {
+    if (fase !== 'descanso') return
+    if (quedan <= 0) { aviso(); setFase('serie'); return }
+    const t = setTimeout(() => setQuedan(q => q - 1), 1000); return () => clearTimeout(t)
+  }, [fase, quedan])
+
+  const e = ejercicios[i], r = res[i]
+  if (!e) return null
+  const hechas = r.series.length, total = Math.max(1, e.series || 1)
+  const progreso = (res.reduce((n, x, k) => n + Math.min(x.series.length, ejercicios[k].series || 1), 0)) / ejercicios.reduce((n, x) => n + (x.series || 1), 0)
+  const pauta = [`${total} × ${e.segundos ? e.segundos + ' s' : (e.reps || '') + (e.reps ? ' reps' : '')}`, e.peso ? `${e.peso} kg` : e.banda ? `banda ${String(e.banda).toLowerCase()}` : ''].filter(Boolean).join(' · ')
+  const u = ultimo[e.id]
+
+  function cambiar(k: keyof SerieHecha, d: number) { setValor(v => ({ ...v, [k]: Math.max(0, Math.round(((v[k] || 0) + d) * 10) / 10) })) }
+  function poner(nuevo: Resultado[]) { setRes(nuevo) }
+  function serieHecha() {
+    const nuevo = res.map((x, k) => k === i ? { ...x, hecho: true, series: [...x.series, valor] } : x); poner(nuevo)
+    if (hechas + 1 < total) { setQuedan(DESCANSO); setFase('descanso') }
+    else if (e.segundos) siguiente(nuevo)
+    else setFase('rir')
+  }
+  function siguiente(r0 = res) {
+    if (i + 1 < ejercicios.length) { setI(i + 1); setValor(inicial(ejercicios[i + 1])); setFase('serie') }
+    else terminar(r0)
+  }
+  async function terminar(r0 = res) {
+    if (!r0.some(x => x.hecho)) { onSalir(); return }
+    setFase('guardando'); setError('')
+    const id = await onTerminar(r0)
+    if (!id) { setError('No se ha podido guardar. Inténtalo otra vez.'); setFase('rir'); return }
+    setEid(id); setFase('fin')
+  }
+
+  if (fase === 'fin' || fase === 'guardando') return (
+    <div className="capp-entr fin">
+      <div className="hecho">
+        <span className="ok">✓</span>
+        <h2>{fase === 'guardando' ? 'Guardando…' : '¡Sesión hecha!'}</h2>
+        {fase === 'fin' && <p>{res.filter(x => x.hecho).length} de {ejercicios.length} ejercicios · {mmss(reloj)} min. Suma a tus cromos.</p>}
+        {fase === 'fin' && <EsfuerzoElegir entrenoId={eid}/>}
+        {fase === 'fin' && <button type="button" className="capp-boton" onClick={onSalir}>Volver</button>}
+      </div>
+    </div>
+  )
+
+  if (fase === 'descanso') return (
+    <div className="capp-entr descanso">
+      <p>Descansa</p>
+      <div className="reloj" style={{ background: `conic-gradient(#F2B33D ${(quedan / DESCANSO) * 360}deg, rgba(255,255,255,.14) 0)` }}><span>{mmss(quedan)}</span></div>
+      <p className="suave">Bebe agua y respira 🙂</p>
+      <div className="dos">
+        <button type="button" onClick={() => setQuedan(q => q + 15)}>+15 s</button>
+        <button type="button" onClick={() => { setQuedan(0) }}>Saltar ⏭</button>
+      </div>
+      <div className="sig"><b>Siguiente:</b> serie {hechas + 1} de {total} · {e.nombre}</div>
+    </div>
+  )
+
+  return (
+    <div className="capp-entr">
+      <div className="top">
+        <button type="button" onClick={() => { if (!res.some(x => x.hecho) || confirm('¿Terminar aquí? Se guarda lo que llevas hecho.')) terminar() }}>✕ {res.some(x => x.hecho) ? 'Terminar' : 'Salir'}</button>
+        <span>Ejercicio {i + 1} de {ejercicios.length}</span><span>{mmss(reloj)}</span>
+      </div>
+      <div className="barra"><i style={{ width: `${Math.round(progreso * 100)}%` }}/></div>
+      <div className="anim">
+        {e.anim ? <Animacion3D anim={e.anim} alto={240} limpio prescripcion={e.prescripcion} logoUrl={logo ?? null}/>
+          : e.imagen ? <img src={e.imagen} alt=""/> : <span className="sin">{e.nombre}</span>}
+      </div>
+      <div className="nom"><h2>{e.nombre}</h2><p>{nombre} · {pauta}</p></div>
+
+      {fase === 'rir' ? <div className="rir">
+        <RirElegir valor={r.rir} onCambio={v => poner(res.map((x, k) => k === i ? { ...x, rir: v } : x))}/>
+        {error && <p className="error">{error}</p>}
+        <button type="button" className="capp-boton" onClick={() => siguiente()}>{i + 1 < ejercicios.length ? 'Siguiente ejercicio ›' : 'Terminar la sesión'}</button>
+      </div> : <>
+        <div className="series">
+          {Array.from({ length: total }, (_, k) => {
+            const s = r.series[k]
+            if (s) return <div key={k} className="s ok"><span className="n">✓</span>{s.segundos != null ? `${s.segundos} s` : `${s.reps} reps`}{s.peso ? ` · ${s.peso} kg` : ''}</div>
+            if (k === hechas) return <div key={k} className="s act"><span className="n">{k + 1}</span>
+              {valor.segundos != null
+                ? <><div className="c"><button type="button" onClick={() => cambiar('segundos', -5)}>−</button><b>{valor.segundos}</b><button type="button" onClick={() => cambiar('segundos', 5)}>+</button></div><small>seg</small></>
+                : <><div className="c"><button type="button" onClick={() => cambiar('reps', -1)}>−</button><b>{valor.reps}</b><button type="button" onClick={() => cambiar('reps', 1)}>+</button></div><small>reps</small>
+                  {valor.peso != null && <><div className="c"><button type="button" onClick={() => cambiar('peso', -1)}>−</button><b>{valor.peso}</b><button type="button" onClick={() => cambiar('peso', 1)}>+</button></div><small>kg</small></>}</>}
+            </div>
+            return <div key={k} className="s"><span className="n">{k + 1}</span><small>{e.segundos ? `${e.segundos} s` : `${e.reps || ''} reps`}{e.peso ? ` · ${e.peso} kg` : ''}</small></div>
+          })}
+        </div>
+        {u && (u.reps || u.segundos) && <p className="marca">🏅 La última vez: {u.segundos ? `${u.segundos} s` : `${u.reps} reps`}{u.peso ? ` · ${u.peso} kg` : ''}. ¡A por ello!</p>}
+        <div className="pie">
+          <button type="button" className="capp-boton" onClick={serieHecha}>✓ Serie hecha</button>
+          <button type="button" className="saltar" onClick={() => siguiente()}>Saltar este ejercicio</button>
+        </div>
+      </>}
+    </div>
+  )
+}

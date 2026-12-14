@@ -1,5 +1,5 @@
 'use client'
-import { RirElegir, EsfuerzoElegir } from '../Feedback'
+import Entrenando, { type EjEntreno, type Resultado, type SerieHecha } from '../Entrenando'
 import { useEffect, useMemo, useState } from 'react'
 import { supabase } from '@/lib/supabase'
 import { rpc, guardado as enMemoria } from '../rapido'
@@ -9,7 +9,6 @@ import Navegacion from '../Navegacion'
 import Ico from '../Ico'
 import PestanasEntreno from '../PestanasEntreno'
 import RegistroHecho from '../RegistroHecho'
-import Hoja3D from '../Hoja3D'
 
 // 🏠 EN CASA (sql/app-21). Su semana: clases en el centro y sesiones cortas para casa que
 // le pone el equipo. Cada ejercicio con su 3D; apunta cada serie por repeticiones o por
@@ -30,7 +29,6 @@ export default function EnCasa() {
   const [dia, setDia] = useState(0)                    // 0 = hoy … 6
   const [abierta, setAbierta] = useState<any>(null)    // la sesión que está haciendo
   const [hechas, setHechas] = useState<Record<string, string[]>>({})   // ejercicio → valores de cada serie
-  const [ver3d, setVer3d] = useState<any>(null)
   const [guardado, setGuardado] = useState(false)
   const [prefs, setPrefs] = useState(false)
   const [mias, setMias] = useState<any[]>([])
@@ -60,61 +58,43 @@ export default function EnCasa() {
   const hecha = (f: Date, s: any) => (d.hechas || []).some((h: any) => h.fecha === iso(f) && h.sesion_id === s.sesion_id)
   const f = semana[dia]
 
-  // Repes en la recámara por ejercicio y el entreno guardado (para «¿cuánto te ha costado?»).
-  const [rir, setRir] = useState<Record<string, number | null>>({})
-  const [eid, setEid] = useState<string | null>(null)
-  async function terminar() {
-    const items = (abierta.partes || []).flatMap((p: any) => p.ejercicios || []).filter((e: any) => e.id).map((e: any) => {
-      const vals = hechas[e.id] || []
-      return { ejercicio_id: e.id, hecho: vals.some(v => ll(v)), series: vals.filter(v => ll(v)).map(v => porTiempo(e) ? { segundos: Number(v) } : { reps: Number(v), peso: ll(e.peso) ? Number(e.peso) : undefined }) }
-    })
+  // LO DE LA ÚLTIMA VEZ de cada ejercicio (para rellenar las series al entrenar).
+  const [prog] = useState<any>(() => enMemoria('app_mi_progreso'))
+  const [ultimo, setUltimo] = useState<Record<string, SerieHecha>>({})
+  useEffect(() => {
+    const leer = (dp: any) => {
+      const u: Record<string, SerieHecha> = {}, f: Record<string, string> = {}
+      for (const r of dp?.registros || []) {
+        if (f[r.e] && f[r.e] >= r.f) continue
+        const s0 = (Array.isArray(r.s) ? r.s : []).find((x: any) => x && (x.reps || x.segundos)); if (!s0) continue
+        f[r.e] = r.f; u[r.e] = { reps: Number(s0.reps) || undefined, peso: Number(s0.peso) || undefined, segundos: Number(s0.segundos) || undefined }
+      }
+      setUltimo(u)
+    }
+    if (prog) leer(prog)
+    rpc('app_mi_progreso').then(({ data }) => { if (data) leer(data) })
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
+
+  /** Guarda la sesión hecha (sql/app-21) y sus repes en la recámara (sql/app-39). */
+  async function guardarEntreno(r: Resultado[]): Promise<string | null> {
+    const items = r.map(x => ({ ejercicio_id: x.id, hecho: x.hecho, series: x.series }))
     const { data } = await supabase.rpc('app_guardar_casa', { aid: abierta.id, items })
-    // Las repes en la recámara de cada ejercicio (si las puso).
-    const rirs = Object.fromEntries(Object.entries(rir).filter(([, v]) => v != null))
-    if (data && Object.keys(rirs).length) await supabase.rpc('app_entreno_feedback', { eid: data, esf: null, rirs })
-    if (data) { setEid(String(data)); setGuardado(true); cargar() }
+    if (!data) return null
+    const rirs = Object.fromEntries(r.filter(x => x.rir != null).map(x => [x.id, x.rir]))
+    if (Object.keys(rirs).length) await supabase.rpc('app_entreno_feedback', { eid: data, esf: null, rirs })
+    cargar()
+    return String(data)
   }
 
-  // HACIENDO UNA SESIÓN
-  if (abierta) return (
-    <>
-      <main className="capp-col capp-con-nav capp-ses">
-        <PestanasEntreno/>
-        <header className="capp-hola"><small>🏠 En casa</small><h1>{abierta.nombre}</h1></header>
-        {guardado ? <div className="capp-aviso-ok capp-casa-ok"><b>✓ ¡Sesión hecha!</b><p>Suma a tus cromos. ¡Muy bien!</p>
-          <EsfuerzoElegir entrenoId={eid}/>
-          <button type="button" className="capp-boton" onClick={() => { setAbierta(null); setGuardado(false); setHechas({}) }}>Volver</button></div> : <>
-          {(abierta.partes || []).map((p: any, i: number) => (
-            <section key={i} className="capp-parte">
-              {p.nombre && <h2>{p.nombre}</h2>}
-              {(p.ejercicios || []).map((e: any, k: number) => {
-                const n = Math.max(1, Number(e.series) || 1), vals = hechas[e.id] || []
-                const poner = (j: number, v: string) => setHechas(h => { const a = [...(h[e.id] || [])]; a[j] = v; return { ...h, [e.id]: a } })
-                return <div key={k} className="capp-casa-ej">
-                  <div className="cab">
-                    <span className="img">{e.imagen ? <img src={e.imagen} alt=""/> : null}</span>
-                    <span className="txt"><b>{e.nombre}</b><small>{pauta(e)}</small></span>
-                    {animDe(e) && <button type="button" className="capp-ver3d" onClick={() => setVer3d(e)}>▶ Ver</button>}
-                  </div>
-                  <div className="series">{Array.from({ length: n }, (_, j) => (
-                    <label key={j}><input inputMode="numeric" value={vals[j] ?? ''} placeholder={porTiempo(e) ? String(e.tiempo || '') : String(e.reps || '')}
-                      onChange={ev => poner(j, ev.target.value.replace(/[^0-9]/g, ''))}/><small>{porTiempo(e) ? 's' : 'rep'}</small></label>))}
-                    <button type="button" className="todo" onClick={() => setHechas(h => ({ ...h, [e.id]: Array.from({ length: n }, () => String(porTiempo(e) ? e.tiempo || '' : e.reps || '')) }))}>✓ Como me tocaba</button>
-                  </div>
-                  {!porTiempo(e) && vals.some(v => ll(v)) && <RirElegir valor={rir[e.id]} onCambio={v => setRir(r => ({ ...r, [e.id]: v }))}/>}
-                </div>
-              })}
-            </section>
-          ))}
-          <button type="button" className="capp-cita-si" onClick={terminar}>✓ Sesión hecha</button>
-          <button type="button" className="capp-cita-no" style={{ color: 'var(--gris)' }} onClick={() => setAbierta(null)}>Volver</button>
-        </>}
-      </main>
-      {ver3d && animDe(ver3d) && <Hoja3D nombre={ver3d.nombre} pauta={pauta(ver3d)} imagen={ver3d.imagen} anim={animDe(ver3d)!}
-        prescripcion={{ lado: ver3d.lado, regimen: ver3d.regimen, agarre: ver3d.agarre }} logo={d.logo ?? null} onCerrar={() => setVer3d(null)}/>}
-      <Navegacion/>
-    </>
-  )
+  // ENTRENANDO: un ejercicio cada vez (Entrenando.tsx).
+  if (abierta) {
+    const ejs: EjEntreno[] = (abierta.partes || []).flatMap((p: any) => p.ejercicios || []).filter((e: any) => e.id).map((e: any) => ({
+      id: e.id, nombre: e.nombre, imagen: e.imagen, anim: animDe(e),
+      series: Math.max(1, Number(e.series) || 1), reps: porTiempo(e) ? null : Number(e.reps) || null, segundos: porTiempo(e) ? Number(e.tiempo) || 30 : null,
+      peso: ll(e.peso) ? Number(e.peso) : null, banda: e.banda || null, prescripcion: { lado: e.lado, regimen: e.regimen, agarre: e.agarre },
+    }))
+    return <Entrenando nombre={abierta.nombre} ejercicios={ejs} ultimo={ultimo} logo={d.logo ?? null} onTerminar={guardarEntreno} onSalir={() => setAbierta(null)}/>
+  }
 
   // SU SEMANA
   return (
@@ -122,6 +102,17 @@ export default function EnCasa() {
       <main className="capp-col capp-con-nav capp-ses">
         <PestanasEntreno/>
         <header className="capp-hola"><small>Tu semana</small><h1>🏠 En casa</h1></header>
+        {/* LO DE HOY: la sesión que toca (o la clase, o día libre) con «▶ Empezar». */}
+        {(() => {
+          const hoyS = casaDe(semana[0]), pend = hoyS.find((x: any) => !hecha(semana[0], x)), clase = citasDe(semana[0])[0]
+          if (pend) { const n = (pend.partes || []).flatMap((p: any) => p.ejercicios || []).filter((e: any) => e.id).length
+            return <section className="capp-hoy-entreno"><small>HOY · {semana[0].toLocaleDateString('es-ES', { weekday: 'long' }).toUpperCase()}</small><h2>{pend.nombre}</h2><p>Te la preparó tu entrenador para casa</p>
+              <div className="meta"><span>⏱ {minutosDe(pend.partes)} min</span><span>{n} ejercicios</span></div>
+              <button type="button" onClick={() => { setAbierta(pend); setGuardado(false); setHechas({}) }}>▶ Empezar</button></section> }
+          if (hoyS.length) return <section className="capp-hoy-entreno hecho"><small>HOY</small><h2>✓ Ya has entrenado</h2><p>¡Muy bien! Mañana más.</p></section>
+          if (clase) return <section className="capp-hoy-entreno"><small>HOY</small><h2>Clase en el centro</h2><p>A las {clase.hora}. ¡Te esperamos!</p></section>
+          return <section className="capp-hoy-entreno libre"><small>HOY</small><h2>Día libre</h2><p>Descansa o sal a caminar. Si te apetece, haz una de tus sesiones de abajo.</p></section>
+        })()}
         <div className="capp-casa-semana">{semana.map((x, i) => {
           const c = citasDe(x).length > 0, k = casaDe(x).length > 0
           return <button key={i} type="button" className={`${i === dia ? 'on' : ''}${k ? ' casa' : ''}${c ? ' centro' : ''}`} onClick={() => setDia(i)}>
