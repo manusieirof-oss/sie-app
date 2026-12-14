@@ -19,6 +19,7 @@ import { nivelDe } from '@/lib/nivelEjercicio'
 import { sugerirObjetivos } from '@/lib/ejercicioObjetivos'
 import { parecidoEntre, familiasDe, techoDe, MUY_PARECIDO } from '@/lib/ejercicios'
 import { type Mesa, ZPLAN, contenido, pctCapa, pctItem, type Elemento } from '@/lib/planCalor'
+import { type Gusta } from '@/lib/estiloEntreno'
 import { encajaEn, esCap, type ReglasFase } from '@/lib/reglasFase'
 
 export type Org = 'ejercicio' | 'superserie' | 'circuito'
@@ -285,6 +286,8 @@ export function montarSesion(o: {
   maxNivel?: number | null
   /** false = sin esqueleto por patrones en la parte principal. */
   esqueleto?: boolean
+  /** LO QUE LE GUSTA (ficha › Cómo le gusta entrenar): llena el hueco que deja la fase. */
+  gusta?: Gusta | null
 }): ParteMontada[] {
   const { m, si, partes, cat, cfg, minSes, mix, elegido, ov, semilla, yaUsados, veces, novedad, ultima, previos, pctIgual } = o
   const etiquetasLib = o.etiquetasLib || []
@@ -297,6 +300,13 @@ export function montarSesion(o: {
      de muñeca encajaba igual (por la capacidad) y salía en vez de la de cadera. */
   const masCuerpo = reglasMas.filter(k => !esCap(k))
   const cuantosCuerpo = (c: EjCat) => masCuerpo.filter(k => encajaEn(c, k, c.int, etiquetasLib)).length
+  /* LO QUE LE GUSTA: cuántas de sus cosas cubre el ejercicio (zona, capacidad, ejecución o
+     unilateral). Va por detrás de la fase: solo decide cuando la fase no lo ha hecho. */
+  const gZ = o.gusta?.zonas || [], gC = o.gusta?.caps || [], gE = (o.gusta?.ejes || []).filter(e => e !== 'uni'), gUni = (o.gusta?.ejes || []).includes('uni')
+  const hayG = !!(gZ.length || gC.length || gE.length || gUni)
+  const cuantosGusta = (c: EjCat) => gZ.filter(z => c.zonas.includes(z)).length + gC.filter(i => c.int.includes(i)).length
+    + gE.filter(e => c.eje.includes(e)).length + (gUni && c.lado !== 'Bilateral' ? 1 : 0)
+  const intG = o.gusta?.intensidad
   /* NO DOS CASI IGUALES EN LA MISMA SESIÓN: ni de la misma familia ni muy parecidos (una
      goblet y una frontal, tres curls). Solo si no queda otra cosa que admita la parte. */
   const yaEnSesion: EjCat[] = []
@@ -344,7 +354,11 @@ export function montarSesion(o: {
   const hacer = (p0: ParteEst, pi: number) => {
     const rol = rolDe(pi)
     const deMas = p0.i.filter(i => capsMas.includes(i))
-    const p: ParteEst = rol === 'centro' && capsMas.length ? { ...p0, i: deMas.length ? deMas : capsMas } : p0
+    // Sin capacidades de la fase, las que le gustan (de las que pueden ir en la principal).
+    const capsG = capsMas.length ? [] : gC.filter(i => (cfg.orden || ORDEN_DEFECTO).centro.includes(i))
+    // Se SUMAN a las de la parte (no las quitan): la parte sigue pudiendo llevar lo suyo.
+    const p: ParteEst = rol === 'centro' && capsMas.length ? { ...p0, i: deMas.length ? deMas : capsMas }
+      : rol === 'centro' && capsG.length ? { ...p0, i: Array.from(new Set([...capsG, ...p0.i])) } : p0
     const key = `${si}-${pi}`, meta = minSes * 60 * p.p / 100
     // NÚMERO POR ZONA: el de la parte si lo tiene; si no, el de la sesión (solo en las principales).
     const propio = p.cuantos && Object.values(p.cuantos).some(v => v > 0)
@@ -366,6 +380,9 @@ export function montarSesion(o: {
     const nota = (c: EjCat) => pide.reduce((s, x) => s + (cubre(c, x.el) ? (falta.get(x.el.capa + '|' + x.el.k) || 0) : 0), 0) + azar(c.id) * 30 + extra(c)
       + (rol === 'centro' ? techoDe(c.int) * 60 : 0) + cuantosMas(c) * 300 + cuantosCuerpo(c) * 900
       + (activar ? c.zonas.filter(z => activar.has(z)).length * 400 : 0)
+      + cuantosGusta(c) * 250
+      // INTENSIDAD QUE LE GUSTA: intensa empuja a los de más esfuerzo; suave, a los de menos.
+      + (intG === 'intensa' ? esfDe(c) * 60 : intG === 'suave' ? (6 - esfDe(c)) * 60 : 0)
     // SIN REPETIR ENTRE SESIONES: con dos días salía la misma sesión. Lo puesto en las otras
     // queda fuera; solo si así no queda nada que admita la intensidad, se repite.
     const candidatos = () => {
@@ -400,7 +417,9 @@ export function montarSesion(o: {
       const baseZ = deLasQueFaltan.length ? deLasQueFaltan : base1
       /* A SU NIVEL: hasta 1 por encima del nivel de sus ejercicios en esfuerzo y control
          (si no queda nada así, como antes). */
-      const aSuNivel = np ? baseZ.filter(c => esfDe(c) <= Math.ceil(np.esf) + 1 && ctrlDe(c) <= Math.ceil(np.ctrl) + 1) : []
+      // Si le gusta suave, sin pasar de su nivel; si intensa, hasta 2 por encima en esfuerzo.
+      const sube = intG === 'suave' ? 0 : intG === 'intensa' ? 2 : 1
+      const aSuNivel = np ? baseZ.filter(c => esfDe(c) <= Math.ceil(np.esf) + sube && ctrlDe(c) <= Math.ceil(np.ctrl) + 1) : []
       const baseN = aSuNivel.length ? aSuNivel : baseZ
       /* DIFICULTAD PAREJA en las principales: no meter un esfuerzo 1 entre esfuerzos 4-5.
          Se queda a 1 del más exigente que ya lleva la parte (el descanso activo va aparte). */
@@ -419,6 +438,12 @@ export function montarSesion(o: {
         const delCuerpo = masCuerpo.length ? base.filter(c => cuantosCuerpo(c) > 0) : []
         const conMas = delCuerpo.length ? delCuerpo : base.filter(c => cuantosMas(c) > 0)
         if (conMas.length && (nMasParte + 0.5) / (nParte + 1) <= 0.7) return conMas
+      }
+      /* LO QUE LE GUSTA LLENA EL HUECO: si la fase no ha decidido, la mitad de cada parte
+         sale de lo que le gusta (si hay de eso que encaje aquí). */
+      if (hayG) {
+        const conG = base.filter(c => cuantosGusta(c) > 0)
+        if (conG.length && (nGParte + 0.5) / (nParte + 1) <= 0.5) return conG
       }
       if (pctIgual == null || !previos?.size) return base
       const quiereConocido = (nRep + 0.5) / (nTot + 1) <= pctIgual / 100
@@ -440,7 +465,7 @@ export function montarSesion(o: {
     }
     let lista = elegido[key]
     // Cuántos van en esta parte y cuántos de ellos son de «Más» (para el 7 de cada 10).
-    let nParte = 0, nMasParte = 0
+    let nParte = 0, nMasParte = 0, nGParte = 0
     const calc = (l: string[]) => {
       // ejecución: por capacidad, con la mezcla de la sesión (a mano) o la de Ajustes
       const porInt: Record<string, number[]> = {}
@@ -457,6 +482,16 @@ export function montarSesion(o: {
         const enMix = Object.keys(mix.eje?.[intDe(c)] || MIX_DEFECTO[intDe(c)] || {})
         ejes[j] = c.eje.find(e => enMix.includes(e)) || c.eje[0]
       })
+      /* LA EJECUCIÓN QUE LE GUSTA (isométrico, excéntrico…): uno de cada dos de los que la
+         admiten la lleva (sin tocar lo puesto a mano). */
+      if (gE.length) {
+        let n = 0
+        l.forEach((k, j) => {
+          const c = cat.find(x => x.id === k); if (!c) return
+          const suya = gE.find(e => c.eje.includes(e)); if (!suya) return
+          if (n++ % 2 === 0) ejes[j] = suya
+        })
+      }
       const lados = mix.lat ? asigna<Lado>(mix.lat, l.length) : null
       const r = l.map((k, j): EjMontado | null => {
         const c = cat.find(x => x.id === k); if (!c) return null
@@ -512,6 +547,7 @@ export function montarSesion(o: {
         if (p.pareja) toca = esLigero(c) ? 'principal' : 'ligero'
         if (conCuantos && !esLigero(c)) { const z = zonaQueCuenta(c); if (z) porZona[z] = (porZona[z] || 0) + 1 }
         nParte++; if (masCuerpo.length ? cuantosCuerpo(c) > 0 : cuantosMas(c) > 0) nMasParte++
+        if (hayG && cuantosGusta(c) > 0) nGParte++
         const t = calc([c.id])[0]?.trabajo || 0
         pide.forEach(x => { if (cubre(c, x.el)) { const kk = x.el.capa + '|' + x.el.k; falta.set(kk, Math.max(0, (falta.get(kk) || 0) - t)) } })
       }

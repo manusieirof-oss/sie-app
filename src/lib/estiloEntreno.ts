@@ -17,8 +17,30 @@ export interface EstiloEntreno {
   /** Organización de la parte principal. */
   org?: Org
 }
+/**
+ * LE GUSTARÍA TRABAJAR MÁS (ficha y revaloración). Al montar solas, llena el hueco que deja
+ * la fase del ciclo: siempre por detrás de nuestras condiciones y de lo que pide la fase.
+ *   · zonas: claves de Zonas del torno (core, gluteo, pierna…)
+ *   · caps:  capacidades (fuerza, hiper, mov…)
+ *   · ejes:  ejecuciones (iso, exc, expl, plio) y 'uni' = unilateral
+ *   · intensidad: suave / media / intensa (sin nada, lo del centro)
+ */
+export interface Gusta { zonas?: string[], caps?: string[], ejes?: string[], intensidad?: 'suave' | 'media' | 'intensa' }
+export const GUSTA_ZONAS: [string, string][] = [['core', 'Core'], ['gluteo', 'Glúteos'], ['pierna', 'Pierna'], ['espalda', 'Espalda'], ['pectoral', 'Pectoral'], ['brazo', 'Brazo'], ['gemelo', 'Gemelo'], ['pie', 'Pie'], ['cervical', 'Cervical']]
+export const GUSTA_CAPS: [string, string][] = [['fuerza', 'Fuerza'], ['hiper', 'Hipertrofia'], ['fres', 'Fuerza-resistencia'], ['res', 'Resistencia'], ['expl', 'Explosiva'], ['mov', 'Movilidad'], ['equi', 'Equilibrio'], ['est', 'Estiramiento']]
+export const GUSTA_EJES: [string, string][] = [['iso', 'Isométrico'], ['exc', 'Excéntrico'], ['expl', 'Explosivo'], ['plio', 'Pliométrico'], ['uni', 'Unilateral']]
+export const GUSTA_INT: [Gusta['intensidad'], string][] = [['suave', 'Suave'], ['media', 'Media'], ['intensa', 'Intensa']]
+export const hayGusta = (g?: Gusta | null) => !!g && !!((g.zonas || []).length || (g.caps || []).length || (g.ejes || []).length || g.intensidad)
+/** «core, espalda, fuerza, isométricos · intensa» */
+export function textoGusta(g?: Gusta | null): string {
+  if (!hayGusta(g)) return ''
+  const n = (l: [any, string][], ks?: string[]) => (ks || []).map(k => l.find(x => x[0] === k)?.[1] || k)
+  const cosas = [...n(GUSTA_ZONAS, g!.zonas), ...n(GUSTA_CAPS, g!.caps), ...n(GUSTA_EJES, g!.ejes)].map(x => x.toLowerCase())
+  return cosas.join(', ') + (g!.intensidad ? `${cosas.length ? ' · ' : ''}${g!.intensidad}` : '')
+}
 export interface PrefPaciente extends EstiloEntreno {
   activo?: boolean
+  gusta?: Gusta
   /** Lo que no debe hacer nunca (mismas claves que «✕ No hacer» de las fases). */
   no?: string[]
 }

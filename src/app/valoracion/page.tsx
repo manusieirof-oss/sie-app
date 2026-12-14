@@ -22,6 +22,8 @@ import PasoTests from './components/PasoTests'
 import RegistrarVald, { altaValdDesdeForm, faltanParaVald } from './components/RegistrarVald'
 import PasoPlan from './components/PasoPlan'
 import PasoResumen from './components/PasoResumen'
+import PasoGusta from './components/PasoGusta'
+import { guardarPrefPaciente } from '@/lib/estiloEntreno'
 import NotaAnamnesis from './components/NotaAnamnesis'
 import { hoyISO, aISO } from '@/lib/fechas'
 
@@ -48,7 +50,7 @@ type Modo = 'inicial' | 'revaloracion'
 
 const STEPS_POR_MODO: Record<Modo, string[]> = {
   inicial: ['Paciente', 'Anamnesis', 'Historial', 'Tests', 'Plan', 'Resumen'],
-  revaloracion: ['Paciente', 'Anamnesis', 'Completar', 'Tests', 'Resumen'],
+  revaloracion: ['Paciente', 'Anamnesis', 'Completar', 'Tests', 'Cómo entrena', 'Resumen'],
 }
 
 const FORM_VACIO = {
@@ -529,6 +531,13 @@ export default function ValoracionPage() {
         else setFoto(null)
       }
       // PRÓXIMA REVALORACIÓN (si se eligió: fecha o «sin fecha»).
+      // CÓMO QUIERE ENTRENAR (paso de la revaloración): a su ficha, si se tocó.
+      const prefRev = (form as any).pref_rev
+      if (prefRev?._tocado && prefRev._de === pacienteId) {
+        const { _de, _tocado, ...limpio } = prefRev
+        const rp = await guardarPrefPaciente(pacienteId, { ...limpio, activo: true })
+        if (!rp.ok) alert('Aviso: lo de cómo quiere entrenar no se ha guardado (' + rp.error + '). Se puede poner en su ficha.')
+      }
       const proxRev = (form as any).proxima_revaloracion as string | undefined
       if (proxRev !== undefined) {
         const { error: eRev } = await supabase.from('pacientes').update({ proxima_revaloracion: proxRev || null }).eq('id', pacienteId)
@@ -627,6 +636,7 @@ export default function ValoracionPage() {
       {paso==='Tests'&&<RegistrarVald form={form} up={up}/>}
       {paso==='Tests'&&<PasoTests testsLib={testsLib.filter((t:any)=>t.archivado_el == null)} etiquetasLib={etiquetasLib} testsValoracion={testsValoracion} setTestsValoracion={setTestsValoracion} testActivo={testActivo} setTestActivo={setTestActivo}
         paciente={{ id: form.paciente_id, sexo: form.sexo, fecha_nacimiento: form.fecha_nacimiento }}/>}
+      {paso==='Cómo entrena'&&<PasoGusta form={form} up={up}/>}
       {paso==='Plan'&&<PasoPlan form={form} up={up} tiposClaseOpts={tiposClaseOpts} bonosOpts={bonosOpts}/>}
       {paso==='Resumen'&&<PasoResumen up={up} form={form} testsValoracion={testsValoracion} guardando={guardando} finalizar={finalizar} firmaAceptada={firmaAceptada} imagenesAceptada={imagenesAceptada} firmaCanvas={firmaCanvas} tiposClaseOpts={tiposClaseOpts} modo={modo} clinica={clinica}/>}
       </div>

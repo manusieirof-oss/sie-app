@@ -3,7 +3,7 @@ import { ampliarPrevios } from '@/lib/ejercicios'
 import { sesionesAFaseCiclo } from '@/lib/faseMomento'
 import ModalEditarSesion from '@/app/entrenamiento/components/ModalEditarSesion'
 import { reglasDeFase, encajaEn, type ReglasFase } from '@/lib/reglasFase'
-import { estiloFinal, leerPrefPaciente, type PrefPaciente } from '@/lib/estiloEntreno'
+import { estiloFinal, leerPrefPaciente, hayGusta, textoGusta, type PrefPaciente } from '@/lib/estiloEntreno'
 import { nivelDe, extrasNivel, nivelPersona as calcNivelPersona } from '@/lib/nivelEjercicio'
 import Estrellas from '@/components/Estrellas'
 import { apuntarHistorial, finalizarSesion } from '@/lib/sesionViva'
@@ -248,6 +248,8 @@ export default function SesionesCalorPage({ params }: { params: { id: string } }
   /* LO QUE MANDA AL MONTAR: lo del centro (Ajustes) y, si lo tiene activado, lo suyo
      (ficha › Cómo le gusta entrenar). Lo cambiado aquí a mano en una parte manda sobre eso. */
   const estilo = estiloFinal(cfg.estilo, pref)
+  // LO QUE LE GUSTA TRABAJAR (ficha y revaloración): solo con «Usar al crear sesiones».
+  const gusta = pref?.activo && hayGusta(pref.gusta) ? pref.gusta! : null
   const explicito = (k: string) => estilo.dePaciente.includes(k as any) || (cfg.estilo as any)?.[k] !== undefined
   const conEstilo = (pp: ParteEst[]): ParteEst[] => pp.map((x, i) => {
     const rol = pp.length >= 3 ? (i === 0 ? 'inicio' : i === pp.length - 1 ? 'final' : 'centro') : pp.length === 2 ? (i === 0 ? 'centro' : 'final') : 'centro'
@@ -323,7 +325,7 @@ export default function SesionesCalorPage({ params }: { params: { id: string } }
     return Array.from({ length: mesa.nses }, (_, si) => {
       const r = montarSesion({
         m: mesa, si, partes: estDe(LETRA[si]), cat, cfg, minSes, mix: ses.MIX[LETRA[si]] || {}, elegido: elegido.current, ov, semilla,
-        yaUsados: puestos, veces, novedad: novFinal, ultima: ultimaVez, previos, pctIgual: igualFinal, etiquetasLib: ets, reglas: reglasM, familiasDistintas: (ses as any).famDist !== false,
+        yaUsados: puestos, veces, novedad: novFinal, ultima: ultimaVez, previos, pctIgual: igualFinal, etiquetasLib: ets, reglas: reglasM, gusta, familiasDistintas: (ses as any).famDist !== false,
         // A su nivel = hasta dónde llega (su techo), no la media: lo suave no la baja.
         nivelPersona: (ses as any).aSuNivel !== false && nivelPersona ? nivelPersona.techo : null,
         maxNivel: ses.dif === 'baja' ? 2 : ses.dif === 'media' ? 3 : null,
@@ -331,7 +333,7 @@ export default function SesionesCalorPage({ params }: { params: { id: string } }
       r.forEach(x => x.ejs.forEach(e => puestos.add(e.k)))
       return r
     })
-  }, [mesa, cat, cfg, minSes, ov, ver, semilla, ses, veces, ultimaVez, previos, reglasM, JSON.stringify(estilo), nivelPersona]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [mesa, cat, cfg, minSes, ov, ver, semilla, ses, veces, ultimaVez, previos, reglasM, JSON.stringify(estilo), JSON.stringify(gusta), nivelPersona]) // eslint-disable-line react-hooks/exhaustive-deps
   const sesDe = (i: number) => (mesa ? i % mesa.nses : 0)
   const catDe = (k: string) => cat.find(c => c.id === k)
   /* AVISOS DEL MONTAJE: lo que se ha pedido y no ha podido cumplirse, o ajustes que se pisan.
@@ -545,6 +547,8 @@ export default function SesionesCalorPage({ params }: { params: { id: string } }
         {reglas && ((reglas.mas || []).length > 0 || (reglas.no || []).length > 0) &&
           <span className="ms-chip" title="Lo que pide esta fase del ciclo (se edita en el ciclo)">Sigue lo que pide la fase{(reglas.mas || []).length ? ` · ▲ ${(reglas.mas || []).length}` : ''}{(reglas.no || []).length ? ` · ✕ ${(reglas.no || []).length}` : ''}</span>}
         {/* SUS PREFERENCIAS (ficha › Cómo le gusta entrenar), si las tiene activadas. */}
+        {gusta && <span className="ms-chip" style={{ background: '#E6F2F3', color: '#1F5A62', fontWeight: 600 }}
+          title="Lo que le gustaría trabajar más (su ficha). Llena el hueco que deja la fase, siempre detrás de sus condiciones y de lo que pide la fase.">♥ Le gusta: {textoGusta(gusta)}</span>}
         {(estilo.dePaciente.length > 0 || estilo.no.length > 0) && <span className="ms-chip" style={{ background: '#fbecec', color: 'var(--red)' }}
           title="De su ficha › Cómo le gusta entrenar">Sus preferencias{estilo.dePaciente.length ? ` · ${estilo.dePaciente.length} ajuste${estilo.dePaciente.length === 1 ? '' : 's'}` : ''}{estilo.no.length ? ` · ✕ ${estilo.no.length} que no haga` : ''}</span>}
         <span style={{ flex: 1 }} />

@@ -4,7 +4,8 @@ import { supabase } from '@/lib/supabase'
 import { traerTodo } from '@/lib/paginar'
 import ReglasFase from '@/app/entrenamiento/components/ReglasFase'
 import { useConfigTrabajo } from '@/lib/usarTrabajo'
-import { ESTILO_DEFECTO, leerPrefPaciente, guardarPrefPaciente, type PrefPaciente } from '@/lib/estiloEntreno'
+import { ESTILO_DEFECTO, leerPrefPaciente, guardarPrefPaciente, hayGusta, textoGusta, type PrefPaciente } from '@/lib/estiloEntreno'
+import GustaEntrenar from '@/components/GustaEntrenar'
 
 /**
  * CÓMO LE GUSTA ENTRENAR (ficha). Con el interruptor encendido, el creador automático usa
@@ -45,7 +46,7 @@ export default function ComoEntrena({ pacienteId, editable = true }: { pacienteI
       <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
         <button type="button" onClick={() => setAbierto(a => !a)} style={{ border: 0, background: 'none', padding: 0, cursor: 'pointer', fontFamily: 'inherit', fontSize: 14, fontWeight: 600, color: 'var(--n)' }}>
           {abierto ? '▾' : '▸'} Cómo le gusta entrenar</button>
-        <small style={{ color: 'var(--grl)' }}>{p.activo ? `lo suyo${nNo ? ` · ${nNo} que no haga` : ''}` : 'lo del centro'}</small>
+        <small style={{ color: 'var(--grl)' }}>{p.activo ? `lo suyo${hayGusta(p.gusta) ? ` · le gusta más: ${textoGusta(p.gusta)}` : ''}${nNo ? ` · ${nNo} que no haga` : ''}` : 'lo del centro'}</small>
         <label style={{ marginLeft: 'auto', display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 12.5, cursor: editable ? 'pointer' : 'default' }}>
           <input type="checkbox" disabled={!editable} checked={!!p.activo} onChange={e => guardar({ ...p, activo: e.target.checked })}/> Usar al crear sesiones</label>
       </div>
@@ -56,6 +57,11 @@ export default function ComoEntrena({ pacienteId, editable = true }: { pacienteI
         {fila('pareja', 'Descanso activo', [true, false])}
         {fila('movInicio', 'Movilidad en el calentamiento', [true, false])}
         {fila('org', 'Organización', ['ejercicio', 'superserie', 'circuito'])}
+        {/* LE GUSTARÍA TRABAJAR MÁS: llena el hueco que deja la fase al crear sesiones. */}
+        <div style={{ background: '#FFF8E6', border: '1px dashed #E0B44C', borderRadius: 10, padding: '6px 12px', margin: '8px 0' }}>
+          <div style={{ fontSize: 10.5, fontWeight: 700, color: '#A15C00', letterSpacing: .5, paddingTop: 4 }}>LE GUSTARÍA TRABAJAR MÁS</div>
+          <GustaEntrenar valor={p.gusta} editable={editable} onCambio={g => pon('gusta', g)}/>
+        </div>
         <div style={{ borderTop: '1px solid #f1efea', paddingTop: 4 }}>
           {ets.length > 0 ? <ReglasFase soloNo titulo="Que no haga" reglas={{ mas: [], no: p.no || [] }} etiquetas={ets} ejercicios={ejs}
             onCambio={r => editable && pon('no', r.no)} /> : <div style={{ fontSize: 12, color: 'var(--grl)', paddingTop: 6 }}>Cargando…</div>}
