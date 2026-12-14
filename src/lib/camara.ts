@@ -85,7 +85,9 @@ const flexCadera = (c: Cuerpo) => vis(c.s.hombro, c.s.cadera, c.s.rodilla) ? ang
 const flexRodilla = (c: Cuerpo) => vis(c.s.cadera, c.s.rodilla, c.s.tobillo) ? ang(v(c.s.cadera, c.s.rodilla), v(c.s.rodilla, c.s.tobillo)) : null
 const flexCodo = (c: Cuerpo) => vis(c.s.hombro, c.s.codo, c.s.muneca) ? ang(v(c.s.hombro, c.s.codo), v(c.s.codo, c.s.muneca)) : null
 /** Ángulo pierna-pie: 90° en neutro. */
-const piePierna = (c: Cuerpo) => vis(c.s.rodilla, c.s.tobillo, c.s.talon, c.s.pie) ? ang(v(c.s.tobillo, c.s.rodilla), v(c.s.talon, c.s.pie)) : null
+// El talón y la punta del pie se detectan peor: con 0,3 de seguridad basta (antes no medía).
+const visPie = (...p: Pt[]) => p.every(x => (x.visibility ?? 1) > 0.3)
+const piePierna = (c: Cuerpo) => vis(c.s.rodilla, c.s.tobillo) && visPie(c.s.talon, c.s.pie) ? ang(v(c.s.tobillo, c.s.rodilla), v(c.s.talon, c.s.pie)) : null
 /** Cuánto ha girado un segmento desde la postura de salida (rotaciones). */
 const desdeInicio = (seg: (c: Cuerpo) => [Pt, Pt] | null) => (c: Cuerpo, ini?: Cuerpo) => {
   const a = seg(c), b = ini && seg(ini)

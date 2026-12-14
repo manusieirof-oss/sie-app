@@ -58,6 +58,10 @@ function decir(t: string) {
 
 /** La foto del mejor momento: de dataURL al almacén privado. Devuelve la ruta. */
 async function subirFoto(dataUrl: string, pacienteId?: string | null): Promise<string | null> {
+  // Como mucho 10 s por foto: si la red se cuelga, se guarda sin ella y «Guardar» no se queda bloqueado.
+  return Promise.race([subirFotoYa(dataUrl, pacienteId), new Promise<null>(r => setTimeout(() => r(null), 10000))])
+}
+async function subirFotoYa(dataUrl: string, pacienteId?: string | null): Promise<string | null> {
   try {
     const blob = await (await fetch(dataUrl)).blob()
     const ruta = `camara/${pacienteId || 'sin-ficha'}/${crypto.randomUUID()}.jpg`
@@ -293,7 +297,8 @@ function comprobar(lm: any[], m: Medida, lado: Lado, w: number, h: number, luz: 
   const P = (i: number) => lm[i] || { x: 0, y: 0, visibility: 0 }
   // SE LE VE ENTERO: los puntos de la medida, visibles y dentro de la imagen.
   const pts = m.puntos.map(k => P(IDX[lado][k]))
-  const dentro = pts.every(p => (p.visibility ?? 1) > 0.55 && p.x > 0.02 && p.x < 0.98 && p.y > 0.02 && p.y < 0.98)
+  // El talón y la punta del pie, MediaPipe los ve con menos seguridad: se les pide menos.
+  const dentro = pts.every((p, k) => (p.visibility ?? 1) > (/talon|pie/.test(m.puntos[k]) ? 0.3 : 0.55) && p.x > 0.02 && p.x < 0.98 && p.y > 0.02 && p.y < 0.98)
   const ys = pts.map(p => p.y), alto = Math.max(...ys) - Math.min(...ys)
   out.push(dentro ? (alto < 0.2 && m.puntos.length >= 3 ? { ok: false, t: 'Acércate un poco: se ve muy pequeño' } : { ok: true, t: 'Se le ve entero' })
     : { ok: false, t: 'No se le ve entero: aléjate o encuádralo' })
@@ -330,6 +335,14 @@ function Grabar({ m, lado, num, cambio, referencia, anterior, refNum, auto, onLi
   const flujoRef = useRef<MediaStream | null>(null)
   const [estado, setEstado] = useState('Cargando el detector…')
   const [camara, setCamara] = useState<'environment' | 'user'>(camaraInicial)
+  // HORIZONTAL o VERTICAL: al girar la tablet se vuelve a pedir la cámara con esa forma
+  // (antes se quedaba en vertical y no entraba una persona sentada o tumbada).
+  const [horiz, setHoriz] = useState(() => typeof window === 'undefined' || window.innerWidth >= window.innerHeight)
+  useEffect(() => {
+    const mira = () => setHoriz(window.innerWidth >= window.innerHeight)
+    window.addEventListener('resize', mira); window.addEventListener('orientationchange', mira)
+    return () => { window.removeEventListener('resize', mira); window.removeEventListener('orientationchange', mira) }
+  }, [])
   const [fase, setFase] = useState<Fase>('colocar')
   /* EMPEZAR (app del cliente): hasta pulsarlo no se comprueba nada ni arranca la cuenta atrás.
      Después salen las comprobaciones en amarillo, se ponen en verde y, con todo en verde, 3-2-1. */
@@ -366,11 +379,11 @@ function Grabar({ m, lado, num, cambio, referencia, anterior, refNum, auto, onLi
   useEffect(() => { cargarDetector().then(() => setEstado('')).catch(e => setEstado('No se ha podido cargar el detector: ' + e.message)) }, [])
   useEffect(() => {
     let flujo: MediaStream | null = null
-    navigator.mediaDevices?.getUserMedia({ video: { facingMode: camara, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false })
+    navigator.mediaDevices?.getUserMedia({ video: { facingMode: camara, width: { ideal: horiz ? 1280 : 720 }, height: { ideal: horiz ? 720 : 1280 } }, audio: false })
       .then(s => { flujo = s; flujoRef.current = s; if (video.current) { video.current.srcObject = s; video.current.play() } })
       .catch(e => setEstado('Sin acceso a la cámara: ' + e.message))
     return () => flujo?.getTracks().forEach(t => t.stop())
-  }, [camara])
+  }, [camara, horiz])
   // Al llegar a cada medida: qué toca y, si hay que cambiar de postura, se dice.
   useEffect(() => { decir(`${cambio ? cambio + '. ' : ''}${m.nombre}. ${comoV}`) }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -446,7 +459,7 @@ function Grabar({ m, lado, num, cambio, referencia, anterior, refNum, auto, onLi
         if (l !== s.lado) { s.lado = l; setLadoV(l) }
       }
       const c = cuerpo(lm as Pt[], s.lado, cv.width, cv.height)
-      const ok = m.puntos.every(k => (c.s[k].visibility ?? 1) > 0.55)
+      const ok = m.puntos.every(k => (c.s[k].visibility ?? 1) > (/talon|pie/.test(k) ? 0.3 : 0.55))
       ctx.lineWidth = 6; ctx.strokeStyle = ok ? '#5FAEB9' : '#D4A24E'; ctx.fillStyle = '#fff'
       ctx.beginPath(); m.puntos.forEach((k, i) => i ? ctx.lineTo(c.s[k].x, c.s[k].y) : ctx.moveTo(c.s[k].x, c.s[k].y)); ctx.stroke()
       m.puntos.forEach(k => { ctx.beginPath(); ctx.arc(c.s[k].x, c.s[k].y, 9, 0, 7); ctx.fill() })
@@ -585,15 +598,16 @@ function Grabar({ m, lado, num, cambio, referencia, anterior, refNum, auto, onLi
           </div>
         </div>
       ) : (
-        <div style={{ position: 'relative', background: '#111', borderRadius: 12, overflow: 'hidden', margin: '0 auto', width: '100%', maxWidth: `calc(62vh * ${aspecto})`, aspectRatio: String(aspecto) }}>
+        <div style={{ position: 'relative', background: '#111', borderRadius: 12, overflow: 'hidden', margin: '0 auto', width: '100%', maxWidth: `calc(${horiz ? 72 : 80}vh * ${aspecto})`, aspectRatio: String(aspecto) }}>
           <video ref={video} playsInline muted
             onLoadedMetadata={e => { const v = e.currentTarget; if (v.videoWidth && v.videoHeight) setAspecto(v.videoWidth / v.videoHeight) }}
+            onResize={e => { const v = e.currentTarget; if (v.videoWidth && v.videoHeight) setAspecto(v.videoWidth / v.videoHeight) }}
             style={{ width: '100%', height: '100%', display: 'block', transform: camara === 'user' ? 'scaleX(-1)' : undefined }}/>
           <canvas ref={lienzo} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', transform: camara === 'user' ? 'scaleX(-1)' : undefined }}/>
           {/* 1. COLOCAR: la silueta guía y las comprobaciones. */}
           {fase === 'colocar' && !estado && (
             <>
-              <div style={{ position: 'absolute', top: '4%', bottom: '4%', left: '30%', right: '30%', border: '3px dashed rgba(95,174,185,.8)', borderRadius: 16, pointerEvents: 'none' }}/>
+              <div style={{ position: 'absolute', ...(/tumbad|boca (arriba|abajo)|sentad|supino|prono|en el suelo/i.test(comoV || '') ? { top: '22%', bottom: '6%', left: '6%', right: '6%' } : { top: '4%', bottom: '4%', left: horiz ? '30%' : '14%', right: horiz ? '30%' : '14%' }), border: '3px dashed rgba(95,174,185,.8)', borderRadius: 16, pointerEvents: 'none' }}/>
               <div style={{ position: 'absolute', top: 12, left: 12, display: 'grid', gap: 6 }}>
                 {armado && checks.map((x, i) => <div key={i} style={{ background: x.ok ? 'rgba(47,107,79,.92)' : 'rgba(212,162,78,.95)', color: '#fff', borderRadius: 10, padding: '6px 11px', fontSize: 14 }}>{esperar && icoCheck(x.t) ? <IcoC n={icoCheck(x.t)} blanco/> : (x.ok ? '✓ ' : '⚠ ')}{x.t}</div>)}
               </div>

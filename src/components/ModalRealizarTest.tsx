@@ -1,5 +1,6 @@
 'use client'
 import { useEffect, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { Ic } from '@/lib/icons'
 import { ultimoValor } from '@/lib/metasVia'
 import {
@@ -184,13 +185,15 @@ export default function ModalRealizarTest({ test, tv, onCambiar, onCerrar, pie, 
           </div>
         </div>
       )}
-      {camara && prot && (
-        <div style={{ position: 'fixed', inset: 0, zIndex: 1000, background: '#F4F3EF', overflow: 'auto', padding: 16 }}>
-          <div style={{ maxWidth: 980, margin: '0 auto' }}>
+      {/* La cámara, a pantalla completa POR ENCIMA de todo (también de la barra de pilares):
+          va al <body> para que ningún contenedor de la ficha la recorte ni la deje detrás. */}
+      {camara && prot && typeof document !== 'undefined' && createPortal(
+        <div style={{ position: 'fixed', inset: 0, zIndex: 5000, background: '#F4F3EF', overflow: 'auto', padding: 16 }}>
+          <div style={{ maxWidth: 1200, margin: '0 auto' }}>
             <div style={{ fontSize: 18, fontWeight: 600, marginBottom: 10 }}>📷 {test?.nombre}</div>
             <CamaraTest prot={prot} test={test} paciente={paciente} accion={{ texto: 'Llevar los datos al test (luego pulsa Guardar)', hacer: pasarDeCamara }} onCerrar={() => setCamara(false)}/>
           </div>
-        </div>
+        </div>, document.body
       )}
       <div style={{ background: 'var(--w)', borderRadius: 'var(--rl)', width: '94vw', maxWidth: 900, maxHeight: '92vh', display: 'flex', flexDirection: 'column', boxShadow: '0 4px 32px rgba(38,40,37,.15)', overflow: 'hidden' }}>
 
