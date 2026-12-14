@@ -246,6 +246,12 @@ export async function crearVisor(el: HTMLElement, eventos: { fase?: (t: string) 
         caja(56, 4, 40, mGris, 0, 4, 12, THREE.MathUtils.degToRad(12))
         break
       }
+      // PARALELAS (fondos) y MÁQUINA DE DOMINADAS ASISTIDAS: barras fijas a la altura de las manos.
+      case 'paralelas': [-1, 1].forEach(k => { caja(5, 5, 60, mGris, k * 25, 97, 6); caja(5, 97, 5, mGris, k * 25, 48, 34); caja(5, 97, 5, mGris, k * 25, 48, -22) }); caja(60, 3, 70, mGris, 0, 1.5, 6); break
+      case 'dominadas': [-1, 1].forEach(k => caja(6, 205, 6, mGris, k * 34, 102, -16)); caja(80, 5, 5, mGris, 0, 200, 0); caja(74, 4, 36, mGris, 0, 2, -6); torres(-34, 205); pesas(52, -26); break
+      case 'prensa_v': caja(46, 8, 120, mPad, 0, 4, -20); [-1, 1].forEach(k => caja(5, 170, 5, mGris, k * 32, 85, 26)); caja(70, 4, 40, mGris, 0, 2, 26); break
+      case 'curl_pie': caja(50, 3, 50, mGris, 0, 1.5, 0); caja(6, 70, 6, mGris, 0, 35, 22); caja(30, 14, 6, mPad, 0, 62, 18); caja(36, 6, 14, mPad, 0, 100, 18); torres(-30, 150); pesas(40, -26); break
+      case 'rack': [-1, 1].forEach(k => { caja(6, 200, 6, mGris, k * 62, 100, -10); caja(6, 200, 6, mGris, k * 62, 100, 30); caja(4, 4, 46, mGris, k * 62, 52, 10) }); caja(130, 3, 60, mGris, 0, 1.5, 10); break
       // CARDIO
       case 'cinta': caja(64, 12, 160, mPad, 0, 6, 10); [-1, 1].forEach(k => caja(4, 110, 4, mGris, k * 28, 55, 82)); caja(62, 6, 16, mGris, 0, 112, 82); break
       case 'bici': caja(50, 4, 90, mGris, 0, 2, 0); caja(5, s, 5, mGris, 0, s / 2, -6); caja(22, 5, 26, mPad, 0, s, -6); caja(5, s + 30, 5, mGris, 0, (s + 30) / 2, 40); caja(50, 4, 6, mGris, 0, s + 30, 44); cil(16, 8, mGrisT, 0, 26, 30).rotation.z = Math.PI / 2; break

@@ -1797,7 +1797,7 @@ const maquina: Movimiento = {
   params: [
     { id: 'tipo', nombre: 'Máquina', opciones: [['extension', 'Extensión de cuádriceps'], ['curl_sentado', 'Curl femoral sentado'], ['curl_tumbado', 'Curl femoral tumbado'],
       ['press_pecho', 'Press de pecho'], ['contractor', 'Contractor de pecho'], ['pajaros', 'Contractor inverso (pájaros)'], ['remo', 'Remo sentado'], ['press_hombro', 'Press de hombro'],
-      ['prensa', 'Prensa de piernas'], ['hack', 'Sentadilla hack'], ['talones_pie', 'Elevación de talones de pie'], ['abductora', 'Abducción de cadera'], ['aductora', 'Aducción de cadera'], ['talones_sentado', 'Elevación de talones sentado'], ['curl_biceps', 'Curl de bíceps'], ['triceps', 'Extensión de tríceps'], ['lateral', 'Elevación lateral'], ['fondos', 'Fondos de tríceps'], ['crunch', 'Crunch abdominal'], ['rotacion', 'Rotación de tronco'], ['prensa_h', 'Prensa horizontal'], ['talones_prensa', 'Talones en la prensa']] },
+      ['prensa', 'Prensa de piernas'], ['hack', 'Sentadilla hack'], ['talones_pie', 'Elevación de talones de pie'], ['abductora', 'Abducción de cadera'], ['aductora', 'Aducción de cadera'], ['talones_sentado', 'Elevación de talones sentado'], ['curl_biceps', 'Curl de bíceps'], ['triceps', 'Extensión de tríceps'], ['lateral', 'Elevación lateral'], ['fondos', 'Fondos de tríceps'], ['crunch', 'Crunch abdominal'], ['rotacion', 'Rotación de tronco'], ['prensa_h', 'Prensa horizontal'], ['talones_prensa', 'Talones en la prensa'], ['prensa_v', 'Prensa vertical'], ['lumbar', 'Extensión lumbar'], ['pullover', 'Pullover']] },
   ],
   crear(p) {
     const tipo = p.tipo || 'extension'
@@ -1871,8 +1871,22 @@ const maquina: Movimiento = {
           press_hombro: [{ brazoD: [-18, 0, 84], antebrazoD: [0, 0, 96] }, { brazoD: [-6, 0, 168], antebrazoD: [0, 0, 8] }, '⬆️ Empuja hacia arriba', '⬇️ Baja despacio', [['deltoides', 'Deltoides'], ['triceps', 'Tríceps']]],
           curl_biceps: [{ brazoD: [-40, 0, 14], antebrazoD: [-8, 0, 0] }, { brazoD: [-40, 0, 14], antebrazoD: [-130, 0, 0] }, '⬆️ Dobla los codos', '⬇️ Baja despacio', [['biceps', 'Bíceps']]],
           triceps: [{ brazoD: [-40, 0, 14], antebrazoD: [-120, 0, 0] }, { brazoD: [-40, 0, 14], antebrazoD: [-6, 0, 0] }, '⬇️ Estira los codos', '⬆️ Vuelve despacio', [['triceps', 'Tríceps']]],
+          pullover: [{ brazoD: [-165, 0, 12], antebrazoD: [-60, 0, 0] }, { brazoD: [-20, 0, 12], antebrazoD: [-60, 0, 0] }, '⬇️ Baja los brazos en arco', '⬆️ Vuelve despacio arriba', [['dorsal', 'Dorsal'], ['pectoral', 'Pectoral']]],
           lateral: [{ brazoD: [-6, 0, 12], antebrazoD: [-20, 0, 0] }, { brazoD: [-6, 0, 86], antebrazoD: [-20, 0, 0] }, '⬆️ Sube los brazos por los lados', '⬇️ Baja despacio', [['deltoides', 'Deltoides medio']]],
           fondos: [{ brazoD: [-30, 0, 16], antebrazoD: [-100, 0, 0] }, { brazoD: [8, 0, 14], antebrazoD: [-4, 0, 0] }, '⬇️ Empuja las asas hacia abajo', '⬆️ Vuelve despacio', [['triceps', 'Tríceps'], ['pectoral', 'Pectoral']]],
+        }
+        if (tipo === 'lumbar') {
+          const cruz = une(sim('brazo', [-60, 0, 30]), sim('antebrazo', [-130, 0, 0]))
+          claves = rep(une(SENT, cruz, { lumbar: [26, 0, 0], pecho: [20, 0, 0] }), une(SENT, cruz, { lumbar: [-10, 0, 0], pecho: [-6, 0, 0] }), '⬅️ Lleva la espalda atrás contra el respaldo', '➡️ Vuelve despacio')
+          props = [asiento('asiento')]; musculos = [['erectores', 'Erectores'], ['gluteo', 'Glúteo']]
+          break
+        }
+        if (tipo === 'prensa_v') {
+          const base: Pose = une({ raiz: [-90, 0, 0] }, sim('brazo', [-10, 0, 20]))
+          const arriba = une(base, sim('muslo', [-92, 0, 10]), sim('pierna', [4, 0, 0]), sim('pie', [-10, 0, 0])), abajo = une(base, sim('muslo', [-138, 0, 14]), sim('pierna', [104, 0, 0]), sim('pie', [0, 0, 0]))
+          claves = rep(arriba, abajo, '⬇️ Baja la plataforma doblando las rodillas', '⬆️ Empuja hacia arriba'); apoyo = { a: ['cadera'], aY: 13 }; cam = { alto: 16, dist: 320, y: 60 }
+          props = [asiento('prensa_v', 9), { tipo: 'plataforma', entre: ['pieD', 'pieI'], off: [0, 4, 0] }]; musculos = [['cuadriceps', 'Cuádriceps'], ['gluteo', 'Glúteo mayor']]
+          break
         }
         if (tipo === 'crunch' || tipo === 'rotacion') {
           const cruz = une(sim('brazo', [-60, 0, 30]), sim('antebrazo', [-130, 0, 0]))
@@ -1909,7 +1923,7 @@ const gimnasio: Movimiento = {
   id: 'gimnasio', nombre: 'Gimnasio (cardio, banco romano…)',
   params: [{ id: 'tipo', nombre: 'Ejercicio', opciones: [['cinta', 'Caminar en cinta'], ['correr', 'Correr en cinta'], ['bici', 'Bicicleta estática'], ['bici_aire', 'Bicicleta de aire'], ['eliptica', 'Elíptica'],
     ['remo_ergo', 'Remo ergómetro'], ['escaladora', 'Escaladora'], ['hiper45', 'Hiperextensión a 45°'], ['hiper90', 'Hiperextensión a 90°'], ['hiper_inversa', 'Hiperextensión inversa'],
-    ['piernas_banco', 'Elevación de piernas en banco'], ['piernas_declinado', 'Elevación de piernas en banco declinado'], ['scott_barra', 'Curl Scott con barra'], ['scott_mancuerna', 'Curl Scott con mancuerna']] }],
+    ['piernas_banco', 'Elevación de piernas en banco'], ['piernas_declinado', 'Elevación de piernas en banco declinado'], ['scott_barra', 'Curl Scott con barra'], ['scott_mancuerna', 'Curl Scott con mancuerna'], ['fondos', 'Fondos en paralelas'], ['fondos_asistidos', 'Fondos asistidos en máquina'], ['dominada_asistida', 'Dominada asistida en máquina'], ['curl_pie', 'Curl femoral de pie en máquina'], ['rack_pull', 'Peso muerto parcial desde rack']] }],
   crear(p) {
     const tipo = p.tipo || 'cinta'
     const maq = (modelo: string, bajo = 'cadera', hueco = 8): Prop => ({ tipo: 'maquina', modelo, bajo, clave: 0, hueco })
@@ -1980,6 +1994,33 @@ const gimnasio: Movimiento = {
         const ab = une(base, sim('brazo', [-58, 0, 8]), sim('antebrazo', [-10, 0, 0])), ar = une(base, sim('brazo', [-58, 0, 8]), sim('antebrazo', [-125, 0, 0]))
         return { dur: 3, claves: rep(ab, ar, '⬆️ Sube sin despegar los brazos del atril', '⬇️ Baja despacio'), apoyo: PIES_SENTADO, cam: { alto: 10, dist: 250, y: 42 },
           props: [maq('scott'), ...(tipo === 'scott_barra' ? [{ tipo: 'barra', entre: ['manoD', 'manoI'] } as Prop] : MANCUERNAS)], musculos: [['biceps', 'Bíceps']] }
+      }
+      case 'fondos': case 'fondos_asistidos': {
+        const asist = tipo === 'fondos_asistidos'
+        const piernas: Pose = asist ? une(sim('muslo', [0, 0, 6]), sim('pierna', [92, 0, 0]), sim('pie', [40, 0, 0])) : une(sim('muslo', [-14, 0, 4]), sim('pierna', [70, 0, 0]))
+        const arriba = une(piernas, sim('brazo', [4, 0, 10]), sim('antebrazo', [0, 0, 0]))
+        const abajo = une(piernas, sim('brazo', [52, 0, 10]), sim('antebrazo', [-92, 0, 0]), { pecho: [14, 0, 0] })
+        return { dur: 3, claves: rep(arriba, abajo, '⬇️ Baja doblando los codos', '⬆️ Empuja hasta estirar los brazos'), apoyo: { a: ['manoD', 'manoI'], aY: 100 }, cam: { alto: 8, dist: 280, y: 90 },
+          props: [maq('paralelas', 'cadera'), ...(asist ? [{ tipo: 'plataforma', entre: ['piernaD', 'piernaI'], off: [0, -6, 4] } as Prop] : [])],
+          musculos: [['triceps', 'Tríceps'], ['pectoral', 'Pectoral'], ['deltoides', 'Deltoides anterior']] }
+      }
+      case 'dominada_asistida': {
+        const d = MOVIMIENTOS.dominada.crear({})
+        const rodillas: Pose = une(sim('muslo', [0, 0, 6]), sim('pierna', [92, 0, 0]), sim('pie', [40, 0, 0]))
+        return { ...d, claves: d.claves.map(c => ({ ...c, p: une(c.p, rodillas) })),
+          props: [...(d.props || []), maq('dominadas', 'cadera'), { tipo: 'plataforma', entre: ['piernaD', 'piernaI'], off: [0, -6, 4] }] }
+      }
+      case 'curl_pie': {
+        const g = MOVIMIENTOS.generico.crear({ gesto: 'rodilla_flex', pos: 'de_pie', lado: 'uni', mat: 'ninguno', ritmo: 'dinamico' })
+        const manos: Pose = une(sim('brazo', [-60, 0, 14]), sim('antebrazo', [-50, 0, 0]))
+        return { ...g, claves: g.claves.map(c => ({ ...c, p: une(c.p, manos) })), props: [...(g.props || []), maq('curl_pie', 'cadera')] }
+      }
+      case 'rack_pull': {
+        const m = MOVIMIENTOS.peso_muerto.crear({ tipo: 'convencional', carga: 'barra' })
+        // Solo la mitad de arriba del recorrido: la pose de abajo, a medio camino.
+        const arriba = m.claves[0].p
+        const medio = (q: Pose): Pose => Object.fromEntries(Object.keys({ ...arriba, ...q }).map(h => { const a = arriba[h] || [0, 0, 0], b = q[h] || [0, 0, 0]; return [h, [a[0] + (b[0] - a[0]) * .5, a[1] + (b[1] - a[1]) * .5, a[2] + (b[2] - a[2]) * .5]] })) as Pose
+        return { ...m, claves: m.claves.map((c, i) => i === 0 ? c : { ...c, p: medio(c.p) }), props: [...(m.props || []), maq('rack', 'cadera')] }
       }
     }
     return marcha.crear({})
