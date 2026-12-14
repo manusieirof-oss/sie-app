@@ -31,7 +31,7 @@ const tiene = (s: string, re: RegExp) => re.test(s)
 
 /** Gimnasio sin una animación fiel todavía (poleas que tapan, barras olímpicas, gestos que no
  *  están): ni por el nombre ni por el borrador de sus etiquetas. */
-const SIN_ANIMACION = /^elevacion frontal con barra|^curl de biceps en polea (alta|por detras)|^press frances en polea|^sentadilla sumo con barra|^lenador|^cargada (de potencia|colgante) con barra|^envion|^push press|^remo al menton|^encogimiento de hombros (con mancuernas|en multipower|en polea)|^curl de biceps en banco scott/
+const SIN_ANIMACION = /^elevacion frontal con barra|^curl de biceps en polea (alta|por detras)|^press frances en polea|^sentadilla sumo con barra|^lenador|^cargada (de potencia|colgante) con barra|^envion|^push press|^encogimiento de hombros (con mancuernas|en multipower|en polea)/
 
 const REGLAS: Regla[] = [
   // ── EJERCICIOS DE GIMNASIO (sql/gimnasio-ejercicios.sql) ──
@@ -53,6 +53,14 @@ const REGLAS: Regla[] = [
   [/^elevacion de talones sentado en maquina/, () => ({ mov: 'maquina', p: { tipo: 'talones_sentado' } })],
   [/^curl de biceps en maquina/, () => ({ mov: 'maquina', p: { tipo: 'curl_biceps' } })],
   [/^extension de triceps en maquina/, () => ({ mov: 'maquina', p: { tipo: 'triceps' } })],
+  [/^elevacion lateral en maquina/, () => ({ mov: 'maquina', p: { tipo: 'lateral' } })],
+  [/^fondos de triceps en maquina/, () => ({ mov: 'maquina', p: { tipo: 'fondos' } })],
+  [/^crunch abdominal en maquina/, () => ({ mov: 'maquina', p: { tipo: 'crunch' } })],
+  [/^rotacion de tronco en maquina/, () => ({ mov: 'maquina', p: { tipo: 'rotacion' } })],
+  [/^prensa de piernas horizontal/, () => ({ mov: 'maquina', p: { tipo: 'prensa_h' } })],
+  [/^elevacion de talones en prensa/, () => ({ mov: 'maquina', p: { tipo: 'talones_prensa' } })],
+  [/^patada de gluteo en maquina/, () => ({ mov: 'abduccion_pie', p: { tipo: 'extension', banda: 'no' } })],
+  [/^face pull en maquina/, () => ({ mov: 'face_pull', p: {} })],
   [/^press de banca en multipower/, () => ({ mov: 'guiada', p: { base: 'press_banca', carga: 'barra' } })],
   [/^press inclinado en multipower/, () => ({ mov: 'guiada', p: { base: 'press_banca', carga: 'barra', banco: 'inclinado' } })],
   [/^press militar en multipower/, () => ({ mov: 'guiada', p: { base: 'press_hombros', carga: 'barra', posicion: 'sentado' } })],
@@ -65,6 +73,22 @@ const REGLAS: Regla[] = [
   [/^remo en multipower/, () => ({ mov: 'guiada', p: { base: 'remo', tipo: 'barra' } })],
   [/maquina|contractor|silla romana/, () => null],
   [SIN_ANIMACION, () => null],
+  // Cardio, banco romano, Scott y elevación de piernas (movimiento «gimnasio»).
+  [/^caminar en cinta/, () => ({ mov: 'gimnasio', p: { tipo: 'cinta' } })],
+  [/^correr en cinta/, () => ({ mov: 'gimnasio', p: { tipo: 'correr' } })],
+  [/^bicicleta estatica/, () => ({ mov: 'gimnasio', p: { tipo: 'bici' } })],
+  [/^bicicleta de aire/, () => ({ mov: 'gimnasio', p: { tipo: 'bici_aire' } })],
+  [/^eliptica/, () => ({ mov: 'gimnasio', p: { tipo: 'eliptica' } })],
+  [/^remo ergometro/, () => ({ mov: 'gimnasio', p: { tipo: 'remo_ergo' } })],
+  [/^escaladora/, () => ({ mov: 'gimnasio', p: { tipo: 'escaladora' } })],
+  [/^hiperextension lumbar en banco a 45/, () => ({ mov: 'gimnasio', p: { tipo: 'hiper45' } })],
+  [/^hiperextension lumbar en banco a 90/, () => ({ mov: 'gimnasio', p: { tipo: 'hiper90' } })],
+  [/^hiperextension inversa/, () => ({ mov: 'gimnasio', p: { tipo: 'hiper_inversa' } })],
+  [/^elevacion de piernas tumbado en banco/, () => ({ mov: 'gimnasio', p: { tipo: 'piernas_banco' } })],
+  [/^elevacion de piernas en banco declinado/, () => ({ mov: 'gimnasio', p: { tipo: 'piernas_declinado' } })],
+  [/^curl de biceps en banco scott con barra/, () => ({ mov: 'gimnasio', p: { tipo: 'scott_barra' } })],
+  [/^curl de biceps en banco scott con mancuerna/, () => ({ mov: 'gimnasio', p: { tipo: 'scott_mancuerna' } })],
+  [/^remo al menton/, n => ({ mov: 'generico', p: { gesto: 'remo_menton', pos: 'de_pie', mat: /polea/.test(n) ? 'polea' : /mancuerna/.test(n) ? 'mancuerna' : 'barra', lado: 'bi' } })],
   [/^press de banca declinado|^press declinado con mancuernas/, n => ({ mov: 'press_banca', p: { carga: /mancuerna/.test(n) ? 'mancuernas' : 'barra', banco: 'declinado' } })],
   [/^press de banca inclinado con barra/, () => ({ mov: 'press_banca', p: { carga: 'barra', banco: 'inclinado' } })],
   [/^press inclinado con mancuernas/, () => ({ mov: 'press_banca', p: { carga: 'mancuernas', banco: 'inclinado' } })],

@@ -230,6 +230,14 @@ export async function crearVisor(el: HTMLElement, eventos: { fase?: (t: string) 
         break
       }
       // HACK: respaldo inclinado y hombreras sobre raíles; la base inclinada bajo los pies.
+      case 'prensa_h': {
+        caja(70, 4, 170, mGris, 0, 2, 50)
+        caja(40, 6, 44, mPad, 0, s - 3, 0); caja(8, s - 6, 8, mGris, 0, (s - 6) / 2, 0)
+        const r = new THREE.Group(); r.position.set(0, s, -10); r.rotation.x = THREE.MathUtils.degToRad(-22); g.add(r)
+        const re = new THREE.Mesh(new THREE.BoxGeometry(38, 56, 6), mPad); re.position.y = 28; r.add(re)
+        ;[-1, 1].forEach(k => { caja(5, 5, 120, mGris, k * 30, s + 8, 80); caja(6, s + 10, 6, mGris, k * 30, (s + 10) / 2, 138) })
+        break
+      }
       case 'hack': {
         caja(70, 4, 150, mGris, 0, 2, -10)
         ;[-1, 1].forEach(k => { const b = caja(5, 200, 5, mGris, k * 30, 95, -40, THREE.MathUtils.degToRad(-20)); b.position.z = -45 })
@@ -238,6 +246,17 @@ export async function crearVisor(el: HTMLElement, eventos: { fase?: (t: string) 
         caja(56, 4, 40, mGris, 0, 4, 12, THREE.MathUtils.degToRad(12))
         break
       }
+      // CARDIO
+      case 'cinta': caja(64, 12, 160, mPad, 0, 6, 10); [-1, 1].forEach(k => caja(4, 110, 4, mGris, k * 28, 55, 82)); caja(62, 6, 16, mGris, 0, 112, 82); break
+      case 'bici': caja(50, 4, 90, mGris, 0, 2, 0); caja(5, s, 5, mGris, 0, s / 2, -6); caja(22, 5, 26, mPad, 0, s, -6); caja(5, s + 30, 5, mGris, 0, (s + 30) / 2, 40); caja(50, 4, 6, mGris, 0, s + 30, 44); cil(16, 8, mGrisT, 0, 26, 30).rotation.z = Math.PI / 2; break
+      case 'eliptica': caja(50, 6, 150, mGris, 0, 3, 0); caja(6, 150, 6, mGris, 0, 75, 60); cil(18, 10, mGrisT, 0, 30, 70).rotation.z = Math.PI / 2; break
+      case 'remo_ergo': caja(10, 6, 220, mGris, 0, 22, 40); [-80, 140].forEach(z => caja(40, 22, 6, mGris, 0, 11, z)); caja(30, 6, 30, mPad, 0, s, 0); cil(22, 14, mGrisT, 0, 40, 150).rotation.z = Math.PI / 2; caja(40, 4, 30, mGris, 0, 30, 105); break
+      case 'escaladora': caja(70, 4, 80, mGris, 0, 2, 0); caja(56, 8, 30, mPad, 0, 6, 4); [-1, 1].forEach(k => { caja(4, 120, 4, mGris, k * 32, 60, 0); caja(4, 4, 40, mGris, k * 32, 118, 14) }); break
+      // CURL SCOTT: asiento y el atril inclinado delante donde se apoyan los brazos.
+      case 'scott': caja(50, 3, 60, mGris, 0, 1.5, 0); caja(6, s, 6, mGris, 0, s / 2, -4); caja(34, 5, 30, mPad, 0, s, -4); caja(6, s + 26, 6, mGris, 0, (s + 26) / 2, 26); caja(36, 4, 22, mPad, 0, s + 26, 26, THREE.MathUtils.degToRad(40)); break
+      // BANCO ROMANO: a 45° (apoyo de cadera inclinado y pies abajo) o a 90° (horizontal).
+      case 'romano45': caja(50, 3, 100, mGris, 0, 1.5, 0); caja(30, 6, 26, mPad, 0, s, 10, THREE.MathUtils.degToRad(-45)); caja(6, s, 6, mGris, 0, s / 2, 12); caja(40, 5, 8, mPad, 0, 18, -26); break
+      case 'romano90': caja(50, 3, 120, mGris, 0, 1.5, -10); caja(34, 6, 40, mPad, 0, s, -6); caja(6, s, 6, mGris, 0, s / 2, -10); caja(40, 6, 8, mPad, 0, s - 2, -56); break
       case 'talones_pie': torres(-30, 190); pesas(46, -26); caja(56, 6, 30, mGris, 0, 3, 8); caja(56, 5, 8, mPad, 0, s, -6); break
       case 'multipower': [-1, 1].forEach(k => { caja(6, 215, 6, mGris, k * 62, 107, 0); caja(6, 4, 70, mGris, k * 62, 2, 0) }); caja(130, 6, 6, mGris, 0, 215, 0); break
       default: asiento(); torres(); pesas()
