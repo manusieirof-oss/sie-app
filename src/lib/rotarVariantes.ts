@@ -5,6 +5,7 @@ import { cargarConfigTrabajo } from './usarTrabajo'
 import { encajaEn } from './reglasFase'
 import { leerPrefPaciente } from './estiloEntreno'
 import { clave, type AjustesCita } from './ajustesCita'
+import { sinMaterialDelCentro } from './montarCalor'
 
 /**
  * ROTAR VARIANTES (`sesiones.rotar = { n }`). Cada vez que la sesión vuelve, el taller
@@ -45,7 +46,8 @@ export async function rotarVariantes(sesion: any, pacienteId: string, citaId: st
       const vale = (c: any) => !c.practica && c.id !== e.ejercicio_id && familiasDe(c, ets).some(f => mias.includes(f))
         && (!intId || !trabajoDe(c).int.length || trabajoDe(c).int.includes(intId))
         && !no.some(r => encajaEn(c, r, trabajoDe(c).int, ets))
-      const otras = (cand || []).filter(vale).sort((a: any, b: any) => String(a.nombre).localeCompare(String(b.nombre)))
+      // Sin las de máquinas que no hay en el centro (vinieron con los de gimnasio).
+      const otras = sinMaterialDelCentro(cand || [], ets).filter(vale).sort((a: any, b: any) => String(a.nombre).localeCompare(String(b.nombre)))
       const rueda = [null, ...otras].slice(0, n)
       const toca = rueda[vuelta % rueda.length] as any
       if (!toca) return

@@ -23,7 +23,7 @@ import {
   type PlanCalor, type Mesa, citasDeFase, diasDe, grupoDe, MIN_SESIONES_GRUPO, LETRA, colSes, bloques, segTxt, fechaCorta, clonar,
   itemsDe, pctItem, ponPctItem, nombreZona, ZPLAN,
 } from '@/lib/planCalor'
-import {
+import { sinMaterialDelCentro,
   type ParteEst, type ConfigSes, type MixSes, type Ov, type Lado, type EjCat, type ParteMontada, type Ultima,
   configVacia, catalogo, montarSesion, alternativas, admite, aPartes, pideSesion, cubre, opcionesEje, MIX_DEFECTO, LADOS,
 } from '@/lib/montarCalor'
@@ -237,7 +237,8 @@ export default function SesionesCalorPage({ params }: { params: { id: string } }
     const raices = new Set(ets.filter(e => !e.padre_id).map(e => e.id))
     const tags = ets.filter(e => (categoriaDe(ets, e) === 'patron' || categoriaDe(ets, e) === 'plano_eje') && !raices.has(e.id))
     const porId: Record<string, any> = Object.fromEntries(ejs.map(e => [e.id, e]))
-    return catalogo(ejs, idx, Object.fromEntries(ets.map(e => [e.id, e.nombre])), new Set(tags.map(t => t.id)), objs, ets, vinculos)
+    // Sin lo que necesita máquinas que no hay en el centro (vino con los de gimnasio).
+    return catalogo(sinMaterialDelCentro(ejs, ets), idx, Object.fromEntries(ets.map(e => [e.id, e.nombre])), new Set(tags.map(t => t.id)), objs, ets, vinculos)
       .map(c => ({ ...c, ...avisosDe(cond, ets, porId[c.id]) }))
   }, [ets, ejs, objs, cond, reglasV, vinculos]) // eslint-disable-line react-hooks/exhaustive-deps
   const apartados = cat.filter(c => c.evitar)

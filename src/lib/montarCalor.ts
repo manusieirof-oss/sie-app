@@ -135,6 +135,20 @@ function ladoDe(e: any, nombreTag: Record<string, string>): Lado {
   if (et.some(id => nombreTag[id] === 'Unilateral')) return 'Unilateral'
   return ladoPorNombre(e?.nombre || '')
 }
+/**
+ * MATERIAL QUE NO HAY EN EL CENTRO: «Máquina» (y lo que cuelga, como «Multipower») entró con
+ * los ejercicios de gimnasio para la app. Montando solo NO se proponen (dominada asistida,
+ * prensa…): no hay esas máquinas y la sesión no se podría hacer. A mano se pueden poner igual.
+ */
+export const MATERIAL_NO_CENTRO = ['Máquina']
+export function sinMaterialDelCentro(ejs: any[], ets: any[]): any[] {
+  const no = new Set<string>()
+  const raiz = ets.filter(e => e.categoria === 'material' && !e.padre_id && MATERIAL_NO_CENTRO.includes(e.nombre)).map(e => e.id)
+  const pend = [...raiz]
+  while (pend.length) { const id = pend.pop()!; if (no.has(id)) continue; no.add(id); ets.forEach(e => { if (e.padre_id === id) pend.push(e.id) }) }
+  if (!no.size) return ejs
+  return ejs.filter(e => !(Array.isArray(e.etiquetas) && e.etiquetas.some((id: string) => no.has(id))))
+}
 export function catalogo(ejs: any[], idx: { rigDe: Record<string, string | null>, zonaDe: Record<string, string | null>, porId?: Record<string, any> },
   nombreTag: Record<string, string>, tagsMov: Set<string>, objetivos: { id: string, nombre: string }[],
   /** Etiquetas de la biblioteca: con ellas se usa el CRUCE ESTRICTO, como en el resto. */
