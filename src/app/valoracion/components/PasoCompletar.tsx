@@ -2,6 +2,43 @@
 import { Ic } from '@/lib/icons'
 import PasoHistorial from './PasoHistorial'
 
+const COMO: [string, string, string, string][] = [['mejor', '↑ Mejor', '#2D7A3E', '#E2F1E5'], ['igual', '= Igual', '#5A6A6E', '#EEEDE8'], ['peor', '↓ Peor', '#B3261E', '#FBE3E1'], ['curada', '✓ Ya no le molesta', '#2E6E77', '#E6F2F3']]
+const ladoTxt = (l?: string | null) => l === 'izquierdo' ? ' · izquierda' : l === 'derecho' ? ' · derecha' : l === 'bilateral' ? ' · las dos' : ''
+/** ¿Cómo van sus molestias? Lo marcado se guarda al terminar la revaloración. */
+function SeguirMolestias({ mols, valor, onCambio }: { mols: any[], valor: Record<string, any>, onCambio: (v: Record<string, any>) => void }) {
+  const pon = (id: string, k: string, v: any) => onCambio({ ...valor, [id]: { ...(valor[id] || {}), [k]: v } })
+  return (
+    <div className="card" style={{ marginBottom: 10 }}>
+      <div className="card-title"><span className="ct-l"><Ic name="alerta" /> ¿Cómo van sus molestias?</span></div>
+      <div style={{ fontSize: 11.5, color: 'var(--gr)', marginBottom: 8 }}>Como en la app: mejor, igual, peor o ya no le molesta, con cuánto le molesta ahora (0-10). Queda en su ficha al guardar la revaloración.</div>
+      {mols.map((m: any) => {
+        const v = valor[m.id] || {}
+        return (
+          <div key={m.id} style={{ borderTop: '1px solid var(--bl)', padding: '9px 0' }}>
+            <div style={{ fontSize: 13, fontWeight: 500 }}>{m.zona}{ladoTxt(m.lado)}<span style={{ color: 'var(--grl)', fontWeight: 400 }}>{m.eva != null ? ` · la última vez ${m.eva}/10` : ''}</span></div>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 5, marginTop: 6 }}>
+              {COMO.map(([k, t, fg, bg]) => (
+                <button key={k} type="button" onClick={() => pon(m.id, 'como', v.como === k ? undefined : k)}
+                  style={{ padding: '6px 11px', borderRadius: 99, fontSize: 12.5, cursor: 'pointer', fontFamily: 'inherit', border: `1px solid ${v.como === k ? fg : 'var(--bd)'}`, background: v.como === k ? bg : 'var(--w)', color: v.como === k ? fg : 'var(--n)', fontWeight: v.como === k ? 600 : 400 }}>{t}</button>
+              ))}
+            </div>
+            {v.como && v.como !== 'curada' && (
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 3, marginTop: 7, alignItems: 'center' }}>
+                <span style={{ fontSize: 11.5, color: 'var(--gr)', marginRight: 4 }}>Ahora:</span>
+                {Array.from({ length: 11 }, (_, n) => (
+                  <button key={n} type="button" onClick={() => pon(m.id, 'eva', v.eva === n ? undefined : n)}
+                    style={{ width: 28, height: 28, borderRadius: 7, fontSize: 12, cursor: 'pointer', fontFamily: 'inherit', border: '1px solid var(--bd)', background: v.eva === n ? 'var(--gd)' : 'var(--w)', color: v.eva === n ? '#fff' : 'var(--n)' }}>{n}</button>
+                ))}
+              </div>
+            )}
+            {v.como && <input className="input" value={v.nota || ''} onChange={e => pon(m.id, 'nota', e.target.value)} placeholder="Nota (opcional)" style={{ marginTop: 7, width: '100%' }}/>}
+          </div>
+        )
+      })}
+    </div>
+  )
+}
+
 /**
  * Paso de la revaloración: completar información.
  *
@@ -24,8 +61,11 @@ export default function PasoCompletar(props: any) {
     <div>
       <div style={{ background: 'var(--bl)', border: '1px solid var(--bd)', borderRadius: 'var(--rl)', padding: '10px 13px', marginBottom: 10, fontSize: 10, color: 'var(--gr)', display: 'flex', alignItems: 'flex-start', gap: 7 }}>
         <span style={{ color: 'var(--g)', flexShrink: 0, marginTop: 1 }}><Ic name="info" size={13} /></span>
-        <span>Aquí solo se <strong style={{ fontWeight: 500 }}>añade</strong> lo que haya aparecido desde la última valoración. Lo que ya está registrado se muestra en gris y no se toca: para cambiarlo o darlo de baja, su ficha.</span>
+        <span>Aquí se <strong style={{ fontWeight: 500 }}>añade</strong> lo que haya aparecido desde la última valoración y se marca cómo van sus molestias. Lo demás ya registrado se muestra en gris: para cambiarlo, su ficha.</span>
       </div>
+
+      {/* CÓMO VAN SUS MOLESTIAS: mejor, igual, peor o ya no le molesta (como en la app). */}
+      {(yaTiene.molestiasObj || []).length > 0 && <SeguirMolestias mols={yaTiene.molestiasObj} valor={form.seg_mols || {}} onCambio={(v: any) => up('seg_mols', v)}/>}
 
       <PasoHistorial {...props} yaTiene={yaTiene} />
 

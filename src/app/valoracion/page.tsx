@@ -291,7 +291,7 @@ export default function ValoracionPage() {
       const [vals, pats, mols, meds, deps, alerg, intol, opers, positivos] = await Promise.all([
         supabase.from('valoraciones').select('*').eq('paciente_id',p.id).order('fecha',{ascending:false}).limit(1),
         supabase.from('patologias').select('nombre,lado,estado').eq('paciente_id',p.id),
-        supabase.from('molestias').select('zona,eva,lado,activa').eq('paciente_id',p.id).eq('activa',true),
+        supabase.from('molestias').select('id,zona,eva,lado,activa,created_at').eq('paciente_id',p.id).eq('activa',true),
         supabase.from('medicamentos').select('nombre,frecuencia').eq('paciente_id',p.id),
         supabase.from('deportes_paciente').select('nombre').eq('paciente_id',p.id),
         leerLista(p.id,'alergias'),
@@ -315,6 +315,8 @@ export default function ValoracionPage() {
         positivos: conNombre,
         patologias: (pats.data||[]).map((x:any)=>x.nombre + (x.lado&&x.lado!=='no_aplica'?` · ${x.lado}`:'') + (x.estado?` · ${x.estado}`:'')),
         molestias: (mols.data||[]).map((x:any)=>`${x.zona}${x.eva==null?'':` · EVA ${x.eva}`}`),
+        // Para «¿Cómo va?» de cada molestia en la revaloración (SeguirMolestias).
+        molestiasObj: mols.data||[],
         medicacion: (meds.data||[]).map((x:any)=>x.nombre + (x.frecuencia?` · ${x.frecuencia}`:'')),
         deportes: (deps.data||[]).map((x:any)=>x.nombre),
         alergias: alerg.map((x:any)=>x.nombre),
@@ -531,6 +533,29 @@ export default function ValoracionPage() {
         else setFoto(null)
       }
       // PRÓXIMA REVALORACIÓN (si se eligió: fecha o «sin fecha»).
+      // CÓMO VAN SUS MOLESTIAS (paso Completar): igual que «Cómo estás» de la app, pero
+      // marcado por quien revalora. Queda en su observación, en su historial y, si ya no
+      // le molesta, se cierra (con su alerta).
+      const segs: Record<string, any> = (form as any).seg_mols || {}
+      for (const [mid, sg] of Object.entries(segs)) {
+        if (!sg?.como) continue
+        const m = (previo?.molestiasObj || []).find((x:any) => x.id === mid); if (!m) continue
+        const hoyD = hoyISO(), dd = hoyD.slice(8,10) + '/' + hoyD.slice(5,7)
+        const eva = sg.como === 'curada' ? 0 : (sg.eva ?? null)
+        const txt = `${dd} · en la revaloración: ${sg.como === 'curada' ? 'ya no le molesta' : sg.como}${eva != null ? ` · ${eva}/10` : ''}${sg.nota?.trim() ? ` · «${sg.nota.trim()}»` : ''}`
+        const { data: act } = await supabase.from('molestias').select('observaciones').eq('id', mid).maybeSingle()
+        const upd: any = { observaciones: [ (act as any)?.observaciones, txt ].filter(Boolean).join('\n') }
+        if (eva != null) upd.eva = eva
+        if (sg.como === 'curada') upd.activa = false
+        let { error: eM } = await supabase.from('molestias').update(sg.como === 'curada' ? { ...upd, resuelta_el: hoyD } : upd).eq('id', mid)
+        if (eM && /resuelta_el/.test(eM.message)) ({ error: eM } = await supabase.from('molestias').update(upd).eq('id', mid))
+        if (eM) { alert('Aviso: no se ha guardado cómo va «' + m.zona + '» (' + eM.message + ').'); continue }
+        if (sg.como === 'curada') {
+          const { data: al } = await supabase.from('molestias').select('alerta_id').eq('id', mid).maybeSingle()
+          if ((al as any)?.alerta_id) await supabase.from('alertas_paciente').update({ activa: false, fecha_cierre: new Date().toISOString() }).eq('id', (al as any).alerta_id).eq('activa', true)
+        }
+        await supabase.from('eventos_paciente').insert({ paciente_id: pacienteId, tipo: 'molestia', titulo: 'Molestia: ' + m.zona + ' — ' + (sg.como === 'curada' ? 'ya no le molesta' : 'está ' + sg.como) + ' (revaloración)', descripcion: txt, fecha: hoyD })
+      }
       // CÓMO QUIERE ENTRENAR (paso de la revaloración): a su ficha, si se tocó.
       const prefRev = (form as any).pref_rev
       if (prefRev?._tocado && prefRev._de === pacienteId) {
