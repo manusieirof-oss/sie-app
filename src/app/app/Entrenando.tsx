@@ -33,9 +33,11 @@ function aviso() {
 }
 const mmss = (s: number) => `${Math.floor(s / 60)}:${String(Math.max(0, s) % 60).padStart(2, '0')}`
 
-export default function Entrenando({ nombre, ejercicios, ultimo, logo, onTerminar, onSalir }: {
+export default function Entrenando({ nombre, ejercicios, ultimo, logo, onTerminar, onSalir, onLista }: {
   nombre: string, ejercicios: EjEntreno[], ultimo: Record<string, SerieHecha>, logo?: string | null
   onTerminar: (r: Resultado[]) => Promise<string | null>, onSalir: () => void
+  /** «Lista»: pasar a la lista de siempre (solo si aún no ha hecho nada). */
+  onLista?: () => void
 }) {
   // Lo de cada ejercicio: sus series (la de arriba hecha o no) y su RIR.
   const inicial = (e: EjEntreno): SerieHecha => {
@@ -115,7 +117,8 @@ export default function Entrenando({ nombre, ejercicios, ultimo, logo, onTermina
     <div className="capp-entr">
       <div className="top">
         <button type="button" onClick={() => { if (!res.some(x => x.hecho) || confirm('¿Terminar aquí? Se guarda lo que llevas hecho.')) terminar() }}>✕ {res.some(x => x.hecho) ? 'Terminar' : 'Salir'}</button>
-        <span>Ejercicio {i + 1} de {ejercicios.length}</span><span>{mmss(reloj)}</span>
+        <span>Ejercicio {i + 1} de {ejercicios.length}</span>
+        {onLista && !res.some(x => x.hecho) ? <button type="button" onClick={onLista}>☰ Lista</button> : <span>{mmss(reloj)}</span>}
       </div>
       <div className="barra"><i style={{ width: `${Math.round(progreso * 100)}%` }}/></div>
       <div className="anim">
