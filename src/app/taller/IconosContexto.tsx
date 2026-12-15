@@ -1,5 +1,6 @@
 'use client'
 import { esDeApp, limpiarApp } from '@/lib/actualmente'
+import { seguirMolestia } from '@/lib/alertas'
 import { useEffect, useRef, useState } from 'react'
 import { supabase } from '@/lib/supabase'
 import { Ic } from '@/lib/icons'
@@ -199,8 +200,47 @@ function Chapa({ it, esMol }: { it: any, esMol: boolean }) {
         <div key={k} style={{ fontSize: 12, display: 'flex', gap: 6, marginBottom: 2 }}><span style={{ color: 'var(--grl)', minWidth: 92 }}>{k}</span><span>{String(v)}</span></div>
       ))}
       {notas && <div style={{ fontSize: 12, color: 'var(--gr)', whiteSpace: 'pre-wrap', marginTop: 6, paddingTop: 6, borderTop: '1px solid var(--bd)', maxHeight: 180, overflow: 'auto', lineHeight: 1.45 }}>{esDeApp(it) ? limpiarApp(notas) : notas}</div>}
+      {esMol && it.id && <ActualizarMolestia m={it} onHecho={() => setAbierto(false)}/>}
     </Flotante>
   </>
+}
+/** CÓMO VA HOY (desde el taller): mejor, igual, peor o ya no le molesta, su EVA y una nota.
+    Queda en sus observaciones con la fecha y en su historial (lib/alertas, seguirMolestia). */
+function ActualizarMolestia({ m, onHecho }: { m: any, onHecho: () => void }) {
+  const [como, setComo] = useState<'mejor' | 'igual' | 'peor' | 'curada' | null>(null)
+  const [eva, setEva] = useState<number | null>(null)
+  const [nota, setNota] = useState('')
+  const [ocupado, setOcupado] = useState(false)
+  const [msg, setMsg] = useState('')
+  const OPC: [typeof como, string][] = [['mejor', 'Mejor'], ['igual', 'Igual'], ['peor', 'Peor'], ['curada', 'Ya no le molesta']]
+  async function guardar() {
+    setOcupado(true); setMsg('')
+    const r = await seguirMolestia(m, { como, eva, nota })
+    setOcupado(false)
+    if (!r.ok) { setMsg('No se ha podido guardar: ' + r.error); return }
+    window.dispatchEvent(new CustomEvent('sie-alertas', { detail: m.paciente_id }))
+    onHecho()
+  }
+  const chip = (on: boolean): any => ({ fontFamily: 'inherit', fontSize: 11.5, padding: '3px 9px', borderRadius: 99, cursor: 'pointer',
+    border: `1px solid ${on ? 'var(--g)' : 'var(--bd)'}`, background: on ? 'var(--g)' : 'var(--w)', color: on ? '#fff' : 'var(--gr)' })
+  return (
+    <div style={{ marginTop: 8, paddingTop: 8, borderTop: '1px solid var(--bd)' }}>
+      <div style={{ fontSize: 9, fontWeight: 600, color: 'var(--grl)', textTransform: 'uppercase', letterSpacing: .4, marginBottom: 5 }}>Cómo va hoy</div>
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4, marginBottom: 6 }}>
+        {OPC.map(([k, t]) => <button key={String(k)} type="button" style={chip(como === k)} onClick={() => setComo(como === k ? null : k)}>{t}</button>)}
+      </div>
+      {como !== 'curada' && <div style={{ display: 'flex', flexWrap: 'wrap', gap: 3, marginBottom: 6, alignItems: 'center' }}>
+        <span style={{ fontSize: 11, color: 'var(--grl)', marginRight: 2 }}>EVA</span>
+        {Array.from({ length: 11 }, (_, n) => <button key={n} type="button" style={{ ...chip(eva === n), padding: '2px 6px' }} onClick={() => setEva(eva === n ? null : n)}>{n}</button>)}
+      </div>}
+      <textarea className="input" value={nota} onChange={e => setNota(e.target.value)} placeholder="Qué te ha contado (opcional)"
+        style={{ width: '100%', minHeight: 44, fontSize: 12, boxSizing: 'border-box' }}/>
+      <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 5 }}>
+        <button type="button" className="btn btn-p btn-sm" disabled={ocupado || (!como && eva == null && !nota.trim())} onClick={guardar}>Guardar</button>
+      </div>
+      {msg && <div style={{ fontSize: 11.5, color: 'var(--red)', marginTop: 4 }}>{msg}</div>}
+    </div>
+  )
 }
 export function TextoContexto({ ctx = {} }: { ctx?: any }) {
   const pats: any[] = (ctx.patologias || []).filter((x: any) => x.estado !== 'resuelta')

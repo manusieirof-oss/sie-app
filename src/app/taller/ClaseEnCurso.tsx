@@ -143,6 +143,9 @@ export default function ClaseEnCurso(p: any) {
           {actual.map(a => <div key={a.id} onClick={() => setVeloActual(true)} title="Actualmente · tocar para cambiar o cerrar" style={{ cursor:'pointer', marginBottom:8 }}>
             <div style={{ display:'flex', alignItems:'center', gap:6, fontSize:12.5, fontWeight:600, color:COLOR_MOMENTO.texto }}><Ic name="reloj" size={13}/> {textoActualmente(a)}</div>
             <div style={{ marginTop:3 }}><FranjaActualmente a={a} ancho={320}/></div>
+            {/* Lo último que se apuntó en su seguimiento (todo, al tocar). */}
+            {Array.isArray(a.notas) && a.notas.length > 0 && (() => { const n = a.notas[a.notas.length - 1]; return (
+              <div style={{ fontSize:12, color:'var(--gr)', marginTop:3 }}><b style={{ fontWeight:600 }}>{String(n.fecha || '').split('-').reverse().slice(0, 2).join('/')}</b> · {n.texto}{a.notas.length > 1 ? <span style={{ color:'var(--grl)' }}> · +{a.notas.length - 1} más</span> : null}</div>) })()}
           </div>)}
           <button type="button" onClick={() => setVeloActual(true)} title="Lo que le pasa ahora y cambia su entreno (lo que cuenta en clase)"
             style={{ float:'right', display:'inline-flex', alignItems:'center', gap:5, fontFamily:'inherit', fontSize:11.5, padding:'3px 10px', borderRadius:99, border:'1px dashed var(--bd)', background:'transparent', color:'var(--gr)', cursor:'pointer' }}>

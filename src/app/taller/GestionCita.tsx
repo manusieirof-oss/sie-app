@@ -1,10 +1,10 @@
 'use client'
 import { FranjaActualmente, textoActualmente } from '@/lib/actualmente'
 import { useNivel } from '@/lib/permisos'
-import { abrirAlerta, cerrarAlerta, LBL_ALERTA, type CuerpoAlerta } from '@/lib/alertas'
+import { abrirAlerta, cerrarAlerta, seguirAlerta, LBL_ALERTA, type CuerpoAlerta } from '@/lib/alertas'
 import { ZONAS } from '@/lib/mapaTrabajo'
 import { avisarGuia } from '@/lib/guiaEventos'
-import { useEffect, useMemo, useState } from 'react'
+import { Fragment, useEffect, useMemo, useState } from 'react'
 import { supabase } from '@/lib/supabase'
 import { hoyISO } from '@/lib/fechas'
 import { crearCita, ocupacionPorSala } from '@/lib/citas'
@@ -71,6 +71,8 @@ export function BloqueAlertas({ pacienteId, onCambio }: { pacienteId: string, on
   /* Al poner, cambiar o cerrar algo, se avisa a todo el taller (su tarjeta, su cabecera y la
      fila de personas): antes solo se enteraba la pantalla desde la que se había puesto. */
   const cambio = () => { onCambio?.(); window.dispatchEvent(new CustomEvent('sie-alertas', { detail: pacienteId })) }
+  // El seguimiento abierto: qué ha pasado y las fechas.
+  const [seg, setSeg] = useState<{ id: string, texto: string, desde: string, hasta: string } | null>(null)
   const [alertas, setAlertas] = useState<any[]>([])
   const [tipoA, setTipoA] = useState('dolor')
   // Desde cuándo le pasa y, si se sabe, hasta cuándo (la franja de «Actualmente»).
@@ -199,7 +201,8 @@ export function BloqueAlertas({ pacienteId, onCambio }: { pacienteId: string, on
     {/* ACTUALMENTE (antes «alertas» y «momento»): solo lo que cambia su entreno. */}
     <div className="gc-lbl">Actualmente</div>
     {alertas.map(a => (
-      <div key={a.id} className={'gc-alerta' + (a.afecta_sesion ? ' afecta' : '')}>
+      <Fragment key={a.id}>
+      <div className={'gc-alerta' + (a.afecta_sesion ? ' afecta' : '')}>
         <div style={{ flex: 1, minWidth: 0 }}>
           {/* Lo de la biblioteca: su nombre con el lado, de qué tipo es, su zona y su descripción. */}
           <b>{textoActualmente(a)}</b>
@@ -207,8 +210,37 @@ export function BloqueAlertas({ pacienteId, onCambio }: { pacienteId: string, on
           {(() => { const d = cat.find(x => a.bib_id && String(x.id) === String(a.bib_id))?.desc; return d ? <div style={{ fontSize: 12, color: 'var(--gr)', marginTop: 2, lineHeight: 1.45 }}>{d}</div> : null })()}
           {a.fecha_inicio && <div style={{ marginTop: 4 }}><FranjaActualmente a={a} ancho={300}/></div>}
         </div>
-        <button disabled={ocupado} onClick={() => quitarAlerta(a)}>Cerrar</button>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+          <button disabled={ocupado} onClick={() => seg?.id === a.id ? setSeg(null) : setSeg({ id: a.id, texto: '', desde: a.fecha_inicio || '', hasta: a.fecha_fin_prevista || '' })}>{seg?.id === a.id ? 'Ocultar' : 'Seguimiento'}</button>
+          <button disabled={ocupado} onClick={() => quitarAlerta(a)}>Cerrar</button>
+        </div>
       </div>
+      {/* SU HISTORIAL: lo que ha ido pasando, con fecha y quién. Se ve siempre; añadir, al abrir «Seguimiento». */}
+      {(Array.isArray(a.notas) && a.notas.length > 0) && (
+        <div style={{ margin: '-2px 0 8px 10px', paddingLeft: 10, borderLeft: '2px solid var(--bd)' }}>
+          {a.notas.map((n: any, i: number) => <div key={i} style={{ fontSize: 12, color: 'var(--gr)', lineHeight: 1.45, marginBottom: 2 }}>
+            <b style={{ fontWeight: 600, color: 'var(--n)' }}>{String(n.fecha || '').split('-').reverse().join('/')}</b>{n.autor ? ` · ${String(n.autor).split(/\s+/)[0]}` : ''} · {n.texto}</div>)}
+        </div>
+      )}
+      {seg?.id === a.id && (
+        <div style={{ margin: '0 0 10px', padding: 10, borderRadius: 10, background: 'var(--bl)' }}>
+          <textarea className="input" value={seg!.texto} onChange={e => setSeg(v => v && { ...v, texto: e.target.value })} placeholder="Qué ha pasado: le han hecho una prueba, está mejor, le duele al…"
+            style={{ width: '100%', minHeight: 60, fontSize: 13, boxSizing: 'border-box' }}/>
+          <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap', fontSize: 12, color: 'var(--gr)', marginTop: 6 }}>
+            <label>Desde <input className="input" type="date" value={seg!.desde} onChange={e => setSeg(v => v && { ...v, desde: e.target.value })} style={{ fontSize: 12, padding: '3px 6px' }}/></label>
+            <label>Hasta <input className="input" type="date" value={seg!.hasta} onChange={e => setSeg(v => v && { ...v, hasta: e.target.value })} style={{ fontSize: 12, padding: '3px 6px' }}/></label>
+            <button className="btn btn-p btn-sm" style={{ marginLeft: 'auto' }} disabled={ocupado} onClick={async () => {
+              setOcupado(true); setMsg('')
+              const sg = seg!; const r = await seguirAlerta(a, { texto: sg.texto, desde: sg.desde || null, hasta: sg.hasta || null })
+              setOcupado(false)
+              if (!r.ok) { setMsg('No se ha podido guardar: ' + r.error); return }
+              setSeg(null); await leerAlertas(); cambio()
+            }}>Guardar</button>
+          </div>
+          <div className="gc-nota">Se añade con la fecha de hoy y tu nombre, sin borrar lo anterior.</div>
+        </div>
+      )}
+      </Fragment>
     ))}
     {/* Elegir de la biblioteca: se busca por nombre o zona y se toca. */}
     <input className="input" value={buscaC} onChange={e => { setBuscaC(e.target.value); setElegidoC(null) }} placeholder="Buscar: hombro, esguince, lumbalgia…"

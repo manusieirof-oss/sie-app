@@ -80,3 +80,73 @@ export async function cerrarAlerta(alerta: { id: string, paciente_id: string, ti
   })
   return { ok: true }
 }
+
+/** Mi nombre (perfiles), para firmar lo que se apunta. Si no se puede leer, vacío. */
+async function miNombre(): Promise<string> {
+  try {
+    const { data: u } = await supabase.auth.getUser()
+    if (!u?.user?.id) return ''
+    const { data } = await supabase.from('perfiles').select('nombre').eq('user_id', u.user.id).maybeSingle()
+    return String((data as any)?.nombre || '').trim()
+  } catch { return '' }
+}
+
+/**
+ * SEGUIMIENTO DE «ACTUALMENTE». Lo que va pasando con esa situación se añade con su fecha y
+ * quién lo apunta (alertas_paciente.notas, sql/app-47), sin borrar lo de antes. Y se pueden
+ * cambiar las fechas (desde, hasta). Queda en su historial y en Novedades.
+ */
+export async function seguirAlerta(alerta: any, cambios: { texto?: string, desde?: string | null, hasta?: string | null }) {
+  const texto = (cambios.texto || '').trim()
+  const upd: any = {}
+  const notas: string[] = []
+  if (cambios.desde !== undefined && (cambios.desde || null) !== (alerta.fecha_inicio || null) && cambios.desde) {
+    upd.fecha_inicio = cambios.desde; notas.push(`desde el ${String(cambios.desde).split('-').reverse().join('/')}`)
+  }
+  if (cambios.hasta !== undefined && (cambios.hasta || null) !== (alerta.fecha_fin_prevista || null)) {
+    upd.fecha_fin_prevista = cambios.hasta || null
+    notas.push(cambios.hasta ? `hasta el ${String(cambios.hasta).split('-').reverse().join('/')}` : 'sin fecha de fin')
+  }
+  if (!texto && !Object.keys(upd).length) return { ok: true as const, nada: true }
+  const autor = await miNombre()
+  if (texto) upd.notas = [...(Array.isArray(alerta.notas) ? alerta.notas : []), { fecha: hoy(), texto, autor: autor || null }]
+  const { error } = await supabase.from('alertas_paciente').update(upd).eq('id', alerta.id)
+  if (error) return { ok: false as const, error: /notas/.test(error.message) ? 'falta ejecutar sql/app-47-seguimiento-actualmente.sql' : error.message }
+  const nombre = (alerta.descripcion || '').trim() || LBL_ALERTA[alerta.tipo] || alerta.tipo
+  await supabase.from('eventos_paciente').insert({
+    paciente_id: alerta.paciente_id, tipo: 'alerta_nota',
+    titulo: `Seguimiento · ${nombre.length > 70 ? nombre.slice(0, 68) + '…' : nombre}`,
+    descripcion: [texto, notas.length ? 'Fechas: ' + notas.join(', ') : ''].filter(Boolean).join(' · ') || null,
+    fecha: hoy(),
+  })
+  return { ok: true as const }
+}
+
+/**
+ * CÓMO VA UNA MOLESTIA (desde el taller o la ficha), igual que en la revaloración: mejor,
+ * igual, peor o ya no le molesta, con su EVA y una nota. Se añade a sus observaciones con
+ * la fecha, cambia su EVA y, si ya no le molesta, se cierra (con su alerta).
+ */
+export async function seguirMolestia(m: any, s: { como?: 'mejor' | 'igual' | 'peor' | 'curada' | null, eva?: number | null, nota?: string }, donde = 'taller') {
+  const nota = (s.nota || '').trim()
+  if (!s.como && s.eva == null && !nota) return { ok: true as const, nada: true }
+  const h = hoy(), dd = h.slice(8, 10) + '/' + h.slice(5, 7)
+  const eva = s.como === 'curada' ? 0 : (s.eva ?? null)
+  const autor = await miNombre()
+  const linea = `${dd} · en el ${donde}${s.como ? ': ' + (s.como === 'curada' ? 'ya no le molesta' : s.como) : ''}${eva != null ? ` · ${eva}/10` : ''}${nota ? ` · «${nota}»` : ''}${autor ? ` (${autor.split(/\s+/)[0]})` : ''}`
+  const { data: act } = await supabase.from('molestias').select('observaciones').eq('id', m.id).maybeSingle()
+  const upd: any = { observaciones: [(act as any)?.observaciones, linea].filter(Boolean).join('\n') }
+  if (eva != null) upd.eva = eva
+  if (s.como === 'curada') { upd.activa = false; upd.resuelta_el = h }
+  let { error } = await supabase.from('molestias').update(upd).eq('id', m.id)
+  if (error && /resuelta_el/.test(error.message)) { delete upd.resuelta_el; ({ error } = await supabase.from('molestias').update(upd).eq('id', m.id)) }
+  if (error) return { ok: false as const, error: error.message }
+  if (s.como === 'curada') {
+    const { data: al } = await supabase.from('molestias').select('alerta_id').eq('id', m.id).maybeSingle()
+    if ((al as any)?.alerta_id) await supabase.from('alertas_paciente').update({ activa: false, fecha_cierre: new Date().toISOString() }).eq('id', (al as any).alerta_id).eq('activa', true)
+  }
+  const como = s.como === 'curada' ? 'ya no le molesta' : s.como ? 'está ' + s.como : 'actualizada'
+  await supabase.from('eventos_paciente').insert({ paciente_id: m.paciente_id, tipo: 'molestia',
+    titulo: `Molestia: ${m.zona} — ${como}${eva != null && s.como !== 'curada' ? ` (EVA ${eva}/10)` : ''} (${donde})`, descripcion: nota || null, fecha: h })
+  return { ok: true as const }
+}
