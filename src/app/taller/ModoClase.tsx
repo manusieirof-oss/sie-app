@@ -355,7 +355,8 @@ export default function ModoClase({ solo }: { solo?: SoloTaller } = {}) {
   async function cargarCtxPaciente(pid: string) {
     const [rm, rp, ra] = await Promise.all([
       supabase.from('molestias').select('*').eq('paciente_id', pid).eq('activa', true),
-      supabase.from('patologias').select('*').eq('paciente_id', pid),
+      // Solo las que siguen (activas o crónicas): una resuelta ya no avisa en el taller.
+      supabase.from('patologias').select('*').eq('paciente_id', pid).neq('estado', 'resuelta'),
       supabase.from('alertas_paciente').select('*').eq('paciente_id', pid).eq('activa', true),
     ])
     setCtxPorPaciente(prev => ({ ...prev, [pid]: { molestias: rm.data||[], patologias: rp.data||[], alertas: ra.data||[] } }))
