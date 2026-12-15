@@ -18,7 +18,7 @@ import { modoParte, textoModo, descansoDeParte, transicionDeParte, descansoEfect
 import { textoDescanso } from '@/lib/capacidades'
 import { repetidosSemana, type Repetido, diasDeFalta } from '@/lib/repetidosSemana'
 import { enModoPractica } from '@/lib/practica'
-import { partesMedida, idMedida } from '@/lib/medida'
+import { partesMedida, idMedida, volumenDeUltimaVez } from '@/lib/medida'
 import { normalizar } from '@/lib/texto'
 import { alternarItem, itemMarcado } from '@/lib/ejecucion'
 import { guardarVias, resolverVia } from '@/lib/objetivos'
@@ -1523,6 +1523,11 @@ export default function ModoClase({ solo }: { solo?: SoloTaller } = {}) {
                bien y parecia que no. */
             e.comentario = c.comentario||''; e.guardado = true; e.precargado = false
             if (c.regimen) e.regimen = c.regimen
+            /* REPS O SEGUNDOS, COMO SE APUNTÓ HOY. El borrador guarda las series pero no si iban
+               por reps o por segundos: al salir y volver al taller se miraba la última clase
+               cerrada y la tarjeta podía cambiar de reps a segundos (o al revés). */
+            const vB = volumenDeUltimaVez(c.series)
+            if (vB) e.volumenBorrador = vB
             if (c.lado) e.lado = c.lado
             if (c.agarre) e.agarre = c.agarre
             if (c.carga || c.material) aplicarMaterial(e, c.carga || null, c.material || null)

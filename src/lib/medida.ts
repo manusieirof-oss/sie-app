@@ -91,7 +91,8 @@ export function camposDelEjercicio(ej: any, isometrico: boolean): string[] {
   const elegido = !cambiable ? null
     : ej?.volumenHoy ? ej.volumen
     : ej?.regimenHoy ? null
-    : volumenDeUltimaVez(ej?.ultimo)
+    // Lo apuntado hoy antes de salir del taller (borrador): si se hizo por segundos, sigue así.
+    : ej?.volumenBorrador || volumenDeUltimaVez(ej?.ultimo)
   let c: string[] = elegido
     ? [...(p.carga === 'kg' ? ['peso'] : p.carga === 'banda' ? ['banda'] : []), elegido]
     : camposSerie(base, { isometrico })
