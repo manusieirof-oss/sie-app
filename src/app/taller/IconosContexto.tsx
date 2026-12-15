@@ -167,7 +167,10 @@ function nombreChapa(it: any, esMol: boolean) {
   let base = esMol
     ? (esDeApp(it) ? limpiarApp(it.descripcion || it.observaciones) : (!generico && it.zona) || String(it.observaciones || '').split('\n')[0] || it.zona || 'Molestia')
     : (it.nombre || it.zona || 'Patología')
-  base = String(base).trim(); if (base.length > 38) base = base.slice(0, 36) + '…'
+  base = String(base).trim()
+  // TODO EN MAYÚSCULAS («SIGNOS NEURÓGENOS…»): se pasa a normal para que no grite.
+  if (base.length > 6 && base === base.toUpperCase()) base = base.charAt(0) + base.slice(1).toLowerCase()
+  if (base.length > 38) base = base.slice(0, 36) + '…'
   const lado = LADO_CORTO[String(it.lado || '').toLowerCase()]
   return lado && lado !== 'ambos' ? `${base} ${lado}` : base
 }
@@ -271,4 +274,59 @@ export function TextoContexto({ ctx = {} }: { ctx?: any }) {
       {pats.map((it: any, i: number) => <Chapa key={'p' + (it.id || i)} it={it} esMol={false}/>)}
     </div>
   )
+}
+
+/* ── CABECERA ORDENADA DEL TALLER (ClaseEnCurso) ─────────────────────────────────────── */
+
+export const CSS_CABECERA = `
+.taller-cab{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:12px;margin-bottom:12px;clear:both}
+@media (max-width:900px){.taller-cab{grid-template-columns:1fr}}
+.tc-caja{background:var(--w);border:1px solid var(--bd);border-radius:12px;padding:10px 12px;min-width:0}
+.tc-tit{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.tc-tit b{font-size:11px;letter-spacing:.5px;text-transform:uppercase;color:var(--grl);font-weight:600}
+.tc-n{font-size:11.5px;color:var(--grl)}
+.tc-fila{display:flex;gap:10px;align-items:flex-start;padding:6px 0;border-top:1px dashed var(--bd)}
+.tc-fila:first-of-type{border-top:0}
+.tc-lbl{width:88px;flex:none;font-size:11.5px;color:var(--grl);padding-top:4px}
+`
+
+const pats = (ctx: any) => (ctx?.patologias || []).filter((x: any) => x.estado !== 'resuelta')
+export const haySalud = (ctx: any) => !!((ctx?.molestias || []).length || pats(ctx).length || (ctx?.notas || []).length)
+/** «1 actualmente · 1 molestia · 4 patologías». */
+export function resumenSalud(actual: any[], ctx: any) {
+  const p = (n: number, a: string, b: string) => n ? `${n} ${n === 1 ? a : b}` : ''
+  const t = [p(actual.length, 'actualmente', 'actualmente'), p((ctx?.molestias || []).length, 'molestia', 'molestias'),
+    p(pats(ctx).length, 'patología', 'patologías'), p((ctx?.notas || []).length, 'nota', 'notas')].filter(Boolean).join(' · ')
+  return t ? '· ' + t : ''
+}
+/** Molestias, patologías y notas, cada cosa en su fila (las vacías no salen). */
+export function FilasSalud({ ctx = {} }: { ctx?: any }) {
+  const mols: any[] = ctx.molestias || [], ps: any[] = pats(ctx), notas: any[] = ctx.notas || []
+  const fila = (lbl: string, hijos: any) => <div className="tc-fila"><span className="tc-lbl">{lbl}</span><div style={{ display: 'flex', flexWrap: 'wrap', gap: 5, flex: 1, minWidth: 0 }}>{hijos}</div></div>
+  return <>
+    {mols.length > 0 && fila('Molestias', mols.map((it: any, i: number) => <Chapa key={'m' + (it.id || i)} it={it} esMol/>))}
+    {ps.length > 0 && fila('Patologías', ps.map((it: any, i: number) => <Chapa key={'p' + (it.id || i)} it={it} esMol={false}/>))}
+    {notas.length > 0 && fila('Notas', notas.map((n: any, i: number) => <ChapaNota key={'n' + (n.id || i)} n={n}/>))}
+  </>
+}
+/** UN SOLO «＋ APUNTAR» con las tres cosas dentro. */
+export function MenuApuntar({ onElegir }: { onElegir: (k: 'actual' | 'molestia' | 'nota') => void }) {
+  const [abierto, setAbierto] = useState(false)
+  const ancla = useRef<HTMLButtonElement>(null)
+  const OPC: ['actual' | 'molestia' | 'nota', string, string, string, string][] = [
+    ['actual', '⏱', 'Actualmente', 'Algo temporal que cambia lo que puede hacer', '#FFF1CC'],
+    ['molestia', '⚠', 'Molestia', 'Le molesta algo', '#FFE9B8'],
+    ['nota', '✎', 'Nota para el equipo', 'Cualquier otra cosa que deba saber el equipo', '#E3EDFA'],
+  ]
+  return <span style={{ marginLeft: 'auto' }}>
+    <button ref={ancla} type="button" className="btn btn-p btn-sm" onClick={() => setAbierto(a => !a)}>＋ Apuntar ▾</button>
+    <Flotante abierto={abierto} ancla={ancla} onCerrar={() => setAbierto(false)} ancho={270}>
+      {OPC.map(([k, ic, t, ay, f]) => (
+        <button key={k} type="button" onClick={() => { setAbierto(false); onElegir(k) }}
+          style={{ display: 'flex', gap: 10, alignItems: 'center', width: '100%', textAlign: 'left', fontFamily: 'inherit', padding: '7px 8px', border: 0, borderRadius: 8, background: 'transparent', cursor: 'pointer' }}>
+          <span style={{ width: 26, height: 26, borderRadius: 8, background: f, display: 'grid', placeItems: 'center', fontSize: 13, flex: 'none' }}>{ic}</span>
+          <span><span style={{ fontSize: 13, color: 'var(--n)', display: 'block' }}>{t}</span><span style={{ fontSize: 11, color: 'var(--grl)' }}>{ay}</span></span>
+        </button>))}
+    </Flotante>
+  </span>
 }

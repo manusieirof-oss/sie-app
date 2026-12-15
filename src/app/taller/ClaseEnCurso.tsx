@@ -47,7 +47,7 @@ import RejillaParte from './RejillaParte'
 import ExploradorEjercicios from '@/components/ExploradorEjercicios'
 import { igualesA } from '@/lib/ejercicios'
 import { traerTodo } from '@/lib/paginar'
-import IconosContexto, { TextoContexto } from './IconosContexto'
+import IconosContexto, { TextoContexto, FilasSalud, MenuApuntar, haySalud, resumenSalud, CSS_CABECERA } from './IconosContexto'
 import FranjaSesiones from './FranjaSesiones'
 import EsfuerzoCita from './EsfuerzoCita'
 import HojaLibre from '@/components/HojaLibre'
@@ -141,21 +141,7 @@ export default function ClaseEnCurso(p: any) {
         <div style={{textAlign:'center',padding:40,color:'var(--grl)',fontSize:11}}>Selecciona un paciente arriba para anotar su trabajo.</div>
       ) : (
         <div className="card" style={actual.length ? { background: COLOR_MOMENTO.fondo, borderColor: COLOR_MOMENTO.borde } : undefined}>
-          {/* ACTUALMENTE, lo primero de la tarjeta: cambia lo que se le puede hacer hoy. */}
-          {actual.map(a => <div key={a.id} onClick={() => setVeloActual('actual')} title="Actualmente · tocar para cambiar o cerrar" style={{ cursor:'pointer', marginBottom:8 }}>
-            <div style={{ display:'flex', alignItems:'center', gap:6, fontSize:12.5, fontWeight:600, color:COLOR_MOMENTO.texto }}><Ic name="reloj" size={13}/> {textoActualmente(a)}</div>
-            <div style={{ marginTop:3 }}><FranjaActualmente a={a} ancho={320}/></div>
-            {/* Lo último que se apuntó en su seguimiento (todo, al tocar). */}
-            {Array.isArray(a.notas) && a.notas.length > 0 && (() => { const n = a.notas[a.notas.length - 1]; return (
-              <div style={{ fontSize:12, color:'var(--gr)', marginTop:3 }}><b style={{ fontWeight:600 }}>{String(n.fecha || '').split('-').reverse().slice(0, 2).join('/')}</b> · {n.texto}{a.notas.length > 1 ? <span style={{ color:'var(--grl)' }}> · +{a.notas.length - 1} más</span> : null}</div>) })()}
-          </div>)}
-          {/* LAS TRES COSAS QUE SE APUNTAN DE UN PACIENTE: lo temporal, una molestia o una nota. */}
-          <span style={{ float:'right', display:'inline-flex', gap:5, flexWrap:'wrap' }}>
-            {([['actual', actual.length ? '+ Actualmente' : 'Actualmente', 'Algo temporal que cambia lo que puede hacer'], ['molestia', '+ Molestia', 'Le molesta algo'], ['nota', '+ Nota', 'Nota para el equipo']] as [QueApuntar, string, string][]).map(([k, t, ay]) => (
-              <button key={k} type="button" onClick={() => setVeloActual(k)} title={ay}
-                style={{ display:'inline-flex', alignItems:'center', gap:5, fontFamily:'inherit', fontSize:11.5, padding:'3px 10px', borderRadius:99, border:'1px dashed var(--bd)', background:'transparent', color:'var(--gr)', cursor:'pointer' }}>
-                {k === 'actual' ? <Ic name="reloj" size={11}/> : k === 'molestia' ? '⚠' : '📝'} {t}</button>))}
-          </span>
+          {/* (Actualmente, salud y sesión de hoy: en la cabecera ordenada de abajo.) */}
           {ciclosAct.map(c => <div key={c.id} style={{ clear:'both', marginBottom:8 }}><LineaCiclo {...c}/></div>)}
           {evalToca.map(x => <div key={x.a.id} style={{ clear:'both', background:'#EEF4FB', border:'1px solid #B9CFE8', borderRadius:12, padding:'9px 12px', margin:'0 0 10px', fontSize:12.5 }}>
             <div style={{ fontWeight:600, color:'#2F5D8A', marginBottom:6 }}>
@@ -170,11 +156,40 @@ export default function ClaseEnCurso(p: any) {
             <ApuntarPaciente pacienteId={pidAct} inicial={veloActual} onHecho={leerActual}/>
             <div className="gc-pie"><button className="btn btn-p btn-sm" onClick={() => setVeloActual(false)}>Listo</button></div>
           </Velo>}
-          {/* Con la pantalla estrecha, lo de la derecha baja de línea en vez de salirse. */}
-          <div style={{display:'flex',alignItems:'center',gap:10,marginBottom:10,flexWrap:'wrap'}}>
-            <div style={{minWidth:0,flexShrink:0}}>
-              <div style={{fontSize:13,fontWeight:400,color:'var(--n)',display:'flex',alignItems:'center',gap:10,flexWrap:'wrap'}}>
-                {/* Solo sale si lleva banda: ver PulsoClase. */}
+          {/* CABECERA ORDENADA (dic 2026): a la izquierda «Su salud» (Actualmente, molestias,
+              patologías y notas, cada cosa en su fila, con un solo «＋ Apuntar»); a la derecha
+              «Sesión de hoy» (progreso, rotar, le costó y avisos de la clase). */}
+          <style>{CSS_CABECERA}</style>
+          <div className="taller-cab">
+            <div className="tc-caja">
+              <div className="tc-tit"><b>Su salud</b>
+                <span className="tc-n">{resumenSalud(actual, ctxPorPaciente[act.paciente.id])}</span>
+                <MenuApuntar onElegir={k => setVeloActual(k)}/>
+              </div>
+              {actual.length > 0 && <div className="tc-fila"><span className="tc-lbl">Actualmente</span><div style={{ flex:1, minWidth:0 }}>
+                {actual.map(a => <div key={a.id} onClick={() => setVeloActual('actual')} title="Actualmente · tocar para cambiar o cerrar" style={{ cursor:'pointer', marginBottom:8 }}>
+                            <div style={{ display:'flex', alignItems:'center', gap:6, fontSize:12.5, fontWeight:600, color:COLOR_MOMENTO.texto }}><Ic name="reloj" size={13}/> {textoActualmente(a)}</div>
+                            <div style={{ marginTop:3 }}><FranjaActualmente a={a} ancho={320}/></div>
+                            {/* Lo último que se apuntó en su seguimiento (todo, al tocar). */}
+                            {Array.isArray(a.notas) && a.notas.length > 0 && (() => { const n = a.notas[a.notas.length - 1]; return (
+                              <div style={{ fontSize:12, color:'var(--gr)', marginTop:3 }}><b style={{ fontWeight:600 }}>{String(n.fecha || '').split('-').reverse().slice(0, 2).join('/')}</b> · {n.texto}{a.notas.length > 1 ? <span style={{ color:'var(--grl)' }}> · +{a.notas.length - 1} más</span> : null}</div>) })()}
+                          </div>)}
+              </div></div>}
+              <FilasSalud ctx={ctxPorPaciente[act.paciente.id] || {}}/>
+              {!actual.length && !haySalud(ctxPorPaciente[act.paciente.id]) && <div style={{ fontSize:12, color:'var(--grl)' }}>Nada apuntado. Con «＋ Apuntar» se pone lo que le pasa, una molestia o una nota.</div>}
+            </div>
+            <div className="tc-caja">
+              <div className="tc-tit"><b>Sesión de hoy</b></div>
+              {/* CUÁNTO DE SU SESIÓN SUELE HACER: media hecha frente a lo previsto. Ver RoscoProgreso. */}
+            {act.sesionId && (act.datos||[]).length > 0 && (
+              <RoscoProgreso key={act.paciente.id + act.sesionId} pacienteId={act.paciente.id} sesionId={act.sesionId} datos={act.datos} fecha={fecha} noHechos={leerNoHechos(act.paciente.id, act.sesionId)}/>
+            )}
+              <div style={{ display:'flex', alignItems:'center', gap:8, flexWrap:'wrap', marginTop:8 }}>
+                {act.sesionId && !hojaAct && cambiaEj && (
+              <BotonRotar key={act.sesionId} sesionId={act.sesionId} pacienteId={act.paciente.id} citaId={act.citaId}
+                apuntado={(act.datos || []).some((e: any) => e.guardado || Object.keys(e.hoy || {}).length > 0)}
+                onRecargar={() => recargarPersona?.(act.paciente.id)}/>
+            )}
                 <ChipPulso pid={act.paciente?.id} grande/>
                 {act.estado === 'falta' && <span style={{ fontSize: 10.5, fontWeight: 700, color: '#fff', background: '#C0504D', borderRadius: 99, padding: '1px 8px' }}>Falta</span>}
                 {act.finalizado&&<span style={{fontSize:9,color:'var(--g)',marginLeft:8}}>✓ finalizado</span>}
@@ -277,24 +292,6 @@ export default function ClaseEnCurso(p: any) {
                 })()}
               </div>
             </div>
-            <div style={{flex:1,minWidth:240,display:'flex',justifyContent:'flex-start'}}>
-              {/* Las patologias, molestias y alertas de este paciente, ESCRITAS: con iconos
-                  habia que tocarlos uno a uno para leerlas. Ver `TextoContexto`. */}
-              <TextoContexto ctx={ctxPorPaciente[act.paciente.id] || {}}/>
-            </div>
-            {/* ROTAR VARIANTES: el mismo botón que en el editor de la sesión. Ver BotonRotar. */}
-            {/* Lo ve quien puede cambiar ejercicios (nivel 2): solo cambia entre los de la misma familia. */}
-            {act.sesionId && !hojaAct && cambiaEj && (
-              <BotonRotar key={act.sesionId} sesionId={act.sesionId} pacienteId={act.paciente.id} citaId={act.citaId}
-                apuntado={(act.datos || []).some((e: any) => e.guardado || Object.keys(e.hoy || {}).length > 0)}
-                onRecargar={() => recargarPersona?.(act.paciente.id)}/>
-            )}
-            {/* CUÁNTO DE SU SESIÓN SUELE HACER: media hecha frente a lo previsto. Ver RoscoProgreso. */}
-            {act.sesionId && (act.datos||[]).length > 0 && (
-              <RoscoProgreso key={act.paciente.id + act.sesionId} pacienteId={act.paciente.id} sesionId={act.sesionId} datos={act.datos} fecha={fecha} noHechos={leerNoHechos(act.paciente.id, act.sesionId)}/>
-            )}
-            {/* UN SOLO GUARDADO: «✓ Finalizar» de arriba cierra a todos los de la clase
-                (también las de hoja libre). Lo que se apunta ya se guarda solo al tocarlo. */}
           </div>
 
           {/* SUS CLASES DE UN VISTAZO: qué hizo cada día y qué le toca, y desde la misma
