@@ -110,6 +110,15 @@ export const esBonoIndividual = (tipoBono: any) =>
   tipoBono?.individual != null ? !!tipoBono.individual : /individual/i.test(`${tipoBono?.nombre || ''} ${tipoBono?.id || ''}`)
 
 export const ESTADOS_QUE_GASTAN = ['realizada', 'falta'] as const
+/**
+ * LO QUE GASTA UNA CITA (sql/bonos-gasto-clase.sql). Normalmente 1. Si el paciente tiene
+ * «gasta según la duración», su duración entre 50 min en medias (75 min = 1,5), mínimo 1.
+ * La misma regla que gasto_cita() en la base.
+ */
+export const gastoCita = (dur: number | null | undefined, porDuracion?: boolean | null) =>
+  !porDuracion || !(Number(dur) > 0) ? 1 : Math.max(1, Math.round(Number(dur) / 50 * 2) / 2)
+/** 4,5 en vez de 4.5. */
+export const numSes = (n: number) => String(Math.round((Number(n) || 0) * 10) / 10).replace('.', ',')
 export const ESTADO_RESERVA = 'programada'
 
 export type BonoSesiones = {
@@ -309,14 +318,21 @@ export async function engancharCitas(bonoId: string) {
   if (eb || !b) return { ok: false as const, error: eb?.message || 'No existe el bono' }
   if (!b.sesiones_totales || !b.fecha_inicio) return { ok: true as const, enganchadas: 0 }
 
-  const { count: ya } = await supabase.from('citas').select('id', { count: 'exact', head: true })
-    .eq('bono_id', bonoId).in('estado', [...ESTADOS_QUE_GASTAN, ESTADO_RESERVA])
-  const hueco = b.sesiones_totales - (ya || 0)
+  // Lo que le queda libre (con lo que gasta cada cita, que puede ser 1,5) y si gasta por duración.
+  const { data: vb } = await supabase.from('v_bonos_sesiones').select('*').eq('bono_id', bonoId).maybeSingle()
+  let hueco: number
+  if (vb) hueco = Number((vb as any).libres) || 0
+  else {
+    const { count: ya } = await supabase.from('citas').select('id', { count: 'exact', head: true })
+      .eq('bono_id', bonoId).in('estado', [...ESTADOS_QUE_GASTAN, ESTADO_RESERVA])
+    hueco = b.sesiones_totales - (ya || 0)
+  }
+  const porDur = !!(vb as any)?.gasto_por_duracion
   if (hueco <= 0) return { ok: true as const, enganchadas: 0 }
 
   const individual = (await individualidad([bonoId])).get(bonoId) ?? false
   const consulta = () => {
-    let q = supabase.from('citas').select('id,tipo')
+    let q = supabase.from('citas').select('id,tipo,duracion_min')
       .eq('paciente_id', b.paciente_id).is('bono_id', null)
       .in('estado', [...ESTADOS_QUE_GASTAN, ESTADO_RESERVA])
       .gte('fecha', b.fecha_inicio)
@@ -328,7 +344,13 @@ export async function engancharCitas(bonoId: string) {
   if (ec && /pareja_decision/.test(ec.message)) ({ data: citas, error: ec } = await consulta().order('fecha').order('hora').limit(500))
   if (ec) return { ok: false as const, error: ec.message }
   // Solo las de su clase: a un bono individual, las citas Individual; a uno de clases, el resto.
-  const ids = (citas || []).filter((c: any) => esCitaIndividual(c.tipo) === individual).slice(0, hueco).map((c: any) => c.id)
+  // Hasta llenar lo libre (una cita de 75 min con «por duración» ocupa 1,5).
+  const ids: string[] = []; let usado = 0
+  for (const c of (citas || []).filter((c: any) => esCitaIndividual(c.tipo) === individual)) {
+    const g = gastoCita(c.duracion_min, porDur)
+    if (usado + g > hueco + 1e-6) break
+    usado += g; ids.push(c.id)
+  }
   if (!ids.length) return { ok: true as const, enganchadas: 0 }
 
   const { error } = await supabase.from('citas').update({ bono_id: bonoId }).in('id', ids)
@@ -349,14 +371,18 @@ export async function ultimasDeBono(citas: { id: string, bono_id?: string | null
   for (let i = 0; i < ids.length; i += 100) {
     const lote = ids.slice(i, i + 100)
     const [{ data: bs }, { data: cs }] = await Promise.all([
-      supabase.from('bonos').select('id,sesiones_totales').in('id', lote),
-      supabase.from('citas').select('id,bono_id').in('bono_id', lote)
+      supabase.from('v_bonos_sesiones').select('*').in('bono_id', lote),
+      supabase.from('citas').select('id,bono_id,duracion_min').in('bono_id', lote)
         .in('estado', [...ESTADOS_QUE_GASTAN, ESTADO_RESERVA]).order('fecha').order('hora').order('id'),
     ])
-    for (const b of bs || []) {
+    for (const b of (bs || []) as any[]) {
       if (!b.sesiones_totales) continue
-      const suyas = (cs || []).filter((c: any) => c.bono_id === b.id)
-      if (suyas.length >= b.sesiones_totales) out.add(suyas[b.sesiones_totales - 1].id)
+      // La cita con la que se llega al total (con lo que gasta cada una).
+      let acum = 0
+      for (const c of (cs || []).filter((c: any) => c.bono_id === b.bono_id)) {
+        acum += gastoCita((c as any).duracion_min, b.gasto_por_duracion)
+        if (acum >= b.sesiones_totales - 1e-6) { out.add((c as any).id); break }
+      }
     }
   }
   return out

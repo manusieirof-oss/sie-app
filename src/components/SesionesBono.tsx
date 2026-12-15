@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'react'
 import { Ic } from '@/lib/icons'
 import { supabase } from '@/lib/supabase'
-import {
+import { numSes,
   type BonoSesiones, estadoDe, LBL_ESTADO, COLOR_ESTADO, resumenDe, UMBRAL_POCAS, bonosDe,
   ESTADOS_QUE_GASTAN, ESTADO_RESERVA, cambiarInicioBono, quitarCitaDeBono, ponerCitaEnBono, citasSinBono } from '@/lib/bonoSesiones'
 
@@ -99,7 +99,7 @@ export default function SesionesBono({ bono, nombre, compacto, plegado, onRenova
   if (compacto) {
     return (
       <span title={resumenDe(bono)} style={{fontSize:10,fontWeight:600,color,whiteSpace:'nowrap'}}>
-        {restantes}/{total}
+        {numSes(restantes)}/{total}
       </span>
     )
   }
@@ -124,7 +124,7 @@ export default function SesionesBono({ bono, nombre, compacto, plegado, onRenova
           padding:'8px 13px',background:'var(--bl)',cursor:'pointer',fontFamily:'inherit',fontSize:12.5,color:'var(--gr)'}}>
         <span style={{color:'var(--n)',fontWeight:500}}>{nombre || 'Bono de sesiones'}</span>
         <span>{desde ? `${fechaCorta(desde)}${hasta && hasta !== desde ? ' – ' + fechaCorta(hasta) : ''}` : ''}</span>
-        <span>· {gastadas} de {total} {estado === 'caducado' ? '· caducado' : 'gastadas'}</span>
+        <span>· {numSes(gastadas)} de {total} {estado === 'caducado' ? '· caducado' : 'gastadas'}</span>
         <span style={{flex:1}}/>
         {pago && <span style={{fontSize:11,color:pago==='cobrado'?'var(--gd)':pago==='impago'?'var(--red)':'#8A6410'}}>
           {pago==='cobrado'?'Cobrado':pago==='impago'?'Impago':'Sin cobrar'}</span>}

@@ -36,6 +36,23 @@ import { LBL_PAGO, empiezaDespues, mesDeBono, nombreMes } from './FichaTab'
 // Trozo de pantalla sacado de FichaTab.tsx tal cual (misma logica, mismos datos):
 // el archivo grande se queda con el estado y este solo pinta. Lo que necesita le llega
 // por props desde alli.
+/** Su bono gasta según la duración de cada clase (50 min = 1, 75 min = 1,5, 100 min = 2). */
+function GastoPorDuracion({ pac, onCambio }: { pac: any, onCambio?: () => void }) {
+  const [on, setOn] = useState<boolean>(!!pac?.gasto_por_duracion)
+  async function cambiar(v: boolean) {
+    setOn(v)
+    const { error } = await supabase.from('pacientes').update({ gasto_por_duracion: v }).eq('id', pac.id)
+    if (error) { setOn(!v); alert(/gasto_por_duracion/.test(error.message) ? 'Falta el SQL (bonos-gasto-clase.sql).' : error.message); return }
+    onCambio?.()
+  }
+  return (
+    <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12.5, color: 'var(--gr)', cursor: 'pointer' }}>
+      <input type="checkbox" checked={on} onChange={e => cambiar(e.target.checked)}/>
+      Gasta según la duración de la clase <span style={{ color: 'var(--grl)' }}>(50 min = 1 · 75 min = 1,5 · 100 min = 2)</span>
+    </label>
+  )
+}
+
 export default function FichaPorUbicar(p: any) {
   // Bonos y pagos: solo direccion o encargada los cambian. Los demas ven que bono tiene.
   const esDir = usePuede()('direccion')
@@ -110,6 +127,8 @@ export default function FichaPorUbicar(p: any) {
                     onRenovar={!esDir || conNuevo(bs) ? undefined : onRenovarSesiones} onRetirar={esDir ? onRetirarSesiones : undefined} onCambio={onCambioSesiones}/>
                 ))
               })()}
+              {/* GASTA SEGÚN LA DURACIÓN: 50 min = 1, 75 min = 1,5 (sql/bonos-gasto-clase.sql). */}
+              <GastoPorDuracion pac={pac} onCambio={onCambioSesiones}/>
               {/* BONO DE PAREJA: cómo van los dos, la recámara y las clases en que vino uno solo. */}
               <ParejaBono pacienteId={pac.id} onCambio={onCambioSesiones}/>
             </div>
