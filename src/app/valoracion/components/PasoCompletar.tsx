@@ -1,6 +1,7 @@
 'use client'
 import { Ic } from '@/lib/icons'
 import PasoHistorial from './PasoHistorial'
+import { BloqueAlertas } from '@/app/taller/GestionCita'
 import VertebrasElegir, { esDeColumna, textoVertebras } from '@/components/VertebrasElegir'
 
 const COMO: [string, string, string, string][] = [['mejor', '↑ Mejor', '#2D7A3E', '#E2F1E5'], ['igual', '= Igual', '#5A6A6E', '#EEEDE8'], ['peor', '↓ Peor', '#B3261E', '#FBE3E1'], ['curada', '✓ Ya no le molesta', '#2E6E77', '#E6F2F3']]
@@ -94,6 +95,15 @@ export default function PasoCompletar(props: any) {
 
       {/* CÓMO VAN SUS MOLESTIAS: mejor, igual, peor o ya no le molesta (como en la app). */}
       {(yaTiene.molestiasObj || []).length > 0 && <SeguirMolestias mols={yaTiene.molestiasObj} valor={form.seg_mols || {}} onCambio={(v: any) => up('seg_mols', v)}/>}
+      {/* ACTUALMENTE (sus momentos): el mismo bloque que en la ficha y el taller. Se guarda al
+          momento: añadir uno nuevo o cerrar el que ya no le pasa. */}
+      {form.paciente_id && (
+        <div className="card" style={{ marginBottom: 10 }}>
+          <div className="card-title"><span className="ct-l"><Ic name="reloj" /> Actualmente · sus momentos</span></div>
+          <div style={{ fontSize: 11.5, color: 'var(--gr)', marginBottom: 6 }}>Lo que le pasa ahora y cambia su entreno. Añade los nuevos y cierra los que ya no le pasan: se guarda al momento.</div>
+          <BloqueAlertas pacienteId={form.paciente_id}/>
+        </div>
+      )}
       {/* SUS PATOLOGÍAS: cambiar el estado (activa, crónica, resuelta) y, si son de columna, las vértebras. */}
       {(yaTiene.patologiasObj || []).length > 0 && <SeguirPatologias pats={yaTiene.patologiasObj} valor={form.seg_pats || {}} onCambio={(v: any) => up('seg_pats', v)}/>}
 
