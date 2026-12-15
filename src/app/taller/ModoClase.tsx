@@ -358,13 +358,16 @@ export default function ModoClase({ solo }: { solo?: SoloTaller } = {}) {
     window.addEventListener('sie-alertas', oir); return () => window.removeEventListener('sie-alertas', oir)
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
   async function cargarCtxPaciente(pid: string) {
-    const [rm, rp, ra] = await Promise.all([
+    // Las notas para el equipo de los últimos 7 días (components/ApuntarPaciente): 📝 en su cabecera.
+    const hace7 = new Date(Date.now() - 7 * 864e5).toISOString().slice(0, 10)
+    const [rm, rp, ra, rn] = await Promise.all([
       supabase.from('molestias').select('*').eq('paciente_id', pid).eq('activa', true),
       // Solo las que siguen (activas o crónicas): una resuelta ya no avisa en el taller.
       supabase.from('patologias').select('*').eq('paciente_id', pid).neq('estado', 'resuelta'),
       supabase.from('alertas_paciente').select('*').eq('paciente_id', pid).eq('activa', true),
+      supabase.from('eventos_paciente').select('*').eq('paciente_id', pid).eq('tipo', 'nota').gte('fecha', hace7).order('created_at', { ascending: false }),
     ])
-    setCtxPorPaciente(prev => ({ ...prev, [pid]: { molestias: rm.data||[], patologias: rp.data||[], alertas: ra.data||[] } }))
+    setCtxPorPaciente(prev => ({ ...prev, [pid]: { molestias: rm.data||[], patologias: rp.data||[], alertas: ra.data||[], notas: rn.data||[] } }))
   }
   async function cargarTestsHoy(pid: string, dia: string) {
     pendientesHoy(pid, dia).then(l => setEvalHoy(prev => ({ ...prev, [pid]: l }))).catch(() => {})

@@ -1,4 +1,6 @@
 'use client'
+import ApuntarPaciente from '@/components/ApuntarPaciente'
+import { Velo } from '@/app/taller/GestionCita'
 import { fechasReval } from '@/lib/revaloracion'
 import { useEffect, useRef, useState } from 'react'
 import { cambiarEstadoDeCita, moverCita, eliminarCitaDel } from '@/lib/gestionCita'
@@ -53,6 +55,7 @@ export default function AgendaPage() {
   const [loading, setLoading] = useState(true)
   const [modal, setModal] = useState(false)
   const [modalTareas, setModalTareas] = useState(false)
+  const [apuntar, setApuntar] = useState(false)
   const [guardando, setGuardando] = useState(false)
   const [panelPac, setPanelPac] = useState<any>(null)
   const [panelTab, setPanelTab] = useState<'sesion'|'datos'>('sesion')
@@ -554,6 +557,9 @@ export default function AgendaPage() {
         </button>
         {/* Tareas con fecha de este dia: exclamacion roja junto a la fecha. */}
         {vista==='dia'&&<AvisoTareas tareas={tareas} fecha={fecha} hoy={hoy} perfiles={perfiles} completarTarea={completarTarea} tam={20}/>}
+        {/* APUNTAR DE UN PACIENTE (por si avisan por WhatsApp): Actualmente, una molestia o una
+            nota para el equipo. Sale en Novedades a todos. Ver components/ApuntarPaciente. */}
+        <button className="btn btn-s btn-sm" onClick={()=>setApuntar(true)} title="Apuntar algo de un paciente: Actualmente, una molestia o una nota para el equipo">📝 Apuntar</button>
         <div style={{display:'flex',gap:2}}>
           <button className="ag-ic" onClick={prevPeriodo} title="Anterior"><Ic name="izq" size={18}/></button>
           <button className="ag-ic" onClick={nextPeriodo} title="Siguiente"><Ic name="der" size={18}/></button>
@@ -787,6 +793,10 @@ export default function AgendaPage() {
       )}
       {verAlertasCita&&<ModalAlertasCita verAlertasCita={verAlertasCita} onCerrar={()=>setVerAlertasCita(null)}
         onCambio={async()=>{ const { data: alPac } = await supabase.from('alertas_paciente').select('*').eq('activa',true); setAlertasPaciente(alPac||[]) }}/>}
+      {apuntar&&<Velo titulo="Apuntar de un paciente" sub="Actualmente · molestia · nota" onCerrar={()=>setApuntar(false)}>
+        <ApuntarPaciente/>
+        <div className="gc-pie"><button className="btn btn-p btn-sm" onClick={()=>setApuntar(false)}>Listo</button></div>
+      </Velo>}
       {modalTareas&&<ModalTareas tareas={tareas} perfiles={perfiles} pacientes={pacientes} userId={userId} crearTarea={crearTarea} completarTarea={completarTarea} borrarTarea={borrarTarea} onCerrar={()=>setModalTareas(false)}/>}
     </>
   )

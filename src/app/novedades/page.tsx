@@ -30,16 +30,18 @@ const TIPOS: Record<string, { ico: string, fondo: string }> = {
   // Lo que apunta el equipo en el programa (sql/app-46).
   eq_molestia: { ico: '⚠', fondo: '#FFF4D9' },
   eq_patologia: { ico: '✚', fondo: '#FDE7E5' },
-  eq_alerta: { ico: '!', fondo: '#FDE7E5' },
+  eq_alerta: { ico: '⏱', fondo: '#FFF1CC' },
+  eq_nota: { ico: '📝', fondo: '#E8F0FB' },
   eq_sesion: { ico: '✎', fondo: '#EBF4F5' },
   eq_valoracion: { ico: '📋', fondo: '#E7F2EC' },
 }
 const FILTROS = [
   { k: 'cita', t: 'Citas' }, { k: 'entreno', t: 'Entrenos' }, { k: 'medida', t: 'Medidas' },
   { k: 'molestia', t: 'Molestias' }, { k: 'mensaje', t: 'Mensajes' },
-  { k: 'equipo', t: 'Del equipo' },
+  // Lo del equipo, en las tres cosas que se apuntan (y lo demás: sesiones y valoraciones).
+  { k: 'actual', t: '⏱ Actualmente' }, { k: 'salud', t: '⚠ Molestias y patologías' }, { k: 'nota', t: '📝 Notas' }, { k: 'equipo', t: 'Sesiones y valoraciones' },
 ]
-const grupo = (tipo: string) => tipo?.startsWith('eq_') ? 'equipo' : tipo === 'como' ? 'molestia' : tipo === 'entreno_no' || tipo === 'esfuerzo' ? 'entreno' : tipo
+const grupo = (tipo: string) => tipo === 'eq_alerta' ? 'actual' : tipo === 'eq_molestia' || tipo === 'eq_patologia' ? 'salud' : tipo === 'eq_nota' ? 'nota' : tipo?.startsWith('eq_') ? 'equipo' : tipo === 'como' ? 'molestia' : tipo === 'entreno_no' || tipo === 'esfuerzo' ? 'entreno' : tipo
 const primero = (n: string) => (n || '').trim().split(/\s+/)[0] || 'Alguien'
 
 export default function NovedadesPage() {

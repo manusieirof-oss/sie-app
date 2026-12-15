@@ -206,6 +206,23 @@ function Chapa({ it, esMol }: { it: any, esMol: boolean }) {
 }
 /** CÓMO VA HOY (desde el taller): mejor, igual, peor o ya no le molesta, su EVA y una nota.
     Queda en sus observaciones con la fecha y en su historial (lib/alertas, seguirMolestia). */
+/** 📝 NOTA PARA EL EQUIPO (7 días): al tocar se lee entera, con quién y cuándo. */
+function ChapaNota({ n }: { n: any }) {
+  const [abierto, setAbierto] = useState(false)
+  const ancla = useRef<HTMLButtonElement>(null)
+  const t = String(n.descripcion || '').trim()
+  return <>
+    <button ref={ancla} type="button" onClick={() => setAbierto(a => !a)} title="Nota para el equipo · tocar para leer"
+      style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontFamily: 'inherit', fontSize: 12, lineHeight: 1.2, padding: '3px 9px',
+        borderRadius: 99, border: `1px solid ${abierto ? '#2F5D8A' : 'transparent'}`, background: '#E8F0FB', color: 'var(--n)', cursor: 'pointer', maxWidth: 260 }}>
+      <span>📝</span><span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{t.length > 34 ? t.slice(0, 32) + '…' : t}</span>
+    </button>
+    <Flotante abierto={abierto} ancla={ancla} onCerrar={() => setAbierto(false)} ancho={290}>
+      <div style={{ fontSize: 9, fontWeight: 600, color: '#2F5D8A', textTransform: 'uppercase', letterSpacing: .4, marginBottom: 6 }}>{n.titulo || 'Nota para el equipo'} · {fechaCorta(n.fecha)}</div>
+      <div style={{ fontSize: 13, whiteSpace: 'pre-wrap', lineHeight: 1.45 }}>{t}</div>
+    </Flotante>
+  </>
+}
 function ActualizarMolestia({ m, onHecho }: { m: any, onHecho: () => void }) {
   const [como, setComo] = useState<'mejor' | 'igual' | 'peor' | 'curada' | null>(null)
   const [eva, setEva] = useState<number | null>(null)
@@ -245,9 +262,11 @@ function ActualizarMolestia({ m, onHecho }: { m: any, onHecho: () => void }) {
 export function TextoContexto({ ctx = {} }: { ctx?: any }) {
   const pats: any[] = (ctx.patologias || []).filter((x: any) => x.estado !== 'resuelta')
   const mols: any[] = ctx.molestias || []
-  if (!pats.length && !mols.length) return null
+  const notas: any[] = ctx.notas || []
+  if (!pats.length && !mols.length && !notas.length) return null
   return (
     <div style={{ display: 'flex', flexWrap: 'wrap', gap: 5, alignItems: 'center' }}>
+      {notas.map((n: any, i: number) => <ChapaNota key={'n' + (n.id || i)} n={n}/>)}
       {mols.map((it: any, i: number) => <Chapa key={'m' + (it.id || i)} it={it} esMol/>)}
       {pats.map((it: any, i: number) => <Chapa key={'p' + (it.id || i)} it={it} esMol={false}/>)}
     </div>
