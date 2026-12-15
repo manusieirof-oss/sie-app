@@ -1,0 +1,125 @@
+'use client'
+import { useEffect, useMemo, useState } from 'react'
+import { supabase } from '@/lib/supabase'
+import Entrenando, { type EjEntreno, type Resultado, type SerieHecha } from '../../Entrenando'
+import { animacionDe, resolverEtiquetas } from '@/lib/anim3d/asignar'
+import { prepararCatalogo, montarHazme, cambiarUno, ZONAS_HAZME, MATERIAL_CASA, type Pedido, type EjHazme, type Preparado } from '@/lib/hazmeSesion'
+
+// «HAZME UNA SESIÓN»: elige dónde, cuánto tiempo, qué trabajar, su material y cómo de
+// intensa, y la app le monta la sesión (lib/hazmeSesion). Puede cambiar un ejercicio (↻),
+// pedir otra, guardarla en sus sesiones o empezar ya (modo Entrenando).
+const PARTES: [EjHazme['parte'], string][] = [['calentar', 'Calentamiento'], ['principal', 'Principal'], ['calma', 'Vuelta a la calma']]
+
+export default function Hazme() {
+  const [datos, setDatos] = useState<any>(undefined)
+  const [ped, setPed] = useState<Pedido>({ donde: 'casa', minutos: 30, zonas: ['todo'], material: ['nada', 'esterilla'], intensidad: 'media' })
+  const [lista, setLista] = useState<EjHazme[] | null>(null)
+  const [semilla, setSemilla] = useState(() => Math.floor(Math.random() * 1e6))
+  const [entrenando, setEntrenando] = useState(false)
+  const [aviso, setAviso] = useState('')
+  const [ultimo, setUltimo] = useState<Record<string, SerieHecha>>({})
+
+  useEffect(() => { supabase.rpc('app_hazme_datos').then(({ data, error }) => setDatos(error ? null : data ?? null)) }, [])
+  useEffect(() => {
+    supabase.rpc('app_mi_progreso').then(({ data }) => {
+      const u: Record<string, SerieHecha> = {}, f: Record<string, string> = {}
+      for (const r of (data as any)?.registros || []) {
+        if (f[r.e] && f[r.e] >= r.f) continue
+        const s0 = (Array.isArray(r.s) ? r.s : []).find((x: any) => x && (x.reps || x.segundos)); if (!s0) continue
+        f[r.e] = r.f; u[r.e] = { reps: Number(s0.reps) || undefined, peso: Number(s0.peso) || undefined, segundos: Number(s0.segundos) || undefined }
+      }
+      setUltimo(u)
+    })
+  }, [])
+  const prep: Preparado | null = useMemo(() => datos ? prepararCatalogo(datos) : null, [datos])
+  const res = useMemo(() => resolverEtiquetas(datos?.etiquetas || []), [datos])
+
+  const alterna = (k: 'zonas' | 'material', v: string) => setPed(p => {
+    let l = p[k].includes(v) ? p[k].filter(x => x !== v) : [...p[k], v]
+    if (k === 'zonas') l = v === 'todo' ? (l.includes('todo') ? ['todo'] : []) : l.filter(x => x !== 'todo')
+    return { ...p, [k]: l }
+  })
+  function hacer(s = semilla) {
+    if (!prep) return
+    const l = montarHazme(prep, ped, s)
+    setLista(l); setAviso(l.length ? '' : 'Con lo que has elegido no encontramos ejercicios. Prueba con más material o más zonas.')
+  }
+  async function guardarEnMias() {
+    if (!lista?.length) return
+    const nom = `Mi sesión · ${new Date().toLocaleDateString('es-ES', { day: 'numeric', month: 'short' })}`
+    const { data } = await supabase.rpc('app_guardar_sesion', { sid: null, nom, ejs: lista.map(x => x.id) })
+    setAviso(data ? '✓ Guardada en tus sesiones.' : 'No se ha podido guardar.')
+  }
+  async function guardarHecha(r: Resultado[]): Promise<string | null> {
+    const { data } = await supabase.rpc('app_guardar_hazme', { nom: 'Hazme una sesión', items: r.map(x => ({ ejercicio_id: x.id, hecho: x.hecho, series: x.hecho ? x.series : [] })) })
+    if (!data) return null
+    const rirs = Object.fromEntries(r.filter(x => x.hecho && x.rir != null).map(x => [x.id, x.rir]))
+    if (Object.keys(rirs).length) await supabase.rpc('app_entreno_feedback', { eid: data, esf: null, rirs })
+    return String(data)
+  }
+
+  if (datos === undefined) return <div className="capp-cargando" aria-busy="true"/>
+  if (datos === null) return <div className="capp-centro"><h1>Hazme una sesión</h1><p>Muy pronto podrás pedir aquí una sesión a tu medida.</p><p><a href="/app/casa" style={{ color: 'var(--tinta)', fontWeight: 700 }}>Volver</a></p></div>
+
+  if (entrenando && lista?.length) {
+    const ejs: EjEntreno[] = lista.map(x => {
+      let an = null; try { an = x.raw ? animacionDe(x.raw, res) : null } catch { an = null }
+      return { id: x.id, nombre: x.nombre, imagen: x.imagen, anim: an, series: x.series, reps: x.reps, segundos: x.segundos, peso: null, banda: null, prescripcion: null }
+    })
+    return <Entrenando nombre="Tu sesión" ejercicios={ejs} ultimo={ultimo} onTerminar={guardarHecha} onSalir={() => { window.location.href = '/app/casa' }}/>
+  }
+
+  if (lista) return (
+    <main className="capp-col capp-hazme" style={{ paddingBottom: 150 }}>
+      <header className="capp-hola"><small>Hazme una sesión · {ped.donde === 'casa' ? 'casa' : 'gimnasio'} · {ped.minutos} min</small><h1>Tu sesión</h1></header>
+      <p className="nota">Hecha con lo que te gusta y sin lo que tu entrenador te ha dicho que evites ni lo que te molesta.</p>
+      {aviso && <p className="aviso">{aviso}</p>}
+      {PARTES.map(([k, t]) => {
+        const xs = lista.map((x, i) => ({ x, i })).filter(o => o.x.parte === k)
+        if (!xs.length) return null
+        return <section key={k}>
+          <h3>{t}</h3>
+          {xs.map(({ x, i }) => (
+            <div key={x.clave + i} className="ej">
+              <span className="img">{x.imagen ? <img src={x.imagen} alt=""/> : null}</span>
+              <span className="txt"><b>{x.nombre}</b><small>{x.series} × {x.segundos ? `${x.segundos} s` : x.reps}</small></span>
+              <button type="button" aria-label="Cambiar este ejercicio" onClick={() => { const n = cambiarUno(prep!, ped, lista, i, Math.floor(Math.random() * 1e6)); if (n) setLista(l => l!.map((y, k2) => k2 === i ? n : y)) }}>↻</button>
+            </div>
+          ))}
+        </section>
+      })}
+      <div className="capp-pie-fijo">
+        <button type="button" className="capp-boton" onClick={() => setEntrenando(true)}>▶ Empezar ya</button>
+        <div className="dos">
+          <button type="button" onClick={guardarEnMias}>Guardar en mis sesiones</button>
+          <button type="button" onClick={() => { const s = semilla + 1; setSemilla(s); hacer(s) }}>🎲 Otra distinta</button>
+        </div>
+        <button type="button" className="volver" onClick={() => setLista(null)}>← Cambiar lo que pedí</button>
+      </div>
+    </main>
+  )
+
+  const chip = (on: boolean, t: string, f: () => void) => <button key={t} type="button" className={on ? 'on' : ''} onClick={f}>{t}</button>
+  return (
+    <main className="capp-col capp-hazme" style={{ paddingBottom: 120 }}>
+      <header className="capp-hola"><small>Entrenar</small><h1>Hazme una sesión</h1></header>
+      <h4>¿Dónde vas a entrenar?</h4>
+      <div className="grande">
+        {chip(ped.donde === 'casa', '🏠 En casa', () => setPed(p => ({ ...p, donde: 'casa' })))}
+        {chip(ped.donde === 'gimnasio', '🏋️ Gimnasio', () => setPed(p => ({ ...p, donde: 'gimnasio' })))}
+      </div>
+      <h4>¿Cuánto tiempo tienes?</h4>
+      <div className="chips">{[20, 30, 45, 60].map(m => chip(ped.minutos === m, `${m} min`, () => setPed(p => ({ ...p, minutos: m }))))}</div>
+      <h4>¿Qué quieres trabajar?</h4>
+      <div className="chips">{ZONAS_HAZME.map(([k, t]) => chip(ped.zonas.includes(k), t, () => alterna('zonas', k)))}</div>
+      {ped.donde === 'casa' && <>
+        <h4>¿Qué material tienes?</h4>
+        <div className="chips">{MATERIAL_CASA.map(([k, t]) => chip(ped.material.includes(k), t, () => alterna('material', k)))}</div>
+      </>}
+      <h4>¿Cómo de intensa?</h4>
+      <div className="chips">{([['suave', 'Suave'], ['media', 'Media'], ['intensa', 'Intensa']] as const).map(([k, t]) => chip(ped.intensidad === k, t, () => setPed(p => ({ ...p, intensidad: k }))))}</div>
+      {aviso && <p className="aviso">{aviso}</p>}
+      <div className="capp-pie-fijo"><button type="button" className="capp-boton" onClick={() => hacer()}>✨ Hazme la sesión</button></div>
+    </main>
+  )
+}

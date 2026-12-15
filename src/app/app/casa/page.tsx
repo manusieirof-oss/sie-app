@@ -147,6 +147,7 @@ export default function EnCasa() {
             </div>
           ))}
           {!(d.sesiones || []).length && !mias.length && <div className="capp-vacio">Aún no tienes sesiones para casa. Tu entrenador te las preparará, o créate una tú.</div>}
+          <Link href="/app/entrenar/hazme" className="capp-estado-nueva" style={{ display: 'block', textAlign: 'center', textDecoration: 'none', marginTop: 10, fontWeight: 800 }}>✨ Hazme una sesión</Link>
           <Link href="/app/entrenar/sesion" className="capp-estado-nueva" style={{ display: 'block', textAlign: 'center', textDecoration: 'none', marginTop: 10 }}>＋ Crear mi sesión con mis ejercicios</Link>
         </section>
 
