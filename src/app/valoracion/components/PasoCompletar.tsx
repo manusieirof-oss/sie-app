@@ -1,9 +1,37 @@
 'use client'
 import { Ic } from '@/lib/icons'
 import PasoHistorial from './PasoHistorial'
+import VertebrasElegir, { esDeColumna, textoVertebras } from '@/components/VertebrasElegir'
 
 const COMO: [string, string, string, string][] = [['mejor', '↑ Mejor', '#2D7A3E', '#E2F1E5'], ['igual', '= Igual', '#5A6A6E', '#EEEDE8'], ['peor', '↓ Peor', '#B3261E', '#FBE3E1'], ['curada', '✓ Ya no le molesta', '#2E6E77', '#E6F2F3']]
 const ladoTxt = (l?: string | null) => l === 'izquierdo' ? ' · izquierda' : l === 'derecho' ? ' · derecha' : l === 'bilateral' ? ' · las dos' : ''
+const ESTADOS_PAT: [string, string][] = [['activa', 'Activa'], ['cronica', 'Crónica'], ['resuelta', 'Resuelta']]
+/** Sus patologías: estado y vértebras. Lo marcado se guarda al terminar la revaloración. */
+function SeguirPatologias({ pats, valor, onCambio }: { pats: any[], valor: Record<string, any>, onCambio: (v: Record<string, any>) => void }) {
+  const pon = (id: string, k: string, v: any) => onCambio({ ...valor, [id]: { ...(valor[id] || {}), [k]: v } })
+  return (
+    <div className="card" style={{ marginBottom: 10 }}>
+      <div className="card-title"><span className="ct-l"><Ic name="patologia" /> Sus patologías</span></div>
+      <div style={{ fontSize: 11.5, color: 'var(--gr)', marginBottom: 8 }}>Cambia el estado si ha cambiado y, en las de columna, marca las vértebras. Queda en su ficha al guardar la revaloración.</div>
+      {pats.map((p: any) => {
+        const v = valor[p.id] || {}, est = v.estado || p.estado, vert = v.vertebras ?? p.vertebras ?? []
+        return (
+          <div key={p.id} style={{ borderTop: '1px solid var(--bl)', padding: '9px 0' }}>
+            <div style={{ fontSize: 13, fontWeight: 500 }}>{p.nombre}{ladoTxt(p.lado)}{vert.length ? <span style={{ color: 'var(--gd)', fontWeight: 400 }}> · {textoVertebras(vert)}</span> : null}</div>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 5, marginTop: 6 }}>
+              {ESTADOS_PAT.map(([k, t]) => (
+                <button key={k} type="button" onClick={() => pon(p.id, 'estado', k)}
+                  style={{ padding: '6px 11px', borderRadius: 99, fontSize: 12.5, cursor: 'pointer', fontFamily: 'inherit', border: `1px solid ${est === k ? 'var(--gd)' : 'var(--bd)'}`, background: est === k ? 'var(--gd)' : 'var(--w)', color: est === k ? '#fff' : 'var(--n)' }}>{t}</button>
+              ))}
+            </div>
+            {esDeColumna(p.nombre, p.zona) && <VertebrasElegir valor={vert} onCambio={x => pon(p.id, 'vertebras', x)}/>}
+            {(v.estado && v.estado !== p.estado) && <input className="input" value={v.nota || ''} onChange={e => pon(p.id, 'nota', e.target.value)} placeholder="Nota (opcional)" style={{ marginTop: 7, width: '100%' }}/>}
+          </div>
+        )
+      })}
+    </div>
+  )
+}
 /** ¿Cómo van sus molestias? Lo marcado se guarda al terminar la revaloración. */
 function SeguirMolestias({ mols, valor, onCambio }: { mols: any[], valor: Record<string, any>, onCambio: (v: Record<string, any>) => void }) {
   const pon = (id: string, k: string, v: any) => onCambio({ ...valor, [id]: { ...(valor[id] || {}), [k]: v } })
@@ -66,6 +94,8 @@ export default function PasoCompletar(props: any) {
 
       {/* CÓMO VAN SUS MOLESTIAS: mejor, igual, peor o ya no le molesta (como en la app). */}
       {(yaTiene.molestiasObj || []).length > 0 && <SeguirMolestias mols={yaTiene.molestiasObj} valor={form.seg_mols || {}} onCambio={(v: any) => up('seg_mols', v)}/>}
+      {/* SUS PATOLOGÍAS: cambiar el estado (activa, crónica, resuelta) y, si son de columna, las vértebras. */}
+      {(yaTiene.patologiasObj || []).length > 0 && <SeguirPatologias pats={yaTiene.patologiasObj} valor={form.seg_pats || {}} onCambio={(v: any) => up('seg_pats', v)}/>}
 
       <PasoHistorial {...props} yaTiene={yaTiene} />
 

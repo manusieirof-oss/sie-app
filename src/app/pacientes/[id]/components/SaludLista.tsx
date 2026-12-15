@@ -1,4 +1,6 @@
 'use client'
+import VertebrasPatologia from '@/components/VertebrasPatologia'
+import { esDeColumna } from '@/components/VertebrasElegir'
 import { useState, useEffect, useRef } from 'react'
 import CuerpoZonas, { type ColorZona } from '@/components/CuerpoZonas'
 import { ZONAS_CUERPO, zonasDeTest } from '@/lib/zonasCuerpo'
@@ -77,6 +79,8 @@ export default function SaludLista(p: any) {
                   <div style={{flex:1,cursor:'pointer'}} onClick={()=>setDetalle({tipo:'patologia',datos:p})}>
                     <div style={{fontSize:13,color:'var(--n)'}}>{p.nombre}</div>
                     <div style={{fontSize:12,color:'var(--gr)',marginTop:1}}>{(p.lado&&p.lado!=='no_aplica')?cap(p.lado):LBL_EST_PAT[p.estado]}</div>
+                    {/* VÉRTEBRAS (patologías de columna): C5–C6, L4–S1… */}
+                    {esDeColumna(p.nombre, p.zona) && <VertebrasPatologia p={p}/>}
                   </div>
                   <select value={p.estado} onChange={e=>cambiarEstadoPatologia(p.id,p.nombre,e.target.value)}
                     style={{fontSize:12,padding:'3px 7px',borderRadius:5,border:'1px solid var(--bd)',background:'var(--w)',color:'var(--gr)',cursor:'pointer',fontFamily:'inherit'}}>

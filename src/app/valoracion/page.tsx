@@ -1,4 +1,5 @@
 'use client'
+import { zonaDeVertebras } from '@/components/VertebrasElegir'
 import { altaEnVald } from '@/lib/vald'
 import { agendarHuecos, primerasFechas, semanasDeMeses } from '@/components/AgendaHuecos'
 import { useEffect, useRef, useState } from 'react'
@@ -290,7 +291,7 @@ export default function ValoracionPage() {
       // vale es lo que hay hoy en su ficha, no lo que se apuntó el día de la valoración.
       const [vals, pats, mols, meds, deps, alerg, intol, opers, positivos] = await Promise.all([
         supabase.from('valoraciones').select('*').eq('paciente_id',p.id).order('fecha',{ascending:false}).limit(1),
-        supabase.from('patologias').select('nombre,lado,estado').eq('paciente_id',p.id),
+        supabase.from('patologias').select('*').eq('paciente_id',p.id),
         supabase.from('molestias').select('id,zona,eva,lado,activa,created_at').eq('paciente_id',p.id).eq('activa',true),
         supabase.from('medicamentos').select('nombre,frecuencia').eq('paciente_id',p.id),
         supabase.from('deportes_paciente').select('nombre').eq('paciente_id',p.id),
@@ -317,6 +318,8 @@ export default function ValoracionPage() {
         molestias: (mols.data||[]).map((x:any)=>`${x.zona}${x.eva==null?'':` · EVA ${x.eva}`}`),
         // Para «¿Cómo va?» de cada molestia en la revaloración (SeguirMolestias).
         molestiasObj: mols.data||[],
+        // Para cambiar su estado (y sus vértebras) en la revaloración (SeguirPatologias).
+        patologiasObj: (pats.data||[]).filter((x:any)=>x.estado!=='resuelta'),
         medicacion: (meds.data||[]).map((x:any)=>x.nombre + (x.frecuencia?` · ${x.frecuencia}`:'')),
         deportes: (deps.data||[]).map((x:any)=>x.nombre),
         alergias: alerg.map((x:any)=>x.nombre),
@@ -555,6 +558,23 @@ export default function ValoracionPage() {
           if ((al as any)?.alerta_id) await supabase.from('alertas_paciente').update({ activa: false, fecha_cierre: new Date().toISOString() }).eq('id', (al as any).alerta_id).eq('activa', true)
         }
         await supabase.from('eventos_paciente').insert({ paciente_id: pacienteId, tipo: 'molestia', titulo: 'Molestia: ' + m.zona + ' — ' + (sg.como === 'curada' ? 'ya no le molesta' : 'está ' + sg.como) + ' (revaloración)', descripcion: txt, fecha: hoyD })
+      }
+      // SUS PATOLOGÍAS (paso Completar): estado nuevo, vértebras y nota, si se tocaron.
+      const segP: Record<string, any> = (form as any).seg_pats || {}
+      for (const [pid2, sg] of Object.entries(segP)) {
+        const pt = (previo?.patologiasObj || []).find((x:any) => x.id === pid2); if (!pt || !sg) continue
+        const upd: any = {}
+        if (sg.estado && sg.estado !== pt.estado) upd.estado = sg.estado
+        if (Array.isArray(sg.vertebras)) { upd.vertebras = sg.vertebras.length ? sg.vertebras : null; const z = zonaDeVertebras(sg.vertebras); if (z) upd.zona = z }
+        const hoyD = hoyISO(), dd = hoyD.slice(8,10) + '/' + hoyD.slice(5,7)
+        if (sg.nota?.trim()) upd.descripcion = [pt.descripcion, `${dd} · en la revaloración: «${sg.nota.trim()}»`].filter(Boolean).join('\n')
+        if (!Object.keys(upd).length) continue
+        const { error: eP } = await supabase.from('patologias').update(upd).eq('id', pid2)
+        if (eP) { alert('Aviso: no se ha guardado el cambio de «' + pt.nombre + '» (' + eP.message + ').'); continue }
+        if (upd.estado) {
+          const lbl: Record<string,string> = { activa:'Activa', cronica:'Crónica', resuelta:'Resuelta' }
+          await supabase.from('eventos_paciente').insert({ paciente_id: pacienteId, tipo: upd.estado === 'resuelta' ? 'patologia_resuelta' : 'patologia', titulo: `Patología ${pt.nombre}: ${lbl[upd.estado] || upd.estado} (revaloración)`, descripcion: sg.nota?.trim() || null, fecha: hoyD })
+        }
       }
       // CÓMO QUIERE ENTRENAR (paso de la revaloración): a su ficha, si se tocó.
       const prefRev = (form as any).pref_rev
