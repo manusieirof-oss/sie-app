@@ -23,7 +23,8 @@ export const MATERIAL_CASA: [string, string, RegExp][] = [
   ['kettlebell', 'Kettlebell', /kettle|pesa rusa/i], ['esterilla', 'Esterilla', /esterilla|colchoneta|\bmat\b/i], ['fitball', 'Fitball', /fitball|pelota|bal[oó]n/i],
 ]
 /** Lo que hay en cualquier casa: no hace falta marcarlo. */
-const DE_CASA = /pared|silla|toalla|suelo|escal[oó]n|sof[aá]|cama|mesa|peso corporal|sin material/i
+// El stick vale con un palo de escoba y el deslizador con un trapo o un calcetín.
+const DE_CASA = /pared|silla|toalla|suelo|escal[oó]n|sof[aá]|cama|mesa|peso corporal|sin material|stick|pica|palo|bast[oó]n|deslizador/i
 
 const PRINCIPAL: Record<Intensidad, string[]> = { suave: ['fres', 'res', 'ctrl'], media: ['hiper', 'fres', 'fuerza'], intensa: ['fuerza', 'hiper', 'expl'] }
 const CALENTAR = ['mov', 'ctrl', 'equi', 'resp']
