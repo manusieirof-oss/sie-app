@@ -1,4 +1,5 @@
 'use client'
+import { Ic } from '@/lib/icons'
 import { useEffect, useState } from 'react'
 import { supabase } from '@/lib/supabase'
 import { hoyISO } from '@/lib/fechas'
@@ -17,10 +18,10 @@ import { BloqueAlertas } from '@/app/taller/GestionCita'
 // ---------------------------------------------------------------------------
 
 export type QueApuntar = 'actual' | 'molestia' | 'nota'
-const PESTANAS: [QueApuntar, string, string][] = [
-  ['actual', '⏱ Actualmente', 'Algo temporal que cambia lo que puede hacer'],
-  ['molestia', '⚠ Molestia', 'Le molesta algo: sale como chapa en el taller'],
-  ['nota', '📝 Nota para el equipo', 'Cualquier otra cosa que el equipo deba saber'],
+const PESTANAS: [QueApuntar, string, string, string][] = [
+  ['actual', 'Actualmente', 'Algo temporal que cambia lo que puede hacer', 'sie_actual'],
+  ['molestia', 'Molestia', 'Le molesta algo: sale como chapa en el taller', 'sie_molestia'],
+  ['nota', 'Nota para el equipo', 'Cualquier otra cosa que el equipo deba saber', 'sie_nota'],
 ]
 const avisar = (pid: string) => window.dispatchEvent(new CustomEvent('sie-alertas', { detail: pid }))
 
@@ -43,7 +44,7 @@ export default function ApuntarPaciente({ pacienteId, inicial = 'actual', onHech
       {!pacienteId && <ElegirPaciente pac={pac} onElegir={setPac}/>}
       {pid && <>
         <div className="gc-chips" style={{ marginBottom: 6 }}>
-          {PESTANAS.map(([k, t]) => <button key={k} className={que === k ? 'on' : ''} onClick={() => setQue(k)}>{t}</button>)}
+          {PESTANAS.map(([k, t, , ic]) => <button key={k} className={que === k ? 'on' : ''} onClick={() => setQue(k)} style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}><Ic name={ic} size={13}/>{t}</button>)}
         </div>
         <div className="gc-nota" style={{ marginTop: 0, marginBottom: 8 }}>{PESTANAS.find(p => p[0] === que)?.[2]}. Sale en Novedades a todo el equipo.</div>
         {que === 'actual' && <BloqueAlertas key={pid} pacienteId={pid} onCambio={onHecho}/>}
@@ -183,7 +184,7 @@ function AnadirNota({ pacienteId, onHecho }: { pacienteId: string, onHecho?: () 
       <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 6 }}>
         <button className="btn btn-p btn-sm" disabled={ocupado || !texto.trim()} onClick={guardar}>Guardar nota</button>
       </div>
-      <div className="gc-nota">Queda en su historial; en el taller se ve 7 días como 📝.</div>
+      <div className="gc-nota">Queda en su historial; en el taller se ve 7 días en «Su salud», en la fila de Notas.</div>
       {msg && <div className={msg.startsWith('✓') ? 'gc-nota' : 'gc-error'}>{msg}</div>}
     </div>
   )

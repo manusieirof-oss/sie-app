@@ -64,7 +64,7 @@ export default function BotonRotar({ sesionId, pacienteId, citaId, apuntado, onR
       title={n ? `Rota entre ${n} variantes: cada vez que vuelve esta sesión, otra variante de cada ejercicio. Pulsa para cambiar (2, 3, 4 o no)` : 'Rotar variantes: cada vez que vuelve esta sesión, otra variante de cada ejercicio'}
       style={{ position: 'relative', width: 36, height: 36, borderRadius: '50%', border: 0, flexShrink: 0, cursor: 'pointer', alignSelf: 'center',
         display: 'grid', placeItems: 'center', background: n ? 'var(--gd)' : '#E8E7E1', color: n ? '#fff' : 'var(--gr)', opacity: ocupado ? .5 : 1 }}>
-      <Ic name="cambio" size={16}/>
+      <Ic name="sie_rotar" size={16}/>
       {!!n && <b style={{ position: 'absolute', right: -2, top: -2, fontSize: 10, background: '#fff', color: 'var(--gd)', borderRadius: 99, padding: '0 4px', border: '1px solid var(--gd)' }}>{n}</b>}
     </button>
   )

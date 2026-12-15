@@ -1,4 +1,5 @@
 'use client'
+import { Ic } from '@/lib/icons'
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { supabase } from '@/lib/supabase'
@@ -18,7 +19,7 @@ import { Escribir, cuando } from '@/components/EscribirCliente'
 // lo marca no le sale pendiente. No se responde desde aquí: no lo ha escrito el cliente.
 // ---------------------------------------------------------------------------
 
-const TIPOS: Record<string, { ico: string, fondo: string }> = {
+const TIPOS: Record<string, { ico: string, fondo: string, icn?: string }> = {
   cita: { ico: '✖', fondo: '#FDE7E5' },
   entreno: { ico: '🏠', fondo: '#E7F2EC' },
   entreno_no: { ico: '✕', fondo: '#FDE7E5' },
@@ -28,10 +29,10 @@ const TIPOS: Record<string, { ico: string, fondo: string }> = {
   mensaje: { ico: '💬', fondo: '#F0EAF6' },
   esfuerzo: { ico: '💪', fondo: '#EBF4F5' },
   // Lo que apunta el equipo en el programa (sql/app-46).
-  eq_molestia: { ico: '⚠', fondo: '#FFF4D9' },
-  eq_patologia: { ico: '✚', fondo: '#FDE7E5' },
-  eq_alerta: { ico: '⏱', fondo: '#FFF1CC' },
-  eq_nota: { ico: '📝', fondo: '#E8F0FB' },
+  eq_molestia: { ico: '⚠', fondo: '#FFF4D9', icn: 'sie_molestia' },
+  eq_patologia: { ico: '✚', fondo: '#FDE7E5', icn: 'sie_patologia' },
+  eq_alerta: { ico: '⏱', fondo: '#FFF1CC', icn: 'sie_actual' },
+  eq_nota: { ico: '📝', fondo: '#E8F0FB', icn: 'sie_nota' },
   eq_sesion: { ico: '✎', fondo: '#EBF4F5' },
   eq_valoracion: { ico: '📋', fondo: '#E7F2EC' },
 }
@@ -39,7 +40,7 @@ const FILTROS = [
   { k: 'cita', t: 'Citas' }, { k: 'entreno', t: 'Entrenos' }, { k: 'medida', t: 'Medidas' },
   { k: 'molestia', t: 'Molestias' }, { k: 'mensaje', t: 'Mensajes' },
   // Lo del equipo, en las tres cosas que se apuntan (y lo demás: sesiones y valoraciones).
-  { k: 'actual', t: '⏱ Actualmente' }, { k: 'salud', t: '⚠ Molestias y patologías' }, { k: 'nota', t: '📝 Notas' }, { k: 'equipo', t: 'Sesiones y valoraciones' },
+  { k: 'actual', t: 'Actualmente' }, { k: 'salud', t: 'Molestias y patologías' }, { k: 'nota', t: 'Notas' }, { k: 'equipo', t: 'Sesiones y valoraciones' },
 ]
 const grupo = (tipo: string) => tipo === 'eq_alerta' ? 'actual' : tipo === 'eq_molestia' || tipo === 'eq_patologia' ? 'salud' : tipo === 'eq_nota' ? 'nota' : tipo?.startsWith('eq_') ? 'equipo' : tipo === 'como' ? 'molestia' : tipo === 'entreno_no' || tipo === 'esfuerzo' ? 'entreno' : tipo
 const primero = (n: string) => (n || '').trim().split(/\s+/)[0] || 'Alguien'
@@ -103,7 +104,7 @@ export default function NovedadesPage() {
         return (
           <div key={x.id} style={{ background: 'var(--w)', border: '1px solid var(--bd)', borderLeft: x.visto_el ? '1px solid var(--bd)' : '4px solid #D9443B', borderRadius: 12, padding: '11px 13px', marginBottom: 8 }}>
             <div style={{ display: 'flex', gap: 12, alignItems: 'flex-start' }}>
-              <div style={{ width: 34, height: 34, borderRadius: '50%', background: tp.fondo, display: 'grid', placeItems: 'center', fontSize: 16, fontWeight: 800, color: (tp as any).c, flex: 'none' }}>{tp.ico}</div>
+              <div style={{ width: 34, height: 34, borderRadius: '50%', background: tp.fondo, display: 'grid', placeItems: 'center', fontSize: 16, fontWeight: 800, color: (tp as any).c, flex: 'none' }}>{(tp as any).icn ? <Ic name={(tp as any).icn} size={17}/> : tp.ico}</div>
               <div style={{ flex: 1, minWidth: 0 }}>
                 <div style={{ fontSize: 14.5, color: 'var(--n)', lineHeight: 1.35 }}>
                   <Link href={`/pacientes/${x.paciente_id}`} style={{ fontWeight: 700, color: 'var(--n)' }}>{x.nombre || 'Cliente'}</Link> · {x.titulo}

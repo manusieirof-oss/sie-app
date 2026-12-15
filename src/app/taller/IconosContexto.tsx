@@ -193,7 +193,7 @@ function Chapa({ it, esMol }: { it: any, esMol: boolean }) {
     <button ref={ancla} type="button" onClick={() => setAbierto(a => !a)} title="Tocar para ver lo apuntado"
       style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontFamily: 'inherit', fontSize: 12, lineHeight: 1.2, padding: '3px 9px',
         borderRadius: 99, border: `1px solid ${abierto ? color : 'transparent'}`, background: fondo, color: 'var(--n)', cursor: 'pointer' }}>
-      <span style={{ color, fontWeight: 700, fontSize: 12 }}>{esMol ? '⚠' : '✚'}</span>{nombreChapa(it, esMol)}
+      <span style={{ color, display: 'inline-flex' }}><Ic name={esMol ? 'sie_molestia' : 'sie_patologia'} size={13}/></span>{nombreChapa(it, esMol)}
       {esMol && it.eva != null && <span style={{ color, fontSize: 10.5, fontWeight: 600 }}>{it.eva}</span>}
     </button>
     <Flotante abierto={abierto} ancla={ancla} onCerrar={() => setAbierto(false)} ancho={290}>
@@ -218,7 +218,7 @@ function ChapaNota({ n }: { n: any }) {
     <button ref={ancla} type="button" onClick={() => setAbierto(a => !a)} title="Nota para el equipo · tocar para leer"
       style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontFamily: 'inherit', fontSize: 12, lineHeight: 1.2, padding: '3px 9px',
         borderRadius: 99, border: `1px solid ${abierto ? '#2F5D8A' : 'transparent'}`, background: '#E8F0FB', color: 'var(--n)', cursor: 'pointer', maxWidth: 260 }}>
-      <span>📝</span><span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{t.length > 34 ? t.slice(0, 32) + '…' : t}</span>
+      <span style={{ color: '#2F5D8A', display: 'inline-flex' }}><Ic name="sie_nota" size={13}/></span><span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{t.length > 34 ? t.slice(0, 32) + '…' : t}</span>
     </button>
     <Flotante abierto={abierto} ancla={ancla} onCerrar={() => setAbierto(false)} ancho={290}>
       <div style={{ fontSize: 9, fontWeight: 600, color: '#2F5D8A', textTransform: 'uppercase', letterSpacing: .4, marginBottom: 6 }}>{n.titulo || 'Nota para el equipo'} · {fechaCorta(n.fecha)}</div>
@@ -314,9 +314,9 @@ export function MenuApuntar({ onElegir }: { onElegir: (k: 'actual' | 'molestia' 
   const [abierto, setAbierto] = useState(false)
   const ancla = useRef<HTMLButtonElement>(null)
   const OPC: ['actual' | 'molestia' | 'nota', string, string, string, string][] = [
-    ['actual', '⏱', 'Actualmente', 'Algo temporal que cambia lo que puede hacer', '#FFF1CC'],
-    ['molestia', '⚠', 'Molestia', 'Le molesta algo', '#FFE9B8'],
-    ['nota', '✎', 'Nota para el equipo', 'Cualquier otra cosa que deba saber el equipo', '#E3EDFA'],
+    ['actual', 'sie_actual', 'Actualmente', 'Algo temporal que cambia lo que puede hacer', '#FFF1CC'],
+    ['molestia', 'sie_molestia', 'Molestia', 'Le molesta algo', '#FFE9B8'],
+    ['nota', 'sie_nota', 'Nota para el equipo', 'Cualquier otra cosa que deba saber el equipo', '#E3EDFA'],
   ]
   return <span style={{ marginLeft: 'auto' }}>
     <button ref={ancla} type="button" className="btn btn-p btn-sm" onClick={() => setAbierto(a => !a)}>＋ Apuntar ▾</button>
@@ -324,7 +324,7 @@ export function MenuApuntar({ onElegir }: { onElegir: (k: 'actual' | 'molestia' 
       {OPC.map(([k, ic, t, ay, f]) => (
         <button key={k} type="button" onClick={() => { setAbierto(false); onElegir(k) }}
           style={{ display: 'flex', gap: 10, alignItems: 'center', width: '100%', textAlign: 'left', fontFamily: 'inherit', padding: '7px 8px', border: 0, borderRadius: 8, background: 'transparent', cursor: 'pointer' }}>
-          <span style={{ width: 26, height: 26, borderRadius: 8, background: f, display: 'grid', placeItems: 'center', fontSize: 13, flex: 'none' }}>{ic}</span>
+          <span style={{ width: 26, height: 26, borderRadius: 8, background: f, display: 'grid', placeItems: 'center', color: 'var(--n)', flex: 'none' }}><Ic name={ic} size={15}/></span>
           <span><span style={{ fontSize: 13, color: 'var(--n)', display: 'block' }}>{t}</span><span style={{ fontSize: 11, color: 'var(--grl)' }}>{ay}</span></span>
         </button>))}
     </Flotante>

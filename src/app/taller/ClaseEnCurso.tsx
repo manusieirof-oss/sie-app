@@ -168,7 +168,7 @@ export default function ClaseEnCurso(p: any) {
               </div>
               {actual.length > 0 && <div className="tc-fila"><span className="tc-lbl">Actualmente</span><div style={{ flex:1, minWidth:0 }}>
                 {actual.map(a => <div key={a.id} onClick={() => setVeloActual('actual')} title="Actualmente · tocar para cambiar o cerrar" style={{ cursor:'pointer', marginBottom:8 }}>
-                            <div style={{ display:'flex', alignItems:'center', gap:6, fontSize:12.5, fontWeight:600, color:COLOR_MOMENTO.texto }}><Ic name="reloj" size={13}/> {textoActualmente(a)}</div>
+                            <div style={{ display:'flex', alignItems:'center', gap:6, fontSize:12.5, fontWeight:600, color:COLOR_MOMENTO.texto }}><Ic name="sie_actual" size={13}/> {textoActualmente(a)}</div>
                             <div style={{ marginTop:3 }}><FranjaActualmente a={a} ancho={320}/></div>
                             {/* Lo último que se apuntó en su seguimiento (todo, al tocar). */}
                             {Array.isArray(a.notas) && a.notas.length > 0 && (() => { const n = a.notas[a.notas.length - 1]; return (
