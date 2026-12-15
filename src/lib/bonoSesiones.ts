@@ -274,8 +274,10 @@ export async function atarCitaABono(citaId: string, pacienteId: string, fecha: s
  * coge la siguiente) y se ata al que le toque.
  */
 export async function revisarBonoDeCita(citaId: string) {
-  const { data: c } = await supabase.from('citas').select('bono_id,paciente_id,fecha,tipo,estado').eq('id', citaId).maybeSingle()
+  const { data: c } = await supabase.from('citas').select('*').eq('id', citaId).maybeSingle()
   if (!c || c.estado === 'cancelada') return
+  // Pareja (lib/parejaBono): la que va de clase suelta o con la recámara no se ata a un bono.
+  if (['suelta', 'usa_recamara'].includes((c as any).pareja_decision)) return
   if (c.bono_id) {
     const [{ data: b }, ind] = await Promise.all([
       supabase.from('bonos').select('fecha_inicio,caduca').eq('id', c.bono_id).maybeSingle(),
@@ -313,12 +315,17 @@ export async function engancharCitas(bonoId: string) {
   if (hueco <= 0) return { ok: true as const, enganchadas: 0 }
 
   const individual = (await individualidad([bonoId])).get(bonoId) ?? false
-  let q = supabase.from('citas').select('id,tipo')
-    .eq('paciente_id', b.paciente_id).is('bono_id', null)
-    .in('estado', [...ESTADOS_QUE_GASTAN, ESTADO_RESERVA])
-    .gte('fecha', b.fecha_inicio)
-  if (b.caduca) q = q.lte('fecha', b.caduca)
-  const { data: citas, error: ec } = await q.order('fecha').order('hora').limit(500)
+  const consulta = () => {
+    let q = supabase.from('citas').select('id,tipo')
+      .eq('paciente_id', b.paciente_id).is('bono_id', null)
+      .in('estado', [...ESTADOS_QUE_GASTAN, ESTADO_RESERVA])
+      .gte('fecha', b.fecha_inicio)
+    if (b.caduca) q = q.lte('fecha', b.caduca)
+    return q
+  }
+  // Pareja (lib/parejaBono): las de clase suelta o con la recámara no se cogen.
+  let { data: citas, error: ec } = await consulta().or('pareja_decision.is.null,pareja_decision.not.in.(suelta,usa_recamara)').order('fecha').order('hora').limit(500)
+  if (ec && /pareja_decision/.test(ec.message)) ({ data: citas, error: ec } = await consulta().order('fecha').order('hora').limit(500))
   if (ec) return { ok: false as const, error: ec.message }
   // Solo las de su clase: a un bono individual, las citas Individual; a uno de clases, el resto.
   const ids = (citas || []).filter((c: any) => esCitaIndividual(c.tipo) === individual).slice(0, hueco).map((c: any) => c.id)

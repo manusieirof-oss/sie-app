@@ -1,4 +1,5 @@
 'use client'
+import { enlazarPareja } from '@/lib/parejaBono'
 import { useEffect, useState } from 'react'
 import { supabase } from '@/lib/supabase'
 import { BonoTipo, TIPOS_DESCUENTO, quitarBono } from '@/lib/bonos'
@@ -178,6 +179,8 @@ export default function ModalBono({ pacienteId, bonoActual, bonosOpts, onCerrar,
       // Las citas que ya tenia en la agenda desde la fecha de compra pasan a
       // descontar de este bono. Antes se quedaban fuera y el bono salia sin usar.
       for (const c of creados || []) await engancharCitas(c.id)
+      // BONO DE PAREJA: cada bono sabe cuál es el de su pareja (lib/parejaBono).
+      if ((creados || []).length === 2) await enlazarPareja(creados![0].id, creados![1].id)
       await supabase.from('eventos_paciente').insert(destinos.map(pid => ({
         paciente_id: pid, tipo: 'cambio_bono',
         titulo: `Bono de sesiones: ${LBL_BONO[form.tipo]||form.tipo}`,

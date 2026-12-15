@@ -1,4 +1,5 @@
 'use client'
+import ParejaBono from '@/components/ParejaBono'
 import { usePuede } from '@/lib/permisos'
 import ProgramaPaciente from '@/components/ficha/ProgramaPaciente'
 import { traerTodo } from '@/lib/paginar'
@@ -109,6 +110,8 @@ export default function FichaPorUbicar(p: any) {
                     onRenovar={!esDir || conNuevo(bs) ? undefined : onRenovarSesiones} onRetirar={esDir ? onRetirarSesiones : undefined} onCambio={onCambioSesiones}/>
                 ))
               })()}
+              {/* BONO DE PAREJA: cómo van los dos, la recámara y las clases en que vino uno solo. */}
+              <ParejaBono pacienteId={pac.id} onCambio={onCambioSesiones}/>
             </div>
           )}
         </div>
