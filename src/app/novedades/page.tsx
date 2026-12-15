@@ -13,6 +13,9 @@ import { Escribir, cuando } from '@/components/EscribirCliente'
 // el centro; al marcarlo, solo desaparece para quien lo marca.
 // RESPONDER es de dirección y encargada (nivel 5). Lo respondido se ve en la novedad
 // («Sara ha respondido: …») para que nadie conteste dos veces lo mismo.
+// LO DEL EQUIPO (sql/app-46): molestias, patologías, alertas, momento, cambios de sesión,
+// anamnesis y valoraciones que alguien marca en el programa, con quién lo marcó. A quien
+// lo marca no le sale pendiente. No se responde desde aquí: no lo ha escrito el cliente.
 // ---------------------------------------------------------------------------
 
 const TIPOS: Record<string, { ico: string, fondo: string }> = {
@@ -24,12 +27,19 @@ const TIPOS: Record<string, { ico: string, fondo: string }> = {
   como: { ico: '↗', fondo: '#FFF4D9' },
   mensaje: { ico: '💬', fondo: '#F0EAF6' },
   esfuerzo: { ico: '💪', fondo: '#EBF4F5' },
+  // Lo que apunta el equipo en el programa (sql/app-46).
+  eq_molestia: { ico: '⚠', fondo: '#FFF4D9' },
+  eq_patologia: { ico: '✚', fondo: '#FDE7E5' },
+  eq_alerta: { ico: '!', fondo: '#FDE7E5' },
+  eq_sesion: { ico: '✎', fondo: '#EBF4F5' },
+  eq_valoracion: { ico: '📋', fondo: '#E7F2EC' },
 }
 const FILTROS = [
   { k: 'cita', t: 'Citas' }, { k: 'entreno', t: 'Entrenos' }, { k: 'medida', t: 'Medidas' },
   { k: 'molestia', t: 'Molestias' }, { k: 'mensaje', t: 'Mensajes' },
+  { k: 'equipo', t: 'Del equipo' },
 ]
-const grupo = (tipo: string) => tipo === 'como' ? 'molestia' : tipo === 'entreno_no' || tipo === 'esfuerzo' ? 'entreno' : tipo
+const grupo = (tipo: string) => tipo?.startsWith('eq_') ? 'equipo' : tipo === 'como' ? 'molestia' : tipo === 'entreno_no' || tipo === 'esfuerzo' ? 'entreno' : tipo
 const primero = (n: string) => (n || '').trim().split(/\s+/)[0] || 'Alguien'
 
 export default function NovedadesPage() {
@@ -69,7 +79,7 @@ export default function NovedadesPage() {
   return (
     <div style={{ maxWidth: 820, margin: '0 auto', padding: '6px 0 40px' }}>
       <h2 style={{ margin: '0 0 4px', fontSize: 20 }}>Novedades</h2>
-      <div style={{ fontSize: 13, color: 'var(--gr)', marginBottom: 14 }}>Lo que los clientes hacen desde su app. Cada uno marca lo que ya ha visto: solo desaparece para ti.{responde ? '' : ' Responder es de dirección y encargada.'}</div>
+      <div style={{ fontSize: 13, color: 'var(--gr)', marginBottom: 14 }}>Lo que los clientes hacen desde su app y lo que el equipo apunta en el programa. Cada uno marca lo que ya ha visto: solo desaparece para ti.{responde ? '' : ' Responder es de dirección y encargada.'}</div>
       <div style={{ display: 'flex', gap: 6, marginBottom: 14, flexWrap: 'wrap', alignItems: 'center' }}>
         <button className={`chip-sel ${filtro === '' ? 'on' : ''}`} onClick={() => setFiltro('')}>Sin ver · {pend.length}</button>
         {FILTROS.map(f => {
@@ -96,6 +106,7 @@ export default function NovedadesPage() {
                 <div style={{ fontSize: 14.5, color: 'var(--n)', lineHeight: 1.35 }}>
                   <Link href={`/pacientes/${x.paciente_id}`} style={{ fontWeight: 700, color: 'var(--n)' }}>{x.nombre || 'Cliente'}</Link> · {x.titulo}
                 </div>
+                {x.autor && <div style={{ fontSize: 12, color: 'var(--gd)', fontWeight: 600, marginTop: 2 }}>Marcado por {primero(x.autor)}</div>}
                 {x.detalle && <div style={{ fontSize: 13, color: 'var(--gr)', marginTop: 2, whiteSpace: 'pre-wrap' }}>{x.detalle}</div>}
                 {x.entreno && <Paquete e={x.entreno}/>}
                 <div style={{ fontSize: 12, color: 'var(--grl)', marginTop: 3 }}>{cuando(x.creado)}{x.visto_el ? ` · lo viste ${cuando(x.visto_el).toLowerCase()}` : ''}</div>
@@ -103,7 +114,7 @@ export default function NovedadesPage() {
                   <b>{primero(r.autor)} ha respondido</b> <span style={{ fontSize: 11.5, color: 'var(--grl)' }}>· {cuando(r.creado)}</span><br/>{r.texto}</div>)}
               </div>
               <div style={{ display: 'flex', gap: 6, flex: 'none' }}>
-                {responde && <button className="btn btn-t btn-sm" title="Responder" onClick={() => setAbierto(abierto === x.id ? null : x.id)}>💬</button>}
+                {responde && !x.tipo?.startsWith('eq_') && <button className="btn btn-t btn-sm" title="Responder" onClick={() => setAbierto(abierto === x.id ? null : x.id)}>💬</button>}
                 {x.visto_el ? <button className="btn btn-t btn-sm" onClick={() => reabrir(x.id)}>Reabrir</button>
                   : <button className="btn btn-p btn-sm" onClick={() => marcar([x.id])}>✓ Visto</button>}
               </div>
