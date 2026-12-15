@@ -9,6 +9,7 @@ import Navegacion from '../Navegacion'
 import Ico from '../Ico'
 import PestanasEntreno from '../PestanasEntreno'
 import RegistroHecho from '../RegistroHecho'
+import TuSemana from '../TuSemana'
 
 // 🏠 EN CASA (sql/app-21). Su semana: clases en el centro y sesiones cortas para casa que
 // le pone el equipo. Cada ejercicio con su 3D; apunta cada serie por repeticiones o por
@@ -102,6 +103,8 @@ export default function EnCasa() {
       <main className="capp-col capp-con-nav capp-ses">
         <PestanasEntreno/>
         <header className="capp-hola"><small>Tu semana</small><h1>🏠 En casa</h1></header>
+        {/* META SEMANAL Y RACHA (TuSemana.tsx). */}
+        <TuSemana/>
         {/* LO DE HOY: la sesión que toca (o la clase, o día libre) con «▶ Empezar». */}
         {(() => {
           const hoyS = casaDe(semana[0]), pend = hoyS.find((x: any) => !hecha(semana[0], x)), clase = citasDe(semana[0])[0]

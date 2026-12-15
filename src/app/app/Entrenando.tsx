@@ -3,6 +3,8 @@ import { useEffect, useRef, useState } from 'react'
 import dynamic from 'next/dynamic'
 import type { AnimEjercicio } from '@/lib/anim3d/tipos'
 import { RirElegir, EsfuerzoElegir } from './Feedback'
+import { supabase } from '@/lib/supabase'
+import { mejorDe } from './series'
 
 const Animacion3D = dynamic(() => import('@/components/Animacion3D'), { ssr: false })
 
@@ -52,6 +54,12 @@ export default function Entrenando({ nombre, ejercicios, ultimo, logo, onTermina
   const [quedan, setQuedan] = useState(DESCANSO)
   const [eid, setEid] = useState<string | null>(null)
   const [error, setError] = useState('')
+  /* RÉCORDS Y META (sql/app-45): lo mejor que había hecho en cada ejercicio (antes de
+     esta sesión) y, al acabar, cómo va su semana. */
+  const [hist, setHist] = useState<any[] | null>(null)
+  const [logros, setLogros] = useState<string[]>([])
+  const [semana, setSemana] = useState<any>(null)
+  useEffect(() => { supabase.rpc('app_mi_progreso').then(({ data }) => setHist(((data as any)?.registros) || [])) }, [])
   const t0 = useRef(Date.now()), [reloj, setReloj] = useState(0)
   useEffect(() => { const t = setInterval(() => setReloj(Math.round((Date.now() - t0.current) / 1000)), 1000); return () => clearInterval(t) }, [])
   // La cuenta atrás del descanso.
@@ -83,9 +91,27 @@ export default function Entrenando({ nombre, ejercicios, ultimo, logo, onTermina
   async function terminar(r0 = res) {
     if (!r0.some(x => x.hecho)) { onSalir(); return }
     setFase('guardando'); setError('')
+    // Récords: más peso, o (sin peso) más repeticiones o más segundos que su mejor marca.
+    if (hist) {
+      const l: string[] = []
+      r0.filter(x => x.hecho).forEach(x => {
+        const ej0 = ejercicios.find(z => z.id === x.id); if (!ej0) return
+        const ej = { nombre: ej0.nombre.replace(/[<>&]/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;' } as any)[c]) }
+        const antes = hist.filter((h: any) => h.e === x.id).map((h: any) => mejorDe(h.s)); if (!antes.length) return
+        const a = { peso: Math.max(...antes.map(m => m.peso)), reps: Math.max(...antes.map(m => m.reps)), seg: Math.max(...antes.map(m => m.seg)) }
+        const h = mejorDe(x.series)
+        if (h.peso > 0 && a.peso > 0 && h.peso > a.peso) {
+          const reps = Math.max(...x.series.filter(z => (z.peso || 0) === h.peso).map(z => z.reps || 0))
+          l.push(`${ej.nombre} · <b>${h.peso} kg${reps ? ' × ' + reps : ''}</b> <small>(antes ${a.peso} kg)</small>`)
+        } else if (!(h.peso > 0) && h.seg > 0 && a.seg > 0 && h.seg > a.seg) l.push(`${ej.nombre} · <b>${h.seg} s</b> <small>(antes ${a.seg} s)</small>`)
+        else if (!(h.peso > 0) && !(h.seg > 0) && h.reps > 0 && a.reps > 0 && h.reps > a.reps) l.push(`${ej.nombre} · <b>${h.reps} reps</b> <small>(antes ${a.reps})</small>`)
+      })
+      setLogros(l)
+    }
     const id = await onTerminar(r0)
     if (!id) { setError('No se ha podido guardar. Inténtalo otra vez.'); setFase('rir'); return }
     setEid(id); setFase('fin')
+    supabase.rpc('app_mi_semana').then(({ data, error }) => { if (!error && data) setSemana(data) })
   }
 
   if (fase === 'fin' || fase === 'guardando') return (
@@ -94,6 +120,10 @@ export default function Entrenando({ nombre, ejercicios, ultimo, logo, onTermina
         <span className="ok">✓</span>
         <h2>{fase === 'guardando' ? 'Guardando…' : '¡Sesión hecha!'}</h2>
         {fase === 'fin' && <p>{res.filter(x => x.hecho).length} de {ejercicios.length} ejercicios · {mmss(reloj)} min. Suma a tus cromos.</p>}
+        {fase === 'fin' && logros.length > 0 && <div className="logros"><h4>🏆 ¡{logros.length === 1 ? 'Nuevo récord' : 'Nuevos récords'}!</h4>{logros.map((t, k) => <div key={k} dangerouslySetInnerHTML={{ __html: t }}/>)}</div>}
+        {fase === 'fin' && semana?.meta && <div className="semana-fin">{(semana.esta || 0) >= semana.meta
+          ? <>✅ <b>Meta de la semana cumplida</b> · {semana.esta} de {semana.meta} días{semana.racha > 0 ? <><br/><span style={{ color: '#C0601A' }}>🔥 {semana.racha} {semana.racha === 1 ? 'semana' : 'semanas'} seguidas</span></> : null}</>
+          : <>Llevas <b>{semana.esta} de {semana.meta}</b> días esta semana. ¡Te {semana.meta - semana.esta === 1 ? 'queda 1' : `quedan ${semana.meta - semana.esta}`}!</>}</div>}
         {fase === 'fin' && <EsfuerzoElegir entrenoId={eid}/>}
         {fase === 'fin' && <button type="button" className="capp-boton" onClick={onSalir}>Volver</button>}
       </div>

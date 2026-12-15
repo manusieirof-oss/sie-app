@@ -1337,3 +1337,21 @@ html:has(.capp),html:has(.capp) body{height:auto;min-height:100%}
 .capp-hazme .ej button{border:0;background:#EEF4F2;color:#2F6B4F;width:38px;height:38px;border-radius:50%;font-size:19px;cursor:pointer;flex:none}
 .capp-hazme .dos{display:flex;gap:6px;margin-top:6px}.capp-hazme .dos button{flex:1;border:1px solid #DDDAD2;background:#fff;border-radius:14px;padding:10px 6px;font:700 13px system-ui;color:var(--tinta);cursor:pointer}
 .capp-hazme .volver{display:block;margin:6px auto 0;border:0;background:none;color:#6B6D6A;font:600 13px system-ui;cursor:pointer}
+
+/* TU SEMANA: meta semanal y racha (TuSemana.tsx) */
+.capp-semana{background:#fff;border-radius:20px;padding:14px 16px;margin:4px 0 12px}
+.capp-semana h3{margin:0 0 2px;font:800 17px system-ui;color:var(--tinta)}.capp-semana small{color:#6B6D6A;font-size:12.5px}
+.capp-semana .dias{display:flex;gap:6px;margin:10px 0 6px}
+.capp-semana .d{flex:1;text-align:center;font-size:11px;color:#6B6D6A}
+.capp-semana .d i{display:block;height:34px;line-height:34px;border-radius:10px;background:#EEEDE8;margin-bottom:4px;font-style:normal;font-size:15px}
+.capp-semana .d i.c{background:#3F8F95}.capp-semana .d i.k{background:#C99318}.capp-semana .d i.h{outline:2px solid #173B40}
+.capp-semana .barra{height:9px;border-radius:9px;background:#EEEDE8;overflow:hidden}.capp-semana .barra b{display:block;height:100%;background:#2F6B4F;transition:width .4s}
+.capp-semana .fuego{display:flex;align-items:center;gap:9px;margin-top:10px;background:#FFF1E6;border-radius:14px;padding:8px 12px;color:#C0601A;font:700 14px system-ui}.capp-semana .fuego span{font-size:22px}
+.capp-semana .pie{display:flex;align-items:center;justify-content:space-between;margin-top:8px}
+.capp-semana .pie button{border:0;background:none;color:#2F6B4F;font:700 13px system-ui;cursor:pointer;padding:4px 0}
+.capp-meta{display:flex;gap:6px;margin-top:10px}.capp-meta button{flex:1;padding:9px 0;border-radius:12px;border:1px solid #DDDAD2;background:#fff;font:800 15px system-ui;color:var(--tinta);cursor:pointer}
+.capp-meta button.on{background:#173B40;border-color:#173B40;color:#fff}
+.capp-entr .logros{background:#FFF8E6;border-radius:16px;padding:12px 14px;text-align:left;margin:12px 0 0;width:100%;box-sizing:border-box}
+.capp-entr .logros h4{margin:0 0 6px;color:#8A6410;font:800 15px system-ui}.capp-entr .logros div{font-size:14px;padding:3px 0;color:var(--tinta)}
+.capp-entr .logros b{color:#E2574C}.capp-entr .logros small{color:#6B6D6A}
+.capp-entr .semana-fin{background:#fff;border-radius:16px;padding:10px 14px;margin:10px 0 0;text-align:left;font-size:14px;width:100%;box-sizing:border-box;color:var(--tinta)}
