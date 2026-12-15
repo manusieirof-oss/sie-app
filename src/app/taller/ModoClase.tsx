@@ -647,7 +647,7 @@ export default function ModoClase({ solo }: { solo?: SoloTaller } = {}) {
        con cada sesión completa, cada minuto y en cada tablet: decenas de megas por minuto,
        y fue lo que agotó el plan gratis de Supabase. Lo completo se pide al guardar. */
     const { data: citas } = await supabase.from('citas')
-      .select('id,fecha,hora,estado,paciente_id, pacientes(id,nombre,apellidos,nombre_clinica), sesiones:sesion_id(id,hoja)')
+      .select('id,fecha,hora,estado,paciente_id,guardada:ajustes->guardada, pacientes(id,nombre,apellidos,nombre_clinica), sesiones:sesion_id(id,hoja)')
       .not('sesion_id', 'is', null).not('paciente_id', 'is', null)
       .in('estado', ['programada', 'realizada']).gte('fecha', desde).lte('fecha', hoy())
       .order('fecha').order('hora')
@@ -658,6 +658,8 @@ export default function ModoClase({ solo }: { solo?: SoloTaller } = {}) {
       // Las de hoja libre se guardan por su propio camino; aqui no hay series que cerrar.
       const ses = Array.isArray(c.sesiones) ? c.sesiones[0] : c.sesiones
       if (!ses || ses.hoja) return false
+      // Ya se guardó (aunque no quedara ningún registro): no se vuelve a avisar.
+      if (c.guardada) return false
       if (c.fecha < hoy()) return true
       const [h, m] = String(c.hora || '00:00').split(':').map(Number)
       return h * 60 + m + 90 < minAhora
@@ -2014,6 +2016,13 @@ export default function ModoClase({ solo }: { solo?: SoloTaller } = {}) {
       .update({ finalizado:true })
       .eq('paciente_id',pid).eq('sesion_id',item.sesionId).eq('finalizado',false)
     if (error){ alert('Error al finalizar: '+error.message); return false }
+    /* LA CITA QUEDA MARCADA COMO GUARDADA. Si no había nada que apuntar (todo «no lo
+       hizo», ejercicios ya borrados de la biblioteca…) no quedaba ningún registro y el
+       aviso de «clase sin guardar» volvía a salir siempre (Pablo Tomé, 9 dic). */
+    if (item.citaId) {
+      const { data: ci } = await supabase.from('citas').select('ajustes').eq('id', item.citaId).maybeSingle()
+      await supabase.from('citas').update({ ajustes: { v: 1, ejercicios: {}, ...((ci as any)?.ajustes || {}), guardada: fechaC } }).eq('id', item.citaId)
+    }
     setSeleccion(prev => prev.map(s=>s.paciente.id===pid?{...s,finalizado:true}:s))
     setPendClase(prev => prev.filter((x:any) => !(x.paciente.id===pid && x.citaId===item.citaId)))
     if (!itemArg) buscarViejos()
