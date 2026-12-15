@@ -119,6 +119,20 @@ export function BloqueAlertas({ pacienteId, onCambio }: { pacienteId: string, on
     avisarGuia('alerta')
     await leerAlertas(); cambio()
   }
+  /* ESCRITO A MANO (no está en la biblioteca: un embarazo, «viene cansada de un viaje»…).
+     Antes «Activar» solo se encendía al tocar algo de la lista, así que con el texto escrito
+     no hacía nada. Ahora se apunta tal cual. */
+  async function nuevaEscrita() {
+    const t = buscaC.trim()
+    if (!t || ocupado) return
+    setOcupado(true); setMsg('')
+    const r = await abrirAlerta(pacienteId, 'otro', true, t, null, { desde: desdeA, hasta: hastaA || null })
+    setOcupado(false)
+    if (!r.ok) { setMsg('No se ha podido guardar: ' + r.error); return }
+    setBuscaC(''); setDesdeA(hoyISO()); setHastaA('')
+    avisarGuia('alerta')
+    await leerAlertas(); cambio()
+  }
   async function nuevaAlerta() {
     if (!desc.trim() || ocupado) return
     setOcupado(true); setMsg('')
@@ -217,8 +231,9 @@ export function BloqueAlertas({ pacienteId, onCambio }: { pacienteId: string, on
         </>
       }
       if (!q) return <div className="gc-nota" style={{ marginTop: 0 }}>Escribe para buscar en las molestias, patologías y operaciones de la biblioteca.</div>
-      if (!lista.length) return <div className="gc-nota" style={{ marginTop: 0 }}>No está en la biblioteca. Añádelo en Biblioteca › Clínico y vuelve.</div>
+      if (!lista.length) return <div className="gc-nota" style={{ marginTop: 0 }}>No está en la biblioteca: pulsa «Activar» y se apunta tal cual lo has escrito.</div>
       return <div style={{ maxHeight: 180, overflow: 'auto', display: 'grid', gap: 3, marginBottom: 6 }}>
+        <div className="gc-nota" style={{ marginTop: 0 }}>Toca uno de la lista, o pulsa «Activar» para apuntarlo tal cual lo has escrito.</div>
         {lista.slice(0, 30).map(x => <button key={x.tipo + x.id} type="button" onClick={() => { setElegidoC(x); setLadoA(null) }}
           style={{ textAlign: 'left', fontFamily: 'inherit', fontSize: 13, padding: '6px 10px', borderRadius: 9, border: '1px solid var(--bd)', background: '#fff', cursor: 'pointer' }}>
           {x.nombre} <span style={{ color: 'var(--grl)', fontSize: 11.5 }}>· {ETQ[x.tipo]}{x.zona ? ' · ' + x.zona : ''}</span></button>)}
@@ -227,7 +242,7 @@ export function BloqueAlertas({ pacienteId, onCambio }: { pacienteId: string, on
     <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap', fontSize: 12, color: 'var(--gr)', marginTop: 4 }}>
       <label>Desde <input className="input" type="date" value={desdeA} onChange={e => setDesdeA(e.target.value)} style={{ fontSize: 12, padding: '3px 6px' }}/></label>
       <label>Hasta <span style={{ color: 'var(--grl)' }}>(si se sabe)</span> <input className="input" type="date" value={hastaA} onChange={e => setHastaA(e.target.value)} style={{ fontSize: 12, padding: '3px 6px' }}/></label>
-      <button className="btn btn-p btn-sm" style={{ marginLeft: 'auto' }} disabled={!elegidoC || ocupado} onClick={nuevaElegida}>Activar</button>
+      <button className="btn btn-p btn-sm" style={{ marginLeft: 'auto' }} disabled={(!elegidoC && !buscaC.trim()) || ocupado} onClick={() => elegidoC ? nuevaElegida() : nuevaEscrita()}>Activar</button>
     </div>
     {msg && <div className="gc-error">{msg}</div>}
     </>}
