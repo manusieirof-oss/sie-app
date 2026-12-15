@@ -57,6 +57,9 @@ const ZONAS: Record<string, ZonaDef> = {
   'isquiotibiales':{ x: 50, y: 53, lateral: true, dx: 7, cara: 'post' },
   'aductores':     { x: 50, y: 48, lateral: true, dx: 3, cara: 'ant' },
   'rodilla':       { x: 50, y: 62, lateral: true, dx: 7, cara: 'ant' },
+  // La rótula va en la rodilla (por proximidad): «roce rotuliano», «rotuliano»…
+  'rotula':        { x: 50, y: 62, lateral: true, dx: 7, cara: 'ant' },
+  'rotul':         { x: 50, y: 62, lateral: true, dx: 7, cara: 'ant' },
   'pierna':        { x: 50, y: 70, lateral: true, dx: 7, cara: 'lat' },
   'gemelo':        { x: 50, y: 70, lateral: true, dx: 7, cara: 'post' },
   'tibia':         { x: 50, y: 72, lateral: true, dx: 6, cara: 'ant' },
@@ -119,7 +122,8 @@ export function zonaEstaMapeada(zona: string): boolean {
   return puntoDeZona(zona, 'bilateral').length > 0
 }
 
-export const ZONAS_DISPONIBLES = Object.keys(ZONAS)
+// 'rotul' solo sirve para encontrar «rotuliano»: no se ofrece como zona.
+export const ZONAS_DISPONIBLES = Object.keys(ZONAS).filter(k => k !== 'rotul')
 
 /**
  * Nombres de etiqueta que no coinciden con ninguna clave de ZONAS pero sí caen en una.

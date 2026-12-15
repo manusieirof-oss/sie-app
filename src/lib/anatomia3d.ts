@@ -62,6 +62,8 @@ const Z: Record<string, Def3D> = {
   'isquiotibiales':{ dx: 26, y: 362, z: -21, cara: 'post' },
   'aductores':     { dx: 9,  y: 330, z: 6,   cara: 'ant' },
   'rodilla':       { dx: 25, y: 432, z: 15,  cara: 'ant' },
+  'rotula':        { dx: 25, y: 432, z: 15,  cara: 'ant' },
+  'rotul':         { dx: 25, y: 432, z: 15,  cara: 'ant' },
   'pierna':        { dx: 37, y: 480, z: -2,  cara: 'lat' },
   'gemelo':        { dx: 25, y: 464, z: -22, cara: 'post' },
   'tibia':         { dx: 21, y: 482, z: 11,  cara: 'ant' },
