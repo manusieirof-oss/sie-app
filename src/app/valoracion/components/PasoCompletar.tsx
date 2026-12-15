@@ -80,11 +80,7 @@ function SeguirMolestias({ mols, valor, onCambio }: { mols: any[], valor: Record
  * final: cuando ya has añadido el duplicado, avisar no sirve de nada.
  */
 export default function PasoCompletar(props: any) {
-  const { form, up, deportesOpts, tiposPlantilla, yaTiene = {} } = props
-  const deportesYa: string[] = yaTiene.deportes || []
-  // Los que ya practica no se ofrecen: volver a marcarlos solo crearía una fila
-  // repetida en deportes_paciente.
-  const deportesLibres = (deportesOpts || []).filter((d: string) => !deportesYa.includes(d))
+  const { form, up, yaTiene = {} } = props
 
   return (
     <div>
@@ -109,35 +105,14 @@ export default function PasoCompletar(props: any) {
 
       <PasoHistorial {...props} yaTiene={yaTiene} />
 
-      <div className="g2" style={{ marginTop: 10 }}>
-        <div className="card">
-          <div className="card-title"><span className="ct-l"><Ic name="deporte" /> Deportes</span></div>
-          {deportesYa.length > 0 && (
-            <div style={{ marginBottom: 9 }}>
-              <div style={{ fontSize: 9, color: 'var(--grl)', marginBottom: 4 }}>Ya practica</div>
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>
-                {deportesYa.map((d: string) => (
-                  <span key={d} style={{ fontSize: 10, padding: '3px 9px', borderRadius: 99, background: 'var(--bl)', border: '1px solid var(--bd)', color: 'var(--grl)' }}>{d}</span>
-                ))}
-              </div>
-            </div>
-          )}
-          <div style={{ fontSize: 9, color: 'var(--grl)', marginBottom: 6 }}>Añadir alguno nuevo</div>
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 5 }}>
-            {deportesLibres.map((d: string) => {
-              const sel = (form.deportes || []).includes(d)
-              return (
-                <span key={d} onClick={() => {
-                  const ds = form.deportes || []
-                  up('deportes', sel ? ds.filter((x: string) => x !== d) : [...ds, d])
-                  up('hace_deporte', true)
-                }} style={{ fontSize: 10, padding: '4px 10px', borderRadius: 99, border: `1px solid ${sel ? 'var(--g)' : 'var(--bd)'}`, background: sel ? 'var(--g)' : 'var(--w)', color: sel ? '#fff' : 'var(--gr)', cursor: 'pointer' }}>{d}</span>
-              )
-            })}
-            {deportesLibres.length === 0 && <span style={{ fontSize: 10, color: 'var(--grl)' }}>Nada más que añadir de la lista.</span>}
-          </div>
-        </div>
+      {/* Deportes y plantillas están en el paso Anamnesis: salen los de antes para cambiarlos. */}
+    </div>
+  )
+}
 
+/** PLANTILLAS EN LA REVALORACIÓN: sale lo que tiene ahora y se cambia si hace falta. */
+export function PlantillasRevaloracion({ form, up, tiposPlantilla }: any) {
+  return (
         <div className="card">
           <div className="card-title"><span className="ct-l"><Ic name="plantillas" /> Plantillas</span></div>
           <div style={{ display: 'flex', gap: 8, marginBottom: form.plantillas ? 10 : 0 }}>
@@ -163,7 +138,5 @@ export default function PasoCompletar(props: any) {
           )}
           <div style={{ fontSize: 9, color: 'var(--grl)', marginTop: 8 }}>Esto sí sustituye a lo anterior: las plantillas son un dato del paciente, no una lista que crece.</div>
         </div>
-      </div>
-    </div>
   )
 }

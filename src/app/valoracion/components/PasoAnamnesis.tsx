@@ -1,4 +1,5 @@
 'use client'
+import { PlantillasRevaloracion } from './PasoCompletar'
 import { useEffect, useState } from 'react'
 import { Ic } from '@/lib/icons'
 import PiesPlantillas from '@/components/PiesPlantillas'
@@ -62,26 +63,21 @@ export default function PasoAnamnesis({ form, up, tiposJornada, deportesOpts, ti
   useEffect(() => { catalogoDeObjetivos().then(setCatalogo) }, [])
   return (
     <div>
+      {/* REVALORACIÓN: la anamnesis anterior a la izquierda (para leer) y la de hoy a la derecha. */}
+      <div className={esRevaloracion ? 'g2' : ''} style={esRevaloracion ? {marginBottom:8} : undefined}>
+      {esRevaloracion && (
+        <div className="card">
+          <div className="card-title">Anamnesis anterior{anterior?.fecha ? <span style={{fontWeight:400,color:'var(--grl)',fontSize:11}}> · {String(anterior.fecha).split('-').reverse().join('/')}</span> : null}</div>
+          <div style={{fontSize:13,lineHeight:1.6,color:'var(--gr)',background:'var(--bl)',borderRadius:8,padding:'9px 11px',minHeight:110,whiteSpace:'pre-wrap'}}>{anterior?.anamnesis?.trim() || 'No hay anamnesis anterior.'}</div>
+        </div>
+      )}
       <div className="card" style={{marginBottom:8}}>
         <div className="card-title">{esRevaloracion?'Anamnesis de hoy · cómo se encuentra':'Anamnesis inicial · motivo de consulta'}</div>
         <textarea className="input" style={{minHeight:110,fontSize:13,lineHeight:1.6}} placeholder={esRevaloracion?'¿Cómo está desde la última valoración? Qué ha mejorado, qué sigue igual, qué ha aparecido...':'¿Por qué empieza en SIE? Situación actual, historial, expectativas...'} value={form.anamnesis} onChange={e=>up('anamnesis',e.target.value)}/>
-        <div className="g2" style={{marginTop:8}}>
-          <div className="field"><label>Trabajo / profesión</label><input className="input" value={form.trabajo} onChange={e=>up('trabajo',e.target.value)} placeholder="ej. Administrativo, enfermera..."/></div>
-          <div className="field"><label>Tipo de jornada</label>
-            <div style={{display:'flex',gap:5,flexWrap:'wrap',marginTop:4}}>
-              {/* VARIAS A LA VEZ (sentado y con pantallas, conductor y esfuerzo...). Se guarda
-                  como texto "A, B" en la misma columna: en la ficha y el resumen se lee igual. */}
-              {tiposJornada.map((j:string)=>{
-                const marcadas = String(form.tipo_jornada||'').split(',').map((x:string)=>x.trim()).filter(Boolean)
-                const on = marcadas.includes(j)
-                return (
-                  <span key={j} onClick={()=>up('tipo_jornada',(on?marcadas.filter((x:string)=>x!==j):[...marcadas,j]).join(', '))} style={{fontSize:10,padding:'4px 10px',borderRadius:99,border:`1px solid ${on?'var(--g)':'var(--bd)'}`,background:on?'var(--g)':'var(--w)',color:on?'#fff':'var(--gr)',cursor:'pointer'}}>{j}</span>
-                )
-              })}
-            </div>
-          </div>
-        </div>
+      {!esRevaloracion && <DatosTrabajo form={form} up={up} tiposJornada={tiposJornada}/>}
       </div>
+      </div>
+      {esRevaloracion && <div className="card" style={{marginBottom:8}}><DatosTrabajo form={form} up={up} tiposJornada={tiposJornada} anterior={anterior}/></div>}
       <div className="g2" style={{marginBottom:8}}>
         <div className="card">
           <div className="card-title">Objetivos del paciente</div>
@@ -116,6 +112,15 @@ export default function PasoAnamnesis({ form, up, tiposJornada, deportesOpts, ti
           )}
         </div>
       </div>
+      {esRevaloracion && (<div className="g2">
+        <div className="card">
+          <div className="card-title"><span className="ct-l"><Ic name="deporte"/> Deportes que practica</span></div>
+          {/* Salen marcados los que ya tenía: tocar uno lo quita, tocar otro lo añade. Al
+              terminar, su ficha se actualiza (y queda en su historial). */}
+          <ElegirDeportes form={form} up={up} deportesOpts={deportesOpts}/>
+        </div>
+        <PlantillasRevaloracion form={form} up={up} tiposPlantilla={tiposPlantilla}/>
+      </div>)}
       {!esRevaloracion && (<div className="g2">
         <div className="card">
           <div className="card-title"><span className="ct-l"><Ic name="deporte"/> Deportes que practica</span></div>
@@ -161,6 +166,31 @@ export function ElegirDeportes({ form, up, deportesOpts }: any) {
       </div>
       <div style={{ fontSize: 11.5, color: 'var(--grl)', marginTop: 6 }}>
         {marcados.length ? `${marcados.length} marcado${marcados.length > 1 ? 's' : ''}` : 'Ninguno marcado = no practica'}
+      </div>
+    </div>
+  )
+}
+
+/** TRABAJO Y JORNADA. En la revaloración salen rellenos con lo de la vez anterior (y se
+    enseña qué era) para cambiar solo lo que haya cambiado. */
+function DatosTrabajo({ form, up, tiposJornada, anterior }: any) {
+  const antes = (v: any) => anterior ? <div style={{fontSize:10.5,color:'var(--grl)',marginTop:3}}>Antes: {String(v || '').trim() || '—'}</div> : null
+  const marcadas = String(form.tipo_jornada||'').split(',').map((x:string)=>x.trim()).filter(Boolean)
+  return (
+    <div className="g2" style={{marginTop: anterior ? 0 : 8}}>
+      <div className="field"><label>Trabajo / profesión</label><input className="input" value={form.trabajo} onChange={e=>up('trabajo',e.target.value)} placeholder="ej. Administrativo, enfermera..."/>{antes(anterior?.trabajo)}</div>
+      <div className="field"><label>Tipo de jornada</label>
+        <div style={{display:'flex',gap:5,flexWrap:'wrap',marginTop:4}}>
+          {/* VARIAS A LA VEZ (sentado y con pantallas, conductor y esfuerzo...). Se guarda
+              como texto "A, B" en la misma columna: en la ficha y el resumen se lee igual. */}
+          {(tiposJornada||[]).map((j:string)=>{
+            const on = marcadas.includes(j)
+            return (
+              <span key={j} onClick={()=>up('tipo_jornada',(on?marcadas.filter((x:string)=>x!==j):[...marcadas,j]).join(', '))} style={{fontSize:10,padding:'4px 10px',borderRadius:99,border:`1px solid ${on?'var(--g)':'var(--bd)'}`,background:on?'var(--g)':'var(--w)',color:on?'#fff':'var(--gr)',cursor:'pointer'}}>{j}</span>
+            )
+          })}
+        </div>
+        {antes(anterior?.tipo_jornada)}
       </div>
     </div>
   )

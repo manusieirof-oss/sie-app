@@ -301,6 +301,11 @@ export default function ValoracionPage() {
         testsPositivosDe(p.id),
       ])
       const val = vals.data?.[0] || null
+      /* LO DE ANTES, YA PUESTO (paso Anamnesis): trabajo, jornada y deportes salen rellenos
+         para cambiar solo lo que haya cambiado. Las plantillas ya vienen de su ficha. */
+      const depsAntes = (deps.data||[]).map((x:any)=>x.nombre)
+      setForm(f=>({...f, trabajo: val?.trabajo || f.trabajo || '', tipo_jornada: val?.tipo_jornada || f.tipo_jornada || '',
+        deportes: depsAntes, hace_deporte: depsAntes.length > 0 }))
 
       // Sin la biblioteca de tests no hay nombres que enseñar. Al elegir paciente
       // nada más entrar puede no haber llegado todavía, así que se pide.
@@ -391,6 +396,10 @@ export default function ValoracionPage() {
          entraba, la pantalla decia "guardado" igual. */
       // Las consultas no salen hacia la base hasta que se esperan: se preparan todas,
       // y abajo solo se lanzan las que aun no habian entrado.
+      /* DEPORTES: en la revaloración salen los que ya tenía (paso Anamnesis) y se pueden
+         quitar o añadir. Se insertan solo los nuevos; los quitados se borran más abajo. */
+      const depsYa: string[] = esRevaloracion ? (previo?.deportes || []) : []
+      const depsNuevos: string[] = (form.hace_deporte && Array.isArray(form.deportes)) ? form.deportes.filter((d:string) => !depsYa.includes(d)) : []
       const consultas: any[] = [
         // El bono es cosa de la valoración inicial. Una revaloración abría uno nuevo
         // en paralelo al que el paciente ya estaba pagando.
@@ -411,7 +420,7 @@ export default function ValoracionPage() {
         // Si no ha contestado a ninguna de las dos no se abre fila: una escala con los
         // dos huecos vacíos no dice nada y ensucia la evolución con un punto muerto.
         ...((form.borg!=null||form.estres!=null) ? [supabase.from('escalas').insert({ paciente_id:pacienteId, fecha:hoyISO(), borg:form.borg, estres:form.estres })] : []),
-        ...((form.hace_deporte&&Array.isArray(form.deportes))?form.deportes.map((d:string)=>supabase.from('deportes_paciente').insert({ paciente_id:pacienteId, nombre:d })):[]),
+        ...depsNuevos.map((d:string)=>supabase.from('deportes_paciente').insert({ paciente_id:pacienteId, nombre:d })),
       ]
       // Una clave por consulta, EN EL MISMO ORDEN que la lista de arriba.
       const conBono = !(esRevaloracion || form.bono === SOLO_VALORACION || !esAsignable(bonoSel))
@@ -422,7 +431,7 @@ export default function ValoracionPage() {
         ...form.patologias.map((p:any)=>'patologia:'+JSON.stringify(p)),
         ...form.medicacion.map((m:any)=>'medicamento:'+JSON.stringify(m)),
         ...((form.borg!=null||form.estres!=null) ? ['escala'] : []),
-        ...((form.hace_deporte&&Array.isArray(form.deportes))?form.deportes.map((d:string)=>'deporte:'+d):[]),
+        ...depsNuevos.map((d:string)=>'deporte:'+d),
       ].map(k => pacienteId + '|' + k)
       // Si las dos listas no casan es un fallo de programacion: mejor parar que guardar a ciegas.
       if (claves.length !== consultas.length) throw new Error('la lista de guardado no cuadra (' + claves.length + '/' + consultas.length + ')')
@@ -536,6 +545,16 @@ export default function ValoracionPage() {
         else setFoto(null)
       }
       // PRÓXIMA REVALORACIÓN (si se eligió: fecha o «sin fecha»).
+      // DEPORTES QUE DEJA (revaloración): fuera de su ficha y al historial; y los nuevos, al historial.
+      if (esRevaloracion) {
+        const quitados = depsYa.filter(d => !(form.deportes || []).includes(d))
+        if (quitados.length) {
+          const { error: eD } = await supabase.from('deportes_paciente').delete().eq('paciente_id', pacienteId).in('nombre', quitados)
+          if (eD) alert('Aviso: no se han podido quitar los deportes que deja (' + eD.message + '). Se puede hacer desde su ficha.')
+          else await supabase.from('eventos_paciente').insert(quitados.map(d => ({ paciente_id: pacienteId, tipo: 'deporte', titulo: `Deja el deporte: ${d} (revaloración)`, fecha: hoyISO() })))
+        }
+        if (depsNuevos.length) await supabase.from('eventos_paciente').insert(depsNuevos.map(d => ({ paciente_id: pacienteId, tipo: 'deporte', titulo: `Nuevo deporte: ${d} (revaloración)`, fecha: hoyISO() })))
+      }
       // CÓMO VAN SUS MOLESTIAS (paso Completar): igual que «Cómo estás» de la app, pero
       // marcado por quien revalora. Queda en su observación, en su historial y, si ya no
       // le molesta, se cierra (con su alerta).
