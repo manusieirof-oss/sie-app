@@ -63,7 +63,7 @@ export default function RoscoCita({ item, fecha, salas, nombre, sesion, soloFalt
     ] : []),
     { k: 'sesion', t: 'Sesión de hoy', extra: sesNombre },
     ...(verSala ? [{ k: 'sala' as K, t: 'Sala', extra: item.sala ? 'sala ' + item.sala : '' }] : []),
-    { k: 'alerta', t: 'Alerta', extra: 'y anamnesis' },
+    // «Alerta y anamnesis» ya no va aquí: se pone con «Actualmente» en su tarjeta (lo mismo, una vez).
   ]
   const paso = 360 / QS.length
 

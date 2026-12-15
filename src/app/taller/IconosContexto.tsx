@@ -153,27 +153,63 @@ export default function IconosContexto({ ctx = {}, sesionId, que = 'todo', tam =
 }
 
 /**
- * LO MISMO, PERO ESCRITO. En la cabecera del taller los tres iconos (patologías,
- * molestias, alertas) obligaban a tocar uno a uno para leer qué tenía. Aquí se lee de
- * un vistazo: cada cosa con su nombre y su zona, del color de su grupo.
+ * SUS MOLESTIAS Y PATOLOGÍAS, EN PEQUEÑO Y CON DÓNDE. Antes salía «MOLESTIA · Codo»,
+ * «MOLESTIA · Otros»… en grande, que no decía nada, y lo de «Actualmente» salía otra vez
+ * como «Alerta» (ya está arriba de su tarjeta). Ahora cada cosa es una chapa con su icono
+ * (⚠ molestia, ✚ patología) y dónde está («Codo dcho»); al tocarla se abre lo que hay
+ * apuntado: desde cuándo, EVA, cuándo aparece y las notas (también las de la revaloración).
  */
+const LADO_CORTO: Record<string, string> = { derecho: 'dcho', izquierdo: 'izdo', bilateral: 'ambos' }
+const fechaCorta = (f?: string | null) => f ? String(f).slice(0, 10).split('-').reverse().slice(0, 2).join('/') + '/' + String(f).slice(2, 4) : ''
+function nombreChapa(it: any, esMol: boolean) {
+  const generico = /^(otros?|otra|general|varios)$/i.test(String(it.zona || '').trim())
+  let base = esMol
+    ? (esDeApp(it) ? limpiarApp(it.descripcion || it.observaciones) : (!generico && it.zona) || String(it.observaciones || '').split('\n')[0] || it.zona || 'Molestia')
+    : (it.nombre || it.zona || 'Patología')
+  base = String(base).trim(); if (base.length > 38) base = base.slice(0, 36) + '…'
+  const lado = LADO_CORTO[String(it.lado || '').toLowerCase()]
+  return lado && lado !== 'ambos' ? `${base} ${lado}` : base
+}
+function Chapa({ it, esMol }: { it: any, esMol: boolean }) {
+  const [abierto, setAbierto] = useState(false)
+  const ancla = useRef<HTMLButtonElement>(null)
+  const color = esMol ? '#7A5800' : 'var(--red)', fondo = esMol ? 'var(--ambl)' : 'var(--redl)'
+  const tipoMol: Record<string, string> = { molestia: 'Molestia', dolor_agudo: 'Dolor agudo', dolor_cronico: 'Dolor crónico', rigidez: 'Rigidez' }
+  const estPat: Record<string, string> = { activa: 'Activa', cronica: 'Crónica', resuelta: 'Resuelta' }
+  const filas: [string, any][] = esMol ? [
+    ['Qué', [tipoMol[it.tipo] || null, it.zona].filter(Boolean).join(' · ')],
+    ['Lado', it.lado], ['EVA', it.eva != null ? `${it.eva}/10` : null], ['Cuándo aparece', it.sensacion],
+    ['Desde', fechaCorta(it.created_at)],
+  ] : [
+    ['Estado', estPat[it.estado] || it.estado], ['Zona', it.zona], ['Lado', it.lado && it.lado !== 'no_aplica' ? it.lado : null],
+    ['Vértebras', Array.isArray(it.vertebras) && it.vertebras.length ? it.vertebras.join(', ') : null], ['Desde', fechaCorta(it.created_at)],
+  ]
+  const notas = String((esMol ? it.observaciones : it.descripcion) || '').trim()
+  return <>
+    <button ref={ancla} type="button" onClick={() => setAbierto(a => !a)} title="Tocar para ver lo apuntado"
+      style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontFamily: 'inherit', fontSize: 12, lineHeight: 1.2, padding: '3px 9px',
+        borderRadius: 99, border: `1px solid ${abierto ? color : 'transparent'}`, background: fondo, color: 'var(--n)', cursor: 'pointer' }}>
+      <span style={{ color, fontWeight: 700, fontSize: 12 }}>{esMol ? '⚠' : '✚'}</span>{nombreChapa(it, esMol)}
+      {esMol && it.eva != null && <span style={{ color, fontSize: 10.5, fontWeight: 600 }}>{it.eva}</span>}
+    </button>
+    <Flotante abierto={abierto} ancla={ancla} onCerrar={() => setAbierto(false)} ancho={290}>
+      <div style={{ fontSize: 9, fontWeight: 600, color, textTransform: 'uppercase', letterSpacing: .4, marginBottom: 6 }}>{esMol ? 'Molestia' : 'Patología'}{esDeApp(it) ? ' · 📱 desde la app' : ''}</div>
+      <div style={{ fontSize: 13, fontWeight: 600, marginBottom: 6 }}>{esMol ? (it.zona || 'Molestia') : (it.nombre || 'Patología')}</div>
+      {filas.filter(([, v]) => v != null && String(v).trim() !== '').map(([k, v]) => (
+        <div key={k} style={{ fontSize: 12, display: 'flex', gap: 6, marginBottom: 2 }}><span style={{ color: 'var(--grl)', minWidth: 92 }}>{k}</span><span>{String(v)}</span></div>
+      ))}
+      {notas && <div style={{ fontSize: 12, color: 'var(--gr)', whiteSpace: 'pre-wrap', marginTop: 6, paddingTop: 6, borderTop: '1px solid var(--bd)', maxHeight: 180, overflow: 'auto', lineHeight: 1.45 }}>{esDeApp(it) ? limpiarApp(notas) : notas}</div>}
+    </Flotante>
+  </>
+}
 export function TextoContexto({ ctx = {} }: { ctx?: any }) {
-  const grupos = [
-    { k: 'patologias', label: 'Patología', items: ctx.patologias || [], color: 'var(--red)', fondo: 'var(--redl)' },
-    { k: 'molestias', label: 'Molestia', items: ctx.molestias || [], color: '#7A5800', fondo: 'var(--ambl)' },
-    { k: 'alertas', label: 'Alerta', items: ctx.alertas || [], color: 'var(--red)', fondo: 'var(--redl)' },
-  ].filter(g => g.items.length > 0)
-  if (grupos.length === 0) return null
+  const pats: any[] = (ctx.patologias || []).filter((x: any) => x.estado !== 'resuelta')
+  const mols: any[] = ctx.molestias || []
+  if (!pats.length && !mols.length) return null
   return (
-    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}>
-      {grupos.flatMap(g => g.items.map((it: any, i: number) => (
-        <span key={g.k + i} style={{ fontSize: 12.5, lineHeight: 1.35, padding: '4px 10px', borderRadius: 10,
-          background: g.fondo, color: 'var(--n)', border: '1px solid transparent', maxWidth: 420 }}>
-          <b style={{ color: g.color, fontWeight: 600, fontSize: 11, textTransform: 'uppercase', letterSpacing: .3, marginRight: 6 }}>{g.label}</b>
-          {esDeApp(it) ? <>{limpiarApp(it.descripcion || it.observaciones)}<span style={{ color: 'var(--gr)' }}> · 📱 desde la app</span></> : <>{it.nombre || it.titulo || it.texto || it.descripcion || '—'}
-          {it.zona && <span style={{ color: 'var(--gr)' }}> · {it.zona}</span>}</>}
-        </span>
-      )))}
+    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 5, alignItems: 'center' }}>
+      {mols.map((it: any, i: number) => <Chapa key={'m' + (it.id || i)} it={it} esMol/>)}
+      {pats.map((it: any, i: number) => <Chapa key={'p' + (it.id || i)} it={it} esMol={false}/>)}
     </div>
   )
 }
