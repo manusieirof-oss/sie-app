@@ -352,6 +352,11 @@ export default function ModoClase({ solo }: { solo?: SoloTaller } = {}) {
   async function cargarRepetidos(pid: string, dia: string) {
     try { const r = await repetidosSemana(pid, dia); setRepPorPaciente(prev => ({ ...prev, [pid]: r })) } catch {}
   }
+  // Lo de «Actualmente» puesto o cerrado en cualquier sitio del taller: se relee su contexto.
+  useEffect(() => {
+    const oir = (e: any) => { if (e?.detail) cargarCtxPaciente(e.detail) }
+    window.addEventListener('sie-alertas', oir); return () => window.removeEventListener('sie-alertas', oir)
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
   async function cargarCtxPaciente(pid: string) {
     const [rm, rp, ra] = await Promise.all([
       supabase.from('molestias').select('*').eq('paciente_id', pid).eq('activa', true),

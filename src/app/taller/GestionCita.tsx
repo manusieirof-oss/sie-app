@@ -68,6 +68,9 @@ export function Velo({ titulo, sub, onCerrar, children }: { titulo: string, sub?
  * cosas diferentes. Van por lib/alertas, así quedan también en el historial.
  */
 export function BloqueAlertas({ pacienteId, onCambio }: { pacienteId: string, onCambio?: () => void }) {
+  /* Al poner, cambiar o cerrar algo, se avisa a todo el taller (su tarjeta, su cabecera y la
+     fila de personas): antes solo se enteraba la pantalla desde la que se había puesto. */
+  const cambio = () => { onCambio?.(); window.dispatchEvent(new CustomEvent('sie-alertas', { detail: pacienteId })) }
   const [alertas, setAlertas] = useState<any[]>([])
   const [tipoA, setTipoA] = useState('dolor')
   // Desde cuándo le pasa y, si se sabe, hasta cuándo (la franja de «Actualmente»).
@@ -114,7 +117,7 @@ export function BloqueAlertas({ pacienteId, onCambio }: { pacienteId: string, on
     if (!r.ok) { setMsg('No se ha podido guardar: ' + r.error); return }
     setElegidoC(null); setBuscaC(''); setLadoA(null); setDesdeA(hoyISO()); setHastaA('')
     avisarGuia('alerta')
-    await leerAlertas(); onCambio?.()
+    await leerAlertas(); cambio()
   }
   async function nuevaAlerta() {
     if (!desc.trim() || ocupado) return
@@ -124,14 +127,14 @@ export function BloqueAlertas({ pacienteId, onCambio }: { pacienteId: string, on
     if (!r.ok) { setMsg('No se ha podido guardar: ' + r.error); return }
     setDesc(''); setTipoA('dolor'); setDesdeA(hoyISO()); setHastaA(''); setAfecta(true); setZonaA(''); setLadoA(null); setComoA('molestia'); setEnCuerpo(true)
     avisarGuia('alerta')
-    await leerAlertas(); onCambio?.()
+    await leerAlertas(); cambio()
   }
   async function quitarAlerta(a: any) {
     setOcupado(true)
     const r = await cerrarAlerta(a)
     setOcupado(false)
     if (!r.ok) { setMsg('No se ha podido cerrar: ' + r.error); return }
-    await leerAlertas(); onCambio?.()
+    await leerAlertas(); cambio()
   }
   /* ANOTAR: el mismo bloque sirve para una ALERTA o para la ANAMNESIS. Se elige antes
      qué es y se guarda en su sitio. La anamnesis se añade al final de la de su última
@@ -157,7 +160,7 @@ export function BloqueAlertas({ pacienteId, onCambio }: { pacienteId: string, on
     if (!tocadas || tocadas.length === 0) { setOcupado(false); setMsg('La anamnesis no se ha guardado: no tienes permiso para cambiarla.'); return }
     await supabase.from('eventos_paciente').insert({ paciente_id: pacienteId, tipo: 'anamnesis', titulo: 'Anamnesis completada', descripcion: anam.trim(), fecha: hoyISO() })
     setOcupado(false); setAnam(''); setAnamPrevia({ ...anamPrevia, texto: nuevo }); setMsg('')
-    onCambio?.()
+    cambio()
   }
   return <>
     <div className="gc-chips" style={{ marginBottom: 8 }}>

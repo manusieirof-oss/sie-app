@@ -70,6 +70,11 @@ export default function ClaseEnCurso(p: any) {
   const pidAct = act?.paciente?.id
   const leerActual = () => { if (pidAct) supabase.from('alertas_paciente').select('*').eq('paciente_id', pidAct).eq('activa', true).order('fecha_inicio', { ascending: false }).then(({ data }) => setActual(data || [])) }
   useEffect(() => { setActual([]); leerActual() }, [pidAct]) // eslint-disable-line react-hooks/exhaustive-deps
+  // Si se pone o se cierra desde su cita (▾) u otro sitio del taller, se vuelve a leer.
+  useEffect(() => {
+    const oir = (e: any) => { if (!e?.detail || e.detail === pidAct) leerActual() }
+    window.addEventListener('sie-alertas', oir); return () => window.removeEventListener('sie-alertas', oir)
+  }, [pidAct]) // eslint-disable-line react-hooks/exhaustive-deps
   /* TOCA EVALUAR (ciclos por evaluación): cuando a su fase se le acaba la duración
      estimada, aquí sale «¿pasa a la siguiente o alargamos?». Lo que se decide se guarda
      en la evaluación de esa fase y la fase cambia en todas partes (ficha, mapa, citas). */
