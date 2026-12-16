@@ -58,14 +58,18 @@ export const ordenReval = (iso?: string | null) => { const d = diasHasta(iso); r
  * Las fechas de revaloración de esos pacientes, aparte de la consulta principal: si la
  * columna aún no existe en Supabase, la agenda y el taller cargan igual (sin puntito).
  */
+/** LO QUE QUEDÓ PENDIENTE de la última revaloración (un test, una firma…): pacientes.reval_pendiente. */
+export const pendientesReval: Record<string, string | null> = {}
 export async function fechasReval(sb: any, ids: string[]): Promise<Record<string, string | null>> {
   const u = Array.from(new Set(ids.filter(Boolean)))
   if (!u.length) return {}
   const out: Record<string, string | null> = {}
   for (let i = 0; i < u.length; i += 150) {
-    const { data, error } = await sb.from('pacientes').select('id,proxima_revaloracion').in('id', u.slice(i, i + 150))
+    let { data, error } = await sb.from('pacientes').select('id,proxima_revaloracion,reval_pendiente').in('id', u.slice(i, i + 150))
+    // Sin la columna (falta sql/reval-pendiente.sql), solo la fecha.
+    if (error && /reval_pendiente/.test(error.message)) ({ data, error } = await sb.from('pacientes').select('id,proxima_revaloracion').in('id', u.slice(i, i + 150)))
     if (error) return {}
-    ;(data || []).forEach((p: any) => { out[p.id] = p.proxima_revaloracion || null })
+    ;(data || []).forEach((p: any) => { out[p.id] = p.proxima_revaloracion || null; pendientesReval[p.id] = p.reval_pendiente || null })
   }
   return out
 }

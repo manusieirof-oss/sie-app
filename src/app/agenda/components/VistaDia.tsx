@@ -162,7 +162,8 @@ export default function VistaDia({ fecha, hoy, fechaDisplay, citas, totalPersona
     if (lente === 'cobro') { const e = cuota[c.paciente_id]; if (!e) return null; const t = TXT_CUOTA[e]; return chip(t.t, t.fondo, t.color) }
     if (lente === 'reval') {
       const f = c.pacientes?.proxima_revaloracion || null, col = COLOR_REVAL[estadoReval(f)]
-      return chip(f ? 'Revalorar: ' + textoReval(f) : 'Sin fecha de revaloración', col.bg, col.fg)
+      const pend = c.pacientes?.reval_pendiente
+      return chip((f ? 'Revalorar: ' + textoReval(f) : 'Sin fecha de revaloración') + (pend ? ' · falta: ' + pend : ''), col.bg, col.fg, pend ? 'Quedó pendiente: ' + pend : undefined)
     }
     if (lente === 'alertas') {
       const al = alertasPaciente.filter((a: any) => a.paciente_id === c.paciente_id)
@@ -187,7 +188,7 @@ export default function VistaDia({ fecha, hoy, fechaDisplay, citas, totalPersona
         title={nombreTipo(c.tipo)}>
         <span className="ag-av"><CaraPaciente p={c.pacientes}/></span>
         <span className="ag-nom">{c.pacientes?.nombre} {c.pacientes?.apellidos}</span>
-        <PuntoReval fecha={c.pacientes?.proxima_revaloracion}/>
+        <PuntoReval fecha={c.pacientes?.proxima_revaloracion} pendiente={c.pacientes?.reval_pendiente}/>
         {falta&&<span className="ag-tag" style={{background:'var(--redl)',color:'var(--red)'}}>falta</span>}
         {lente!=='normal' && datoLente(c)}
         {/* ACTUALMENTE: el triangulito, y al pasar, qué le pasa y cuánto lleva. */}

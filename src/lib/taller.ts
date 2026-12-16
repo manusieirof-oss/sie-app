@@ -1,5 +1,5 @@
 import { supabase } from './supabase'
-import { fechasReval } from './revaloracion'
+import { fechasReval, pendientesReval } from './revaloracion'
 import { soloVigentes } from './linaje'
 
 /**
@@ -161,7 +161,7 @@ export async function pacientesDelDia(fecha: string, sala?: string, hora?: strin
 
     const { sesion, origen } = sesionQueToca(deLaCita, vigentes)
     const p0 = Array.isArray(c.pacientes) ? c.pacientes[0] : c.pacientes
-    const p = p0 ? { ...p0, proxima_revaloracion: rev[c.paciente_id] ?? null } : p0
+    const p = p0 ? { ...p0, proxima_revaloracion: rev[c.paciente_id] ?? null, reval_pendiente: pendientesReval[c.paciente_id] ?? null } : p0
 
     return {
       citaId: c.id,

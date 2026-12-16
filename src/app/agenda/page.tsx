@@ -1,7 +1,7 @@
 'use client'
 import ApuntarPaciente from '@/components/ApuntarPaciente'
 import { Velo } from '@/app/taller/GestionCita'
-import { fechasReval } from '@/lib/revaloracion'
+import { fechasReval, pendientesReval } from '@/lib/revaloracion'
 import { useEffect, useRef, useState } from 'react'
 import { cambiarEstadoDeCita, moverCita, eliminarCitaDel } from '@/lib/gestionCita'
 import { supabase } from '@/lib/supabase'
@@ -213,7 +213,7 @@ export default function AgendaPage() {
     }
     // PRÓXIMA REVALORACIÓN: para el puntito rojo de quien la tiene vencida.
     const rev = await fechasReval(supabase, todas.map(c => c.paciente_id))
-    todas.forEach(c => { if (c.pacientes) c.pacientes.proxima_revaloracion = rev[c.paciente_id] ?? null })
+    todas.forEach(c => { if (c.pacientes) { c.pacientes.proxima_revaloracion = rev[c.paciente_id] ?? null; c.pacientes.reval_pendiente = pendientesReval[c.paciente_id] ?? null } })
     setCitas(todas)
     const { data: alPac } = await supabase.from('alertas_paciente').select('*').eq('activa',true)
     setAlertasPaciente(alPac||[])

@@ -1,4 +1,5 @@
 'use client'
+import ElegirCuando from '@/components/ElegirCuando'
 import { Ic } from '@/lib/icons'
 import { useEffect, useState } from 'react'
 import { supabase } from '@/lib/supabase'
@@ -97,6 +98,7 @@ function AnadirMolestia({ pacienteId, onHecho }: { pacienteId: string, onHecho?:
   const [lado, setLado] = useState<'izquierdo' | 'derecho' | 'bilateral' | null>(null)
   const [eva, setEva] = useState<number | null>(null)
   const [nota, setNota] = useState('')
+  const [cuando, setCuando] = useState('')
   const [ocupado, setOcupado] = useState(false)
   const [msg, setMsg] = useState('')
   useEffect(() => {
@@ -114,14 +116,14 @@ function AnadirMolestia({ pacienteId, onHecho }: { pacienteId: string, onHecho?:
     const h = hoyISO(), dd = h.slice(8, 10) + '/' + h.slice(5, 7)
     const autor = await miNombre()
     const obs = nota.trim() ? `${dd} · ${nota.trim()}${autor ? ` (${autor.split(/\s+/)[0]})` : ''}` : null
-    const fila: any = { paciente_id: pacienteId, zona: m.nombre, biblioteca_id: m.id, tipo: 'molestia', eva, lado: dosLados ? (lado || 'bilateral') : null, observaciones: obs, activa: true }
+    const fila: any = { paciente_id: pacienteId, zona: m.nombre, biblioteca_id: m.id, tipo: 'molestia', eva, lado: dosLados ? (lado || 'bilateral') : null, sensacion: cuando || null, observaciones: obs, activa: true }
     let { error } = await supabase.from('molestias').insert(fila)
     if (error && /biblioteca_id/.test(error.message)) { delete fila.biblioteca_id; ({ error } = await supabase.from('molestias').insert(fila)) }
     if (error) { setOcupado(false); setMsg('No se ha podido guardar: ' + error.message); return }
     const ladoTxt = fila.lado && fila.lado !== 'bilateral' ? ' ' + fila.lado : ''
     await supabase.from('eventos_paciente').insert({ paciente_id: pacienteId, tipo: 'molestia',
       titulo: `Molestia: ${m.nombre}${ladoTxt}${eva != null ? ` (EVA ${eva}/10)` : ''}`, descripcion: nota.trim() || null, fecha: h })
-    setOcupado(false); setElegida(null); setQ(''); setLado(null); setEva(null); setNota(''); setMsg('✓ Molestia apuntada')
+    setOcupado(false); setElegida(null); setQ(''); setLado(null); setEva(null); setNota(''); setCuando(''); setMsg('✓ Molestia apuntada')
     avisar(pacienteId); onHecho?.()
   }
   const chip = (on: boolean): any => ({ fontFamily: 'inherit', fontSize: 12, padding: '3px 9px', borderRadius: 99, cursor: 'pointer',
@@ -151,6 +153,7 @@ function AnadirMolestia({ pacienteId, onHecho }: { pacienteId: string, onHecho?:
         <span style={{ fontSize: 11.5, color: 'var(--grl)', marginRight: 2 }}>EVA</span>
         {Array.from({ length: 11 }, (_, k) => <button key={k} type="button" style={{ ...chip(eva === k), padding: '2px 7px' }} onClick={() => setEva(eva === k ? null : k)}>{k}</button>)}
       </div>
+      <div style={{ marginBottom: 6 }}><ElegirCuando valor={cuando} onCambio={setCuando}/></div>
       <textarea className="input" value={nota} onChange={e => setNota(e.target.value)} placeholder="Qué te ha contado: cuándo le molesta, desde cuándo… (opcional)"
         style={{ width: '100%', minHeight: 54, fontSize: 13, boxSizing: 'border-box' }}/>
       <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 6 }}>

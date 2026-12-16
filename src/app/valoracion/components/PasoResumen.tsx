@@ -268,7 +268,8 @@ export default function PasoResumen({ up, form, testsValoracion, guardando, fina
       {/* PRÓXIMA REVALORACIÓN: queda en su ficha y en la lista de pacientes (lib/revaloracion). */}
       {up && (
         <div style={{ background: 'var(--w)', border: '1px solid var(--bd)', borderRadius: 'var(--rl)', padding: '14px 16px', marginBottom: 14 }}>
-          <ProximaRevaloracion valor={form.proxima_revaloracion} onCambio={v => up('proxima_revaloracion', v)}/>
+          <ProximaRevaloracion valor={form.proxima_revaloracion} onCambio={v => up('proxima_revaloracion', v)}
+            pendiente={form.reval_pendiente ?? null} onPendiente={v => up('reval_pendiente', v)}/>
         </div>
       )}
       <button className="btn btn-p" style={{ width: '100%', justifyContent: 'center', padding: '13px', fontSize: 14 }} onClick={finalizar} disabled={guardando}>

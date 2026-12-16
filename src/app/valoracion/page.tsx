@@ -303,6 +303,9 @@ export default function ValoracionPage() {
       const val = vals.data?.[0] || null
       /* LO DE ANTES, YA PUESTO (paso Anamnesis): trabajo, jornada y deportes salen rellenos
          para cambiar solo lo que haya cambiado. Las plantillas ya vienen de su ficha. */
+      // Lo que quedó pendiente de la anterior: sale marcado al final, para hacerlo hoy o quitarlo.
+      supabase.from('pacientes').select('reval_pendiente').eq('id', p.id).maybeSingle()
+        .then(({ data }: any) => { if (data?.reval_pendiente) setForm(f => ({ ...f, reval_pendiente: data.reval_pendiente } as any)) })
       const depsAntes = (deps.data||[]).map((x:any)=>x.nombre)
       setForm(f=>({...f, trabajo: val?.trabajo || f.trabajo || '', tipo_jornada: val?.tipo_jornada || f.tipo_jornada || '',
         deportes: depsAntes, hace_deporte: depsAntes.length > 0 }))
@@ -601,6 +604,12 @@ export default function ValoracionPage() {
         const { _de, _tocado, ...limpio } = prefRev
         const rp = await guardarPrefPaciente(pacienteId, { ...limpio, activo: true })
         if (!rp.ok) alert('Aviso: lo de cómo quiere entrenar no se ha guardado (' + rp.error + '). Se puede poner en su ficha.')
+      }
+      // LO QUE QUEDÓ PENDIENTE (o vacío si ya no queda nada): con su «!» junto al nombre.
+      if ((form as any).reval_pendiente !== undefined) {
+        const rp = (form as any).reval_pendiente
+        const { error: ePe } = await supabase.from('pacientes').update({ reval_pendiente: rp && String(rp).trim() ? String(rp).trim() : null }).eq('id', pacienteId)
+        if (ePe) alert('Aviso: lo que quedó pendiente no se ha guardado (' + ePe.message + '). ¿Falta ejecutar sql/reval-pendiente.sql?')
       }
       const proxRev = (form as any).proxima_revaloracion as string | undefined
       if (proxRev !== undefined) {

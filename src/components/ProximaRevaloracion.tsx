@@ -5,8 +5,10 @@ import { MESES_REVAL, enMeses, fechaCorta } from '@/lib/revaloracion'
  * ¿PRÓXIMA REVALORACIÓN? Botones de 1, 2, 3 o 6 meses, otra fecha o sin fecha.
  * `valor`: undefined = sin elegir (no se toca), '' = sin fecha, 'AAAA-MM-DD' = esa fecha.
  */
-export default function ProximaRevaloracion({ valor, onCambio, titulo = '¿Próxima revaloración?', ayuda = 'Queda en su ficha y en la lista de pacientes.' }: {
-  valor: string | undefined, onCambio: (v: string | undefined) => void, titulo?: string, ayuda?: string
+export default function ProximaRevaloracion({ valor, onCambio, titulo = '¿Próxima revaloración?', ayuda = 'Queda en su ficha y en la lista de pacientes.', pendiente, onPendiente }: {
+  valor: string | undefined, onCambio: (v: string | undefined) => void, titulo?: string, ayuda?: string,
+  /** QUEDÓ ALGO PENDIENTE (un test, una firma…): null/'' = nada. Sin onPendiente no sale. */
+  pendiente?: string | null, onPendiente?: (v: string | null) => void
 }) {
   const opciones = MESES_REVAL.map(n => ({ n, f: enMeses(n) }))
   const esOpcion = opciones.some(o => o.f === valor)
@@ -29,6 +31,18 @@ export default function ProximaRevaloracion({ valor, onCambio, titulo = '¿Próx
         </label>
         <button type="button" style={boton(valor === '')} onClick={() => onCambio(valor === '' ? undefined : '')}>Sin fecha</button>
       </div>
+      {/* QUEDÓ ALGO PENDIENTE: se marca y se escribe qué. Sale con un «!» naranja junto a su
+          nombre (agenda, taller, lista) hasta que se quite. */}
+      {onPendiente && (
+        <div style={{ marginTop: 10, display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+          <button type="button" onClick={() => onPendiente(pendiente != null ? null : '')}
+            style={{ ...boton(pendiente != null), ...(pendiente != null ? { background: '#E8A33D', borderColor: '#E8A33D' } : {}) }}>
+            {pendiente != null ? '! Quedó algo pendiente' : '＋ Quedó algo pendiente'}</button>
+          {pendiente != null && <input className="input" autoFocus value={pendiente} onChange={e => onPendiente(e.target.value)}
+            placeholder="Qué falta: test de hombro, firma de consentimiento…" style={{ flex: 1, minWidth: 220, fontSize: 13 }}/>}
+          {pendiente != null && <button type="button" style={boton(false)} onClick={() => onPendiente(null)} title="Ya está hecho: quitarlo">✓ Hecho</button>}
+        </div>
+      )}
     </div>
   )
 }

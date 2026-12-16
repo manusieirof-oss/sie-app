@@ -179,6 +179,9 @@ export function BloqueAlertas({ pacienteId, onCambio }: { pacienteId: string, on
     cambio()
   }
   return <>
+    {/* Sus estilos van con él: en la revaloración se usa fuera del velo y salía sin ellos
+        (botones sueltos, la «X» y el texto estirado). */}
+    <style>{CSS_CITA}</style>
     <div className="gc-chips" style={{ marginBottom: 8 }}>
       <button className={modo === 'alerta' ? 'on' : ''} onClick={() => setModo('alerta')}>Actualmente</button>
       {puedeAnamnesis && <button className={modo === 'anamnesis' ? 'on' : ''} onClick={() => setModo('anamnesis')}>Anamnesis</button>}

@@ -719,13 +719,14 @@ export default function PacientesPage() {
                 <div style={{padding:'8px 10px',borderLeft:'1px solid var(--bl)'}}>
                   {(() => {
                     const est = estadoReval(p.proxima_revaloracion), c = COLOR_REVAL[est]
-                    return (
+                    return (<>
                       <button type="button" title={p.proxima_revaloracion ? 'Próxima revaloración. Tocar para cambiarla' : 'Sin fecha de revaloración. Tocar para ponerla'}
                         onClick={e=>{e.preventDefault();e.stopPropagation();const r=(e.currentTarget as HTMLElement).getBoundingClientRect();setMenuReval({ paciente:p, x:Math.min(r.left, window.innerWidth-560), y:r.bottom+4 })}}
                         style={{fontSize:11,fontWeight:600,padding:'3px 9px',borderRadius:99,border:0,cursor:'pointer',whiteSpace:'nowrap',background:c.bg,color:c.fg,fontFamily:'inherit'}}>
                         {textoReval(p.proxima_revaloracion)}
                       </button>
-                    )
+                      {p.reval_pendiente && <span title={'Quedó pendiente: ' + p.reval_pendiente} style={{marginLeft:4,fontSize:11,fontWeight:700,padding:'3px 8px',borderRadius:99,background:'#FDEBD3',color:'#A15C00',whiteSpace:'nowrap'}}>! falta</span>}
+                    </>)
                   })()}
                 </div>
                 {ronda && (()=>{
@@ -870,6 +871,15 @@ export default function PacientesPage() {
           <div className="menu-flot" style={{left:Math.max(8,menuReval.x),top:menuReval.y,padding:'12px 14px',maxWidth:560}}>
             <ProximaRevaloracion titulo={`Revaloración · ${menuReval.paciente.nombre}`} ayuda=""
               valor={menuReval.paciente.proxima_revaloracion || undefined}
+              pendiente={menuReval.paciente.reval_pendiente ?? null}
+              onPendiente={v => {
+                const m = menuReval
+                setMenuReval({ ...m, paciente: { ...m.paciente, reval_pendiente: v } })
+                setPacientes((ps:any[]) => ps.map(x => x.id === m.paciente.id ? { ...x, reval_pendiente: v } : x))
+                clearTimeout((window as any).__tPend); (window as any).__tPend = setTimeout(() => {
+                  supabase.from('pacientes').update({ reval_pendiente: v && v.trim() ? v.trim() : null }).eq('id', m.paciente.id).then(({ error }) => { if (error) alert('No se ha guardado: ' + error.message) })
+                }, 600)
+              }}
               onCambio={async v => {
                 if (v === undefined) return
                 const m = menuReval; setMenuReval(null)
