@@ -79,6 +79,8 @@ export const configVacia = (): ConfigSes => ({ E: { todas: EST_DEFECTO() }, MIX:
 export interface EjCat {
   id: string, nombre: string, imagen_url: string, tipo_medida: string, variantes: any[]
   etiquetas: string[], int: string[], zonas: string[], movs: string[], objs: string[], lado: Lado, porTiempo: boolean
+  /** Trabaja SUELO PÉLVICO (una etiqueta o el nombre lo dicen): para «le gustaría trabajar más». */
+  suelo?: boolean
   /** Las ejecuciones que admite (trabajo.eje): un estiramiento no se monta en concéntrico. */
   eje: string[]
   /** Su anatomía, para medir el parecido con el mismo criterio que la biblioteca. */
@@ -184,9 +186,12 @@ export function catalogo(ejs: any[], idx: { rigDe: Record<string, string | null>
       objs, lado: ladoDe(e, nombreTag), ladoFijo: ['Unilateral', 'Alterno', 'Bilateral'].includes(e?.por_defecto?.lado), agarre: e?.por_defecto?.agarre || null, porTiempo: /tiempo/i.test(e.tipo_medida || ''), eje: t.eje || [], anatomia: e.anatomia, fams: familiasDe(e, etiquetasLib), nivel: nivelDe(e, etiquetasLib),
       pats: patronesDe(grupos), multi: new Set(a.acc.map((x: any) => x.a).filter(Boolean)).size,
       especifico: e?.por_defecto?.especifico === '1',
+      // SUELO PÉLVICO: no es una zona del muñeco; se reconoce por una etiqueta suya o por el nombre.
+      suelo: SUELO.test(e.nombre || '') || et.some(i => SUELO.test(String(idx.porId?.[i]?.nombre || nombreTag[i] || ''))),
     }
   })
 }
+const SUELO = /suelo p[eé]lvico|perin[eé]|kegel|hipopresiv/i
 /** ¿Admite el ejercicio esa intensidad? Sin configurar: por tiempo vale para lo suave, por reps para fuerza. */
 export function admite(c: EjCat, intId: string, cfg: ConfigTrabajo) {
   if (c.int.length) return c.int.includes(intId)
@@ -304,7 +309,7 @@ export function montarSesion(o: {
      unilateral). Va por detrás de la fase: solo decide cuando la fase no lo ha hecho. */
   const gZ = o.gusta?.zonas || [], gC = o.gusta?.caps || [], gE = (o.gusta?.ejes || []).filter(e => e !== 'uni'), gUni = (o.gusta?.ejes || []).includes('uni')
   const hayG = !!(gZ.length || gC.length || gE.length || gUni)
-  const cuantosGusta = (c: EjCat) => gZ.filter(z => c.zonas.includes(z)).length + gC.filter(i => c.int.includes(i)).length
+  const cuantosGusta = (c: EjCat) => gZ.filter(z => z === 'suelo' ? !!c.suelo : c.zonas.includes(z)).length + gC.filter(i => c.int.includes(i)).length
     + gE.filter(e => c.eje.includes(e)).length + (gUni && c.lado !== 'Bilateral' ? 1 : 0)
   const intG = o.gusta?.intensidad
   /* NO DOS CASI IGUALES EN LA MISMA SESIÓN: ni de la misma familia ni muy parecidos (una

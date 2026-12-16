@@ -26,7 +26,7 @@ export interface EstiloEntreno {
  *   · intensidad: suave / media / intensa (sin nada, lo del centro)
  */
 export interface Gusta { zonas?: string[], caps?: string[], ejes?: string[], intensidad?: 'suave' | 'media' | 'intensa' }
-export const GUSTA_ZONAS: [string, string][] = [['core', 'Core'], ['gluteo', 'Glúteos'], ['pierna', 'Pierna'], ['espalda', 'Espalda'], ['pectoral', 'Pectoral'], ['brazo', 'Brazo'], ['gemelo', 'Gemelo'], ['pie', 'Pie'], ['cervical', 'Cervical']]
+export const GUSTA_ZONAS: [string, string][] = [['core', 'Core'], ['gluteo', 'Glúteos'], ['pierna', 'Pierna'], ['espalda', 'Espalda'], ['pectoral', 'Pectoral'], ['brazo', 'Brazo'], ['gemelo', 'Gemelo'], ['pie', 'Pie'], ['cervical', 'Cervical'], ['suelo', 'Suelo pélvico']]
 export const GUSTA_CAPS: [string, string][] = [['fuerza', 'Fuerza'], ['hiper', 'Hipertrofia'], ['fres', 'Fuerza-resistencia'], ['res', 'Resistencia'], ['expl', 'Explosiva'], ['mov', 'Movilidad'], ['equi', 'Equilibrio'], ['ctrl', 'Control motor / postural'], ['est', 'Estiramiento']]
 export const GUSTA_EJES: [string, string][] = [['iso', 'Isométrico'], ['exc', 'Excéntrico'], ['expl', 'Explosivo'], ['plio', 'Pliométrico'], ['uni', 'Unilateral']]
 export const GUSTA_INT: [Gusta['intensidad'], string][] = [['suave', 'Suave'], ['media', 'Media'], ['intensa', 'Intensa']]
