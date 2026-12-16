@@ -345,6 +345,9 @@ export default function MapaTrabajo({ pacienteId, programado = false, lente = 't
             {barras(m.porInt, k => int(k)?.nombre || 'Sin intensidad', k => int(k)?.color || '#bbb', m.total)}
             {titulo('Ejecución')}
             {barras(m.porEje, k => eje(k)?.nombre || k, () => '#9A9C97', m.total)}
+            {/* POR MÚSCULO: todos, con su nombre (glúteo medio, oblicuos, manguito…), también los
+                que el muñeco no tiene dibujados. % sobre el trabajo repartido entre músculos. */}
+            {Object.keys(m.musculosDet || {}).length > 0 && <>{titulo('Por músculo')}{barras(m.musculosDet, nombreEt, () => '#B86A5A', Object.values(m.musculosDet).reduce((n, v) => n + v, 0), 15)}</>}
           </>}
           {Z && zDef && <>
             <div style={{ display: 'flex', alignItems: 'baseline', gap: 10 }}>

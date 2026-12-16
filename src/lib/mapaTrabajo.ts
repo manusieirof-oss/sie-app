@@ -43,6 +43,8 @@ export const MUS_RIG: Record<string, string> = {
   'Tríceps Sural': 'gemelos', 'Tibial': 'gemelos', 'Peroneos': 'gemelos',
   'Abdomen': 'core', 'Psoas': 'core', 'Diafragma': 'core', 'Intercostales': 'core',
   'Espalda': 'erectores', 'Erectores Espinales': 'erectores', 'Multífidos': 'erectores', 'Cuadrado lumbar': 'erectores', 'Semiespinoso': 'erectores',
+  // El serrato anterior va con la espalda (antes caía en «Hombro» → deltoides).
+  'Serrato anterior': 'dorsal',
   'Dorsal Ancho': 'dorsal', 'Romboides Mayor': 'dorsal', 'Romboides Menor': 'dorsal', 'Serrato Inferior': 'dorsal', 'Serrato Superior': 'dorsal',
   'Pectoral': 'pectoral', 'Hombro': 'deltoides',
   'Trapecio': 'trapecio', 'Cervical': 'trapecio', 'Elevador de la Escápula': 'trapecio',
@@ -61,6 +63,7 @@ export interface Mapa {
   sinAnatomia: number               // trabajo de ejercicios sin anatomía: no se puede repartir
   zonas: Record<string, Acumulado>
   musculos: Record<string, number>  // grupo de la malla → segundos
+  musculosDet: Record<string, number> // CADA músculo de la biblioteca (id de etiqueta) → segundos: también los que el muñeco no tiene dibujados
   porInt: Record<string, number>
   porEje: Record<string, number>
   sesiones: number
@@ -131,7 +134,7 @@ export const ladoNorm = (l?: string | null) => /uni/i.test(l || '') ? 'Unilatera
 export const COLOR_LADO: Record<string, string> = { Bilateral: '#5A969E', Unilateral: '#E07B39', Alterno: '#8E6FB5' }
 
 export function calcularMapa(regs: Registro[], ejercicios: Record<string, any>, idx: ReturnType<typeof indices>, cfg: ConfigTrabajo, f: Filtros): Mapa {
-  const m: Mapa = { total: 0, estimado: 0, liberacion: 0, sinAnatomia: 0, zonas: {}, musculos: {}, porInt: {}, porEje: {}, sesiones: 0 }
+  const m: Mapa = { total: 0, estimado: 0, liberacion: 0, sinAnatomia: 0, zonas: {}, musculos: {}, musculosDet: {}, porInt: {}, porEje: {}, sesiones: 0 }
   const ses = new Set<string>()
   for (const r of regs) {
     const ej = r.ejercicio_id ? ejercicios[r.ejercicio_id] : null
@@ -178,6 +181,11 @@ export function calcularMapa(regs: Registro[], ejercicios: Record<string, any>, 
       const usarM = f.combinada ? mus : (mus.some(x => x.p) ? mus.filter(x => x.p) : mus)
       const totM = usarM.reduce((n, x) => n + peso(x.p), 0)
       if (totM) for (const x of usarM) suma(m.musculos, idx.rigDe[x.u]!, seg * peso(x.p) / totM)
+      // Y cada músculo con su nombre, aunque no tenga grupo en el muñeco (glúteo medio,
+      // oblicuos, manguito, pie…): así no se pierde ninguno en la lista.
+      const musD = f.combinada ? a.mus : (a.mus.some(x => x.p) ? a.mus.filter(x => x.p) : a.mus)
+      const totD = musD.reduce((n, x) => n + peso(x.p), 0)
+      if (totD) for (const x of musD) suma(m.musculosDet, x.u, seg * peso(x.p) / totD)
     }
   }
   m.sesiones = ses.size
