@@ -54,8 +54,30 @@ import VeloSustituir from './VeloSustituir'
 // por props desde alli.
 export default function FichasPersonas(p: any) {
   const { activo, editaAgenda, enOtros, hora, nombreCorto, progreso, seleccion, setActivo, setAnadiendoPac, setCitaVelo, solo, vista } = p
-  return (<>{seleccion.length>0 && vista==='uno' && (
-        <div data-guia="taller-personas" style={{position:'sticky',top:0,zIndex:20,display:'flex',gap:6,flexWrap:'wrap',
+  /* A QUIÉN LE ESTÁS APUNTANDO, SIEMPRE A LA VISTA. Al bajar por su sesión, la fila de
+     personas se iba arriba y no se sabía de quién era la tarjeta. Si la fila deja de verse,
+     baja una píldora fija con la persona activa (tocarla sube a la fila para cambiar). */
+  const filaRef = useRef<HTMLDivElement>(null)
+  const [fuera, setFuera] = useState(false)
+  useEffect(() => {
+    const el = filaRef.current
+    if (!el || typeof IntersectionObserver === 'undefined') return
+    const io = new IntersectionObserver(([e]) => setFuera(!e.isIntersecting), { threshold: 0 })
+    io.observe(el)
+    return () => io.disconnect()
+  }, [seleccion.length > 0, vista])
+  const act = seleccion.find((s: any) => s.paciente.id === activo)
+  return (<>{fuera && act && vista==='uno' && (
+        <div onClick={() => filaRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })} title="Tocar para cambiar de persona"
+          style={{ position: 'fixed', top: 12, left: '50%', transform: 'translateX(-50%)', zIndex: 80, display: 'flex', alignItems: 'center', gap: 8,
+            padding: '4px 14px 4px 4px', borderRadius: 99, background: 'var(--n)', color: 'var(--w)', boxShadow: '0 6px 20px rgba(0,0,0,.25)', cursor: 'pointer' }}>
+          <span style={{ width: 30, height: 30, borderRadius: '50%', overflow: 'hidden', background: 'var(--gm)', display: 'grid', placeItems: 'center', fontSize: 10, fontWeight: 600, color: 'var(--gd)' }}><CaraPaciente p={act.paciente}/></span>
+          <span style={{ fontSize: 13.5, fontWeight: 600 }}>{nombreCorto(act.paciente)}</span>
+          {progreso(act) && <span style={{ fontSize: 11, opacity: .75 }}>{progreso(act)}</span>}
+          {seleccion.length > 1 && <span style={{ fontSize: 11, opacity: .6 }}>· {seleccion.length - 1} más ▴</span>}
+        </div>
+      )}{seleccion.length>0 && vista==='uno' && (
+        <div ref={filaRef} data-guia="taller-personas" style={{position:'sticky',top:0,zIndex:20,display:'flex',gap:6,flexWrap:'wrap',
           marginBottom:12,background:'var(--bl)',padding:'8px 0'}}>
           {/* Sin caja blanca: sobre el fondo de la página, como los pulsómetros. El fondo
               sigue siendo opaco (el de la página) para tapar lo que pasa por debajo. */}
