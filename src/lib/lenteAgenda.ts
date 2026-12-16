@@ -11,16 +11,19 @@ import { unaCuotaPorPacienteYMes } from '@/lib/bonos'
 //                   grupo se ordenan de más a menos.
 //   · Cobro       — si la cuota del mes está pagada, pendiente, en impago o no tiene.
 //   · Alertas     — sus alertas activas, escritas.
+//   · Revaloración — cuándo le toca revalorar (lib/revaloracion), con su color.
 // Aquí solo se traen los datos; pintarlos es cosa de VistaDia.
 // ---------------------------------------------------------------------------
 
-export type LenteAgenda = 'normal' | 'sesion' | 'asistencia' | 'cobro' | 'alertas'
+export type LenteAgenda = 'normal' | 'sesion' | 'asistencia' | 'cobro' | 'alertas' | 'reval'
 export const LENTES_AGENDA: { k: LenteAgenda, t: string, ic: string }[] = [
   { k: 'normal', t: 'Normal', ic: 'agenda' },
   { k: 'sesion', t: 'Sesión', ic: 'fuerza' },
   { k: 'asistencia', t: 'Asistencia', ic: 'porcentaje' },
   { k: 'cobro', t: 'Cobro', ic: 'euro' },
   { k: 'alertas', t: 'Alertas', ic: 'alerta' },
+  // Cuándo le toca revalorar: vencida (rojo), en 7 días o menos (naranja), más adelante (verde), sin fecha (gris).
+  { k: 'reval', t: 'Revaloración', ic: 'reloj' },
 ]
 
 export type Asistencia = { mes: number | null, total: number | null }
