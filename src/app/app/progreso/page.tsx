@@ -16,7 +16,10 @@ import Ico from '../Ico'
 function Lista({ o, sem }: { o: Record<string, number>, sem: Record<string, number[]> }) {
   const [pct, setPct] = useState(false)
   const [abierta, setAbierta] = useState<string | null>(null)
-  const xs = Object.entries(o).sort((a, b) => b[1] - a[1]).slice(0, 10), max = Math.max(1, ...xs.map(x => x[1])), tot = Object.values(o).reduce((s, n) => s + n, 0)
+  // Los 10 primeros y, con «Ver todos», el resto: antes los demás no salían nunca.
+  const [todos, setTodos] = useState(false)
+  const todas = Object.entries(o).sort((a, b) => b[1] - a[1])
+  const xs = todos ? todas : todas.slice(0, 10), max = Math.max(1, ...xs.map(x => x[1])), tot = Object.values(o).reduce((s, n) => s + n, 0)
   if (!xs.length) return <p className="vacio">Aún no hay nada aquí.</p>
   return <>
     <div className="modo"><button type="button" className={!pct ? 'on' : ''} onClick={() => setPct(false)}>Series</button><button type="button" className={pct ? 'on' : ''} onClick={() => setPct(true)}>% de tu entreno</button></div>
@@ -31,6 +34,7 @@ function Lista({ o, sem }: { o: Record<string, number>, sem: Record<string, numb
         </div>}
       </div>
     })}
+    {todas.length > 10 && <div className="modo" style={{ marginTop: 8 }}><button type="button" onClick={() => setTodos(!todos)}>{todos ? 'Ver solo los 10 primeros' : `Ver todos (${todas.length})`}</button></div>}
     <p className="nota">Toca uno para ver cómo lo has trabajado semana a semana.</p>
   </>
 }
