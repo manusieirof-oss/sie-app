@@ -923,7 +923,7 @@ export default function FichaPacientePage() {
           </label>}
         </div>
 
-        <div style={{flex:editando?1:'0 1 auto',minWidth:0}}>
+        <div className="pat-datos" style={{flex:editando?1:'0 1 auto',minWidth:0}}>
           {editando ? (
             <div style={{display:'grid',gridTemplateColumns:'repeat(3,1fr)',gap:8}}>
               {[['nombre','Nombre'],['apellidos','Apellidos'],['nombre_clinica','Nombre en clínica'],['dni','DNI'],['telefono','Teléfono'],['email','Email'],['altura_cm','Altura (cm)'],['peso_kg','Peso (kg)']].map(([k,l])=>(
@@ -991,9 +991,9 @@ export default function FichaPacientePage() {
           </div>
         )}
 
-        <div style={{flex:1}}/>
+        <div className="pat-hueco" style={{flex:1}}/>
 
-        <div style={{display:'flex',gap:6,alignItems:'center',flexShrink:0}}>
+        <div className="pat-acciones" style={{display:'flex',gap:6,alignItems:'center',flexShrink:0}}>
           {editando ? (
             <>
               <button className="btn btn-d btn-sm" onClick={()=>{setForm(pac);setEditando(false)}}>Cancelar</button>
