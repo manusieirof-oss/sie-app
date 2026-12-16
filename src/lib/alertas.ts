@@ -150,3 +150,21 @@ export async function seguirMolestia(m: any, s: { como?: 'mejor' | 'igual' | 'pe
     titulo: `Molestia: ${m.zona} — ${como}${eva != null && s.como !== 'curada' ? ` (EVA ${eva}/10)` : ''} (${donde})`, descripcion: nota || null, fecha: h })
   return { ok: true as const }
 }
+
+/**
+ * ESTADO DE UNA PATOLOGÍA (desde el taller): activa, crónica o resuelta. Una resuelta deja
+ * de salir y de avisar en el taller (p. ej. una rotura de hace años). Queda en su historial
+ * con la fecha y quién, igual que si se cambia en la ficha o en la revaloración.
+ */
+export async function estadoPatologia(pt: any, estado: 'activa' | 'cronica' | 'resuelta', donde = 'taller') {
+  if (!pt?.id || pt.estado === estado) return { ok: true as const, nada: true }
+  const h = hoy(), dd = h.slice(8, 10) + '/' + h.slice(5, 7)
+  const autor = await miNombre()
+  const lbl: Record<string, string> = { activa: 'Activa', cronica: 'Crónica', resuelta: 'Resuelta' }
+  const linea = `${dd} · en el ${donde}: pasa a ${lbl[estado].toLowerCase()}${autor ? ` (${autor.split(/\s+/)[0]})` : ''}`
+  const { error } = await supabase.from('patologias').update({ estado, descripcion: [pt.descripcion, linea].filter(Boolean).join('\n') }).eq('id', pt.id)
+  if (error) return { ok: false as const, error: error.message }
+  await supabase.from('eventos_paciente').insert({ paciente_id: pt.paciente_id, tipo: estado === 'resuelta' ? 'patologia_resuelta' : 'patologia',
+    titulo: `Patología ${pt.nombre}: ${lbl[estado]} (${donde})`, fecha: h })
+  return { ok: true as const }
+}

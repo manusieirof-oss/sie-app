@@ -1,6 +1,6 @@
 'use client'
 import { esDeApp, limpiarApp } from '@/lib/actualmente'
-import { seguirMolestia } from '@/lib/alertas'
+import { seguirMolestia, estadoPatologia } from '@/lib/alertas'
 import { useEffect, useRef, useState } from 'react'
 import { supabase } from '@/lib/supabase'
 import { Ic } from '@/lib/icons'
@@ -204,6 +204,7 @@ function Chapa({ it, esMol }: { it: any, esMol: boolean }) {
       ))}
       {notas && <div style={{ fontSize: 12, color: 'var(--gr)', whiteSpace: 'pre-wrap', marginTop: 6, paddingTop: 6, borderTop: '1px solid var(--bd)', maxHeight: 180, overflow: 'auto', lineHeight: 1.45 }}>{esDeApp(it) ? limpiarApp(notas) : notas}</div>}
       {esMol && it.id && <ActualizarMolestia m={it} onHecho={() => setAbierto(false)}/>}
+      {!esMol && it.id && <EstadoPatologia pt={it} onHecho={() => setAbierto(false)}/>}
     </Flotante>
   </>
 }
@@ -225,6 +226,33 @@ function ChapaNota({ n }: { n: any }) {
       <div style={{ fontSize: 13, whiteSpace: 'pre-wrap', lineHeight: 1.45 }}>{t}</div>
     </Flotante>
   </>
+}
+/** ACTIVA, CRÓNICA O YA NO (resuelta) desde el taller: lo resuelto deja de salir y de avisar. */
+function EstadoPatologia({ pt, onHecho }: { pt: any, onHecho: () => void }) {
+  const [ocupado, setOcupado] = useState(false)
+  const [msg, setMsg] = useState('')
+  async function poner(e: 'activa' | 'cronica' | 'resuelta') {
+    if (e === 'resuelta' && !confirm(`¿Dar «${pt.nombre}» por resuelta? Deja de salir y de avisar en el taller (queda en su historial).`)) return
+    setOcupado(true); setMsg('')
+    const r = await estadoPatologia(pt, e)
+    setOcupado(false)
+    if (!r.ok) { setMsg('No se ha podido guardar: ' + r.error); return }
+    window.dispatchEvent(new CustomEvent('sie-alertas', { detail: pt.paciente_id }))
+    onHecho()
+  }
+  const b = (on: boolean): any => ({ fontFamily: 'inherit', fontSize: 11.5, padding: '3px 10px', borderRadius: 99, cursor: on ? 'default' : 'pointer',
+    border: `1px solid ${on ? 'var(--g)' : 'var(--bd)'}`, background: on ? 'var(--g)' : 'var(--w)', color: on ? '#fff' : 'var(--gr)' })
+  return (
+    <div style={{ marginTop: 8, paddingTop: 8, borderTop: '1px solid var(--bd)' }}>
+      <div style={{ fontSize: 9, fontWeight: 600, color: 'var(--grl)', textTransform: 'uppercase', letterSpacing: .4, marginBottom: 5 }}>Estado</div>
+      <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
+        <button type="button" disabled={ocupado} style={b(pt.estado === 'activa')} onClick={() => poner('activa')}>Activa</button>
+        <button type="button" disabled={ocupado} style={b(pt.estado === 'cronica')} onClick={() => poner('cronica')}>Crónica</button>
+        <button type="button" disabled={ocupado} style={b(false)} onClick={() => poner('resuelta')}>Ya no (resuelta)</button>
+      </div>
+      {msg && <div style={{ fontSize: 11.5, color: 'var(--red)', marginTop: 4 }}>{msg}</div>}
+    </div>
+  )
 }
 function ActualizarMolestia({ m, onHecho }: { m: any, onHecho: () => void }) {
   const [como, setComo] = useState<'mejor' | 'igual' | 'peor' | 'curada' | null>(null)
