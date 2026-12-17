@@ -382,7 +382,9 @@ export default function FichaPacientePage() {
       supabase.from('patologias').select('*').eq('paciente_id',id).order('created_at',{ascending:false}),
       supabase.from('medicamentos').select('*').eq('paciente_id',id),
       supabase.from('escalas').select('*').eq('paciente_id',id).order('fecha',{ascending:false}).limit(12),
-      supabase.from('citas').select('id,fecha,hora,sala,tipo,estado,sesion_id,notas').eq('paciente_id',id).order('fecha',{ascending:false}).limit(50),
+      // Todas las YA PASADAS (hasta hoy): antes eran las 50 últimas, y con las citas
+      // programadas para meses vista eran todas futuras → asistencia 0 %.
+      traerTodo<any>((d,h)=>supabase.from('citas').select('id,fecha,hora,sala,tipo,estado,sesion_id,notas').eq('paciente_id',id).lte('fecha',new Date().toISOString().slice(0,10)).order('fecha',{ascending:false}).range(d,h)).then(r=>({ data: r.filas })),
       supabase.from('sesiones').select('*').eq('paciente_id',id).order('created_at',{ascending:false}).limit(5),
     ])
     const [{ data: t }, { data: td }, { data: alg }, { data: intol }, { data: dep }, oper] = await Promise.all([

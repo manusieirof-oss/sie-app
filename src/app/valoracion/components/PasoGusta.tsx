@@ -36,6 +36,6 @@ export default function PasoGusta({ form, up, modo, previo }: any) {
       </div>
     </div>
     {/* DESDE LA ÚLTIMA VALORACIÓN: cifras, cuerpo 3D, cómo estaba y lo que pidió, junto a las píldoras. */}
-    {modo === 'revaloracion' && pid && anterior?.fecha && <div style={{ marginTop: 8 }}><DesdeUltima pacienteId={pid} anterior={anterior} borgHoy={form.borg} estresHoy={form.estres}/></div>}
+    {modo === 'revaloracion' && pid && <div style={{ marginTop: 8 }}><DesdeUltima pacienteId={pid} anterior={anterior} borgHoy={form.borg} estresHoy={form.estres}/></div>}
   </>)
 }

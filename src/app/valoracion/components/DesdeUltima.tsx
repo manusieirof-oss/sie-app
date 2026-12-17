@@ -21,7 +21,23 @@ const semanasEntre = (desde: string) => Math.max(1, (Date.now() - new Date(desde
 export default function DesdeUltima({ pacienteId, anterior, borgHoy, estresHoy }: {
   pacienteId: string, anterior: any, borgHoy?: number | null, estresHoy?: number | null
 }) {
-  const desde = String(anterior?.fecha || '').slice(0, 10)
+  // DESDE CUÁNDO: la última valoración ANTERIOR A HOY (si la de hoy ya se guardó, no vale:
+  // daría un periodo vacío). Si no hay ninguna en SIE, desde su primera clase hecha.
+  const hoy0 = new Date().toISOString().slice(0, 10)
+  const [desdeBD, setDesdeBD] = useState<{ f: string, tipo: 'valoracion' | 'primera' } | null>(null)
+  useEffect(() => {
+    let vivo = true
+    ;(async () => {
+      const { data: v } = await supabase.from('valoraciones').select('fecha').eq('paciente_id', pacienteId).lt('fecha', hoy0).order('fecha', { ascending: false }).limit(1)
+      if (v?.[0]?.fecha) { if (vivo) setDesdeBD({ f: String(v[0].fecha).slice(0, 10), tipo: 'valoracion' }); return }
+      const { data: c } = await supabase.from('citas').select('fecha').eq('paciente_id', pacienteId).eq('estado', 'realizada').order('fecha').limit(1)
+      if (vivo) setDesdeBD(c?.[0]?.fecha ? { f: String(c[0].fecha).slice(0, 10), tipo: 'primera' } : null)
+    })()
+    return () => { vivo = false }
+  }, [pacienteId]) // eslint-disable-line react-hooks/exhaustive-deps
+  const desde = desdeBD?.f || ''
+  // Lo «de la última vez» solo si es de antes de hoy (la de hoy guardada no cuenta).
+  const antes = anterior && String(anterior.fecha || '').slice(0, 10) < hoy0 ? anterior : null
   const [abierto, setAbierto] = useState(true)
   const [cifras, setCifras] = useState<{ hechas: number, faltas: number, canceladas: number, pctSesion: number | null } | null>(null)
   const [gusta, setGusta] = useState<any>(null)
@@ -83,7 +99,7 @@ export default function DesdeUltima({ pacienteId, anterior, borgHoy, estresHoy }
   return (
     <div className="card" style={{ marginBottom: 8 }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer' }} onClick={() => setAbierto(a => !a)}>
-        <div className="card-title" style={{ margin: 0 }}>Desde la última valoración · {fecha(desde)} → hoy</div>
+        <div className="card-title" style={{ margin: 0 }}>{desdeBD?.tipo === 'primera' ? 'Desde su primera clase' : 'Desde la última valoración'} · {fecha(desde)} → hoy</div>
         <span style={{ marginLeft: 'auto', fontSize: 12, color: 'var(--grl)' }}>{abierto ? 'Plegar ▴' : 'Ver ▾'}</span>
       </div>
       {abierto && <>
@@ -97,7 +113,7 @@ export default function DesdeUltima({ pacienteId, anterior, borgHoy, estresHoy }
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(260px,1fr))', gap: 10, marginBottom: 12 }}>
           <div style={{ border: '1px solid var(--bd)', borderRadius: 12, padding: '10px 12px' }}>
             {tit('Cómo se encontraba la última vez')}
-            {([['Bienestar', anterior?.borg, borgHoy, true], ['Estrés', anterior?.estres, estresHoy, false]] as [string, any, any, boolean][]).map(([n, a, h, masEsMejor]) => {
+            {([['Bienestar', antes?.borg, borgHoy, true], ['Estrés', antes?.estres, estresHoy, false]] as [string, any, any, boolean][]).map(([n, a, h, masEsMejor]) => {
               const d = dif(h, a)
               return <div key={n} style={{ display: 'flex', gap: 8, alignItems: 'baseline', fontSize: 13, marginBottom: 5 }}>
                 <span style={{ width: 80 }}>{n}</span><b>{a != null ? `${a}/10` : '—'}</b>
