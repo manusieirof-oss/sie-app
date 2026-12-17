@@ -29,7 +29,7 @@ export const ESTILO_GEMINI = `Hazme UNA sola imagen con una cuadrícula de FILAS
 - El material (mancuernas, gomas, banco, cajón, pared, fitball, barra…) en gris liso.
 - Fondo blanco puro en todas las viñetas, sin suelo de color, sin sombras grandes.
 - La figura centrada y ENTERA en cada viñeta (con los pies y las manos dentro), del mismo tamaño en todas.
-- Muy importante: NO escribas ningún texto, nombre ni número en la imagen.
+- Muy importante: NO escribas ningún texto, nombre ni número en la imagen. Sin flechas y sin marcos ni recuadros alrededor de cada viñeta.
 - Fíjate bien en la postura y en la zona amarilla que pido en cada uno: son lo más importante.
 - Figura neutra, como un maniquí de dibujo: ni de hombre ni de mujer, sin pechos, sin caderas marcadas, sin ombligo ni pezones ni detalles del cuerpo. Silueta sencilla y lisa, igual que en las imágenes de referencia.
 - MUY IMPORTANTE, la dirección de la fuerza: dibuja de dónde viene la resistencia y hacia dónde empuja o tira la persona. En máquinas, la almohadilla va en el lado contra el que se empuja: en ADUCCIÓN (cerrar las piernas o el brazo hacia el cuerpo) las almohadillas van por DENTRO de las rodillas y la pierna o el brazo se mueve hacia el centro del cuerpo; en ABDUCCIÓN (abrir) van por FUERA y se mueve hacia fuera. En poleas y gomas, el cable o la goma sale del anclaje y queda tenso en sentido CONTRARIO al movimiento, enganchado solo a la mano o al tobillo que trabaja.
@@ -79,6 +79,19 @@ export async function cortarHoja(archivo: Blob, filas = 3, cols = 3): Promise<Bl
     cx.fillStyle = '#fff'; cx.fillRect(0, 0, w, h); cx.drawImage(bmp, x0, y0, w, h, 0, 0, w, h)
     const img = cx.getImageData(0, 0, w, h), d = img.data
     const oscuro = (i: number) => Math.min(d[i], d[i + 1], d[i + 2]) < 200
+    // MARCOS: a veces Gemini dibuja un recuadro en cada viñeta. Líneas casi enteras (>80 %)
+    // cerca del borde (15 % exterior) → se borran. Las mesas o barras del dibujo no llegan a tanto.
+    const blanco = (x: number, y: number) => { const i = (y * w + x) * 4; d[i] = d[i + 1] = d[i + 2] = 255 }
+    for (let y = 0; y < h; y++) {
+      if (y > h * 0.15 && y < h * 0.85) continue
+      let n = 0; for (let x = 0; x < w; x++) if (oscuro((y * w + x) * 4)) n++
+      if (n > w * 0.8) for (let yy = Math.max(0, y - 3); yy <= Math.min(h - 1, y + 3); yy++) for (let x = 0; x < w; x++) blanco(x, yy)
+    }
+    for (let x = 0; x < w; x++) {
+      if (x > w * 0.15 && x < w * 0.85) continue
+      let n = 0; for (let y = 0; y < h; y++) if (oscuro((y * w + x) * 4)) n++
+      if (n > h * 0.8) for (let xx = Math.max(0, x - 3); xx <= Math.min(w - 1, x + 3); xx++) for (let y = 0; y < h; y++) blanco(xx, y)
+    }
     // Filas con algo dibujado, agrupadas en bandas separadas por blanco.
     const lleno: boolean[] = []
     for (let y = 0; y < h; y++) { let n = 0; for (let x = 0; x < w; x += 2) if (oscuro((y * w + x) * 4)) n++; lleno.push(n > 1) }
