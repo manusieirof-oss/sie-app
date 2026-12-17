@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { supabase } from '@/lib/supabase'
 import { traerTodo } from '@/lib/paginar'
 import { categoriaDe } from '@/lib/etiquetas'
-import { esFoto } from '@/lib/coloresIguales'
+import { esFoto, rgb2hsl } from '@/lib/coloresIguales'
 import { textoTanda, cortarHoja, rejilla } from '@/lib/hojaGemini'
 
 // ---------------------------------------------------------------------------
@@ -29,6 +29,29 @@ async function esFotoUrl(url: string) {
   return esFoto(x.getImageData(0, 0, 160, 160).data)
 }
 
+/** Cuánto encaja con el estilo. <0,5 = sospechosa (foto, colores cambiados o invertidos, fondo de color);
+ *  dentro de cada grupo, más alto = más verde azulado (el color del cuerpo). */
+async function encajePaleta(url: string) {
+  const r = await fetch(url, { mode: 'cors', cache: 'force-cache' }); if (!r.ok) throw new Error('x')
+  const b = await createImageBitmap(await r.blob())
+  const c = document.createElement('canvas'); c.width = c.height = 120
+  const x = c.getContext('2d', { willReadFrequently: true })!; x.fillStyle = '#fff'; x.fillRect(0, 0, 120, 120); x.drawImage(b, 0, 0, 120, 120)
+  const d = x.getImageData(0, 0, 120, 120).data
+  let n = 0, v = 0, a = 0, fondo = 0
+  for (const [cx, cy] of [[2, 2], [117, 2], [2, 117], [117, 117]]) { const i = (cy * 120 + cx) * 4; if (Math.min(d[i], d[i + 1], d[i + 2]) < 225) fondo++ }
+  for (let i = 0; i < d.length; i += 4) {
+    if (Math.min(d[i], d[i + 1], d[i + 2]) > 232) continue
+    n++
+    const [h, sa, l] = rgb2hsl(d[i], d[i + 1], d[i + 2])
+    if (h >= 165 && h <= 205 && sa > .12 && l > .12 && l < .75) v++
+    else if (h >= 30 && h <= 65 && sa > .3 && l > .35) a++
+  }
+  if (n < 50) return 1
+  const fv = v / n, fa = a / n
+  const rara = fv < .35 || fa > fv || fondo >= 2
+  return rara ? fv * .49 : .5 + fv * .5
+}
+
 export default function Ilustraciones() {
   const [ejs, setEjs] = useState<any[] | null>(null)
   const [ets, setEts] = useState<any[]>([])
@@ -41,6 +64,11 @@ export default function Ilustraciones() {
   const [abierta, setAbierta] = useState<number | null>(null)
   const [cortes, setCortes] = useState<Corte[] | null>(null)
   const [msg, setMsg] = useState('')
+  // REPASO A MANO: todas las imágenes que no son de Gemini, para marcar las que hay que rehacer.
+  const [repaso, setRepaso] = useState<string[] | null>(null)
+  const [encaje, setEncaje] = useState<Record<string, number>>({})
+  const [marcadas, setMarcadas] = useState<string[]>([])
+  const [midiendo, setMidiendo] = useState<number | null>(null)
   const [editando, setEditando] = useState<string | null>(null)
   const [textoEd, setTextoEd] = useState('')
   const [guardandoEd, setGuardandoEd] = useState(false)
@@ -148,6 +176,33 @@ export default function Ilustraciones() {
   }
 
   const pendTotal = tandas.flat().filter(id => !hecho(id)).length
+
+  function abrirRepaso() {
+    const enTanda = new Set(tandas.flat())
+    const ids = (ejs || []).filter(e => !String(e.imagen_url || '').includes('/ejercicios-ia/') && !enTanda.has(e.id)).map(e => e.id)
+    setRepaso(ids); setMarcadas(ids.filter(id => !porId[id]?.imagen_url))
+  }
+  async function medir() {
+    if (!repaso) return
+    const m: Record<string, number> = { ...encaje }
+    for (let i = 0; i < repaso.length; i++) {
+      const e = porId[repaso[i]]; setMidiendo(i + 1)
+      if (!e?.imagen_url || m[e.id] != null) continue
+      try { m[e.id] = await encajePaleta(e.imagen_url) } catch { m[e.id] = 0 }
+      if (i % 20 === 0) setEncaje({ ...m })
+    }
+    setEncaje(m); setMidiendo(null)
+    setRepaso(r => [...(r || [])].sort((a, b) => (m[a] ?? -1) - (m[b] ?? -1)))
+  }
+  async function anadirATandas() {
+    if (!marcadas.length) return
+    const ids = [...marcadas].sort((a, b) => familia(porId[a]).localeCompare(familia(porId[b]), 'es') || String(porId[a].nombre).localeCompare(porId[b].nombre, 'es'))
+    const t = [...tandas]; for (let i = 0; i < ids.length; i += 9) t.push(ids.slice(i, i + 9))
+    const m = { ...motivo }; ids.forEach(id => { m[id] = porId[id]?.imagen_url ? 'foto' : 'falta' })
+    setTandas(t); setMotivo(m)
+    await supabase.from('ajustes').upsert({ clave: CLAVE_T, valor: JSON.stringify({ tandas: t, motivo: m }) }, { onConflict: 'clave' })
+    setRepaso(null); setMarcadas([]); setMsg(`✓ Añadidas ${ids.length} en ${Math.ceil(ids.length / 9)} tandas nuevas, al final.`)
+  }
   return (
     <div style={{ maxWidth: 1100, margin: '0 auto' }}>
       <h1 style={{ fontSize: 22, fontWeight: 600, marginBottom: 6 }}>Ilustraciones para la biblioteca (Gemini, de 9 en 9)</h1>
@@ -164,6 +219,31 @@ export default function Ilustraciones() {
         </>}
       </div>
       {msg && <div style={{ margin: '8px 0', fontSize: 14, color: msg.startsWith('✓') ? 'var(--gd)' : 'var(--red)' }}>{msg}</div>}
+      {ejs && tandas.length > 0 && <div className="card" style={{ marginTop: 10 }}>
+        <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
+          <b>🔎 Repasar a mano las demás imágenes</b>
+          <span style={{ flex: 1 }}/>
+          {repaso ? <button className="btn" onClick={() => setRepaso(null)}>Cerrar</button> : <button className="btn" onClick={abrirRepaso}>Abrir</button>}
+        </div>
+        {repaso && <>
+          <div style={{ fontSize: 13, color: 'var(--gr)', margin: '6px 0' }}>{repaso.length} ejercicios con imagen que no es de Gemini y no están en ninguna tanda. Toca las que haya que rehacer (fotos, colores raros, muy musculadas…) y añádelas. «Ordenar por colores» pone primero las que menos se parecen al estilo.</div>
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 8 }}>
+            <button className="btn" disabled={midiendo != null} onClick={medir}>{midiendo != null ? `Mirando colores… ${midiendo} de ${repaso.length}` : 'Ordenar por colores'}</button>
+            {Object.keys(encaje).length > 0 && <button className="btn" onClick={() => setMarcadas(m => Array.from(new Set([...m, ...repaso.filter(id => (encaje[id] ?? 1) < .5)])))}>Marcar las de colores raros ({repaso.filter(id => (encaje[id] ?? 1) < .5).length})</button>}
+            <button className="btn btn-p" disabled={!marcadas.length} onClick={anadirATandas}>Añadir {marcadas.length} a tandas nuevas</button>
+          </div>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(104px,1fr))', gap: 8 }}>
+            {repaso.map(id => { const e = porId[id], on = marcadas.includes(id); return (
+              <button key={id} onClick={() => setMarcadas(m => on ? m.filter(x => x !== id) : [...m, id])} title={e?.nombre}
+                style={{ border: on ? '3px solid var(--red)' : '1px solid var(--bd)', borderRadius: 10, background: '#fff', padding: 3, cursor: 'pointer', textAlign: 'left', position: 'relative' }}>
+                {e?.imagen_url ? <img src={e.imagen_url} alt="" loading="lazy" style={{ width: '100%', aspectRatio: '1', objectFit: 'contain' }}/> : <div style={{ aspectRatio: '1', display: 'grid', placeItems: 'center', fontSize: 11 }}>Sin imagen</div>}
+                {on && <span style={{ position: 'absolute', top: 4, right: 6, color: 'var(--red)', fontWeight: 700 }}>↺</span>}
+                {encaje[id] != null && encaje[id] < .5 && <span style={{ position: 'absolute', top: 4, left: 6, fontSize: 12 }}>⚠</span>}
+                <div style={{ fontSize: 11, lineHeight: 1.25, color: 'var(--gr)', marginTop: 2 }}>{e?.nombre}</div>
+              </button>) })}
+          </div>
+        </>}
+      </div>}
       {repetir.length > 0 && <div className="card" style={{ marginTop: 10 }}>
         <b>↺ Para repetir ({repetir.length})</b>
         <div style={{ fontSize: 13, color: 'var(--gr)', margin: '4px 0 6px' }}>Tienen dibujo pero no vale del todo: vuelven a salir pendientes en su tanda. Al guardar uno nuevo sale de esta lista.</div>
