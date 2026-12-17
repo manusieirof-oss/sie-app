@@ -23,6 +23,7 @@ Orden de las viñetas (de izquierda a derecha y de arriba abajo):`
 export const ESTILO_GEMINI = `Hazme UNA sola imagen con una cuadrícula de FILAS filas y COLS columnas (N viñetas iguales, cuadradas), separadas por un margen blanco fino. En cada viñeta, un ejercicio distinto, con el mismo estilo de dibujo que las ilustraciones que ya me has hecho, pero con un cuerpo más normal:
 
 - Maniquí plano 2D, sin cara, descalzo.
+- PROPORCIONES de adulto normal: la cabeza pequeña (más o menos 1/7 de la altura), nunca cabezona, también en los ejercicios de cuello.
 - Cuerpo de complexión media y normal, nada musculado: sin abdominales ni pectorales marcados, sin músculos dibujados, con muy pocas líneas dentro del cuerpo. Solo destaca el músculo que trabaja, en amarillo.
 - Figura en verde azulado liso con contorno oscuro fino.
 - La zona del cuerpo que trabaja, en amarillo suave, como una mancha lisa (sin dibujar las fibras ni el contorno de cada músculo).
