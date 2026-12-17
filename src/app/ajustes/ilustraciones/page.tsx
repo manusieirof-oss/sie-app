@@ -153,7 +153,7 @@ export default function Ilustraciones() {
             {/* LO QUE TIENE AHORA cada uno (la foto real o nada), para decidir si cambiarla. */}
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 8 }}>{t.map((id, k) => (
               <div key={id} title={porId[id]?.nombre} style={{ width: 96, fontSize: 11.5, color: 'var(--gr)', textDecoration: hecho(id) ? 'line-through' : 'none' }}>
-                {porId[id]?.imagen_url ? <img src={porId[id].imagen_url} alt="" loading="lazy" style={{ width: 96, height: 96, objectFit: 'cover', borderRadius: 8, border: '1px solid var(--bd)', background: '#fff' }}/>
+                {porId[id]?.imagen_url ? <a href={porId[id].imagen_url} target="_blank" rel="noreferrer" title="Ver en grande"><img src={porId[id].imagen_url} alt="" loading="lazy" style={{ width: 96, height: 96, objectFit: 'contain', borderRadius: 8, border: '1px solid var(--bd)', background: '#fff' }}/></a>
                   : <div style={{ width: 96, height: 96, borderRadius: 8, border: '1px dashed var(--bd)', display: 'grid', placeItems: 'center', fontSize: 11 }}>Sin imagen</div>}
                 <div style={{ marginTop: 3, lineHeight: 1.3 }}>{k + 1}. {porId[id]?.nombre}{motivo[id] === 'foto' ? ' 📷' : ''}</div>
               </div>))}</div>
@@ -171,7 +171,7 @@ export default function Ilustraciones() {
                       <div style={{ position: 'relative' }}>
                         <img src={c.url} alt="" style={{ width: '100%', aspectRatio: '1', objectFit: 'contain' }}/>
                         {porId[pend(t)[k]]?.imagen_url && <img src={porId[pend(t)[k]].imagen_url} alt="" title="La que tiene ahora"
-                          style={{ position: 'absolute', left: 4, top: 4, width: '34%', aspectRatio: '1', objectFit: 'cover', borderRadius: 6, border: '2px solid #fff', boxShadow: '0 1px 6px rgba(0,0,0,.25)' }}/>}
+                          style={{ position: 'absolute', left: 4, top: 4, width: '34%', aspectRatio: '1', objectFit: 'contain', background: '#fff', borderRadius: 6, border: '2px solid #fff', boxShadow: '0 1px 6px rgba(0,0,0,.25)' }}/>}
                       </div>
                       <div style={{ fontSize: 12, display: 'flex', gap: 6, alignItems: 'center' }}>
                         <input type="checkbox" checked={c.ok} onChange={e => setCortes(cs => cs!.map((x, j) => j === k ? { ...x, ok: e.target.checked } : x))}/>
