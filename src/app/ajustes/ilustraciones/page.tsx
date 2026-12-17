@@ -150,7 +150,13 @@ export default function Ilustraciones() {
               <span style={{ flex: 1 }}/>
               <button className="btn" onClick={() => { setAbierta(abierta === ti ? null : ti); setCortes(null); setMsg('') }}>{abierta === ti ? 'Cerrar' : 'Abrir'}</button>
             </div>
-            <div style={{ fontSize: 12.5, color: 'var(--gr)', marginTop: 6 }}>{t.map((id, k) => <span key={id} style={{ marginRight: 10, textDecoration: hecho(id) ? 'line-through' : 'none' }}>{k + 1}. {porId[id]?.nombre}{motivo[id] === 'foto' ? ' 📷' : ''}</span>)}</div>
+            {/* LO QUE TIENE AHORA cada uno (la foto real o nada), para decidir si cambiarla. */}
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 8 }}>{t.map((id, k) => (
+              <div key={id} title={porId[id]?.nombre} style={{ width: 96, fontSize: 11.5, color: 'var(--gr)', textDecoration: hecho(id) ? 'line-through' : 'none' }}>
+                {porId[id]?.imagen_url ? <img src={porId[id].imagen_url} alt="" loading="lazy" style={{ width: 96, height: 96, objectFit: 'cover', borderRadius: 8, border: '1px solid var(--bd)', background: '#fff' }}/>
+                  : <div style={{ width: 96, height: 96, borderRadius: 8, border: '1px dashed var(--bd)', display: 'grid', placeItems: 'center', fontSize: 11 }}>Sin imagen</div>}
+                <div style={{ marginTop: 3, lineHeight: 1.3 }}>{k + 1}. {porId[id]?.nombre}{motivo[id] === 'foto' ? ' 📷' : ''}</div>
+              </div>))}</div>
             {abierta === ti && <div style={{ marginTop: 10 }}>
               <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 8 }}>
                 <button className="btn btn-p" onClick={() => copiar(t)}>📋 Copiar el mensaje para Gemini</button>
@@ -161,7 +167,12 @@ export default function Ilustraciones() {
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(160px,1fr))', gap: 8, marginTop: 10 }}>
                   {cortes.map((c, k) => (
                     <label key={k} style={{ border: `2px solid ${c.ok ? 'var(--g)' : 'var(--bd)'}`, borderRadius: 10, padding: 6, background: '#fff', cursor: 'pointer', opacity: c.ok ? 1 : .5 }}>
-                      <img src={c.url} alt="" style={{ width: '100%', aspectRatio: '1', objectFit: 'contain' }}/>
+                      {/* ANTES Y DESPUÉS: la que tiene ahora (pequeña) y la nueva. */}
+                      <div style={{ position: 'relative' }}>
+                        <img src={c.url} alt="" style={{ width: '100%', aspectRatio: '1', objectFit: 'contain' }}/>
+                        {porId[pend(t)[k]]?.imagen_url && <img src={porId[pend(t)[k]].imagen_url} alt="" title="La que tiene ahora"
+                          style={{ position: 'absolute', left: 4, top: 4, width: '34%', aspectRatio: '1', objectFit: 'cover', borderRadius: 6, border: '2px solid #fff', boxShadow: '0 1px 6px rgba(0,0,0,.25)' }}/>}
+                      </div>
                       <div style={{ fontSize: 12, display: 'flex', gap: 6, alignItems: 'center' }}>
                         <input type="checkbox" checked={c.ok} onChange={e => setCortes(cs => cs!.map((x, j) => j === k ? { ...x, ok: e.target.checked } : x))}/>
                         {k + 1}. {porId[pend(t)[k]]?.nombre || '(sobra)'}
