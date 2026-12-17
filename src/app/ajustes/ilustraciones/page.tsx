@@ -18,7 +18,7 @@ import { textoTanda, cortarHoja, rejilla } from '@/lib/hojaGemini'
 // Lo cambiado se apunta (ajustes 'ilustraciones_ia': nueva → anterior) para poder deshacer.
 // ---------------------------------------------------------------------------
 
-const CLAVE_T = 'tandas_gemini', CLAVE_H = 'ilustraciones_ia'
+const CLAVE_T = 'tandas_gemini', CLAVE_H = 'ilustraciones_ia', CLAVE_R = 'ilustraciones_repetir'
 type Corte = { blob: Blob, url: string, ok: boolean }
 
 async function esFotoUrl(url: string) {
@@ -35,6 +35,8 @@ export default function Ilustraciones() {
   const [tandas, setTandas] = useState<string[][]>([])
   const [motivo, setMotivo] = useState<Record<string, 'falta' | 'foto'>>({})
   const [hechos, setHechos] = useState<Record<string, string>>({})
+  // PARA REPETIR: ya tienen dibujo pero no vale del todo; vuelven a salir pendientes en su tanda.
+  const [repetir, setRepetir] = useState<string[]>([])
   const [revisando, setRevisando] = useState<number | null>(null)
   const [abierta, setAbierta] = useState<number | null>(null)
   const [cortes, setCortes] = useState<Corte[] | null>(null)
@@ -47,13 +49,13 @@ export default function Ilustraciones() {
     Promise.all([
       traerTodo<any>((d, h) => supabase.from('ejercicios').select('id,nombre,descripcion,etiquetas,anatomia,imagen_url').order('nombre').range(d, h)),
       supabase.from('etiquetas').select('id,nombre,categoria,padre_id'),
-      supabase.from('ajustes').select('clave,valor').in('clave', [CLAVE_T, CLAVE_H]),
+      supabase.from('ajustes').select('clave,valor').in('clave', [CLAVE_T, CLAVE_H, CLAVE_R]),
     ]).then(([r, e, { data }]) => {
       setEjs(r.filas); setEts(e.data || [])
       ;(data || []).forEach((x: any) => {
         try {
           const v = JSON.parse(x.valor || '{}')
-          if (x.clave === CLAVE_T) { setTandas(v.tandas || []); setMotivo(v.motivo || {}) } else setHechos(v)
+          if (x.clave === CLAVE_T) { setTandas(v.tandas || []); setMotivo(v.motivo || {}) } else if (x.clave === CLAVE_R) setRepetir(Array.isArray(v) ? v : []); else setHechos(v)
         } catch {}
       })
     })
@@ -64,7 +66,8 @@ export default function Ilustraciones() {
   const nombreEt = (id: string) => etId[id]?.nombre || ''
   const catDe = (id: string) => etId[id] ? categoriaDe(ets, etId[id]) : ''
   const familia = (e: any) => (e.etiquetas || []).map((i: string) => etId[i]).find((t: any) => t && categoriaDe(ets, t) === 'familia')?.nombre || 'zzz'
-  const hecho = (id: string) => String(porId[id]?.imagen_url || '').includes('/ejercicios-ia/')
+  const hecho = (id: string) => String(porId[id]?.imagen_url || '').includes('/ejercicios-ia/') && !repetir.includes(id)
+  async function guardarRepetir(v: string[]) { setRepetir(v); await supabase.from('ajustes').upsert({ clave: CLAVE_R, valor: JSON.stringify(v) }, { onConflict: 'clave' }) }
 
   // ✏️ Corregir la descripción del ejercicio (se guarda en la biblioteca y entra en el mensaje).
   function editar(id: string) { setEditando(editando === id ? null : id); setTextoEd(porId[id]?.descripcion || '') }
@@ -128,6 +131,7 @@ export default function Ilustraciones() {
       h[url] = e.imagen_url || ''; nuevos[e.id] = url
     }
     await supabase.from('ajustes').upsert({ clave: CLAVE_H, valor: JSON.stringify(h) }, { onConflict: 'clave' })
+    if (repetir.some(id => nuevos[id])) await guardarRepetir(repetir.filter(id => !nuevos[id]))
     setHechos(h); setEjs(xs => (xs || []).map(x => nuevos[x.id] ? { ...x, imagen_url: nuevos[x.id] } : x))
     setCortes(null); setMsg(`✓ Guardadas ${Object.keys(nuevos).length}. Las que no marcaste siguen en la tanda para repetirlas.`)
   }
@@ -160,6 +164,11 @@ export default function Ilustraciones() {
         </>}
       </div>
       {msg && <div style={{ margin: '8px 0', fontSize: 14, color: msg.startsWith('✓') ? 'var(--gd)' : 'var(--red)' }}>{msg}</div>}
+      {repetir.length > 0 && <div className="card" style={{ marginTop: 10 }}>
+        <b>↺ Para repetir ({repetir.length})</b>
+        <div style={{ fontSize: 13, color: 'var(--gr)', margin: '4px 0 6px' }}>Tienen dibujo pero no vale del todo: vuelven a salir pendientes en su tanda. Al guardar uno nuevo sale de esta lista.</div>
+        {repetir.map(id => { const ti = tandas.findIndex(t => t.includes(id)); return <div key={id} style={{ fontSize: 14, padding: '2px 0' }}>· {porId[id]?.nombre || id}{ti >= 0 ? ` — tanda ${ti + 1}` : ''} <button className="btn" style={{ padding: '0 8px', fontSize: 12, marginLeft: 6 }} onClick={() => guardarRepetir(repetir.filter(x => x !== id))}>Quitar</button></div> })}
+      </div>}
 
       {tandas.map((t, ti) => {
         const quedan = t.filter(id => !hecho(id)).length
@@ -176,7 +185,8 @@ export default function Ilustraciones() {
                 {porId[id]?.imagen_url ? <a href={porId[id].imagen_url} target="_blank" rel="noreferrer" title="Ver en grande"><img src={porId[id].imagen_url} alt="" loading="lazy" style={{ width: 96, height: 96, objectFit: 'contain', borderRadius: 8, border: '1px solid var(--bd)', background: '#fff' }}/></a>
                   : <div style={{ width: 96, height: 96, borderRadius: 8, border: '1px dashed var(--bd)', display: 'grid', placeItems: 'center', fontSize: 11 }}>Sin imagen</div>}
                 <div style={{ marginTop: 3, lineHeight: 1.3 }}>{k + 1}. {porId[id]?.nombre}{motivo[id] === 'foto' ? ' 📷' : ''}{' '}
-                  <button onClick={() => editar(id)} title="Corregir la descripción" style={{ border: 0, background: editando === id ? 'var(--bd)' : 'none', borderRadius: 6, cursor: 'pointer', padding: '0 3px', fontSize: 13 }}>✏️</button></div>
+                  <button onClick={() => editar(id)} title="Corregir la descripción" style={{ border: 0, background: editando === id ? 'var(--bd)' : 'none', borderRadius: 6, cursor: 'pointer', padding: '0 3px', fontSize: 13 }}>✏️</button>
+                  {String(porId[id]?.imagen_url || '').includes('/ejercicios-ia/') && <button onClick={() => guardarRepetir(repetir.includes(id) ? repetir.filter(x => x !== id) : [...repetir, id])} title={repetir.includes(id) ? 'Quitar de «para repetir»' : 'Marcar para repetir'} style={{ border: 0, background: repetir.includes(id) ? 'var(--bd)' : 'none', borderRadius: 6, cursor: 'pointer', padding: '0 3px', fontSize: 13 }}>↺</button>}</div>
               </div>))}</div>
             {editando && t.includes(editando) && <div style={{ marginTop: 10, padding: 10, border: '1px solid var(--bd)', borderRadius: 10, background: 'var(--bg, #fafafa)' }}>
               <div style={{ fontWeight: 600, marginBottom: 4 }}>✏️ {porId[editando]?.nombre}</div>
