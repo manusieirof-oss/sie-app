@@ -6,9 +6,24 @@
 //    Gemini suele escribir debajo, se centra en un cuadrado blanco y el fondo queda blanco puro.
 import { blanquear } from '@/lib/fondoBlanco'
 
-export const ESTILO_GEMINI = `Hazme UNA sola imagen con una cuadrícula de FILAS filas y COLS columnas (N viñetas iguales, cuadradas), separadas por un margen blanco fino. En cada viñeta, un ejercicio distinto, con EXACTAMENTE el mismo estilo que las ilustraciones que ya me has hecho:
+/** Versión anterior (hasta la tanda 1), por si hay que volver: cambiar ESTILO_GEMINI por esta. */
+export const ESTILO_GEMINI_ANTERIOR = `Hazme UNA sola imagen con una cuadrícula de FILAS filas y COLS columnas (N viñetas iguales, cuadradas), separadas por un margen blanco fino. En cada viñeta, un ejercicio distinto, con EXACTAMENTE el mismo estilo que las ilustraciones que ya me has hecho:
 
 - Maniquí plano 2D, sin cara, no musculado, descalzo.
+- Figura en verde azulado liso con contorno oscuro fino.
+- La zona del cuerpo que trabaja, en amarillo suave.
+- El material (mancuernas, gomas, banco, cajón, pared, fitball, barra…) en gris liso.
+- Fondo blanco puro en todas las viñetas, sin suelo de color, sin sombras grandes.
+- La figura centrada y ENTERA en cada viñeta (con los pies y las manos dentro), del mismo tamaño en todas.
+- Muy importante: NO escribas ningún texto, nombre ni número en la imagen.
+- Fíjate bien en la postura y en la zona amarilla que pido en cada uno: son lo más importante.
+
+Orden de las viñetas (de izquierda a derecha y de arriba abajo):`
+
+export const ESTILO_GEMINI = `Hazme UNA sola imagen con una cuadrícula de FILAS filas y COLS columnas (N viñetas iguales, cuadradas), separadas por un margen blanco fino. En cada viñeta, un ejercicio distinto, con el mismo estilo de dibujo que las ilustraciones que ya me has hecho, pero con un cuerpo más normal:
+
+- Maniquí plano 2D, sin cara, descalzo.
+- Cuerpo de complexión media y normal, nada musculado: sin abdominales ni pectorales marcados, sin músculos dibujados, con muy pocas líneas dentro del cuerpo. Solo destaca el músculo que trabaja, en amarillo.
 - Figura en verde azulado liso con contorno oscuro fino.
 - La zona del cuerpo que trabaja, en amarillo suave.
 - El material (mancuernas, gomas, banco, cajón, pared, fitball, barra…) en gris liso.
