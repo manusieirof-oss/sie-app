@@ -180,12 +180,12 @@ export default function Ilustraciones() {
               </div>))}</div>
             {editando && t.includes(editando) && <div style={{ marginTop: 10, padding: 10, border: '1px solid var(--bd)', borderRadius: 10, background: 'var(--bg, #fafafa)' }}>
               <div style={{ fontWeight: 600, marginBottom: 4 }}>✏️ {porId[editando]?.nombre}</div>
-              <div style={{ fontSize: 12.5, color: 'var(--gr)', marginBottom: 6 }}>Cómo se hace. Pon también la dirección de la fuerza: de dónde tira la carga y hacia dónde se mueve (p. ej. «la polea tira hacia fuera; se lleva la pierna hacia dentro»). Lo más importante, al principio: a Gemini le llegan unas 450 letras.</div>
+              <div style={{ fontSize: 12.5, color: 'var(--gr)', marginBottom: 6 }}>Cómo se hace. Pon también la dirección de la fuerza: de dónde tira la carga y hacia dónde se mueve (p. ej. «la polea tira hacia fuera; se lleva la pierna hacia dentro»). Lo más importante, al principio: a Gemini le llegan unas 520 letras.</div>
               <textarea className="input" value={textoEd} onChange={e => setTextoEd(e.target.value)} style={{ width: '100%', minHeight: 110, fontSize: 14 }}/>
               <div style={{ display: 'flex', gap: 8, marginTop: 6, alignItems: 'center' }}>
                 <button className="btn btn-p" disabled={guardandoEd} onClick={guardarEd}>{guardandoEd ? 'Guardando…' : 'Guardar en la biblioteca'}</button>
                 <button className="btn" onClick={() => setEditando(null)}>Cancelar</button>
-                <span style={{ fontSize: 12, color: textoEd.length > 450 ? 'var(--red)' : 'var(--gr)' }}>{textoEd.length} letras</span>
+                <span style={{ fontSize: 12, color: textoEd.length > 520 ? 'var(--red)' : 'var(--gr)' }}>{textoEd.length} letras</span>
               </div>
             </div>}
             {abierta === ti && <div style={{ marginTop: 10 }}>
