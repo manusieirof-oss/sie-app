@@ -203,6 +203,36 @@ export default function Ilustraciones() {
     await supabase.from('ajustes').upsert({ clave: CLAVE_T, valor: JSON.stringify({ tandas: t, motivo: m }) }, { onConflict: 'clave' })
     setRepaso(null); setMarcadas([]); setMsg(`✓ Añadidas ${ids.length} en ${Math.ceil(ids.length / 9)} tandas nuevas, al final.`)
   }
+  // El panel de una tanda abierta (mensaje, subir hoja, cortes y guardar). También para «Para repetir».
+  const panel = (t: string[]) => (
+<div style={{ marginTop: 10 }}>
+              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 8 }}>
+                <button className="btn btn-p" onClick={() => copiar(t)}>📋 Copiar el mensaje para Gemini</button>
+                {msg && <span style={{ alignSelf: 'center', fontSize: 13, color: msg.startsWith('✓') ? 'var(--gd)' : 'var(--red)' }}>{msg}</span>}
+                <label className="btn" style={{ cursor: 'pointer' }}>⬆ Subir la hoja de Gemini<input type="file" accept="image/*" style={{ display: 'none' }} onChange={e => { const f = e.target.files?.[0]; if (f) subirHoja(f, pend(t).length); e.target.value = '' }}/></label>
+              </div>
+              <textarea id="texto-gemini" readOnly className="input" onFocus={e => e.currentTarget.select()} value={textoTanda(pend(t).map(id => porId[id]), nombreEt, catDe)} style={{ width: '100%', minHeight: 140, fontSize: 12 }}/>
+              {cortes && <>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(160px,1fr))', gap: 8, marginTop: 10 }}>
+                  {cortes.map((c, k) => (
+                    <label key={k} style={{ border: `2px solid ${c.ok ? 'var(--g)' : 'var(--bd)'}`, borderRadius: 10, padding: 6, background: '#fff', cursor: 'pointer', opacity: c.ok ? 1 : .5 }}>
+                      {/* ANTES Y DESPUÉS: la que tiene ahora (pequeña) y la nueva. */}
+                      <div style={{ position: 'relative' }}>
+                        <img src={c.url} alt="" style={{ width: '100%', aspectRatio: '1', objectFit: 'contain' }}/>
+                        {porId[pend(t)[k]]?.imagen_url && <img src={porId[pend(t)[k]].imagen_url} alt="" title="La que tiene ahora"
+                          style={{ position: 'absolute', left: 4, top: 4, width: '34%', aspectRatio: '1', objectFit: 'contain', background: '#fff', borderRadius: 6, border: '2px solid #fff', boxShadow: '0 1px 6px rgba(0,0,0,.25)' }}/>}
+                      </div>
+                      <div style={{ fontSize: 12, display: 'flex', gap: 6, alignItems: 'center' }}>
+                        <input type="checkbox" checked={c.ok} onChange={e => setCortes(cs => cs!.map((x, j) => j === k ? { ...x, ok: e.target.checked } : x))}/>
+                        {k + 1}. {porId[pend(t)[k]]?.nombre || '(sobra)'}
+                      </div>
+                    </label>))}
+                </div>
+                <button className="btn btn-p" style={{ marginTop: 10 }} onClick={() => guardar(t)}>✓ Guardar las marcadas en sus ejercicios</button>
+              </>}
+            </div>
+  )
+
   return (
     <div style={{ maxWidth: 1100, margin: '0 auto' }}>
       <h1 style={{ fontSize: 22, fontWeight: 600, marginBottom: 6 }}>Ilustraciones para la biblioteca (Gemini, de 9 en 9)</h1>
@@ -245,9 +275,13 @@ export default function Ilustraciones() {
         </>}
       </div>}
       {repetir.length > 0 && <div className="card" style={{ marginTop: 10 }}>
-        <b>↺ Para repetir ({repetir.length})</b>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+          <b>↺ Para repetir ({repetir.length})</b><span style={{ flex: 1 }}/>
+          <button className="btn" onClick={() => { setAbierta(abierta === -1 ? null : -1); setCortes(null); setMsg('') }}>{abierta === -1 ? 'Cerrar' : 'Hacerlas juntas'}</button>
+        </div>
         <div style={{ fontSize: 13, color: 'var(--gr)', margin: '4px 0 6px' }}>Tienen dibujo pero no vale del todo: vuelven a salir pendientes en su tanda. Al guardar uno nuevo sale de esta lista.</div>
         {repetir.map(id => { const ti = tandas.findIndex(t => t.includes(id)); return <div key={id} style={{ fontSize: 14, padding: '2px 0' }}>· {porId[id]?.nombre || id}{ti >= 0 ? ` — tanda ${ti + 1}` : ''} <button className="btn" style={{ padding: '0 8px', fontSize: 12, marginLeft: 6 }} onClick={() => guardarRepetir(repetir.filter(x => x !== id))}>Quitar</button></div> })}
+        {abierta === -1 && panel(repetir)}
       </div>}
 
       {tandas.map((t, ti) => {
@@ -278,32 +312,7 @@ export default function Ilustraciones() {
                 <span style={{ fontSize: 12, color: textoEd.length > 520 ? 'var(--red)' : 'var(--gr)' }}>{textoEd.length} letras</span>
               </div>
             </div>}
-            {abierta === ti && <div style={{ marginTop: 10 }}>
-              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 8 }}>
-                <button className="btn btn-p" onClick={() => copiar(t)}>📋 Copiar el mensaje para Gemini</button>
-                {msg && <span style={{ alignSelf: 'center', fontSize: 13, color: msg.startsWith('✓') ? 'var(--gd)' : 'var(--red)' }}>{msg}</span>}
-                <label className="btn" style={{ cursor: 'pointer' }}>⬆ Subir la hoja de Gemini<input type="file" accept="image/*" style={{ display: 'none' }} onChange={e => { const f = e.target.files?.[0]; if (f) subirHoja(f, pend(t).length); e.target.value = '' }}/></label>
-              </div>
-              <textarea id="texto-gemini" readOnly className="input" onFocus={e => e.currentTarget.select()} value={textoTanda(pend(t).map(id => porId[id]), nombreEt, catDe)} style={{ width: '100%', minHeight: 140, fontSize: 12 }}/>
-              {cortes && <>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(160px,1fr))', gap: 8, marginTop: 10 }}>
-                  {cortes.map((c, k) => (
-                    <label key={k} style={{ border: `2px solid ${c.ok ? 'var(--g)' : 'var(--bd)'}`, borderRadius: 10, padding: 6, background: '#fff', cursor: 'pointer', opacity: c.ok ? 1 : .5 }}>
-                      {/* ANTES Y DESPUÉS: la que tiene ahora (pequeña) y la nueva. */}
-                      <div style={{ position: 'relative' }}>
-                        <img src={c.url} alt="" style={{ width: '100%', aspectRatio: '1', objectFit: 'contain' }}/>
-                        {porId[pend(t)[k]]?.imagen_url && <img src={porId[pend(t)[k]].imagen_url} alt="" title="La que tiene ahora"
-                          style={{ position: 'absolute', left: 4, top: 4, width: '34%', aspectRatio: '1', objectFit: 'contain', background: '#fff', borderRadius: 6, border: '2px solid #fff', boxShadow: '0 1px 6px rgba(0,0,0,.25)' }}/>}
-                      </div>
-                      <div style={{ fontSize: 12, display: 'flex', gap: 6, alignItems: 'center' }}>
-                        <input type="checkbox" checked={c.ok} onChange={e => setCortes(cs => cs!.map((x, j) => j === k ? { ...x, ok: e.target.checked } : x))}/>
-                        {k + 1}. {porId[pend(t)[k]]?.nombre || '(sobra)'}
-                      </div>
-                    </label>))}
-                </div>
-                <button className="btn btn-p" style={{ marginTop: 10 }} onClick={() => guardar(t)}>✓ Guardar las marcadas en sus ejercicios</button>
-              </>}
-            </div>}
+            {abierta === ti && panel(t)}
           </div>
         )
       })}
