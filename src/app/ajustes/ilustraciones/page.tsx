@@ -83,7 +83,12 @@ export default function Ilustraciones() {
   const pend = (t: string[]) => t.filter(id => !hecho(id) && porId[id])
   async function copiar(t: string[]) {
     const txt = textoTanda(pend(t).map(id => porId[id]), nombreEt, catDe)
-    try { await navigator.clipboard.writeText(txt); setMsg('✓ Mensaje copiado: pégalo en el chat de Gemini.') } catch { setMsg('No se pudo copiar: selecciona el texto y cópialo a mano.') }
+    // Primero el método clásico (funciona también en el navegador de Claude); si no, el moderno.
+    const ta = document.getElementById('texto-gemini') as HTMLTextAreaElement | null
+    let ok = false
+    if (ta) { ta.focus(); ta.select(); try { ok = document.execCommand('copy') } catch { ok = false } }
+    if (!ok) { try { await navigator.clipboard.writeText(txt); ok = true } catch { ok = false } }
+    setMsg(ok ? '✓ Mensaje copiado: pégalo en el chat de Gemini.' : 'No se pudo copiar: el texto está seleccionado abajo, pulsa Cmd+C.')
   }
 
   async function subirHoja(f: File, n: number) {
@@ -160,9 +165,10 @@ export default function Ilustraciones() {
             {abierta === ti && <div style={{ marginTop: 10 }}>
               <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 8 }}>
                 <button className="btn btn-p" onClick={() => copiar(t)}>📋 Copiar el mensaje para Gemini</button>
+                {msg && <span style={{ alignSelf: 'center', fontSize: 13, color: msg.startsWith('✓') ? 'var(--gd)' : 'var(--red)' }}>{msg}</span>}
                 <label className="btn" style={{ cursor: 'pointer' }}>⬆ Subir la hoja de Gemini<input type="file" accept="image/*" style={{ display: 'none' }} onChange={e => { const f = e.target.files?.[0]; if (f) subirHoja(f, pend(t).length); e.target.value = '' }}/></label>
               </div>
-              <textarea readOnly className="input" value={textoTanda(pend(t).map(id => porId[id]), nombreEt, catDe)} style={{ width: '100%', minHeight: 140, fontSize: 12 }}/>
+              <textarea id="texto-gemini" readOnly className="input" onFocus={e => e.currentTarget.select()} value={textoTanda(pend(t).map(id => porId[id]), nombreEt, catDe)} style={{ width: '100%', minHeight: 140, fontSize: 12 }}/>
               {cortes && <>
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(160px,1fr))', gap: 8, marginTop: 10 }}>
                   {cortes.map((c, k) => (
