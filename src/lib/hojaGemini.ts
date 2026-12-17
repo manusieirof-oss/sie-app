@@ -25,7 +25,8 @@ export const ESTILO_GEMINI = `Hazme UNA sola imagen con una cuadrícula de FILAS
 - Maniquí plano 2D, sin cara, descalzo.
 - Cuerpo de complexión media y normal, nada musculado: sin abdominales ni pectorales marcados, sin músculos dibujados, con muy pocas líneas dentro del cuerpo. Solo destaca el músculo que trabaja, en amarillo.
 - Figura en verde azulado liso con contorno oscuro fino.
-- La zona del cuerpo que trabaja, en amarillo suave.
+- La zona del cuerpo que trabaja, en amarillo suave, como una mancha lisa (sin dibujar las fibras ni el contorno de cada músculo).
+- SOLO TRES COLORES en toda la imagen: verde azulado (cuerpo), amarillo (músculo que trabaja) y gris (material). Ningún otro color: nada de rojo, naranja, azul ni degradados.
 - El material (mancuernas, gomas, banco, cajón, pared, fitball, barra…) en gris liso.
 - Fondo blanco puro en todas las viñetas, sin suelo de color, sin sombras grandes.
 - La figura centrada y ENTERA en cada viñeta (con los pies y las manos dentro), del mismo tamaño en todas.
@@ -41,7 +42,7 @@ export const ESTILO_GEMINI = `Hazme UNA sola imagen con una cuadrícula de FILAS
 Orden de las viñetas (de izquierda a derecha y de arriba abajo):`
 
 const limpio = (t: string) => String(t || '').replace(/\s+/g, ' ').trim()
-const corto = (t: string, n = 400) => { const x = limpio(t); return x.length > n ? x.slice(0, n).replace(/[,;.\s][^,;.\s]*$/, '') + '…' : x }
+const corto = (t: string, n = 450) => { const x = limpio(t); return x.length > n ? x.slice(0, n).replace(/[,;.\s][^,;.\s]*$/, '') + '…' : x }
 
 /** Una línea por ejercicio: nombre, cómo es (descripción), material y lo que va en amarillo. */
 export function lineaEjercicio(n: number, e: any, nombreEt: (id: string) => string, catDe: (id: string) => string) {
