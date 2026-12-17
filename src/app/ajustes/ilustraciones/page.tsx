@@ -291,6 +291,12 @@ export default function Ilustraciones() {
             <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
               <b>Tanda {ti + 1}</b><span style={{ fontSize: 13, color: 'var(--gr)' }}>{quedan ? `${quedan} de ${t.length} por hacer` : '✓ Hecha'}</span>
               <span style={{ flex: 1 }}/>
+              {/* REHACER TODA LA TANDA: sus dibujos pasan a «Para repetir» y se puede volver a subir la hoja. */}
+              {t.some(id => hecho(id)) && <button className="btn" title="Volver a subir la hoja de esta tanda" onClick={() => {
+                if (!confirm(`¿Rehacer la tanda ${ti + 1}? Sus ejercicios vuelven a salir pendientes (conservan su dibujo hasta que guardes los nuevos).`)) return
+                guardarRepetir(Array.from(new Set([...repetir, ...t.filter(id => String(porId[id]?.imagen_url || '').includes('/ejercicios-ia/'))])))
+                setAbierta(ti); setCortes(null); setMsg('')
+              }}>↺ Rehacer tanda</button>}
               <button className="btn" onClick={() => { setAbierta(abierta === ti ? null : ti); setCortes(null); setMsg('') }}>{abierta === ti ? 'Cerrar' : 'Abrir'}</button>
             </div>
             {/* LO QUE TIENE AHORA cada uno (la foto real o nada), para decidir si cambiarla. */}
