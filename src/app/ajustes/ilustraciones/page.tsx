@@ -39,6 +39,9 @@ export default function Ilustraciones() {
   const [abierta, setAbierta] = useState<number | null>(null)
   const [cortes, setCortes] = useState<Corte[] | null>(null)
   const [msg, setMsg] = useState('')
+  const [editando, setEditando] = useState<string | null>(null)
+  const [textoEd, setTextoEd] = useState('')
+  const [guardandoEd, setGuardandoEd] = useState(false)
 
   useEffect(() => {
     Promise.all([
@@ -62,6 +65,18 @@ export default function Ilustraciones() {
   const catDe = (id: string) => etId[id] ? categoriaDe(ets, etId[id]) : ''
   const familia = (e: any) => (e.etiquetas || []).map((i: string) => etId[i]).find((t: any) => t && categoriaDe(ets, t) === 'familia')?.nombre || 'zzz'
   const hecho = (id: string) => String(porId[id]?.imagen_url || '').includes('/ejercicios-ia/')
+
+  // ✏️ Corregir la descripción del ejercicio (se guarda en la biblioteca y entra en el mensaje).
+  function editar(id: string) { setEditando(editando === id ? null : id); setTextoEd(porId[id]?.descripcion || '') }
+  async function guardarEd() {
+    if (!editando) return
+    setGuardandoEd(true)
+    const { error } = await supabase.from('ejercicios').update({ descripcion: textoEd.trim() }).eq('id', editando)
+    setGuardandoEd(false)
+    if (error) { alert('No se pudo guardar: ' + error.message); return }
+    setEjs(xs => (xs || []).map(e => e.id === editando ? { ...e, descripcion: textoEd.trim() } : e))
+    setEditando(null)
+  }
 
   async function revisar() {
     if (!ejs) return
@@ -160,8 +175,19 @@ export default function Ilustraciones() {
               <div key={id} title={porId[id]?.nombre} style={{ width: 96, fontSize: 11.5, color: 'var(--gr)', textDecoration: hecho(id) ? 'line-through' : 'none' }}>
                 {porId[id]?.imagen_url ? <a href={porId[id].imagen_url} target="_blank" rel="noreferrer" title="Ver en grande"><img src={porId[id].imagen_url} alt="" loading="lazy" style={{ width: 96, height: 96, objectFit: 'contain', borderRadius: 8, border: '1px solid var(--bd)', background: '#fff' }}/></a>
                   : <div style={{ width: 96, height: 96, borderRadius: 8, border: '1px dashed var(--bd)', display: 'grid', placeItems: 'center', fontSize: 11 }}>Sin imagen</div>}
-                <div style={{ marginTop: 3, lineHeight: 1.3 }}>{k + 1}. {porId[id]?.nombre}{motivo[id] === 'foto' ? ' 📷' : ''}</div>
+                <div style={{ marginTop: 3, lineHeight: 1.3 }}>{k + 1}. {porId[id]?.nombre}{motivo[id] === 'foto' ? ' 📷' : ''}{' '}
+                  <button onClick={() => editar(id)} title="Corregir la descripción" style={{ border: 0, background: editando === id ? 'var(--bd)' : 'none', borderRadius: 6, cursor: 'pointer', padding: '0 3px', fontSize: 13 }}>✏️</button></div>
               </div>))}</div>
+            {editando && t.includes(editando) && <div style={{ marginTop: 10, padding: 10, border: '1px solid var(--bd)', borderRadius: 10, background: 'var(--bg, #fafafa)' }}>
+              <div style={{ fontWeight: 600, marginBottom: 4 }}>✏️ {porId[editando]?.nombre}</div>
+              <div style={{ fontSize: 12.5, color: 'var(--gr)', marginBottom: 6 }}>Cómo se hace. Pon también la dirección de la fuerza: de dónde tira la carga y hacia dónde se mueve (p. ej. «la polea tira hacia fuera; se lleva la pierna hacia dentro»). Lo más importante, al principio: a Gemini le llegan unas 400 letras.</div>
+              <textarea className="input" value={textoEd} onChange={e => setTextoEd(e.target.value)} style={{ width: '100%', minHeight: 110, fontSize: 14 }}/>
+              <div style={{ display: 'flex', gap: 8, marginTop: 6, alignItems: 'center' }}>
+                <button className="btn btn-p" disabled={guardandoEd} onClick={guardarEd}>{guardandoEd ? 'Guardando…' : 'Guardar en la biblioteca'}</button>
+                <button className="btn" onClick={() => setEditando(null)}>Cancelar</button>
+                <span style={{ fontSize: 12, color: textoEd.length > 400 ? 'var(--red)' : 'var(--gr)' }}>{textoEd.length} letras</span>
+              </div>
+            </div>}
             {abierta === ti && <div style={{ marginTop: 10 }}>
               <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 8 }}>
                 <button className="btn btn-p" onClick={() => copiar(t)}>📋 Copiar el mensaje para Gemini</button>

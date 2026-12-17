@@ -37,7 +37,7 @@ export const ESTILO_GEMINI = `Hazme UNA sola imagen con una cuadrícula de FILAS
 Orden de las viñetas (de izquierda a derecha y de arriba abajo):`
 
 const limpio = (t: string) => String(t || '').replace(/\s+/g, ' ').trim()
-const corto = (t: string, n = 260) => { const x = limpio(t); return x.length > n ? x.slice(0, n).replace(/[,;.\s][^,;.\s]*$/, '') + '…' : x }
+const corto = (t: string, n = 400) => { const x = limpio(t); return x.length > n ? x.slice(0, n).replace(/[,;.\s][^,;.\s]*$/, '') + '…' : x }
 
 /** Una línea por ejercicio: nombre, cómo es (descripción), material y lo que va en amarillo. */
 export function lineaEjercicio(n: number, e: any, nombreEt: (id: string) => string, catDe: (id: string) => string) {
