@@ -48,17 +48,8 @@ export default function EnCasa() {
   const res = useMemo(() => resolverEtiquetas(d?.etiquetas || []), [d])
   const animDe = (e: any) => { try { return e?.anim ? animacionDe(e.anim, res) : null } catch { return null } }
 
-  if (d === undefined) return <div className="capp-cargando" aria-busy="true"/>
-  if (d === null) return <div className="capp-centro"><h1>En casa</h1><p>Muy pronto podrás entrenar también en casa.</p><p><a href="/app" style={{ color: 'var(--tinta)', fontWeight: 700 }}>Volver</a></p></div>
-
-  const hoy = new Date(); hoy.setHours(12, 0, 0, 0)
-  const semana = Array.from({ length: 7 }, (_, i) => { const f = new Date(hoy); f.setDate(f.getDate() + i); return f })
-  const diaSem = (f: Date) => ((f.getDay() + 6) % 7) + 1          // 1 lunes … 7 domingo
-  const casaDe = (f: Date) => (d.sesiones || []).filter((s: any) => (s.dias || []).includes(diaSem(f)))
-  const citasDe = (f: Date) => (d.citas || []).filter((c: any) => c.fecha === iso(f))
-  const hecha = (f: Date, s: any) => (d.hechas || []).some((h: any) => h.fecha === iso(f) && h.sesion_id === s.sesion_id)
-  const f = semana[dia]
-
+  /* (Los hooks van TODOS antes de los «return» de cargando: con ellos después, al llegar los
+     datos React veía más hooks que la vez anterior y saltaba «Algo ha fallado en esta pantalla».) */
   // LO DE LA ÚLTIMA VEZ de cada ejercicio (para rellenar las series al entrenar).
   const [prog] = useState<any>(() => enMemoria('app_mi_progreso'))
   const [ultimo, setUltimo] = useState<Record<string, SerieHecha>>({})
@@ -75,6 +66,17 @@ export default function EnCasa() {
     if (prog) leer(prog)
     rpc('app_mi_progreso').then(({ data }) => { if (data) leer(data) })
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
+
+  if (d === undefined) return <div className="capp-cargando" aria-busy="true"/>
+  if (d === null) return <div className="capp-centro"><h1>En casa</h1><p>Muy pronto podrás entrenar también en casa.</p><p><a href="/app" style={{ color: 'var(--tinta)', fontWeight: 700 }}>Volver</a></p></div>
+
+  const hoy = new Date(); hoy.setHours(12, 0, 0, 0)
+  const semana = Array.from({ length: 7 }, (_, i) => { const f = new Date(hoy); f.setDate(f.getDate() + i); return f })
+  const diaSem = (f: Date) => ((f.getDay() + 6) % 7) + 1          // 1 lunes … 7 domingo
+  const casaDe = (f: Date) => (d.sesiones || []).filter((s: any) => (s.dias || []).includes(diaSem(f)))
+  const citasDe = (f: Date) => (d.citas || []).filter((c: any) => c.fecha === iso(f))
+  const hecha = (f: Date, s: any) => (d.hechas || []).some((h: any) => h.fecha === iso(f) && h.sesion_id === s.sesion_id)
+  const f = semana[dia]
 
   /** Guarda la sesión hecha (sql/app-21) y sus repes en la recámara (sql/app-39). */
   async function guardarEntreno(r: Resultado[]): Promise<string | null> {
