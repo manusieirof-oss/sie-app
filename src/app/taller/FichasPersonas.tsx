@@ -77,7 +77,7 @@ export default function FichasPersonas(p: any) {
           {seleccion.length > 1 && <span style={{ fontSize: 11, opacity: .6 }}>· {seleccion.length - 1} más ▴</span>}
         </div>
       )}{seleccion.length>0 && vista==='uno' && (
-        <div ref={filaRef} data-guia="taller-personas" style={{position:'sticky',top:0,zIndex:20,display:'flex',gap:6,flexWrap:'wrap',
+        <div ref={filaRef} data-guia="taller-personas" style={{/* Ya no se queda pegada entera al bajar (con mucha gente era un bloque enorme): baja solo la píldora de la persona activa (arriba). */display:'flex',gap:6,flexWrap:'wrap',
           marginBottom:12,background:'var(--bl)',padding:'8px 0'}}>
           {/* Sin caja blanca: sobre el fondo de la página, como los pulsómetros. El fondo
               sigue siendo opaco (el de la página) para tapar lo que pasa por debajo. */}
