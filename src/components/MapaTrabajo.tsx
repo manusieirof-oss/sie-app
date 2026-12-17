@@ -76,7 +76,9 @@ async function registrosProgramados(pacienteId: string): Promise<Registro[]> {
   return out
 }
 
-export default function MapaTrabajo({ pacienteId, programado = false, lente = 'trabajo', desde: desdeFijo, onMapa }: { pacienteId: string,
+export default function MapaTrabajo({ pacienteId, programado = false, lente = 'trabajo', desde: desdeFijo, onMapa, alto = 500, chipsZona = false }: { pacienteId: string,
+  /** Alto del muñeco (en la revaloración, más pequeño) y chips de zona para ir pasando. */
+  alto?: number, chipsZona?: boolean,
   /** Ficha: lo que tiene programado (próximas citas), no lo hecho. */
   programado?: boolean, lente?: LenteEntreno,
   /** Solo desde esa fecha (AAAA-MM-DD), sin botones de periodo: p. ej. desde su última valoración. */
@@ -249,13 +251,17 @@ export default function MapaTrabajo({ pacienteId, programado = false, lente = 't
       <div className={programado ? 'cuerpo2' : undefined} style={programado ? undefined : { display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(300px,1fr))', gap: 16, alignItems: 'start' }}>
         {/* El cuerpo */}
         <div>
-          <div ref={caja} style={{ position: 'relative', height: 500, borderRadius: 14, background: '#fff', overflow: 'hidden' }}>
+          <div ref={caja} style={{ position: 'relative', height: alto, borderRadius: 14, background: '#fff', overflow: 'hidden' }}>
             {(!listo || regs === null) && !fallo && <div style={{ position: 'absolute', inset: 0, display: 'grid', placeItems: 'center', fontSize: 12, color: 'var(--grl)' }}>Cargando…</div>}
             {fallo && <div style={{ position: 'absolute', inset: 0, display: 'grid', placeItems: 'center', fontSize: 12, color: 'var(--grl)' }}>{fallo}</div>}
             {encima && !zona && <div style={{ position: 'absolute', top: 10, left: 10, fontSize: 12, background: 'var(--n)', color: '#fff', padding: '3px 9px', borderRadius: 99 }}>
               {ZONAS.find(z => z.k === encima)?.n} · {pct(m.zonas[encima]?.seg || 0)}%</div>}
             {zona && <button type="button" className="btn btn-s btn-sm" style={{ position: 'absolute', top: 10, left: 10 }} onClick={() => setZona(null)}>← Todo el cuerpo</button>}
           </div>
+          {chipsZona && ranking.length > 0 && <div style={{ display: 'flex', flexWrap: 'wrap', gap: 5, marginTop: 6 }}>
+            <button type="button" style={chip(!zona)} onClick={() => setZona(null)}>Todo</button>
+            {ranking.map(({ z, seg }) => <button key={z.k} type="button" style={chip(zona === z.k)} onClick={() => setZona(z.k)}>{z.n} · {pct(seg)}%</button>)}
+          </div>}
               {/* Periodo, capa y carga: DEBAJO del muñeco, encima de la barra de color. Los
                   filtros flotan hacia arriba: si empujaran, el muñeco se movería y marea. */}
           <div style={{ position: 'relative' }}>

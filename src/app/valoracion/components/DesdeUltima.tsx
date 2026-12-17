@@ -105,11 +105,11 @@ export default function DesdeUltima({ pacienteId, anterior, borgHoy, estresHoy }
                 {d === 0 && <span style={{ fontSize: 12, color: 'var(--grl)' }}>hoy igual</span>}
               </div>
             })}
-            <div style={{ fontSize: 11.5, color: 'var(--grl)' }}>Los de hoy se marcan abajo, en Escalas.</div>
+            <div style={{ fontSize: 11.5, color: 'var(--grl)' }}>Hoy: lo que marcaste en Escalas.</div>
           </div>
           <div style={{ border: '1px solid var(--bd)', borderRadius: 12, padding: '10px 12px' }}>
             {tit('Lo que dijo que le gustaría trabajar')}
-            {!pedido.length ? <div style={{ fontSize: 12.5, color: 'var(--grl)' }}>No marcó nada. Se pregunta en el paso «Cómo entrena».</div>
+            {!pedido.length ? <div style={{ fontSize: 12.5, color: 'var(--grl)' }}>La otra vez no marcó nada.</div>
               : pedido.map(x => <div key={x.n} style={{ display: 'flex', gap: 8, alignItems: 'baseline', fontSize: 13, marginBottom: 4 }}>
                 <span style={{ fontSize: 12, padding: '2px 9px', borderRadius: 99, background: '#E7F2EC', color: verde }}>{x.n}</span>
                 {x.pct == null ? <span style={{ fontSize: 12, color: 'var(--grl)' }}>no se puede medir aquí</span>
@@ -120,7 +120,7 @@ export default function DesdeUltima({ pacienteId, anterior, borgHoy, estresHoy }
         </div>
 
         {tit('Su trabajo en este periodo')}
-        <MapaTrabajo pacienteId={pacienteId} desde={desde} onMapa={setMapa}/>
+        <MapaTrabajo pacienteId={pacienteId} desde={desde} onMapa={setMapa} alto={300} chipsZona/>
       </>}
     </div>
   )

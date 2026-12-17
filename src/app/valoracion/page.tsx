@@ -709,7 +709,7 @@ export default function ValoracionPage() {
       {paso==='Tests'&&<RegistrarVald form={form} up={up}/>}
       {paso==='Tests'&&<PasoTests testsLib={testsLib.filter((t:any)=>t.archivado_el == null)} etiquetasLib={etiquetasLib} testsValoracion={testsValoracion} setTestsValoracion={setTestsValoracion} testActivo={testActivo} setTestActivo={setTestActivo}
         paciente={{ id: form.paciente_id, sexo: form.sexo, fecha_nacimiento: form.fecha_nacimiento }}/>}
-      {paso==='Cómo entrena'&&<PasoGusta form={form} up={up}/>}
+      {paso==='Cómo entrena'&&<PasoGusta form={form} up={up} modo={modo} previo={previo}/>}
       {paso==='Plan'&&<PasoPlan form={form} up={up} tiposClaseOpts={tiposClaseOpts} bonosOpts={bonosOpts}/>}
       {paso==='Resumen'&&<PasoResumen up={up} form={form} testsValoracion={testsValoracion} guardando={guardando} finalizar={finalizar} firmaAceptada={firmaAceptada} imagenesAceptada={imagenesAceptada} firmaCanvas={firmaCanvas} tiposClaseOpts={tiposClaseOpts} modo={modo} clinica={clinica}/>}
       </div>

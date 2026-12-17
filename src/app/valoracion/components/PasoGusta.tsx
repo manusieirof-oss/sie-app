@@ -1,6 +1,7 @@
 'use client'
 import { useEffect } from 'react'
 import GustaEntrenar from '@/components/GustaEntrenar'
+import DesdeUltima from './DesdeUltima'
 import { leerPrefPaciente, type PrefPaciente } from '@/lib/estiloEntreno'
 
 /**
@@ -8,7 +9,8 @@ import { leerPrefPaciente, type PrefPaciente } from '@/lib/estiloEntreno'
  * (Cómo le gusta entrenar); al guardar la revaloración, lo cambiado queda en su perfil
  * y se enciende «Usar al crear sesiones».
  */
-export default function PasoGusta({ form, up }: any) {
+export default function PasoGusta({ form, up, modo, previo }: any) {
+  const anterior = previo?.valoracion || null
   const pid = form.paciente_id
   const pref: PrefPaciente | undefined = form.pref_rev
   useEffect(() => {
@@ -18,7 +20,7 @@ export default function PasoGusta({ form, up }: any) {
   if (!pref) return <div className="card"><div style={{ color: 'var(--grl)', fontSize: 13 }}>Cargando…</div></div>
   const pon = (k: string, v: any) => up('pref_rev', { ...pref, [k]: v, _tocado: true })
   const VAR: [string, string][] = [['poca', 'Poca'], ['media', 'Media'], ['mucha', 'Mucha']]
-  return (
+  return (<>
     <div className="card">
       <div className="card-title">¿Qué te gustaría trabajar más?</div>
       <div style={{ fontSize: 12.5, color: 'var(--gr)', marginBottom: 6 }}>
@@ -33,5 +35,7 @@ export default function PasoGusta({ form, up }: any) {
         </div>
       </div>
     </div>
-  )
+    {/* DESDE LA ÚLTIMA VALORACIÓN: cifras, cuerpo 3D, cómo estaba y lo que pidió, junto a las píldoras. */}
+    {modo === 'revaloracion' && pid && anterior?.fecha && <div style={{ marginTop: 8 }}><DesdeUltima pacienteId={pid} anterior={anterior} borgHoy={form.borg} estresHoy={form.estres}/></div>}
+  </>)
 }
