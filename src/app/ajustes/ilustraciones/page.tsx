@@ -1,0 +1,179 @@
+'use client'
+import { useEffect, useMemo, useState } from 'react'
+import { supabase } from '@/lib/supabase'
+import { traerTodo } from '@/lib/paginar'
+import { categoriaDe } from '@/lib/etiquetas'
+import { esFoto } from '@/lib/coloresIguales'
+import { textoTanda, cortarHoja, rejilla } from '@/lib/hojaGemini'
+
+// ---------------------------------------------------------------------------
+// ILUSTRACIONES PARA TODA LA BIBLIOTECA, 9 DE CADA VEZ (con Gemini).
+//
+// 1) «Revisar»: busca los ejercicios SIN imagen y los que tienen una FOTO real (se quieren
+//    quitar). Los reparte en tandas de 9 y las guarda (ajustes 'tandas_gemini').
+// 2) Cada tanda trae su mensaje para Gemini (postura, material y zona amarilla, sacados de
+//    la biblioteca): se copia y se pega en el chat de Gemini.
+// 3) La hoja que devuelve se sube aquí: se corta en 9, se quita el texto de debajo, se
+//    centra y se deja en blanco. Se miran y se guardan las buenas en su ejercicio.
+// Lo cambiado se apunta (ajustes 'ilustraciones_ia': nueva → anterior) para poder deshacer.
+// ---------------------------------------------------------------------------
+
+const CLAVE_T = 'tandas_gemini', CLAVE_H = 'ilustraciones_ia'
+type Corte = { blob: Blob, url: string, ok: boolean }
+
+async function esFotoUrl(url: string) {
+  const r = await fetch(url, { mode: 'cors', cache: 'force-cache' }); if (!r.ok) throw new Error('x')
+  const b = await createImageBitmap(await r.blob())
+  const c = document.createElement('canvas'); c.width = c.height = 160
+  const x = c.getContext('2d', { willReadFrequently: true })!; x.fillStyle = '#fff'; x.fillRect(0, 0, 160, 160); x.drawImage(b, 0, 0, 160, 160)
+  return esFoto(x.getImageData(0, 0, 160, 160).data)
+}
+
+export default function Ilustraciones() {
+  const [ejs, setEjs] = useState<any[] | null>(null)
+  const [ets, setEts] = useState<any[]>([])
+  const [tandas, setTandas] = useState<string[][]>([])
+  const [motivo, setMotivo] = useState<Record<string, 'falta' | 'foto'>>({})
+  const [hechos, setHechos] = useState<Record<string, string>>({})
+  const [revisando, setRevisando] = useState<number | null>(null)
+  const [abierta, setAbierta] = useState<number | null>(null)
+  const [cortes, setCortes] = useState<Corte[] | null>(null)
+  const [msg, setMsg] = useState('')
+
+  useEffect(() => {
+    Promise.all([
+      traerTodo<any>((d, h) => supabase.from('ejercicios').select('id,nombre,descripcion,etiquetas,anatomia,imagen_url').order('nombre').range(d, h)),
+      supabase.from('etiquetas').select('id,nombre,categoria,padre_id'),
+      supabase.from('ajustes').select('clave,valor').in('clave', [CLAVE_T, CLAVE_H]),
+    ]).then(([r, e, { data }]) => {
+      setEjs(r.filas); setEts(e.data || [])
+      ;(data || []).forEach((x: any) => {
+        try {
+          const v = JSON.parse(x.valor || '{}')
+          if (x.clave === CLAVE_T) { setTandas(v.tandas || []); setMotivo(v.motivo || {}) } else setHechos(v)
+        } catch {}
+      })
+    })
+  }, [])
+
+  const porId = useMemo(() => Object.fromEntries((ejs || []).map(e => [e.id, e])), [ejs])
+  const etId = useMemo(() => Object.fromEntries(ets.map(e => [e.id, e])), [ets])
+  const nombreEt = (id: string) => etId[id]?.nombre || ''
+  const catDe = (id: string) => etId[id] ? categoriaDe(ets, etId[id]) : ''
+  const familia = (e: any) => (e.etiquetas || []).map((i: string) => etId[i]).find((t: any) => t && categoriaDe(ets, t) === 'familia')?.nombre || 'zzz'
+  const hecho = (id: string) => String(porId[id]?.imagen_url || '').includes('/ejercicios-ia/')
+
+  async function revisar() {
+    if (!ejs) return
+    const m: Record<string, 'falta' | 'foto'> = {}
+    for (let i = 0; i < ejs.length; i++) {
+      const e = ejs[i]; setRevisando(i + 1)
+      if (!e.imagen_url) { m[e.id] = 'falta'; continue }
+      if (String(e.imagen_url).includes('/ejercicios-ia/')) continue
+      try { if (await esFotoUrl(e.imagen_url)) m[e.id] = 'foto' } catch { m[e.id] = 'falta' }
+    }
+    // Por familias, para que en cada hoja vayan ejercicios parecidos.
+    const ids = Object.keys(m).sort((a, b) => familia(porId[a]).localeCompare(familia(porId[b]), 'es') || String(porId[a].nombre).localeCompare(porId[b].nombre, 'es'))
+    const t: string[][] = []; for (let i = 0; i < ids.length; i += 9) t.push(ids.slice(i, i + 9))
+    setTandas(t); setMotivo(m); setRevisando(null)
+    await supabase.from('ajustes').upsert({ clave: CLAVE_T, valor: JSON.stringify({ tandas: t, motivo: m }) }, { onConflict: 'clave' })
+  }
+
+  // Solo lo que falta de la tanda (las ya guardadas no se vuelven a pedir).
+  const pend = (t: string[]) => t.filter(id => !hecho(id) && porId[id])
+  async function copiar(t: string[]) {
+    const txt = textoTanda(pend(t).map(id => porId[id]), nombreEt, catDe)
+    try { await navigator.clipboard.writeText(txt); setMsg('✓ Mensaje copiado: pégalo en el chat de Gemini.') } catch { setMsg('No se pudo copiar: selecciona el texto y cópialo a mano.') }
+  }
+
+  async function subirHoja(f: File, n: number) {
+    setMsg('Cortando la hoja…'); setCortes(null)
+    try { const [fi, co] = rejilla(n); const bs = (await cortarHoja(f, fi, co)).slice(0, n); setCortes(bs.map(b => ({ blob: b, url: URL.createObjectURL(b), ok: true }))); setMsg('') }
+    catch { setMsg('No se pudo abrir esa imagen.') }
+  }
+
+  async function guardar(t0: string[]) {
+    if (!cortes) return
+    const t = pend(t0)
+    const h = { ...hechos }, nuevos: Record<string, string> = {}
+    for (let k = 0; k < t.length && k < cortes.length; k++) {
+      if (!cortes[k].ok) continue
+      const e = porId[t[k]]; if (!e) continue
+      const ruta = `ejercicios-ia/${e.id}-${Date.now()}.jpg`
+      const { error } = await supabase.storage.from('fotos').upload(ruta, cortes[k].blob, { contentType: 'image/jpeg', upsert: false, cacheControl: '604800' })
+      if (error) { setMsg('No se pudo guardar ' + e.nombre + ': ' + error.message); continue }
+      const url = supabase.storage.from('fotos').getPublicUrl(ruta).data.publicUrl
+      const { error: e2 } = await supabase.from('ejercicios').update({ imagen_url: url }).eq('id', e.id)
+      if (e2) { setMsg('No se pudo poner en ' + e.nombre + ': ' + e2.message); continue }
+      h[url] = e.imagen_url || ''; nuevos[e.id] = url
+    }
+    await supabase.from('ajustes').upsert({ clave: CLAVE_H, valor: JSON.stringify(h) }, { onConflict: 'clave' })
+    setHechos(h); setEjs(xs => (xs || []).map(x => nuevos[x.id] ? { ...x, imagen_url: nuevos[x.id] } : x))
+    setCortes(null); setMsg(`✓ Guardadas ${Object.keys(nuevos).length}. Las que no marcaste siguen en la tanda para repetirlas.`)
+  }
+
+  async function deshacer() {
+    if (!confirm(`¿Quitar las ${Object.keys(hechos).length} ilustraciones nuevas y volver a lo de antes?`)) return
+    const resto = { ...hechos }
+    for (const [nueva, vieja] of Object.entries(hechos)) {
+      const { error } = await supabase.from('ejercicios').update({ imagen_url: vieja || null }).eq('imagen_url', nueva)
+      if (!error) delete resto[nueva]
+    }
+    await supabase.from('ajustes').upsert({ clave: CLAVE_H, valor: JSON.stringify(resto) }, { onConflict: 'clave' })
+    setHechos(resto); alert('Hecho. Recarga la página.')
+  }
+
+  const pendTotal = tandas.flat().filter(id => !hecho(id)).length
+  return (
+    <div style={{ maxWidth: 1100, margin: '0 auto' }}>
+      <h1 style={{ fontSize: 22, fontWeight: 600, marginBottom: 6 }}>Ilustraciones para la biblioteca (Gemini, de 9 en 9)</h1>
+      <p style={{ color: 'var(--gr)', fontSize: 14, lineHeight: 1.6, marginBottom: 14 }}>
+        1) <b>Revisa</b> la biblioteca: salen los ejercicios sin imagen y los que tienen una foto real. 2) En cada tanda, <b>copia el mensaje</b> y pégalo en tu chat de
+        Gemini. 3) <b>Sube la hoja</b> que te devuelva: se corta en 9, se quita el texto y se deja en blanco. 4) Desmarca las que no valgan y <b>guarda</b>. Las desmarcadas se quedan en la tanda para repetirlas.
+      </p>
+      <div className="card" style={{ display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap' }}>
+        {ejs === null ? 'Cargando la biblioteca…' : <>
+          <button className="btn btn-p" disabled={revisando != null} onClick={revisar}>{revisando != null ? `Revisando… ${revisando} de ${ejs.length}` : tandas.length ? 'Volver a revisar' : 'Revisar la biblioteca'}</button>
+          {tandas.length > 0 && <span style={{ fontSize: 14 }}>{tandas.length} tandas · <b>{pendTotal}</b> ejercicios pendientes ({Object.values(motivo).filter(x => x === 'foto').length} con foto real, {Object.values(motivo).filter(x => x === 'falta').length} sin imagen)</span>}
+          <span style={{ flex: 1 }}/>
+          {Object.keys(hechos).length > 0 && <button className="btn" onClick={deshacer}>Deshacer las {Object.keys(hechos).length} nuevas</button>}
+        </>}
+      </div>
+      {msg && <div style={{ margin: '8px 0', fontSize: 14, color: msg.startsWith('✓') ? 'var(--gd)' : 'var(--red)' }}>{msg}</div>}
+
+      {tandas.map((t, ti) => {
+        const quedan = t.filter(id => !hecho(id)).length
+        return (
+          <div key={ti} className="card" style={{ marginTop: 10, opacity: quedan ? 1 : .55 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+              <b>Tanda {ti + 1}</b><span style={{ fontSize: 13, color: 'var(--gr)' }}>{quedan ? `${quedan} de ${t.length} por hacer` : '✓ Hecha'}</span>
+              <span style={{ flex: 1 }}/>
+              <button className="btn" onClick={() => { setAbierta(abierta === ti ? null : ti); setCortes(null); setMsg('') }}>{abierta === ti ? 'Cerrar' : 'Abrir'}</button>
+            </div>
+            <div style={{ fontSize: 12.5, color: 'var(--gr)', marginTop: 6 }}>{t.map((id, k) => <span key={id} style={{ marginRight: 10, textDecoration: hecho(id) ? 'line-through' : 'none' }}>{k + 1}. {porId[id]?.nombre}{motivo[id] === 'foto' ? ' 📷' : ''}</span>)}</div>
+            {abierta === ti && <div style={{ marginTop: 10 }}>
+              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 8 }}>
+                <button className="btn btn-p" onClick={() => copiar(t)}>📋 Copiar el mensaje para Gemini</button>
+                <label className="btn" style={{ cursor: 'pointer' }}>⬆ Subir la hoja de Gemini<input type="file" accept="image/*" style={{ display: 'none' }} onChange={e => { const f = e.target.files?.[0]; if (f) subirHoja(f, pend(t).length); e.target.value = '' }}/></label>
+              </div>
+              <textarea readOnly className="input" value={textoTanda(pend(t).map(id => porId[id]), nombreEt, catDe)} style={{ width: '100%', minHeight: 140, fontSize: 12 }}/>
+              {cortes && <>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(160px,1fr))', gap: 8, marginTop: 10 }}>
+                  {cortes.map((c, k) => (
+                    <label key={k} style={{ border: `2px solid ${c.ok ? 'var(--g)' : 'var(--bd)'}`, borderRadius: 10, padding: 6, background: '#fff', cursor: 'pointer', opacity: c.ok ? 1 : .5 }}>
+                      <img src={c.url} alt="" style={{ width: '100%', aspectRatio: '1', objectFit: 'contain' }}/>
+                      <div style={{ fontSize: 12, display: 'flex', gap: 6, alignItems: 'center' }}>
+                        <input type="checkbox" checked={c.ok} onChange={e => setCortes(cs => cs!.map((x, j) => j === k ? { ...x, ok: e.target.checked } : x))}/>
+                        {k + 1}. {porId[pend(t)[k]]?.nombre || '(sobra)'}
+                      </div>
+                    </label>))}
+                </div>
+                <button className="btn btn-p" style={{ marginTop: 10 }} onClick={() => guardar(t)}>✓ Guardar las marcadas en sus ejercicios</button>
+              </>}
+            </div>}
+          </div>
+        )
+      })}
+    </div>
+  )
+}
