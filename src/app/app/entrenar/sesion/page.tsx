@@ -14,6 +14,8 @@ function Editor() {
   const [eligiendo, setEligiendo] = useState(false)
   const [buscar, setBuscar] = useState('')
   const [guardando, setGuardando] = useState(false)
+  // Buscar por GRUPO MUSCULAR (los músculos vienen de la biblioteca: sql/app-50).
+  const [grupo, setGrupo] = useState<string | null>(null)
 
   useEffect(() => {
     supabase.rpc('app_biblioteca').then(({ data }) => setBib(data || []))
@@ -24,7 +26,9 @@ function Editor() {
   }, [id])
 
   const porId = useMemo(() => Object.fromEntries(bib.map(e => [e.id, e])), [bib])
-  const visibles = bib.filter(e => !lista.includes(e.id) && e.nombre.toLowerCase().includes(buscar.toLowerCase()))
+  const enGrupo = (e: any) => { if (!grupo) return true; const re = GRUPOS.find(g => g[0] === grupo)?.[1]; return !!re && (e.mus || []).some((m: string) => re.test(m)) }
+  const visibles = bib.filter(e => !lista.includes(e.id) && e.nombre.toLowerCase().includes(buscar.toLowerCase()) && enGrupo(e))
+  const hayMus = bib.some((e: any) => Array.isArray((e as any).mus))
   const zonas = Array.from(new Set(visibles.map(e => e.zona)))
   const mover = (i: number, d: number) => setLista(l => { const n = [...l]; const j = i + d; if (j < 0 || j >= n.length) return l; [n[i], n[j]] = [n[j], n[i]]; return n })
 
@@ -41,6 +45,9 @@ function Editor() {
 
   return (
     <main className="capp-col">
+      {/* VOLVER: antes no había forma de salir de aquí sin guardar. */}
+      <button type="button" onClick={() => { if (!lista.length || confirm('¿Salir sin guardar los cambios?')) router.push('/app/casa') }}
+        style={{ border: 0, background: 'transparent', color: 'var(--tinta)', fontWeight: 700, fontSize: 15, padding: '10px 0 0', cursor: 'pointer', fontFamily: 'inherit' }}>‹ Volver</button>
       <header className="capp-hola"><small>🏠 En casa</small><h1>{id ? 'Tu sesión' : 'Tu sesión nueva'}</h1></header>
       {/* Lo que le llevaría: unos 2 minutos por ejercicio (3 series con su descanso). */}
       <div className="capp-casa-tiempo">⏱ Te llevará unos <b>{Math.max(1, lista.length * 2)} min</b>{lista.length ? ` · ${lista.length} ${lista.length === 1 ? 'ejercicio' : 'ejercicios'}` : ''}</div>
@@ -73,6 +80,10 @@ function Editor() {
             <button type="button" className="cerrar" onClick={() => setEligiendo(false)} aria-label="Cerrar">✕</button>
             <h2 style={{ marginBottom: 12 }}>Añadir ejercicio</h2>
             <input className="capp-campo" value={buscar} onChange={e => setBuscar(e.target.value)} placeholder="Buscar…" autoFocus/>
+            {hayMus && <div className="capp-avisar-op" style={{ marginTop: 8 }}>
+              {GRUPOS.map(([g]) => <button key={g} type="button" className={grupo === g ? 'on' : ''} onClick={() => setGrupo(grupo === g ? null : g)}>{g}</button>)}
+            </div>}
+            {visibles.length === 0 && bib.length > 0 && <p className="sub">No hay ejercicios con eso. Prueba otro grupo o quita el filtro.</p>}
             {bib.length === 0 && <p className="sub">El centro todavía no ha verificado ejercicios para la app.</p>}
             {zonas.map(z => (
               <div key={z} style={{ marginTop: 14 }}>
@@ -93,4 +104,12 @@ function Editor() {
     </main>
   )
 }
+/** Grupos musculares para buscar (por el nombre de sus músculos). */
+const GRUPOS: [string, RegExp][] = [
+  ['Glúteos', /glúte|piramidal|tfl/i], ['Piernas', /cuádri|cuadri|isquio|aductor|vasto|recto femoral|grácil|sartorio/i],
+  ['Gemelos y pie', /gastroc|sóleo|soleo|tríceps sural|tibial|peron|intrínseca|pie/i], ['Abdomen y core', /abdom|oblicu|transvers|psoas|diafragma/i],
+  ['Espalda', /dorsal|romboid|erector|trapecio|espalda|multíf|cuadrado lumbar|semiespinoso/i], ['Pecho', /pectoral/i],
+  ['Hombros', /deltoid|manguito|hombro|serrato|supraesp|infraesp|redondo|subescap/i], ['Brazos', /bíceps|biceps|tríceps|triceps|braqui|muñeca|dedos/i],
+  ['Cuello', /cervical|ecom|escalen|elevador/i],
+]
 export default function Pagina() { return <Suspense><Editor/></Suspense> }

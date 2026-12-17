@@ -1296,6 +1296,8 @@ html:has(.capp),html:has(.capp) body{height:auto;min-height:100%}
 .capp-entr .top button{border:0;background:#fff;border-radius:99px;padding:6px 12px;font:700 13px system-ui;color:var(--tinta);cursor:pointer}
 .capp-entr .barra{height:6px;background:#E1DFD8;margin:0 14px;border-radius:9px;overflow:hidden}.capp-entr .barra i{display:block;height:100%;background:#2F6B4F;transition:width .3s}
 .capp-entr .anim{margin:10px 14px 0;background:#fff;border-radius:20px;min-height:200px;display:grid;place-items:center;overflow:hidden}
+/* El visor 3D ocupa todo el ancho: con place-items:center se encogía a nada (dos cuadraditos blancos). */
+.capp-entr .anim > div{width:100%;justify-self:stretch}
 .capp-entr .anim img{max-height:240px;max-width:100%}.capp-entr .anim .sin{color:#6B6D6A;padding:30px;text-align:center}
 .capp-entr .nom{padding:12px 16px 0}.capp-entr .nom h2{margin:0;font:800 21px var(--f-titulo),system-ui;color:var(--tinta)}.capp-entr .nom p{margin:3px 0 0;font-size:14px;color:#6B6D6A}
 .capp-entr .series{padding:12px 14px 0;display:grid;gap:8px}

@@ -50,7 +50,7 @@ export default function Entrenando({ nombre, ejercicios, ultimo, logo, onTermina
   const [res, setRes] = useState<Resultado[]>(() => ejercicios.map(e => ({ id: e.id, hecho: false, series: [], rir: null })))
   const [i, setI] = useState(0)
   const [valor, setValor] = useState<SerieHecha>(() => ejercicios[0] ? inicial(ejercicios[0]) : {})
-  const [fase, setFase] = useState<'serie' | 'descanso' | 'rir' | 'guardando' | 'fin'>('serie')
+  const [fase, setFase] = useState<'serie' | 'descanso' | 'rir' | 'repaso' | 'guardando' | 'fin'>('serie')
   const [quedan, setQuedan] = useState(DESCANSO)
   const [eid, setEid] = useState<string | null>(null)
   const [error, setError] = useState('')
@@ -86,7 +86,12 @@ export default function Entrenando({ nombre, ejercicios, ultimo, logo, onTermina
   }
   function siguiente(r0 = res) {
     if (i + 1 < ejercicios.length) { setI(i + 1); setValor(inicial(ejercicios[i + 1])); setFase('serie') }
+    else if (r0.some(x => x.hecho)) setFase('repaso')
     else terminar(r0)
+  }
+  /** REPASO: corregir lo apuntado de una serie antes de guardar. */
+  function corregir(ei: number, si: number, k: keyof SerieHecha, d: number) {
+    setRes(rs => rs.map((x, a) => a !== ei ? x : { ...x, series: x.series.map((s, b) => b !== si ? s : { ...s, [k]: Math.max(0, Math.round(((s[k] || 0) + d) * 10) / 10) }) }))
   }
   async function terminar(r0 = res) {
     if (!r0.some(x => x.hecho)) { onSalir(); return }
@@ -109,7 +114,7 @@ export default function Entrenando({ nombre, ejercicios, ultimo, logo, onTermina
       setLogros(l)
     }
     const id = await onTerminar(r0)
-    if (!id) { setError('No se ha podido guardar. Inténtalo otra vez.'); setFase('rir'); return }
+    if (!id) { setError('No se ha podido guardar. Inténtalo otra vez.'); setFase('repaso'); return }
     setEid(id); setFase('fin')
     supabase.rpc('app_mi_semana').then(({ data, error }) => { if (!error && data) setSemana(data) })
   }
@@ -127,6 +132,32 @@ export default function Entrenando({ nombre, ejercicios, ultimo, logo, onTermina
         {fase === 'fin' && <EsfuerzoElegir entrenoId={eid}/>}
         {fase === 'fin' && <button type="button" className="capp-boton" onClick={onSalir}>Volver</button>}
       </div>
+    </div>
+  )
+
+  /* REPASO AL ACABAR: lo apuntado de cada ejercicio, para corregir las repes (o los
+     segundos o los kilos) que de verdad hizo. Luego se guarda. */
+  if (fase === 'repaso') return (
+    <div className="capp-entr repaso" style={{ padding: '16px 14px 30px' }}>
+      <h2 style={{ margin: '4px 0 4px' }}>Repasa lo que hiciste</h2>
+      <p className="suave" style={{ marginTop: 0 }}>Si alguna serie fue distinta, corrígela con − y +. Luego guarda.</p>
+      {res.map((x, ei) => !x.hecho ? null : (
+        <div key={x.id} style={{ background: '#fff', color: '#262825', borderRadius: 16, padding: '10px 12px', marginBottom: 10 }}>
+          <b style={{ display: 'block', marginBottom: 6 }}>{ejercicios[ei].nombre}</b>
+          {x.series.map((s, si) => (
+            <div key={si} style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6, flexWrap: 'wrap' }}>
+              <span style={{ width: 22, color: '#888' }}>{si + 1}</span>
+              {(s.segundos != null ? ['segundos'] : ['reps', ...(s.peso != null ? ['peso'] : [])]).map(k => (
+                <span key={k} style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                  <button type="button" onClick={() => corregir(ei, si, k as any, k === 'segundos' ? -5 : -1)} style={{ width: 32, height: 32, borderRadius: 99, border: '1px solid #ddd', background: '#fff', fontSize: 16 }}>−</button>
+                  <b style={{ minWidth: 30, textAlign: 'center' }}>{(s as any)[k] ?? 0}</b>
+                  <button type="button" onClick={() => corregir(ei, si, k as any, k === 'segundos' ? 5 : 1)} style={{ width: 32, height: 32, borderRadius: 99, border: '1px solid #ddd', background: '#fff', fontSize: 16 }}>+</button>
+                  <small style={{ color: '#888' }}>{k === 'segundos' ? 'seg' : k === 'peso' ? 'kg' : 'reps'}</small>
+                </span>))}
+            </div>))}
+        </div>))}
+      {error && <p className="error">{error}</p>}
+      <button type="button" className="capp-boton" onClick={() => terminar()}>✓ Guardar la sesión</button>
     </div>
   )
 
