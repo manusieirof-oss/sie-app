@@ -26,7 +26,7 @@ export const ESTILO_GEMINI = `Hazme UNA sola imagen con una cuadrícula de FILAS
 - Cuerpo de complexión media y normal, nada musculado: sin abdominales ni pectorales marcados, sin músculos dibujados, con muy pocas líneas dentro del cuerpo. Solo destaca el músculo que trabaja, en amarillo.
 - Figura en verde azulado liso con contorno oscuro fino.
 - La zona del cuerpo que trabaja, en amarillo suave, como una mancha lisa (sin dibujar las fibras ni el contorno de cada músculo).
-- SOLO TRES COLORES en toda la imagen: verde azulado (cuerpo), amarillo (músculo que trabaja) y gris (material). Ningún otro color: nada de rojo, naranja, azul ni degradados.
+- SOLO ESTOS COLORES en toda la imagen: cuerpo verde azulado #5C9CA4, contorno fino #1E5C64, músculo que trabaja amarillo #C4A444, material gris #7C9494 y fondo blanco #FFFFFF. Ningún otro color: nada de rojo, naranja, azul ni degradados.
 - El material (mancuernas, gomas, banco, cajón, pared, fitball, barra…) en gris liso.
 - Fondo blanco puro en todas las viñetas, sin suelo de color, sin sombras grandes.
 - La figura centrada y ENTERA en cada viñeta (con los pies y las manos dentro), del mismo tamaño en todas.
