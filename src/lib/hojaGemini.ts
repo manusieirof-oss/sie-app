@@ -31,7 +31,7 @@ export const ESTILO_GEMINI = `Hazme UNA sola imagen con una cuadrícula de FILAS
 - La figura centrada y ENTERA en cada viñeta (con los pies y las manos dentro), del mismo tamaño en todas.
 - Muy importante: NO escribas ningún texto, nombre ni número en la imagen.
 - Fíjate bien en la postura y en la zona amarilla que pido en cada uno: son lo más importante.
-- Figura neutra (ni claramente de hombre ni de mujer), como un maniquí de dibujo.
+- Figura neutra, como un maniquí de dibujo: ni de hombre ni de mujer, sin pechos, sin caderas marcadas, sin ombligo ni pezones ni detalles del cuerpo. Silueta sencilla y lisa, igual que en las imágenes de referencia.
 - MUY IMPORTANTE, la dirección de la fuerza: dibuja de dónde viene la resistencia y hacia dónde empuja o tira la persona. En máquinas, la almohadilla va en el lado contra el que se empuja: en ADUCCIÓN (cerrar las piernas o el brazo hacia el cuerpo) las almohadillas van por DENTRO de las rodillas y la pierna o el brazo se mueve hacia el centro del cuerpo; en ABDUCCIÓN (abrir) van por FUERA y se mueve hacia fuera. En poleas y gomas, el cable o la goma sale del anclaje y queda tenso en sentido CONTRARIO al movimiento, enganchado solo a la mano o al tobillo que trabaja.
 
 Orden de las viñetas (de izquierda a derecha y de arriba abajo):`
