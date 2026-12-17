@@ -5,7 +5,7 @@ import { Ic } from '@/lib/icons'
 import { traerTodo } from '@/lib/paginar'
 import { textoSegundos } from '@/lib/trabajo'
 import { useConfigTrabajo } from '@/components/TrabajoEjercicio'
-import { ZONAS, indices, calcularMapa, cargaSemanal, COLOR_LADO, type Registro } from '@/lib/mapaTrabajo'
+import { ZONAS, indices, calcularMapa, cargaSemanal, COLOR_LADO, type Registro, type Mapa } from '@/lib/mapaTrabajo'
 import { RAMPA, colorCalor } from '@/lib/rampaCalor'
 import type { MapaCalor3D } from '@/lib/anim3d/mapaCalor'
 import { zonasDe } from '@/components/ficha/CuerpoSalud'
@@ -76,9 +76,13 @@ async function registrosProgramados(pacienteId: string): Promise<Registro[]> {
   return out
 }
 
-export default function MapaTrabajo({ pacienteId, programado = false, lente = 'trabajo' }: { pacienteId: string,
+export default function MapaTrabajo({ pacienteId, programado = false, lente = 'trabajo', desde: desdeFijo, onMapa }: { pacienteId: string,
   /** Ficha: lo que tiene programado (próximas citas), no lo hecho. */
-  programado?: boolean, lente?: LenteEntreno }) {
+  programado?: boolean, lente?: LenteEntreno,
+  /** Solo desde esa fecha (AAAA-MM-DD), sin botones de periodo: p. ej. desde su última valoración. */
+  desde?: string,
+  /** Para quien lo usa dentro (la revaloración compara lo que pidió con lo que hizo). */
+  onMapa?: (m: Mapa) => void }) {
   const cfg = useConfigTrabajo()
   const [periodo, setPeriodo] = useState('3m')
   const [regs, setRegs] = useState<Registro[] | null>(null)
@@ -146,15 +150,17 @@ export default function MapaTrabajo({ pacienteId, programado = false, lente = 't
     const dias = PERIODOS.find(p => p[0] === periodo)?.[2]
     if (!regs) return []
     if (ahora) return regs
+    if (desdeFijo) return regs.filter(r => r.fecha >= desdeFijo)
     if (!dias) return regs
     // Programado: hacia delante (las próximas N semanas); hecho: hacia atrás.
     if (programado) { const hasta = new Date(Date.now() + dias * 86400000).toISOString().slice(0, 10); return regs.filter(r => r.fecha <= hasta) }
     const desde = new Date(Date.now() - dias * 86400000).toISOString().slice(0, 10)
     return regs.filter(r => r.fecha >= desde)
-  }, [regs, periodo, programado, ahora])
+  }, [regs, periodo, programado, ahora, desdeFijo])
   const medida = lente === 'tiempo' ? 'tiempo' as const : lente === 'reps' ? 'reps' as const : undefined
   const m = useMemo(() => calcularMapa(enPeriodo, ejs, idx, cfg, { int: fInt, eje: fEje, combinada, medida }), [enPeriodo, ejs, idx, cfg, fInt, fEje, combinada, medida])
   const carga = useMemo(() => cargaSemanal(regs || [], ejs, cfg), [regs, ejs, cfg])
+  useEffect(() => { if (onMapa && regs) onMapa(m) }, [m]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const enZonas = Object.values(m.zonas).reduce((n, z) => n + z.seg, 0)
   const ranking = ZONAS.map(z => ({ z, seg: m.zonas[z.k]?.seg || 0 })).filter(x => x.seg > 0).sort((a, b) => b.seg - a.seg)
@@ -254,7 +260,7 @@ export default function MapaTrabajo({ pacienteId, programado = false, lente = 't
                   filtros flotan hacia arriba: si empujaran, el muñeco se movería y marea. */}
           <div style={{ position: 'relative' }}>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center', minHeight: 34, marginTop: 6 }}>
-            {!ahora && PERIODOS.map(([k, t]) => <button key={k} type="button" style={chip(periodo === k)} onClick={() => setPeriodo(k)}>{t}</button>)}
+            {!ahora && !desdeFijo && PERIODOS.map(([k, t]) => <button key={k} type="button" style={chip(periodo === k)} onClick={() => setPeriodo(k)}>{t}</button>)}
             <span style={{ width: 10 }}/>
             <button type="button" style={chip(!combinada)} onClick={() => setCombinada(false)} title="Solo lo principal (★) de cada ejercicio">Principal</button>
             <button type="button" style={chip(combinada)} onClick={() => setCombinada(true)} title="También lo secundario, a medio peso">Combinada</button>

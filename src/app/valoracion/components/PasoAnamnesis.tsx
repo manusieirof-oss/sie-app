@@ -1,4 +1,5 @@
 'use client'
+import DesdeUltima from './DesdeUltima'
 import { PlantillasRevaloracion } from './PasoCompletar'
 import { useEffect, useState } from 'react'
 import { Ic } from '@/lib/icons'
@@ -63,6 +64,8 @@ export default function PasoAnamnesis({ form, up, tiposJornada, deportesOpts, ti
   useEffect(() => { catalogoDeObjetivos().then(setCatalogo) }, [])
   return (
     <div>
+      {/* DESDE LA ÚLTIMA VALORACIÓN: cifras, cuerpo 3D, cómo estaba y lo que pidió (components/DesdeUltima). */}
+      {esRevaloracion && form.paciente_id && anterior?.fecha && <DesdeUltima pacienteId={form.paciente_id} anterior={anterior} borgHoy={form.borg} estresHoy={form.estres}/>}
       {/* REVALORACIÓN: la anamnesis anterior a la izquierda (para leer) y la de hoy a la derecha. */}
       <div className={esRevaloracion ? 'g2' : ''} style={esRevaloracion ? {marginBottom:8} : undefined}>
       {esRevaloracion && (
