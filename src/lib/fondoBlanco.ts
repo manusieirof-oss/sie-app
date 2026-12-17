@@ -45,6 +45,22 @@ export function blanquear(d: Uint8ClampedArray, w: number, h: number): { ok: tru
     const p = pila.pop()!, x = p % w, y = (p / w) | 0
     if (x > 0) mete(p - 1); if (x < w - 1) mete(p + 1); if (y > 0) mete(p - w); if (y < h - 1) mete(p + w)
   }
+  /* 3b. LOS HUECOS ENCERRADOS (entre la pared y una barra, dentro de un aro, bajo el brazo):
+     no tocan el borde, así que el relleno no llegaba y se quedaban con el fondo viejo (y
+     luego el cambio de colores los pintaba de amarillo o gris). Una mancha del color del
+     fondo, de buen tamaño, también es fondo. */
+  const minHueco = Math.max(120, Math.round(w * h * 0.0006))
+  const visto = new Uint8Array(w * h)
+  for (let p0 = 0; p0 < w * h; p0++) {
+    if (fondo[p0] || visto[p0] || dist(p0) > TOL) continue
+    const comp: number[] = [p0]; visto[p0] = 1
+    for (let k = 0; k < comp.length; k++) {
+      const p = comp[k], x = p % w, y = (p / w) | 0
+      const v = [x > 0 ? p - 1 : -1, x < w - 1 ? p + 1 : -1, y > 0 ? p - w : -1, y < h - 1 ? p + w : -1]
+      for (const q of v) if (q >= 0 && !visto[q] && !fondo[q] && dist(q) <= TOL) { visto[q] = 1; comp.push(q) }
+    }
+    if (comp.length >= minHueco) for (const p of comp) fondo[p] = 1
+  }
   // 4. El filo: los píxeles del dibujo que tocan el fondo se aclaran según lo que se parecen a él.
   const filo: [number, number][] = []
   for (let p = 0; p < w * h; p++) {

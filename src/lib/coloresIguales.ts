@@ -28,6 +28,8 @@ export function hsl2rgb(h: number, s: number, l: number): [number, number, numbe
 export function clase([h, s, l]: Hsl): Clase {
   if (l < .2 || l > .965) return null                        // contorno y fondo
   if (s >= .12 && h >= 140 && h <= 215) return 'figura'
+  // Muy claro y poco vivo es fondo que quedó (perla, beige), no la zona ni el material.
+  if (l > .86 && s < .45) return null
   if (s >= .3 && h >= 38 && h <= 68 && l >= .45) return 'zona'
   if (s < .12 && l >= .25) return 'material'                 // grises
   if (s >= .12 && h >= 10 && h < 38 && l < .75) return 'material'   // madera, marrón
@@ -107,3 +109,15 @@ export async function colorIgual(url: string, modelo: Paleta): Promise<Resultado
 }
 
 export const hslCss = (c: Hsl) => `hsl(${Math.round(c[0])} ${Math.round(c[1] * 100)}% ${Math.round(c[2] * 100)}%)`
+
+/** ¿Es una FOTO (persona real, sala) y no una ilustración? Las ilustraciones son de colores
+    planos: pocos colores ocupan casi toda la imagen. En una foto están muy repartidos. */
+export function esFoto(d: Uint8ClampedArray): boolean {
+  const cubos = new Map<number, number>(); let n = 0
+  for (let i = 0; i < d.length; i += 4 * 7) {
+    const k = ((d[i] >> 4) << 8) | ((d[i + 1] >> 4) << 4) | (d[i + 2] >> 4)
+    cubos.set(k, (cubos.get(k) || 0) + 1); n++
+  }
+  const top = Array.from(cubos.values()).sort((a, b) => b - a).slice(0, 24).reduce((a, b) => a + b, 0)
+  return top / n < .78
+}
