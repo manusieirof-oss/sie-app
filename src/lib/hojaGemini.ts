@@ -33,6 +33,8 @@ export const ESTILO_GEMINI = `Hazme UNA sola imagen con una cuadrícula de FILAS
 - Fíjate bien en la postura y en la zona amarilla que pido en cada uno: son lo más importante.
 - Figura neutra, como un maniquí de dibujo: ni de hombre ni de mujer, sin pechos, sin caderas marcadas, sin ombligo ni pezones ni detalles del cuerpo. Silueta sencilla y lisa, igual que en las imágenes de referencia.
 - MUY IMPORTANTE, la dirección de la fuerza: dibuja de dónde viene la resistencia y hacia dónde empuja o tira la persona. En máquinas, la almohadilla va en el lado contra el que se empuja: en ADUCCIÓN (cerrar las piernas o el brazo hacia el cuerpo) las almohadillas van por DENTRO de las rodillas y la pierna o el brazo se mueve hacia el centro del cuerpo; en ABDUCCIÓN (abrir) van por FUERA y se mueve hacia fuera. En poleas y gomas, el cable o la goma sale del anclaje y queda tenso en sentido CONTRARIO al movimiento, enganchado solo a la mano o al tobillo que trabaja.
+- INCLINADO / DECLINADO: en un banco, es la inclinación del banco (declinado = la cabeza MÁS BAJA que la cadera; inclinado = la cabeza más alta). En poleas y gomas de pie NO hay banco: es la dirección de los brazos (declinado = de arriba abajo; inclinado = de abajo arriba).
+- ROTACIONES DE CADERA con la rodilla doblada: la rotación EXTERNA gira el muslo hacia fuera y por eso el PIE va hacia DENTRO (hacia el otro pie); la rotación INTERNA lleva el PIE hacia FUERA. Dibuja el pie en esa dirección.
 
 Orden de las viñetas (de izquierda a derecha y de arriba abajo):`
 
