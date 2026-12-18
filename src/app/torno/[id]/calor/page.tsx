@@ -61,6 +61,13 @@ export default function CalorPage({ params }: { params: { id: string } }) {
   const tmViejo = useRef(false)
   const [objSuyos, setObjSuyos] = useState<string[]>([])
   const [objOtros, setObjOtros] = useState<string[]>([])
+  /* LO QUE PIDIÓ en su última valoración (objetivos y deseo, escritos con sus palabras):
+     a la vista en el bloque Objetivos sin abrirlo, para tenerlo en cuenta al hacer las sesiones. */
+  const [pidio, setPidio] = useState<{ fecha: string, objetivos: string[], deseo: string } | null>(null)
+  useEffect(() => {
+    supabase.from('valoraciones').select('fecha,objetivos,deseo').eq('paciente_id', pid).order('fecha', { ascending: false }).limit(1)
+      .then(({ data }: any) => { const v = data?.[0]; if (v) setPidio({ fecha: v.fecha, objetivos: (Array.isArray(v.objetivos) ? v.objetivos : []).filter(Boolean), deseo: v.deseo || '' }) })
+  }, [pid])
   /* DE SUS TESTS: lo que salió mal y aún no es un objetivo suyo, traducido al objetivo de
      la biblioteca que lo trabaja (lib/propuestas). Salen aparte, resaltados, para que lo
      que pide un test llegue a los ejercicios sin crear antes el objetivo a mano. */
@@ -516,6 +523,15 @@ export default function CalorPage({ params }: { params: { id: string } }) {
           grupo={verFase.lista} faseId={(plan.fases.l[verFase.k] as any)?.id || null} ejercicios={verFase.ejs} etiquetas={ets} paraPaciente={pid}
           onGuardado={() => {}} onCerrar={() => setVerFase(null)} alGuardarGrupo={guardarVistas}/>}
         <Bloque n={2} ok={objSuyos.length > 0} titulo="Objetivos" pregunta="¿Qué queremos mejorar?" abierto={abierto === 2} onToggle={() => setAbierto(a => a === 2 ? 0 : 2)}
+          fijo={(pidio && (pidio.objetivos.length > 0 || pidio.deseo)) || objSuyos.length > 0 || objTests.length > 0 ? <div className="mc-fijo">
+            {pidio && (pidio.objetivos.length > 0 || pidio.deseo) && <div className="fl1">
+              <span className="et">Lo que pidió · valoración del {new Date(pidio.fecha + 'T12:00:00').toLocaleDateString('es-ES', { day: 'numeric', month: 'short', year: 'numeric' })}</span>
+              {pidio.objetivos.map((o, i) => <span key={i} className="ch pide">{o}</span>)}
+              {pidio.deseo && <span className="deseo">«{pidio.deseo}»</span>}
+            </div>}
+            {objSuyos.length > 0 && <div className="fl1"><span className="et">Sus objetivos abiertos</span>{objSuyos.map(o => <span key={o} className="ch">{o}</span>)}</div>}
+            {objTests.length > 0 && <div className="fl1"><span className="et">Que piden sus tests</span>{objTests.map(o => <span key={o.nombre} className="ch test" title={o.porque.join(' · ')}>{o.nombre}</span>)}</div>}
+          </div> : undefined}
           resumen={objSuyos.length ? <>{objSuyos.length} objetivo{objSuyos.length === 1 ? '' : 's'}<small>{objSuyos.slice(0, 3).join(' · ')}{objSuyos.length > 3 ? '…' : ''}</small></> : <small>Sin objetivos todavía</small>}>
           {puedeObj ? <CosasAMejorar pacienteId={pid} objetivos={objIds} puede={puedeObj} abiertoDeEntrada onCambio={recargarObjs}/>
             : <div className="mc-nota" style={{ marginTop: 0 }}>Los objetivos los pone quien valora.</div>}
@@ -1022,7 +1038,7 @@ function GraficoProy({ mesa, NF, porSemana, alto }: { mesa: Mesa, NF: number, po
    cada día con cita pintado del color de su fase. Antes era una tira con una casilla por
    cita y con muchas citas no se leía nada. */
 /** Un bloque de la mesa: su número (✓ si está hecho), la pregunta y, cerrado, una línea de cómo está. */
-function Bloque({ n, ok, titulo, pregunta, resumen, abierto, onToggle, children }: { n: number, ok: boolean, titulo: string, pregunta: string, resumen: React.ReactNode, abierto: boolean, onToggle: () => void, children: React.ReactNode }) {
+function Bloque({ n, ok, titulo, pregunta, resumen, abierto, onToggle, children, fijo }: { n: number, ok: boolean, titulo: string, pregunta: string, resumen: React.ReactNode, abierto: boolean, onToggle: () => void, children: React.ReactNode, fijo?: React.ReactNode }) {
   return <div className={'mc-blq' + (abierto ? ' abierto' : '')}>
     <div className="mc-bh" onClick={onToggle}>
       <span className={'mc-num' + (ok ? ' ok' : '')}>{ok ? '✓' : n}</span>
@@ -1030,6 +1046,7 @@ function Bloque({ n, ok, titulo, pregunta, resumen, abierto, onToggle, children 
       <div className="res">{resumen}</div>
       <span className="fl">{abierto ? '▴' : '▾'}</span>
     </div>
+    {fijo}
     {abierto && <div className="mc-bb">{children}</div>}
   </div>
 }
@@ -1140,6 +1157,13 @@ const CSS = `
 .mc-num{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-size:13px;font-weight:600;background:var(--gl);color:var(--gd);flex-shrink:0}
 .mc-num.ok{background:var(--g);color:#fff}
 .mc-bb{border-top:1px solid var(--bd);padding:12px 16px}
+.mc-fijo{padding:0 16px 12px 56px;display:flex;flex-direction:column;gap:6px}
+.mc-fijo .fl1{display:flex;flex-wrap:wrap;align-items:center;gap:5px}
+.mc-fijo .et{font-size:11px;color:var(--grl);margin-right:4px}
+.mc-fijo .ch{font-size:12px;padding:3px 9px;border-radius:99px;background:var(--gl);border:1px solid var(--gm);color:var(--gd)}
+.mc-fijo .ch.pide{background:#fff;border-color:var(--bd);color:var(--n)}
+.mc-fijo .ch.test{background:var(--ambl);border-color:var(--amb);color:#7A5800}
+.mc-fijo .deseo{font-size:12px;color:var(--gr);font-style:italic}
 .mc-modo{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .mc-modo button{font-family:inherit;text-align:left;cursor:pointer;padding:10px 14px;border-radius:12px;border:1.5px solid var(--bd);background:#fff}
 .mc-modo button.on{border-color:var(--g);background:var(--gl)}.mc-modo b{display:block;font-size:13.5px}.mc-modo span{font-size:11.5px;color:var(--gr)}

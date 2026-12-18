@@ -293,7 +293,7 @@ export default function ValoracionPage() {
         // La ANTERIOR a hoy: si la de hoy ya se guardó y se vuelve a entrar, «lo de antes» no puede ser ella misma.
         supabase.from('valoraciones').select('*').eq('paciente_id',p.id).lt('fecha',new Date().toISOString().slice(0,10)).order('fecha',{ascending:false}).limit(1),
         supabase.from('patologias').select('*').eq('paciente_id',p.id),
-        supabase.from('molestias').select('id,zona,eva,lado,activa,created_at').eq('paciente_id',p.id).eq('activa',true),
+        supabase.from('molestias').select('id,zona,eva,lado,activa,created_at,tipo,sensacion,observaciones').eq('paciente_id',p.id).eq('activa',true),
         supabase.from('medicamentos').select('id,nombre,frecuencia').eq('paciente_id',p.id),
         supabase.from('deportes_paciente').select('nombre').eq('paciente_id',p.id),
         leerLista(p.id,'alergias'),
@@ -330,7 +330,7 @@ export default function ValoracionPage() {
         // Para cambiar su estado (y sus vértebras) en la revaloración (SeguirPatologias).
         // TODAS, también las resueltas: una resuelta puede haber vuelto.
         patologiasObj: (pats.data||[]),
-        medicacionObj: meds.data||[], operacionesObj: opers,
+        medicacionObj: meds.data||[], operacionesObj: opers, alergiasObj: alerg, intoleranciasObj: intol,
         medicacion: (meds.data||[]).map((x:any)=>x.nombre + (x.frecuencia?` · ${x.frecuencia}`:'')),
         deportes: (deps.data||[]).map((x:any)=>x.nombre),
         alergias: alerg.map((x:any)=>x.nombre),
