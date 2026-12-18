@@ -23,7 +23,7 @@ import {
   type PlanCalor, type Mesa, citasDeFase, diasDe, grupoDe, MIN_SESIONES_GRUPO, LETRA, colSes, bloques, segTxt, fechaCorta, clonar,
   itemsDe, pctItem, ponPctItem, nombreZona, ZPLAN,
 } from '@/lib/planCalor'
-import { sinMaterialDelCentro,
+import { sinMaterialDelCentro, rolDeParte, fraccionCentro,
   type ParteEst, type ConfigSes, type MixSes, type Ov, type Lado, type EjCat, type ParteMontada, type Ultima,
   configVacia, catalogo, montarSesion, alternativas, admite, aPartes, pideSesion, cubre, opcionesEje, MIX_DEFECTO, LADOS,
 } from '@/lib/montarCalor'
@@ -668,8 +668,10 @@ export default function SesionesCalorPage({ params }: { params: { id: string } }
               {barra(estDe(L))}
               <button className="ms-mixbtn" onClick={() => { setSelS([L]); setVelo('mix') }}><span>Lateralidad y ejecución</span>
                 <small>{ses.MIX[L]?.lat || ses.MIX[L]?.eje ? <b>a mano · </b> : ''}{Object.entries(cuenta).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k} ${Math.round(v / (n || 1) * 100)}%`).join(' · ')}</small></button>
-              <div className="cubre">{pide.map(({ el, min }) => {
-                const h = M.reduce((s, x) => s + x.ejs.reduce((t, e) => t + (catDe(e.k) && cubre(catDe(e.k)!, el) ? e.trabajo : 0), 0), 0) / 60, r = min ? h / min : 1
+              <div className="cubre">{pide.map(({ el, min: min0 }) => {
+                // Las zonas, en la parte principal: su objetivo es el % de ese tiempo y solo cuenta lo de ahí.
+                const esZ = el.capa === 'zon', fC = fraccionCentro(estDe(L)), min = esZ ? min0 * fC : min0
+                const h = M.reduce((s, x, pi) => s + (esZ && rolDeParte(pi, M.length) !== 'centro' ? 0 : x.ejs.reduce((t, e) => t + (catDe(e.k) && cubre(catDe(e.k)!, el) ? e.trabajo : 0), 0)), 0) / 60, r = min ? h / min : 1
                 return <div key={el.capa + el.k} className="cb"><span><span style={{ color: COLC[el.capa] }}>● </span>{el.n}</span>
                   <span className="bb"><i style={{ width: Math.min(100, r * 50) + '%' }} /><u /></span>
                   <span className={'v ' + (r >= 0.8 ? 'ok' : 'no')}>{r >= 0.8 ? '✓ ' : ''}{segTxt(h)}</span></div>

@@ -198,6 +198,15 @@ export function admite(c: EjCat, intId: string, cfg: ConfigTrabajo) {
   const fam = cfg.intensidades.find(i => i.id === intId)?.familia
   return c.porTiempo ? ['movilidad', 'estiramiento', 'equilibrio', 'control', 'respiracion'].includes(fam || '') : ['fuerza', 'potencia', 'control'].includes(fam || '')
 }
+/** EL SITIO DE CADA PARTE: con 3 o más, la primera es inicio y la última final; con 2, centro y final. */
+export const rolDeParte = (pi: number, n: number): 'inicio' | 'centro' | 'final' => n >= 3
+  ? (pi === 0 ? 'inicio' : pi === n - 1 ? 'final' : 'centro')
+  : n === 2 ? (pi === 0 ? 'centro' : 'final') : 'centro'
+/** Qué parte del tiempo de trabajo es parte principal (0-1): las zonas se reparten en ella. */
+export const fraccionCentro = (partes: { p: number }[]) => {
+  const t = partes.reduce((n, x) => n + (x.p || 0), 0) || 1
+  return partes.reduce((n, x, i) => n + (rolDeParte(i, partes.length) === 'centro' ? (x.p || 0) : 0), 0) / t || 1
+}
 export const cubre = (c: EjCat, el: Elemento) => (el.capa === 'zon' ? c.zonas.includes(el.k) : el.capa === 'mov' ? c.movs.includes(el.k) : c.objs.includes(el.k))
 
 // ---------------------------------------------------------------------------
@@ -364,6 +373,11 @@ export function montarSesion(o: {
   const azar = (id: string) => { let h = semilla * 9301; for (let i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) % 233280; return h / 233280 }
   /* EL SITIO DE CADA PARTE (Ajustes › Entrenador › Orden): inicio, centro o final. */
   const ord = cfg.orden || ORDEN_DEFECTO
+  /* LAS ZONAS SE CUMPLEN EN LA PARTE PRINCIPAL (aviso de Manu, 18 dic): el % de Zonas es
+     del tiempo de la parte principal; el calentamiento y la vuelta a la calma no lo gastan
+     (un estiramiento de gemelo de 4 min daba a «gemelo» más que a glúteo). */
+  const fC = fraccionCentro(partes)
+  pide.forEach(x => { if (x.el.capa === 'zon') falta.set('zon|' + x.el.k, x.min * 60 * fC) })
   const rolDe = (pi: number): 'inicio' | 'centro' | 'final' => partes.length >= 3
     ? (pi === 0 ? 'inicio' : pi === partes.length - 1 ? 'final' : 'centro')
     : partes.length === 2 ? (pi === 0 ? 'centro' : 'final') : 'centro'
@@ -462,8 +476,17 @@ export function montarSesion(o: {
          Se queda a 1 del más exigente que ya lleva la parte (el descanso activo va aparte). */
       const principalesYa = (lista || []).map(k => cat.find(x => x.id === k)).filter(c => c && !esLigero(c)) as EjCat[]
       const ref = principalesYa.length ? Math.max(...principalesYa.map(esfDe)) : 0
-      const parejos = rol === 'centro' && p.parejaDif !== false && ref ? baseN.filter(c => esfDe(c) >= ref - 1) : []
-      const baseP = parejos.length ? parejos : baseN
+      /* LA ZONA QUE VA MÁS ATRASADA MANDA (aviso de Manu, 18 dic: pedía glúteo 21 % y salía
+         lo que menos). Si a una zona pedida le falta más de la mitad de lo suyo, se elige de
+         entre los que la trabajan, por delante del esqueleto y de la dificultad pareja
+         (que antes, con un peso muerto de 5★, dejaba fuera todos los puentes de glúteo). */
+      const zAtras = rol === 'centro' ? pide.filter(x => x.el.capa === 'zon' && x.min > 0)
+        .map(x => ({ x, r: (falta.get('zon|' + x.el.k) || 0) / (x.min * 60 * fC), f: falta.get('zon|' + x.el.k) || 0 }))
+        .filter(z => z.r > 0.5).sort((a, b) => b.f - a.f) : []
+      const deZona = zAtras.length ? (() => { for (const z of zAtras) { const l = baseN.filter(c => cubre(c, z.x.el)); if (l.length) return l } return [] })() : []
+      const baseZn = deZona.length ? deZona : baseN
+      const parejos = rol === 'centro' && p.parejaDif !== false && ref ? baseZn.filter(c => esfDe(c) >= ref - 1) : []
+      const baseP = parejos.length ? parejos : baseZn
       const base = rol === 'centro' && o.esqueleto !== false ? porEsqueleto(baseP) : baseP
       // CUÁNTO IGUAL A LO QUE YA HACÍA: si toca uno conocido para acercarse al %, de los
       // conocidos; si no, de los nuevos. Si no hay de los que tocan, de todos.
@@ -586,7 +609,7 @@ export function montarSesion(o: {
         nParte++; if (masCuerpo.length ? cuantosCuerpo(c) > 0 : cuantosMas(c) > 0) nMasParte++
         if (hayG && cuantosGusta(c) > 0) nGParte++
         const t = calc([c.id])[0]?.trabajo || 0
-        pide.forEach(x => { if (cubre(c, x.el)) { const kk = x.el.capa + '|' + x.el.k; falta.set(kk, Math.max(0, (falta.get(kk) || 0) - t)) } })
+        pide.forEach(x => { if (cubre(c, x.el) && (x.el.capa !== 'zon' || rol === 'centro')) { const kk = x.el.capa + '|' + x.el.k; falta.set(kk, Math.max(0, (falta.get(kk) || 0) - t)) } })
       }
       // EL ORDEN: primero los multiarticulares (lo que va primero es lo que más fuerza gana:
       // meta-análisis de Nunes et al. 2021; ACSM), luego los que más se pueden cargar y al
