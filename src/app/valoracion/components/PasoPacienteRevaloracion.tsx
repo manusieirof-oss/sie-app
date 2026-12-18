@@ -12,7 +12,7 @@ import BuscadorPacientes from '@/components/BuscadorPacientes'
  * se va a escribir después —la anamnesis nueva, los tests— solo significa algo
  * comparado con lo anterior.
  */
-export default function PasoPacienteRevaloracion({ form, pacientes, previo, cargando, onElegir, onLimpiar }: any) {
+export default function PasoPacienteRevaloracion({ form, pacientes, previo, cargando, onElegir, onLimpiar, onIrATest }: any) {
   const fmt = (f?: string) => f ? new Date(f + 'T12:00:00').toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric' }) : '—'
   const meses = (f?: string) => {
     if (!f) return null
@@ -89,11 +89,12 @@ export default function PasoPacienteRevaloracion({ form, pacientes, previo, carg
               Dieron positivo la última vez, así que siguen abiertos: mantienen objetivos en marcha y etiquetas desaconsejadas. Se cargan en blanco en el paso de Tests —lo de entonces no se copia como resultado de hoy—.
             </div>
             {(previo.positivos || []).map((p: any, i: number) => (
-              <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '6px 9px', borderRadius: 6, background: 'var(--redl)', border: '1px solid #F5C8C8', marginBottom: 4 }}>
+              <div key={i} onClick={() => onIrATest?.(p)} title="Ir a este test" style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '6px 9px', borderRadius: 6, background: 'var(--redl)', border: '1px solid #F5C8C8', marginBottom: 4, cursor: onIrATest ? 'pointer' : undefined }}>
                 <span style={{ width: 7, height: 7, borderRadius: '50%', background: 'var(--red)', flexShrink: 0 }} />
                 <span style={{ flex: 1, fontSize: 11, color: 'var(--n)' }}>{p.nombre || 'Test'}{textoHallazgos(p.items_resultado, p.banda).length > 0 && <span style={{ display: 'block', fontSize: 10.5, color: 'var(--gr)' }}>Falló en: {textoHallazgos(p.items_resultado, p.banda).join(' · ')}</span>}</span>
                 {p.lado !== 'bilateral' && <span style={{ fontSize: 9, color: 'var(--red)' }}>{p.lado}</span>}
                 <span style={{ fontSize: 9, color: 'var(--grl)' }}>{fmt(p.fecha)}</span>
+                {onIrATest && <span style={{ fontSize: 12, color: 'var(--red)' }}>›</span>}
               </div>
             ))}
           </>
