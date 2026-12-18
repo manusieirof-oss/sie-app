@@ -293,6 +293,8 @@ export function montarSesion(o: {
   esqueleto?: boolean
   /** LO QUE LE GUSTA (ficha › Cómo le gusta entrenar): llena el hueco que deja la fase. */
   gusta?: Gusta | null
+  /** SUS PATOLOGÍAS (nombres): un ejercicio clínico de una patología solo sale si la tiene. */
+  patologiasPac?: string[]
 }): ParteMontada[] {
   const { m, si, partes, cat, cfg, minSes, mix, elegido, ov, semilla, yaUsados, veces, novedad, ultima, previos, pctIgual } = o
   const etiquetasLib = o.etiquetasLib || []
@@ -331,7 +333,23 @@ export function montarSesion(o: {
      corto) y no de fuerza + hipertrofia como venía por defecto (aviso de Sara, 9 dic). */
   const capsMas = reglasMas.filter(esCap).map(k => k.slice(4)).filter(i => (cfg.orden || ORDEN_DEFECTO).centro.includes(i))
   const pideObj = (c: EjCat) => pide.some(x => x.el.capa === 'obj' && cubre(c, x.el))
-  const especificoNo = (c: EjCat) => !!c.especifico && !pideObj(c) && !(masCuerpo.length && cuantosCuerpo(c) > 0)
+  /* EJERCICIOS CLÍNICOS (aviso de Manu, 18 dic: a Begoña le salía «movilidad de ciático» y
+     «abrazo al bebé» en el calentamiento). Los marcados como específicos y los de familias
+     clínicas (nervio ciático) solo salen si lo pide un objetivo, la fase, o si la persona
+     tiene la patología con que están marcados. */
+  const nomEt = (id: string) => String(etiquetasLib.find((x: any) => x.id === id)?.nombre || '')
+  const catEt = (id: string) => String(etiquetasLib.find((x: any) => x.id === id)?.categoria || '')
+  const norm = (t: string) => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+  const patsPac = (o.patologiasPac || []).map(norm)
+  const FAM_CLINICAS = ['nervio ciatico']
+  const esClinico = (c: EjCat) => !!c.especifico || (c.fams || []).some(f => FAM_CLINICAS.includes(norm(nomEt(f))))
+  const tieneSuPat = (c: EjCat) => c.etiquetas.some(i => catEt(i) === 'patologia' && patsPac.some(p => { const t = norm(nomEt(i)).slice(0, 5); return t.length >= 4 && p.includes(t) }))
+  const especificoNo = (c: EjCat) => esClinico(c) && !pideObj(c) && !(masCuerpo.length && cuantosCuerpo(c) > 0) && !tieneSuPat(c)
+  /* MUÑECA, MANO Y DEDOS: en el calentamiento solo si la parte principal carga la muñeca
+     (apoyos con las manos, ejercicios de muñeca), como el pie, el gemelo y el cervical. */
+  const esMuneca = (c: EjCat) => (c.fams || []).some(f => /muneca|^mano$|dedos de la mano/.test(norm(nomEt(f))))
+  const APOYO_MANO = ['mano', 'puno', 'dedos']
+  const cargaMuneca = (c: EjCat) => esMuneca(c) || c.etiquetas.some(i => catEt(i) === 'apoyo' && APOYO_MANO.includes(norm(nomEt(i))))
   const casiIgual = (c: EjCat) => yaEnSesion.some(x => (c.fams || []).some(f => (x.fams || []).includes(f)) || parecidoEntre(x, c, etiquetasLib) >= MUY_PARECIDO)
   // PARECIDO A LO ANTERIOR: se lleva la cuenta en toda la sesión para acercarse al % pedido.
   let nTot = 0, nRep = 0
@@ -373,6 +391,8 @@ export function montarSesion(o: {
     const zonaQueCuenta = (c: EjCat) => c.zonas.find(z => (cuantos[z] || 0) > (porZona[z] || 0))
     // ACTIVAR AL PRINCIPIO lo que se trabaja en las principales (ya montadas).
     const activar = rol === 'inicio' && ord.activarInicio !== false ? new Set(yaEnSesion.flatMap(x => x.zonas)) : null
+    const patsPpal = new Set(yaEnSesion.flatMap(x => x.pats || [])), movsPpal = new Set(yaEnSesion.flatMap(x => x.movs || []))
+    const munecaPpal = yaEnSesion.some(cargaMuneca)
     // Con descanso activo, el ejercicio corto va con su intensidad ligera, no con la de la parte.
     const intDe = (c: EjCat) => p.i.find(i => admite(c, i, cfg)) || (p.pareja ? LIGERAS.find(i => admite(c, i, cfg)) : null) || p.i[0]
     const esLigero = (c: EjCat) => !p.i.some(i => admite(c, i, cfg)) && LIGERAS.some(i => admite(c, i, cfg))
@@ -388,6 +408,11 @@ export function montarSesion(o: {
       + cuantosGusta(c) * 250
       // INTENSIDAD QUE LE GUSTA: intensa empuja a los de más esfuerzo; suave, a los de menos.
       + (intG === 'intensa' ? esfDe(c) * 60 : intG === 'suave' ? (6 - esfDe(c)) * 60 : 0)
+      // CALENTAMIENTO QUE PREPARA LO QUE VIENE: mismos patrones de movimiento que la principal
+      // (si hay sentadilla, algo de sentadilla o cadera), no solo la misma zona.
+      + (activar ? (c.pats || []).filter(pt => patsPpal.has(pt)).length * 400 + c.movs.filter(mv => movsPpal.has(mv)).length * 120 : 0)
+      // Si le gusta intenso, activación dinámica (control, equilibrio) antes que movilidad suave.
+      + (activar && intG === 'intensa' && (c.int.includes('ctrl') || c.int.includes('equi')) ? 300 : 0)
     // SIN REPETIR ENTRE SESIONES: con dos días salía la misma sesión. Lo puesto en las otras
     // queda fuera; solo si así no queda nada que admita la intensidad, se repite.
     const candidatos = () => {
@@ -410,7 +435,14 @@ export function montarSesion(o: {
       const prepara = (c: EjCat) => c.zonas.some(z => activar!.has(z) || (pedidas.has(z) && !ZONAS_PEQUENAS.includes(z)) || (ZONAS_PEQUENAS.includes(z) && pedidas.has(z)))
       const soloPequenas = (c: EjCat) => c.zonas.length > 0 && c.zonas.every(z => ZONAS_PEQUENAS.includes(z) && !activar!.has(z) && !pedidas.has(z))
       const deLaSesion = rol === 'inicio' && activar && activar.size ? l1.filter(c => prepara(c) && !soloPequenas(c)) : []
-      const l = deLaSesion.length ? deLaSesion : l1
+      const l2 = deLaSesion.length ? deLaSesion : l1
+      // Muñeca solo si la principal la carga; y A SU NIVEL también al calentar: no más de 3
+      // por debajo de hasta dónde llega (a quien llega a 5, nada de nivel 1).
+      const sinMuneca = rol === 'inicio' && !munecaPpal ? l2.filter(c => !esMuneca(c)) : l2
+      const l3 = sinMuneca.length ? sinMuneca : l2
+      const suelo = rol === 'inicio' && np ? Math.max(1, Math.ceil(np.esf) - 3) : 1
+      const noTanFacil = suelo > 1 ? l3.filter(c => esfDe(c) >= suelo) : l3
+      const l = noTanFacil.length ? noTanFacil : l3
       const sinRepetir = yaUsados ? l.filter(c => !yaUsados.has(c.id)) : l
       const sinFamilia = sinRepetir.filter(deOtraFamilia)
       const base0 = sinFamilia.length ? sinFamilia : sinRepetir.length ? sinRepetir : l

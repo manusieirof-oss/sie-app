@@ -329,11 +329,12 @@ export default function SesionesCalorPage({ params }: { params: { id: string } }
         // A su nivel = hasta dónde llega (su techo), no la media: lo suave no la baja.
         nivelPersona: (ses as any).aSuNivel !== false && nivelPersona ? nivelPersona.techo : null,
         maxNivel: ses.dif === 'baja' ? 2 : ses.dif === 'media' ? 3 : null,
+        patologiasPac: cond.fuentes.patologias.filter((x: any) => x.estado !== 'resuelta').map((x: any) => String(x.nombre || '')),
       })
       r.forEach(x => x.ejs.forEach(e => puestos.add(e.k)))
       return r
     })
-  }, [mesa, cat, cfg, minSes, ov, ver, semilla, ses, veces, ultimaVez, previos, reglasM, JSON.stringify(estilo), JSON.stringify(gusta), nivelPersona]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [mesa, cat, cfg, minSes, ov, ver, semilla, ses, veces, ultimaVez, previos, reglasM, JSON.stringify(estilo), JSON.stringify(gusta), nivelPersona, cond]) // eslint-disable-line react-hooks/exhaustive-deps
   const sesDe = (i: number) => (mesa ? i % mesa.nses : 0)
   const catDe = (k: string) => cat.find(c => c.id === k)
   /* AVISOS DEL MONTAJE: lo que se ha pedido y no ha podido cumplirse, o ajustes que se pisan.
