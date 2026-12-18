@@ -363,6 +363,15 @@ export function montarSesion(o: {
   const esMuneca = (c: EjCat) => (c.fams || []).some(f => /muneca|^mano$|dedos de la mano/.test(norm(nomEt(f))))
   const APOYO_MANO = ['mano', 'puno', 'dedos']
   const cargaMuneca = (c: EjCat) => esMuneca(c) || c.etiquetas.some(i => catEt(i) === 'apoyo' && APOYO_MANO.includes(norm(nomEt(i))))
+  /* ESCALA DE PARECIDO DENTRO DE LA SESIÓN (aviso de Manu, 18 dic). Se baja de escalón
+     solo si en el anterior no queda nada:
+       1. de otra familia y nada parecido a lo que ya lleva;
+       2. de la misma familia pero otra variante (press banca plano con barra → inclinado
+          con mancuernas): cambia el ángulo, el material o la posición;
+       3. cualquiera, menos el mismo ejercicio (ese no se repite nunca en la sesión). */
+  const mismaFam = (c: EjCat) => yaEnSesion.some(x => (c.fams || []).some(f => (x.fams || []).includes(f)))
+  const muyParecido = (c: EjCat) => yaEnSesion.some(x => parecidoEntre(x, c, etiquetasLib) >= MUY_PARECIDO)
+  const escala = (l: EjCat[]) => { const a = l.filter(c => !mismaFam(c) && !muyParecido(c)); if (a.length) return a; const b = l.filter(c => !muyParecido(c)); return b.length ? b : l }
   const casiIgual = (c: EjCat) => yaEnSesion.some(x => (c.fams || []).some(f => (x.fams || []).includes(f)) || parecidoEntre(x, c, etiquetasLib) >= MUY_PARECIDO)
   // PARECIDO A LO ANTERIOR: se lleva la cuenta en toda la sesión para acercarse al % pedido.
   let nTot = 0, nRep = 0
@@ -468,8 +477,8 @@ export function montarSesion(o: {
       const sinRepetir = yaUsados ? l.filter(c => !yaUsados.has(c.id)) : l
       const sinFamilia = sinRepetir.filter(deOtraFamilia)
       const base0 = sinFamilia.length ? sinFamilia : sinRepetir.length ? sinRepetir : l
-      const distintos = base0.filter(c => !casiIgual(c))
-      const base1 = distintos.length ? distintos : base0
+      const base1 = escala(base0)
+      const distintos = base1
       /* NÚMERO POR ZONA = MÍNIMO. Primero lo que aún falta de cada zona; cuando están todos,
          se sigue llenando el tiempo con lo demás (antes se paraba y la parte quedaba corta). */
       const deLasQueFaltan = conCuantos ? base1.filter(c => !!zonaQueCuenta(c)) : []
@@ -497,7 +506,9 @@ export function montarSesion(o: {
       const aNivel = (x: EjCat[]) => np ? x.filter(c => esfDe(c) <= Math.ceil(np.esf) + (intG === 'suave' ? 0 : intG === 'intensa' ? 2 : 1) && ctrlDe(c) <= Math.ceil(np.ctrl) + 1) : x
       const deZona = zAtras.length ? (() => {
         for (const z of zAtras) { const l = baseN.filter(c => cubre(c, z.x.el)); if (l.length) return l }
-        for (const z of zAtras) { const l = aNivel(l2.filter(c => cubre(c, z.x.el) && !casiIgual(c))); if (l.length) return l }
+        // Entre sesiones, la misma escala: primero otra variante (no el mismo de la otra sesión); si no hay, el mismo.
+        for (const z of zAtras) { const l = aNivel(escala(l2.filter(c => cubre(c, z.x.el) && !yaUsados?.has(c.id)))); if (l.length) return l }
+        for (const z of zAtras) { const l = aNivel(escala(l2.filter(c => cubre(c, z.x.el)))); if (l.length) return l }
         return []
       })() : []
       const baseZn = deZona.length ? deZona : baseN
