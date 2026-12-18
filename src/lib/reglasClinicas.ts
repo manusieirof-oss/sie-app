@@ -62,11 +62,24 @@ export function reglasDe(nombre: string | null | undefined): Regla[] {
  * lleva las dos. Así «evitar flexión lumbar» no avisa en un curl de bíceps (que también
  * es flexión, pero de codo).
  */
-export function etiquetasQueCasan(etiquetas: any[], lista: string[], idsEjercicio: string[]): string[] {
+export function etiquetasQueCasan(etiquetas: any[], lista: string[], idsEjercicio: string[], acc?: any[] | null): string[] {
   const salida: string[] = []
+  const catDe = (id: string) => etiquetas.find((e: any) => e.id === id)?.categoria
   for (const regla of lista || []) {
     const partes = String(regla).split('+').filter(Boolean)
-    const casa = partes.length > 0 && partes.every(id => {
+    /* ARTICULACIÓN + MOVIMIENTO, JUNTOS EN EL MISMO GESTO (aviso de Manu, 18 dic: con
+       «evitar Flexión + Columna» por una hernia se apartaban el bird dog, el dead bug y las
+       planchas, que flexionan hombro o cadera con la columna quieta). Si el ejercicio tiene
+       anatomía, el movimiento tiene que ser DE esa articulación. */
+    const art = partes.find(id => catDe(id) === 'articulacion'), mov = partes.find(id => catDe(id) === 'movimiento')
+    const pares = Array.isArray(acc) ? acc.filter((x: any) => x?.a && x?.m) : []
+    let resto = partes
+    if (art && mov && pares.length) {
+      const ra = conDescendientes(etiquetas, art), rm = conDescendientes(etiquetas, mov)
+      if (!pares.some((x: any) => ra.includes(String(x.a)) && rm.includes(String(x.m)))) continue
+      resto = partes.filter(id => id !== art && id !== mov)
+    }
+    const casa = partes.length > 0 && resto.every(id => {
       const rama = conDescendientes(etiquetas, id)
       return (idsEjercicio || []).some(x => rama.includes(x))
     })

@@ -87,6 +87,8 @@ export function tituloAviso(a: AvisoZona): string {
  */
 export function avisosDeCondiciones(
   fuentes: { molestias?: any[], patologias?: any[], operaciones?: any[] }, etiquetas: any[], idsEjercicio: string[],
+  /** Su anatomía (articulación + movimiento de cada gesto), para las reglas combinadas. */
+  acc?: any[] | null,
 ): AvisoZona[] {
   const mol = avisosDeEjercicio(fuentes.molestias || [], etiquetas, idsEjercicio)
   const pat: AvisoZona[] = []
@@ -112,7 +114,7 @@ export function avisosDeCondiciones(
     ].filter(Boolean)
     for (const n of Array.from(new Set(nombres))) {
       for (const r of reglasDe(n)) {
-        const casan = etiquetasQueCasan(etiquetas, r.evitar, idsEjercicio)
+        const casan = etiquetasQueCasan(etiquetas, r.evitar, idsEjercicio, acc)
         if (!casan.length) continue
         ev.push({ clase: 'evitar', nombre: r.nombre, zona: '', nota: casan.map(r => nombreRegla(etiquetas, r)).filter(Boolean).join(', ') })
       }

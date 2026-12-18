@@ -1489,7 +1489,7 @@ export default function ModoClase({ solo }: { solo?: SoloTaller } = {}) {
             if (prop && ultR?.fecha && ultR.fecha !== fechaC && admitePropuesta(e)) {
               const pr = prop(ultR.fecha)
               if (pr) {
-                const conMolestia = avisosDeCondiciones({ molestias: molPac, patologias: patPac }, etiquetas, e.etiquetas || []).length > 0
+                const conMolestia = avisosDeCondiciones({ molestias: molPac, patologias: patPac }, etiquetas, e.etiquetas || [], e.anatomia?.acc).length > 0
                 const r = proponerSeries(e.series, pr.r, conMolestia)
                 if (r.cambio) { e.series = r.series; e.propuesta = pr }
                 else if (conMolestia && pr.tipo === 'sube') e.propuesta = { ...pr, motivo: 'no sube: zona con molestia' }

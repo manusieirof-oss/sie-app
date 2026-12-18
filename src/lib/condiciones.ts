@@ -53,7 +53,7 @@ export type AvisoEj = { evitar: boolean, avisos: { texto: string, evitar: boolea
 /** Qué dice de un ejercicio (de la biblioteca, con sus etiquetas) lo que tiene el paciente. */
 export function avisosDe(cond: Condiciones, etiquetasLib: any[], ej: any): AvisoEj {
   const ids: string[] = Array.isArray(ej?.etiquetas) ? ej.etiquetas : []
-  const zona: AvisoZona[] = ids.length ? avisosDeCondiciones(cond.fuentes, etiquetasLib, ids) : []
+  const zona: AvisoZona[] = ids.length ? avisosDeCondiciones(cond.fuentes, etiquetasLib, ids, ej?.anatomia?.acc) : []
   const avisos = zona.map(a => ({ texto: tituloAviso(a), evitar: a.clase === 'evitar', nota: a.nota || null }))
   const t = motivoDe(ej, cond.contra, etiquetasLib)
   if (t) avisos.unshift({ texto: `Desaconsejado · ${t.texto}`, evitar: true, nota: `Positivo el ${t.fecha}` })

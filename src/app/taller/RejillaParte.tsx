@@ -135,7 +135,7 @@ export default function RejillaParte({ pacienteId, ejercicios, mutarSerie, desma
           // LIGADO A SU MOMENTO: las operaciones que ahora le importan son las de su momento
           // (postoperatorio…), y el propio momento («Embarazo») puede tener su ficha en Clínico.
           const deMomento = paciente?.momento ? [{ nombre: paciente.momento }, ...((paciente.momento_cosas || []) as any[]).filter((c: any) => c.tipo === 'operacion')] : []
-          const avisos = avisosDeCondiciones({ molestias, patologias, operaciones: deMomento }, etiquetas, ej.etiquetas || [])
+          const avisos = avisosDeCondiciones({ molestias, patologias, operaciones: deMomento }, etiquetas, ej.etiquetas || [], ej.anatomia?.acc)
           /* LA CAPACIDAD, SEGUN LO QUE DE VERDAD HACE. Prescribiste
              fuerza-resistencia, pero si acaba haciendo 25 repeticiones esta
              estimulando otra cosa y la etiqueta tiene que decirlo. Lo

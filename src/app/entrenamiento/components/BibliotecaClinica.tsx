@@ -182,9 +182,9 @@ export default function BibliotecaClinica({ items, config, etiquetas = [], ejerc
               // Indicados: los que llevan su etiqueta de patología (mismo nombre) o algo de «conviene»,
               // y nada de «evitar».
               const etPat = etiquetas.filter((e: any) => categoriaDe(etiquetas, e) === 'patologia' && normNombre(e.nombre) === normNombre(detalle.nombre)).map((e: any) => e.id)
-              const aEvitar = (ejercicios || []).filter((x: any) => etiquetasQueCasan(etiquetas, ev, x.etiquetas || []).length > 0)
+              const aEvitar = (ejercicios || []).filter((x: any) => etiquetasQueCasan(etiquetas, ev, x.etiquetas || [], x.anatomia?.acc).length > 0)
               const indicados = (ejercicios || []).filter((x: any) => !aEvitar.includes(x) &&
-                ((x.etiquetas || []).some((t: string) => etPat.includes(t)) || etiquetasQueCasan(etiquetas, co, x.etiquetas || []).length > 0))
+                ((x.etiquetas || []).some((t: string) => etPat.includes(t)) || etiquetasQueCasan(etiquetas, co, x.etiquetas || [], x.anatomia?.acc).length > 0))
               if (!ev.length && !co.length && !indicados.length) return null
               return (
                 <div style={{ display: 'grid', gap: 8, marginBottom: 10 }}>
