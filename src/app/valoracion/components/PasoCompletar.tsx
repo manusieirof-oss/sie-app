@@ -6,6 +6,7 @@ import VertebrasElegir, { esDeColumna, textoVertebras } from '@/components/Verte
 
 const COMO: [string, string, string, string][] = [['mejor', '↑ Mejor', '#2D7A3E', '#E2F1E5'], ['igual', '= Igual', '#5A6A6E', '#EEEDE8'], ['peor', '↓ Peor', '#B3261E', '#FBE3E1'], ['curada', '✓ Ya no le molesta', '#2E6E77', '#E6F2F3']]
 const ladoTxt = (l?: string | null) => l === 'izquierdo' ? ' · izquierda' : l === 'derecho' ? ' · derecha' : l === 'bilateral' ? ' · las dos' : ''
+const LADOS_PAT: [string, string][] = [['izquierdo', 'Izquierdo'], ['derecho', 'Derecho'], ['bilateral', 'Bilateral'], ['no_aplica', 'No aplica']]
 const ESTADOS_PAT: [string, string][] = [['activa', 'Activa'], ['cronica', 'Crónica'], ['resuelta', 'Resuelta']]
 /** Sus patologías: estado y vértebras. Lo marcado se guarda al terminar la revaloración. */
 function SeguirPatologias({ pats, valor, onCambio }: { pats: any[], valor: Record<string, any>, onCambio: (v: Record<string, any>) => void }) {
@@ -13,7 +14,7 @@ function SeguirPatologias({ pats, valor, onCambio }: { pats: any[], valor: Recor
   return (
     <div className="card" style={{ marginBottom: 10 }}>
       <div className="card-title"><span className="ct-l"><Ic name="patologia" /> Sus patologías</span></div>
-      <div style={{ fontSize: 11.5, color: 'var(--gr)', marginBottom: 8 }}>Cambia el estado si ha cambiado y, en las de columna, marca las vértebras. Queda en su ficha al guardar la revaloración.</div>
+      <div style={{ fontSize: 11.5, color: 'var(--gr)', marginBottom: 8 }}>Cambia el estado o el lado si ha cambiado (también las resueltas, por si ha vuelto) y, en las de columna, marca las vértebras. Queda en su ficha al guardar la revaloración.</div>
       {pats.map((p: any) => {
         const v = valor[p.id] || {}, est = v.estado || p.estado, vert = v.vertebras ?? p.vertebras ?? []
         return (
@@ -25,8 +26,14 @@ function SeguirPatologias({ pats, valor, onCambio }: { pats: any[], valor: Recor
                   style={{ padding: '6px 11px', borderRadius: 99, fontSize: 12.5, cursor: 'pointer', fontFamily: 'inherit', border: `1px solid ${est === k ? 'var(--gd)' : 'var(--bd)'}`, background: est === k ? 'var(--gd)' : 'var(--w)', color: est === k ? '#fff' : 'var(--n)' }}>{t}</button>
               ))}
             </div>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4, marginTop: 5 }}>
+              {LADOS_PAT.map(([k, t]) => { const on = (v.lado || p.lado) === k; return (
+                <button key={k} type="button" onClick={() => pon(p.id, 'lado', k)}
+                  style={{ padding: '3px 9px', borderRadius: 99, fontSize: 11, cursor: 'pointer', fontFamily: 'inherit', border: `1px solid ${on ? 'var(--gr)' : 'var(--bd)'}`, background: on ? 'var(--bl)' : 'var(--w)', color: on ? 'var(--n)' : 'var(--grl)' }}>{t}</button>
+              )})}
+            </div>
             {esDeColumna(p.nombre, p.zona) && <VertebrasElegir valor={vert} onCambio={x => pon(p.id, 'vertebras', x)}/>}
-            {(v.estado && v.estado !== p.estado) && <input className="input" value={v.nota || ''} onChange={e => pon(p.id, 'nota', e.target.value)} placeholder="Nota (opcional)" style={{ marginTop: 7, width: '100%' }}/>}
+            {((v.estado && v.estado !== p.estado) || (v.lado && v.lado !== p.lado)) && <input className="input" value={v.nota || ''} onChange={e => pon(p.id, 'nota', e.target.value)} placeholder="Nota (opcional)" style={{ marginTop: 7, width: '100%' }}/>}
           </div>
         )
       })}

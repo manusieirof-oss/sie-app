@@ -1453,3 +1453,15 @@ export async function aplicarCambioDeItems(testId: string, plan: PlanItems, nomb
 export function esPatologia(test: any, nombre: string): boolean {
   return !!(test?.items || []).find((i: any) => i?.nombre === nombre && i?.patologia)
 }
+
+/** QUÉ DIO POSITIVO dentro de un test con ítems (p. ej. «Hombro · movilidad»): los ítems
+ *  marcados, con su valor. Sin esto solo se ve el nombre del test y no se sabe qué mejorar. */
+export function textoHallazgos(items: any[] | null | undefined, banda?: string | null): string[] {
+  const out = (Array.isArray(items) ? items : []).filter((it: any) => it?.marcado).map((it: any) => {
+    const v = it.valor !== '' && it.valor != null ? ` ${it.valor}${it.unidad === 'grados' ? '°' : it.unidad ? ' ' + it.unidad : ''}` : ''
+    const otro = it.otro != null && it.otro !== '' ? ` (el otro lado ${it.otro}${it.unidad === 'grados' ? '°' : it.unidad ? ' ' + it.unidad : ''})` : ''
+    return `${it.nombre}${v}${otro}`
+  })
+  if (banda) out.unshift(String(banda))
+  return out
+}

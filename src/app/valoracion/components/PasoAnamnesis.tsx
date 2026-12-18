@@ -101,15 +101,11 @@ export default function PasoAnamnesis({ form, up, tiposJornada, deportesOpts, ti
         </div>
         <div className="card">
           <div className="card-title">Escalas</div>
+          {/* LO DE LA VEZ ANTERIOR, en cada escala: una marca fina en la barra y el valor debajo. */}
           <EscalaSlider label="Borg · bienestar general" valor={form.borg} onCambio={v=>up('borg',v)}
-            izquierda="0 Mal" derecha="10 Perfecto"/>
+            izquierda="0 Mal" derecha="10 Perfecto" antes={esRevaloracion ? anterior?.borg ?? null : null} antesFecha={anterior?.fecha ? String(anterior.fecha).split('-').reverse().join('/') : undefined}/>
           <EscalaSlider label="Nivel de estrés" valor={form.estres} onCambio={v=>up('estres',v)} color="var(--red)"
-            izquierda="0 Sin estrés" derecha="10 Máximo"/>
-          {esRevaloracion && anterior && (anterior.borg!=null||anterior.estres!=null) && (
-            <div style={{fontSize:9,color:'var(--grl)',marginTop:2}}>
-              En la valoración anterior: bienestar {textoEscala(anterior.borg)} · estrés {textoEscala(anterior.estres)}
-            </div>
-          )}
+            izquierda="0 Sin estrés" derecha="10 Máximo" antes={esRevaloracion ? anterior?.estres ?? null : null} antesFecha={anterior?.fecha ? String(anterior.fecha).split('-').reverse().join('/') : undefined}/>
         </div>
       </div>
       {esRevaloracion && (<div className="g2">
@@ -176,17 +172,19 @@ export function ElegirDeportes({ form, up, deportesOpts }: any) {
 function DatosTrabajo({ form, up, tiposJornada, anterior }: any) {
   const antes = (v: any) => anterior ? <div style={{fontSize:10.5,color:'var(--grl)',marginTop:3}}>Antes: {String(v || '').trim() || '—'}</div> : null
   const marcadas = String(form.tipo_jornada||'').split(',').map((x:string)=>x.trim()).filter(Boolean)
+  // Lo de la vez anterior, marcado con discreción (borde punteado) aunque hoy se quite.
+  const previas = String(anterior?.tipo_jornada||'').split(',').map((x:string)=>x.trim()).filter(Boolean)
   return (
     <div className="g2" style={{marginTop: anterior ? 0 : 8}}>
-      <div className="field"><label>Trabajo / profesión</label><input className="input" value={form.trabajo} onChange={e=>up('trabajo',e.target.value)} placeholder="ej. Administrativo, enfermera..."/>{antes(anterior?.trabajo)}</div>
+      <div className="field"><label>Trabajo / profesión</label><input className="input" value={form.trabajo} onChange={e=>up('trabajo',e.target.value)} placeholder={anterior?.trabajo ? `Antes: ${anterior.trabajo}` : 'ej. Administrativo, enfermera...'}/>{antes(anterior?.trabajo)}</div>
       <div className="field"><label>Tipo de jornada</label>
         <div style={{display:'flex',gap:5,flexWrap:'wrap',marginTop:4}}>
           {/* VARIAS A LA VEZ (sentado y con pantallas, conductor y esfuerzo...). Se guarda
               como texto "A, B" en la misma columna: en la ficha y el resumen se lee igual. */}
           {(tiposJornada||[]).map((j:string)=>{
-            const on = marcadas.includes(j)
+            const on = marcadas.includes(j), antes = previas.includes(j)
             return (
-              <span key={j} onClick={()=>up('tipo_jornada',(on?marcadas.filter((x:string)=>x!==j):[...marcadas,j]).join(', '))} style={{fontSize:10,padding:'4px 10px',borderRadius:99,border:`1px solid ${on?'var(--g)':'var(--bd)'}`,background:on?'var(--g)':'var(--w)',color:on?'#fff':'var(--gr)',cursor:'pointer'}}>{j}</span>
+              <span key={j} title={antes?'Marcado la vez anterior':undefined} onClick={()=>up('tipo_jornada',(on?marcadas.filter((x:string)=>x!==j):[...marcadas,j]).join(', '))} style={{fontSize:10,padding:'4px 10px',borderRadius:99,border:`1px ${antes&&!on?'dashed':'solid'} ${on||antes?'var(--g)':'var(--bd)'}`,background:on?'var(--g)':'var(--w)',color:on?'#fff':antes?'var(--g)':'var(--gr)',cursor:'pointer'}}>{j}{antes?' ·':''}</span>
             )
           })}
         </div>

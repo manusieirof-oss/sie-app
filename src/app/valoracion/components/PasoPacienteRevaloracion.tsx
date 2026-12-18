@@ -1,4 +1,6 @@
 'use client'
+import { textoHallazgos } from '@/lib/tests'
+import DesdeUltima from './DesdeUltima'
 import { Ic } from '@/lib/icons'
 import BuscadorPacientes from '@/components/BuscadorPacientes'
 
@@ -18,7 +20,9 @@ export default function PasoPacienteRevaloracion({ form, pacientes, previo, carg
     return d < 1 ? 'este mes' : d === 1 ? 'hace 1 mes' : `hace ${d} meses`
   }
 
-  return (
+  return (<>
+    {/* CÓMO HA IDO DESDE LA ÚLTIMA: clases, asistencia, % de su sesión y días/semana, antes de la anamnesis. */}
+    {form.paciente_id && <DesdeUltima pacienteId={form.paciente_id} anterior={previo?.valoracion} parte="cifras"/>}
     <div className="g2">
       <div className="card">
         <div className="card-title">¿A quién se revalora?</div>
@@ -87,7 +91,7 @@ export default function PasoPacienteRevaloracion({ form, pacientes, previo, carg
             {(previo.positivos || []).map((p: any, i: number) => (
               <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '6px 9px', borderRadius: 6, background: 'var(--redl)', border: '1px solid #F5C8C8', marginBottom: 4 }}>
                 <span style={{ width: 7, height: 7, borderRadius: '50%', background: 'var(--red)', flexShrink: 0 }} />
-                <span style={{ flex: 1, fontSize: 11, color: 'var(--n)' }}>{p.nombre || 'Test'}</span>
+                <span style={{ flex: 1, fontSize: 11, color: 'var(--n)' }}>{p.nombre || 'Test'}{textoHallazgos(p.items_resultado, p.banda).length > 0 && <span style={{ display: 'block', fontSize: 10.5, color: 'var(--gr)' }}>Falló en: {textoHallazgos(p.items_resultado, p.banda).join(' · ')}</span>}</span>
                 {p.lado !== 'bilateral' && <span style={{ fontSize: 9, color: 'var(--red)' }}>{p.lado}</span>}
                 <span style={{ fontSize: 9, color: 'var(--grl)' }}>{fmt(p.fecha)}</span>
               </div>
@@ -96,5 +100,5 @@ export default function PasoPacienteRevaloracion({ form, pacientes, previo, carg
         )}
       </div>
     </div>
-  )
+  </>)
 }

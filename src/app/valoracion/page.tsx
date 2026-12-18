@@ -290,10 +290,11 @@ export default function ValoracionPage() {
       // Todo sale de las tablas del paciente, no del JSON de su última valoración: lo que
       // vale es lo que hay hoy en su ficha, no lo que se apuntó el día de la valoración.
       const [vals, pats, mols, meds, deps, alerg, intol, opers, positivos] = await Promise.all([
-        supabase.from('valoraciones').select('*').eq('paciente_id',p.id).order('fecha',{ascending:false}).limit(1),
+        // La ANTERIOR a hoy: si la de hoy ya se guardó y se vuelve a entrar, «lo de antes» no puede ser ella misma.
+        supabase.from('valoraciones').select('*').eq('paciente_id',p.id).lt('fecha',new Date().toISOString().slice(0,10)).order('fecha',{ascending:false}).limit(1),
         supabase.from('patologias').select('*').eq('paciente_id',p.id),
         supabase.from('molestias').select('id,zona,eva,lado,activa,created_at').eq('paciente_id',p.id).eq('activa',true),
-        supabase.from('medicamentos').select('nombre,frecuencia').eq('paciente_id',p.id),
+        supabase.from('medicamentos').select('id,nombre,frecuencia').eq('paciente_id',p.id),
         supabase.from('deportes_paciente').select('nombre').eq('paciente_id',p.id),
         leerLista(p.id,'alergias'),
         leerLista(p.id,'intolerancias'),
@@ -327,7 +328,9 @@ export default function ValoracionPage() {
         // Para «¿Cómo va?» de cada molestia en la revaloración (SeguirMolestias).
         molestiasObj: mols.data||[],
         // Para cambiar su estado (y sus vértebras) en la revaloración (SeguirPatologias).
-        patologiasObj: (pats.data||[]).filter((x:any)=>x.estado!=='resuelta'),
+        // TODAS, también las resueltas: una resuelta puede haber vuelto.
+        patologiasObj: (pats.data||[]),
+        medicacionObj: meds.data||[], operacionesObj: opers,
         medicacion: (meds.data||[]).map((x:any)=>x.nombre + (x.frecuencia?` · ${x.frecuencia}`:'')),
         deportes: (deps.data||[]).map((x:any)=>x.nombre),
         alergias: alerg.map((x:any)=>x.nombre),
@@ -341,7 +344,7 @@ export default function ValoracionPage() {
         return {
           test_id: r.test_id, nombre: r.nombre, logica: t?.logica,
           ladoActivo: r.lado, frecuencia_meses: t?.frecuencia_meses || 3,
-          previo: { fecha: r.fecha, lado: r.lado },
+          previo: { fecha: r.fecha, lado: r.lado, items: r.items_resultado || [], banda: r.banda || null },
           lados: { [r.lado]: {
             items_resultado: (t?.items||[]).map((it:any)=>({...it,marcado:false,valor:''})),
             resultado: 'sin_realizar', observaciones: '',
@@ -587,6 +590,7 @@ export default function ValoracionPage() {
         const pt = (previo?.patologiasObj || []).find((x:any) => x.id === pid2); if (!pt || !sg) continue
         const upd: any = {}
         if (sg.estado && sg.estado !== pt.estado) upd.estado = sg.estado
+        if (sg.lado && sg.lado !== pt.lado) upd.lado = sg.lado
         if (Array.isArray(sg.vertebras)) { upd.vertebras = sg.vertebras.length ? sg.vertebras : null; const z = zonaDeVertebras(sg.vertebras); if (z) upd.zona = z }
         const hoyD = hoyISO(), dd = hoyD.slice(8,10) + '/' + hoyD.slice(5,7)
         if (sg.nota?.trim()) upd.descripcion = [pt.descripcion, `${dd} · en la revaloración: «${sg.nota.trim()}»`].filter(Boolean).join('\n')

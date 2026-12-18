@@ -1,4 +1,5 @@
 'use client'
+import { textoHallazgos } from '@/lib/tests'
 import { useState } from 'react'
 import FiltroCuerpo from '@/components/FiltroCuerpo'
 import { conDescendientes } from '@/lib/etiquetas'
@@ -147,6 +148,11 @@ export default function PasoTests({ testsLib, etiquetasLib=[], testsValoracion, 
               {tv.previo && (
                 <div style={{fontSize:11,color:'var(--red)',marginTop:2,display:'flex',alignItems:'center',gap:4}}>
                   <Ic name="alerta" size={11}/> Positivo el {new Date(tv.previo.fecha+'T12:00:00').toLocaleDateString('es-ES',{day:'numeric',month:'short',year:'numeric'})}{tv.previo.lado&&tv.previo.lado!=='bilateral'?' · '+tv.previo.lado:''} · sigue abierto
+                </div>
+              )}
+              {tv.previo && textoHallazgos(tv.previo.items, tv.previo.banda).length > 0 && (
+                <div style={{fontSize:11.5,color:'var(--n)',marginTop:3}}>
+                  Falló en: <b style={{fontWeight:500}}>{textoHallazgos(tv.previo.items, tv.previo.banda).join(' · ')}</b>
                 </div>
               )}
               <div style={{fontSize:12,color:resumen.length?'var(--gr)':'var(--grl)',marginTop:2}}>

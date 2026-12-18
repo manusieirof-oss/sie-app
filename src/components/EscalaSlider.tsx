@@ -15,8 +15,11 @@
  * no contestar la excepción, así que la excepción es la que se marca.
  */
 export default function EscalaSlider({
-  label, valor, onCambio, color = 'var(--g)', izquierda, derecha, ayuda,
+  label, valor, onCambio, color = 'var(--g)', izquierda, derecha, ayuda, antes, antesFecha,
 }: {
+  /** Lo que marcó la vez anterior (revaloración): una marca fina sobre la barra y el texto. */
+  antes?: number | null
+  antesFecha?: string
   label: string
   /** 0-10, o null si no ha contestado. */
   valor: number | null
@@ -49,15 +52,19 @@ export default function EscalaSlider({
           No contesta
         </span>
       </label>
+      <div style={{ position: 'relative' }}>
+      {antes != null && <span title={`Antes: ${antes}/10`} style={{ position: 'absolute', left: `calc(${antes * 10}% - 1px)`, top: -3, bottom: -3, width: 2, borderRadius: 2, background: 'var(--grl)', opacity: .7, pointerEvents: 'none' }}/>}
       <input type="range" min={0} max={10} value={mostrado} disabled={sinRespuesta}
         onChange={e => onCambio(parseInt(e.target.value))}
         className="esc-range"
-        style={{ ['--c' as any]: sinRespuesta ? 'var(--bm)' : color, ['--p' as any]: `${mostrado * 10}%`, opacity: sinRespuesta ? .45 : 1, cursor: sinRespuesta ? 'default' : 'pointer' }} />
+        style={{ ['--c' as any]: sinRespuesta ? 'var(--bm)' : color, ['--p' as any]: `${mostrado * 10}%`, opacity: sinRespuesta ? .45 : 1, cursor: sinRespuesta ? 'default' : 'pointer', width: '100%' }} />
+      </div>
       <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 8, color: 'var(--grl)' }}>
         <span>{izquierda || '0'}</span>
         <span style={{ fontWeight: 500, color: sinRespuesta ? 'var(--grl)' : color }}>{sinRespuesta ? 'Sin respuesta' : valor}</span>
         <span>{derecha || '10'}</span>
       </div>
+      {antes != null && <div style={{ fontSize: 10.5, color: 'var(--grl)', marginTop: 2 }}>La vez anterior{antesFecha ? ` (${antesFecha})` : ''}: <b style={{ fontWeight: 500, color: 'var(--gr)' }}>{antes}/10</b>{!sinRespuesta && valor !== antes ? ` · hoy ${valor! > antes ? '+' : ''}${valor! - antes}` : ''}</div>}
       {ayuda && <div style={{ fontSize: 9, color: 'var(--grl)', marginTop: 2 }}>{ayuda}</div>}
     </div>
   )

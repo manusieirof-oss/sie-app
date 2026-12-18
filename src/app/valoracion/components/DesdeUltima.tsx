@@ -18,8 +18,11 @@ import { GUSTA_ZONAS, GUSTA_CAPS, leerPrefPaciente } from '@/lib/estiloEntreno'
 const fecha = (f?: string | null) => f ? String(f).slice(0, 10).split('-').reverse().join('/') : ''
 const semanasEntre = (desde: string) => Math.max(1, (Date.now() - new Date(desde + 'T12:00:00').getTime()) / (7 * 864e5))
 
-export default function DesdeUltima({ pacienteId, anterior, borgHoy, estresHoy }: {
+export default function DesdeUltima({ pacienteId, anterior, borgHoy, estresHoy, parte = 'resto' }: {
   pacienteId: string, anterior: any, borgHoy?: number | null, estresHoy?: number | null
+  /** «cifras»: solo clases, asistencia, % de su sesión y días/semana (paso Paciente).
+   *  «resto»: lo que pidió frente a lo que hizo y el cuerpo 3D (paso Cómo entrena). */
+  parte?: 'cifras' | 'resto'
 }) {
   // DESDE CUÁNDO: la última valoración ANTERIOR A HOY (si la de hoy ya se guardó, no vale:
   // daría un periodo vacío). Si no hay ninguna en SIE, desde su primera clase hecha.
@@ -96,6 +99,18 @@ export default function DesdeUltima({ pacienteId, anterior, borgHoy, estresHoy }
   const k = (n: any, t: string) => <div style={{ background: 'var(--bl)', borderRadius: 10, padding: '9px 10px' }}><b style={{ fontSize: 20, display: 'block' }}>{n}</b><span style={{ fontSize: 11.5, color: 'var(--gr)' }}>{t}</span></div>
   const tit = (t: string) => <div style={{ fontSize: 11, letterSpacing: '.05em', textTransform: 'uppercase', color: 'var(--grl)', fontWeight: 600, marginBottom: 8 }}>{t}</div>
 
+  if (parte === 'cifras') return (
+    <div className="card" style={{ marginBottom: 8 }}>
+      <div className="card-title" style={{ margin: 0 }}>{desdeBD?.tipo === 'primera' ? 'Desde su primera clase' : 'Desde la última valoración'} · {fecha(desde)} → hoy</div>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(130px,1fr))', gap: 8, margin: '10px 0 2px' }}>
+          {k(cifras ? cifras.hechas : '…', 'clases hechas')}
+          {k(asis != null ? asis + ' %' : '—', `asistencia${cifras ? ` (${cifras.faltas} faltas)` : ''}`)}
+          {k(cifras?.pctSesion != null ? cifras.pctSesion + ' %' : '—', 'de su sesión hecha, de media')}
+          {k(porSemana, 'días por semana')}
+        </div>
+    </div>
+  )
+
   return (
     <div className="card" style={{ marginBottom: 8 }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer' }} onClick={() => setAbierto(a => !a)}>
@@ -103,26 +118,8 @@ export default function DesdeUltima({ pacienteId, anterior, borgHoy, estresHoy }
         <span style={{ marginLeft: 'auto', fontSize: 12, color: 'var(--grl)' }}>{abierto ? 'Plegar ▴' : 'Ver ▾'}</span>
       </div>
       {abierto && <>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(130px,1fr))', gap: 8, margin: '10px 0 12px' }}>
-          {k(cifras ? cifras.hechas : '…', 'clases hechas')}
-          {k(asis != null ? asis + ' %' : '—', `asistencia${cifras ? ` (${cifras.faltas} faltas)` : ''}`)}
-          {k(cifras?.pctSesion != null ? cifras.pctSesion + ' %' : '—', 'de su sesión hecha, de media')}
-          {k(porSemana, 'días por semana')}
-        </div>
 
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(260px,1fr))', gap: 10, marginBottom: 12 }}>
-          <div style={{ border: '1px solid var(--bd)', borderRadius: 12, padding: '10px 12px' }}>
-            {tit('Cómo se encontraba la última vez')}
-            {([['Bienestar', antes?.borg, borgHoy, true], ['Estrés', antes?.estres, estresHoy, false]] as [string, any, any, boolean][]).map(([n, a, h, masEsMejor]) => {
-              const d = dif(h, a)
-              return <div key={n} style={{ display: 'flex', gap: 8, alignItems: 'baseline', fontSize: 13, marginBottom: 5 }}>
-                <span style={{ width: 80 }}>{n}</span><b>{a != null ? `${a}/10` : '—'}</b>
-                {d != null && d !== 0 && <span style={{ fontSize: 12, fontWeight: 600, color: (d > 0) === masEsMejor ? verde : rojo }}>hoy {h}/10 · {d > 0 ? '+' : ''}{d}</span>}
-                {d === 0 && <span style={{ fontSize: 12, color: 'var(--grl)' }}>hoy igual</span>}
-              </div>
-            })}
-            <div style={{ fontSize: 11.5, color: 'var(--grl)' }}>Hoy: lo que marcaste en Escalas.</div>
-          </div>
           <div style={{ border: '1px solid var(--bd)', borderRadius: 12, padding: '10px 12px' }}>
             {tit('Lo que dijo que le gustaría trabajar')}
             {!pedido.length ? <div style={{ fontSize: 12.5, color: 'var(--grl)' }}>La otra vez no marcó nada.</div>
