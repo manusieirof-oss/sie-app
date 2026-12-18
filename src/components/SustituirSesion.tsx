@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { supabase } from '@/lib/supabase'
 import { hoyISO, sumarDias } from '@/lib/fechas'
-import { finalizarSesion, siguienteDeSerie, igualQuePlantilla, diasActiva, type ModoFinalizar } from '@/lib/sesionViva'
+import { finalizarSesion, siguienteDeSerie, igualQuePlantilla, diasActiva, apuntarHistorial, type ModoFinalizar } from '@/lib/sesionViva'
 
 // ---------------------------------------------------------------------------
 // SUSTITUIR UNA SESION. Dos puertas para lo mismo (maqueta-sustituir-sesion):
@@ -289,6 +289,89 @@ export function VeloSustituirTodos({ plantilla, onCerrar, onHecho }: { plantilla
           <button className="ss-btn p" onClick={sustituir} disabled={!!andando || !destino || !elegidas.length}>
             {andando ? 'Sustituyendo…' : `Sustituir en ${plural(elegidas.length, 'paciente')}`}
           </button>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+// ---------------------------------------------------------------------------
+// PASAR LOS CAMBIOS A SUS PACIENTES (aviso de Manu, 18 dic): se cambia la plantilla en la
+// biblioteca y sus copias activas cogen esos cambios. No se cierra nada ni se tocan las
+// citas: la sesión de cada uno sigue siendo la misma y crece (queda en su historial cómo
+// estaba antes y cómo queda).
+// ---------------------------------------------------------------------------
+export function VeloPasarCambios({ plantilla, onCerrar, onHecho }: { plantilla: any, onCerrar: () => void, onHecho: (texto: string) => void }) {
+  const [copias, setCopias] = useState<any[] | null>(null)
+  const [marcados, setMarcados] = useState<string[]>([])
+  const [andando, setAndando] = useState('')
+  useEffect(() => {
+    (async () => {
+      const [a, b] = await Promise.all([
+        supabase.from('sesiones').select('*, pacientes:paciente_id(id,nombre,apellidos)').eq('plantilla_id', plantilla.id).not('paciente_id', 'is', null).is('finalizada_en', null),
+        supabase.from('sesiones').select('*, pacientes:paciente_id(id,nombre,apellidos)').eq('nombre', plantilla.nombre).not('paciente_id', 'is', null).is('finalizada_en', null),
+      ])
+      const todas = [...(a.data || []), ...(b.data || [])].filter((x, i, l) => l.findIndex(y => y.id === x.id) === i)
+        .map(x => ({ ...x, igual: igualQuePlantilla(x, plantilla) }))
+        .sort((x, y) => String(x.pacientes?.nombre).localeCompare(String(y.pacientes?.nombre)))
+      setCopias(todas)
+      setMarcados(todas.filter(x => !x.igual).map(x => x.id))
+    })()
+  }, [plantilla.id]) // eslint-disable-line react-hooks/exhaustive-deps
+  const elegidas = (copias || []).filter(c => marcados.includes(c.id))
+  async function pasar() {
+    if (!elegidas.length) return
+    let ok = 0; const mal: string[] = []
+    for (const c of elegidas) {
+      const quien = `${c.pacientes?.nombre || ''} ${c.pacientes?.apellidos || ''}`.trim()
+      setAndando(`${ok + mal.length + 1} de ${elegidas.length} · ${quien}`)
+      await apuntarHistorial(c.id, c.paciente_id, 'cambio', 'Antes de pasar los cambios de la biblioteca', 'Biblioteca', c.partes)
+      const { error } = await supabase.from('sesiones').update({ partes: plantilla.partes }).eq('id', c.id)
+      if (error) { mal.push(`${quien}: ${error.message}`); continue }
+      await apuntarHistorial(c.id, c.paciente_id, 'cambio', `Cambios de la biblioteca: «${plantilla.nombre}»`, 'Biblioteca', plantilla.partes)
+      ok++
+    }
+    setAndando('')
+    if (mal.length) alert('No se pudo en:\n' + mal.join('\n'))
+    onHecho(`Cambios de «${plantilla.nombre}» pasados a ${plural(ok, 'paciente')}`)
+  }
+  return (
+    <div className="modal-bg" style={{ zIndex: 150 }} onClick={e => { if (e.target === e.currentTarget && !andando) onCerrar() }}>
+      <style>{CSS}</style>
+      <div className="ss-velo">
+        <div className="ss-cab">
+          <div style={{ flex: 1, minWidth: 0 }}><b>Pasar los cambios a sus pacientes</b><small>{plantilla.nombre}</small></div>
+          <button className="ss-x" onClick={onCerrar}>✕</button>
+        </div>
+        <div className="ss-cuerpo">
+          <div className="ss-caja">
+            {copias === null ? <div className="ss-nada">Buscando sus pacientes…</div> : copias.length === 0 ? <div className="ss-nada">Ningún paciente tiene ahora esta sesión.</div> : <>
+              <div style={{ display: 'flex', alignItems: 'center', marginBottom: 4 }}>
+                <div className="ss-lbl" style={{ margin: 0, flex: 1 }}>{plural(copias.length, 'paciente')} con esta sesión activa</div>
+                <button className="ss-lnk" onClick={() => setMarcados(marcados.length === copias.length ? [] : copias.map(c => c.id))}>{marcados.length === copias.length ? 'Desmarcar todos' : 'Marcar todos'}</button>
+              </div>
+              {copias.map(c => {
+                const on = marcados.includes(c.id)
+                const ini = (((c.pacientes?.nombre || '')[0] || '') + ((c.pacientes?.apellidos || '')[0] || '')).toUpperCase()
+                return (
+                  <div key={c.id} className={`ss-pac ${on ? 'on' : 'off'}`} onClick={() => setMarcados(l => on ? l.filter(x => x !== c.id) : [...l, c.id])}>
+                    <span className="ss-check">{on ? '✓' : ''}</span><span className="ss-av">{ini}</span>
+                    <div className="ss-n"><b>{c.pacientes?.nombre} {c.pacientes?.apellidos}</b></div>
+                    <span className={`ss-tag ${c.igual ? 'gr' : 'amb'}`}>{c.igual ? 'ya está igual' : 'distinta a la biblioteca'}</span>
+                  </div>
+                )
+              })}
+            </>}
+          </div>
+          <div className="ss-res">
+            <div><i>✎</i><span>A cada marcado se le pone la sesión como está ahora en la biblioteca. <b>No se cierra nada y sus citas no cambian.</b></span></div>
+            <div><i>↺</i><span>En su historial queda cómo estaba antes, por si hay que volver.</span></div>
+          </div>
+        </div>
+        <div className="ss-pie">
+          <span className="ss-pnota">{andando || `${plural(elegidas.length, 'paciente')}`}</span>
+          <button className="ss-btn s" onClick={onCerrar} disabled={!!andando}>Cancelar</button>
+          <button className="ss-btn p" onClick={pasar} disabled={!!andando || !elegidas.length}>{andando ? 'Pasando…' : `Pasar a ${plural(elegidas.length, 'paciente')}`}</button>
         </div>
       </div>
     </div>

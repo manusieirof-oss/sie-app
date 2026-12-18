@@ -7,7 +7,7 @@ import { categoriaDe, casaZona, zonasDe } from '@/lib/etiquetas'
 import { contiene } from '@/lib/texto'
 import ImagenEjercicio from '@/components/ImagenEjercicio'
 import ResumenSesion from '@/components/ResumenSesion'
-import { VeloSustituirTodos } from '@/components/SustituirSesion'
+import { VeloSustituirTodos, VeloPasarCambios } from '@/components/SustituirSesion'
 import ModalEditarSesion from './ModalEditarSesion'
 import ModalProgramarGrupo from './ModalProgramarGrupo'
 import MonedaObjetivo from '@/components/MonedaObjetivo'
@@ -99,6 +99,7 @@ export default function SesionesTab({ sesiones, pacientes, ejercicios, etiquetas
   }, [vistaS]) // eslint-disable-line react-hooks/exhaustive-deps
   const [sesionVista, setSesionVista] = useState<any>(null)
   const [sustituyendo, setSustituyendo] = useState<any>(null)
+  const [pasando, setPasando] = useState<any>(null)
   const [menuMas, setMenuMas] = useState(false)
   const [hechoSust, setHechoSust] = useState('')
   /** La sesión cuyo historial de cambios por día se está mirando. Solo lectura. */
@@ -267,6 +268,8 @@ export default function SesionesTab({ sesiones, pacientes, ejercicios, etiquetas
   return (
     <>
       {encargo && <BarraAsignacion encargo={encargo}/>}
+      {pasando && <VeloPasarCambios plantilla={pasando} onCerrar={()=>setPasando(null)}
+        onHecho={t=>{ setPasando(null); setSesionVista(null); setHechoSust(t); cargar() }}/>}
       {sustituyendo && <VeloSustituirTodos plantilla={sustituyendo} onCerrar={()=>setSustituyendo(null)}
         onHecho={t=>{ setSustituyendo(null); setSesionVista(null); setHechoSust(t); cargar() }}/>}
       {hechoSust && (
@@ -442,7 +445,8 @@ export default function SesionesTab({ sesiones, pacientes, ejercicios, etiquetas
                   {([
                     ...(esPlantilla(sesionVista) && !encargo ? [
                       ['pacientes','Programar a un grupo',()=>{const s=sesionVista;setSesionVista(null);setGrupo(s)}],
-                      ['recuperar','Sustituir en sus pacientes',()=>setSustituyendo(sesionVista)],
+                      ['copiar','Pasar los cambios a sus pacientes',()=>setPasando(sesionVista)],
+                      ['recuperar','Cambiar por otra sesión en sus pacientes',()=>setSustituyendo(sesionVista)],
                     ] : []),
                     ['copiar','Duplicar',()=>duplicarPara(sesionVista)],
                     ['carpeta','Historial',()=>setHistorialDe(sesionVista)],
