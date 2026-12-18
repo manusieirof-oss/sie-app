@@ -23,7 +23,7 @@ import {
   type PlanCalor, type Mesa, citasDeFase, diasDe, grupoDe, MIN_SESIONES_GRUPO, LETRA, colSes, bloques, segTxt, fechaCorta, clonar,
   itemsDe, pctItem, ponPctItem, nombreZona, ZPLAN,
 } from '@/lib/planCalor'
-import { sinMaterialDelCentro, rolDeParte, fraccionCentro,
+import { sinMaterialDelCentro, rolDeParte, fraccionCentro, topeEjercicios,
   type ParteEst, type ConfigSes, type MixSes, type Ov, type Lado, type EjCat, type ParteMontada, type Ultima,
   configVacia, catalogo, montarSesion, alternativas, admite, aPartes, pideSesion, cubre, opcionesEje, MIX_DEFECTO, LADOS,
 } from '@/lib/montarCalor'
@@ -361,7 +361,9 @@ export default function SesionesCalorPage({ params }: { params: { id: string } }
           ? `${nombreP}: pediste ${pedidos} ejercicios por zona y solo caben ${puestos} en sus ${segTxt(meta / 60)}. Sube el % de la parte (Estructura) o baja el número.`
           : `${nombreP}: pediste ${pedidos} por zona y solo hay ${puestos} que cumplan (intensidad, fase o condiciones).`)
       }
-      if (x.seg < meta * 0.75) out.push(`${nombreP}: se queda en ${segTxt(x.seg / 60)} de ${segTxt(meta / 60)}: no hay más ejercicios que encajen sin repetir.`)
+      if (x.seg < meta * 0.75) out.push(x.ejs.length >= topeEjercicios(rolDeParte(pi, M.length))
+        ? `${nombreP}: se queda en ${segTxt(x.seg / 60)} de ${segTxt(meta / 60)}: ya lleva ${x.ejs.length} ejercicios, el máximo. Sube las series o baja el % de la parte.`
+        : `${nombreP}: se queda en ${segTxt(x.seg / 60)} de ${segTxt(meta / 60)}: no hay más ejercicios que encajen (intensidad, nivel, dificultad, sus condiciones o sin repetir).`)
       if (x.p.pareja && x.p.org !== 'ejercicio' && (x.p.g || 3) !== 2) out.push(`${nombreP}: descanso activo en ${x.p.org === 'circuito' ? 'circuito' : 'superserie'} de ${x.p.g || 3}: las parejas quedan partidas. Mejor «ejercicio a ejercicio» o grupos de 2.`)
       if (x.p.ritmo === 'bloques' && x.p.org === 'circuito') out.push(`${nombreP}: «por bloques» en circuito hace circuitos de una misma zona. Si buscas rotar zonas, usa «Mezclado».`)
       const mas = reglasM?.mas || []

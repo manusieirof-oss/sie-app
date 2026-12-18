@@ -207,6 +207,8 @@ export const fraccionCentro = (partes: { p: number }[]) => {
   const t = partes.reduce((n, x) => n + (x.p || 0), 0) || 1
   return partes.reduce((n, x, i) => n + (rolDeParte(i, partes.length) === 'centro' ? (x.p || 0) : 0), 0) / t || 1
 }
+/** Cuántos ejercicios como mucho monta solo en una parte. */
+export const topeEjercicios = (rol: 'inicio' | 'centro' | 'final') => rol === 'centro' ? 16 : 8
 export const cubre = (c: EjCat, el: Elemento) => (el.capa === 'zon' ? c.zonas.includes(el.k) : el.capa === 'mov' ? c.movs.includes(el.k) : c.objs.includes(el.k))
 
 // ---------------------------------------------------------------------------
@@ -598,7 +600,10 @@ export function montarSesion(o: {
         if (est) { lista.push(est.id); yaEnSesion.push(est); nTot++; if (esPrevio(est.id)) nRep++ }
       }
       // se llena hasta su tiempo con lo que más cubre de lo que falta
-      while (lista.length < 8) {
+      /* TOPE DE EJERCICIOS: 8 por parte se quedaba corto en la principal con dosis cortas
+         (2 × 17 = 1 min de trabajo): 8 ejercicios daban 9 min de 17 y el aviso decía que no
+         había más (aviso de Manu, 18 dic). En la principal, hasta 16. */
+      while (lista.length < topeEjercicios(rol)) {
         const tot = calc(lista).reduce((n, e) => n + e.trabajo, 0)
         if (tot >= meta * 0.9) break
         const c = candidatos().filter(x => !lista!.includes(x.id)).sort((a, b) => nota(b) - nota(a))[0]
