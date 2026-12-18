@@ -490,8 +490,16 @@ export function montarSesion(o: {
          (que antes, con un peso muerto de 5★, dejaba fuera todos los puentes de glúteo). */
       const zAtras = rol === 'centro' ? pide.filter(x => x.el.capa === 'zon' && x.min > 0)
         .map(x => ({ x, r: (falta.get('zon|' + x.el.k) || 0) / (x.min * 60 * fC), f: falta.get('zon|' + x.el.k) || 0 }))
-        .filter(z => z.r > 0.5).sort((a, b) => b.f - a.f) : []
-      const deZona = zAtras.length ? (() => { for (const z of zAtras) { const l = baseN.filter(c => cubre(c, z.x.el)); if (l.length) return l } return [] })() : []
+        .filter(z => z.r > 0.2).sort((a, b) => b.f - a.f) : []
+      /* CADA SESIÓN, INDEPENDIENTE (aviso de Manu, 18 dic): cada una tiene que llegar a sus
+         % por sí misma. Si para una zona ya no queda nada nuevo (lo bueno se lo llevó la A),
+         se repite uno de otra sesión antes que quedarse corta. Dentro de la sesión, nunca. */
+      const aNivel = (x: EjCat[]) => np ? x.filter(c => esfDe(c) <= Math.ceil(np.esf) + (intG === 'suave' ? 0 : intG === 'intensa' ? 2 : 1) && ctrlDe(c) <= Math.ceil(np.ctrl) + 1) : x
+      const deZona = zAtras.length ? (() => {
+        for (const z of zAtras) { const l = baseN.filter(c => cubre(c, z.x.el)); if (l.length) return l }
+        for (const z of zAtras) { const l = aNivel(l2.filter(c => cubre(c, z.x.el) && !casiIgual(c))); if (l.length) return l }
+        return []
+      })() : []
       const baseZn = deZona.length ? deZona : baseN
       const parejos = rol === 'centro' && p.parejaDif !== false && ref ? baseZn.filter(c => esfDe(c) >= ref - 1) : []
       const baseP = parejos.length ? parejos : baseZn
