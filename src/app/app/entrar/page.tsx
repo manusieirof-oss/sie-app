@@ -9,6 +9,17 @@ function Entrar() {
   const router = useRouter(), q = useSearchParams()
   const [error, setError] = useState(false)
   useEffect(() => {
+    /* CON CÓDIGO (?c=123456): el enlace de «Dar la app a varios». Vale 7 días y varias
+       veces; el de solo token (?t=) caduca en una hora y sirve una vez. */
+    const c = (q.get('c') || '').replace(/\D/g, '')
+    if (c.length === 6) {
+      fetch('/api/app/codigo', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ codigo: c }) })
+        .then(r => r.json().catch(() => ({}))).then((j: any) => {
+          if (!j?.t) { setError(true); return }
+          supabase.auth.verifyOtp({ token_hash: j.t, type: 'magiclink' }).then(({ error }) => { if (error) setError(true); else router.replace('/app') })
+        }, () => setError(true))
+      return
+    }
     const t = q.get('t')
     if (!t) { setError(true); return }
     supabase.auth.verifyOtp({ token_hash: t, type: 'magiclink' }).then(({ error }) => {

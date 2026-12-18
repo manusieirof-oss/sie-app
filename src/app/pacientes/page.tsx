@@ -449,6 +449,7 @@ export default function PacientesPage() {
                   </>
                 )}
               </div>
+              {esDir && <Link href="/pacientes/app-varios" className="ag-nueva" style={{textDecoration:'none'}}>📱 Dar la app</Link>}
               <button className="ag-nueva" onClick={()=>setModal(true)}><Ic name="mas" size={14}/> Paciente</button>
             </div>
             {/* Lo que está filtrado, a la vista y con su × para quitarlo. Si no, se olvida
