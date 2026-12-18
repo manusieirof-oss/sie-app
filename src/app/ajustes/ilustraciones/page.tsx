@@ -281,7 +281,7 @@ export default function Ilustraciones() {
         </div>
         <div style={{ fontSize: 13, color: 'var(--gr)', margin: '4px 0 6px' }}>Tienen dibujo pero no vale del todo: vuelven a salir pendientes en su tanda. Al guardar uno nuevo sale de esta lista.</div>
         {repetir.map(id => { const ti = tandas.findIndex(t => t.includes(id)); return <div key={id} style={{ fontSize: 14, padding: '2px 0' }}>· {porId[id]?.nombre || id}{ti >= 0 ? ` — tanda ${ti + 1}` : ''} <button className="btn" style={{ padding: '0 8px', fontSize: 12, marginLeft: 6 }} onClick={() => guardarRepetir(repetir.filter(x => x !== id))}>Quitar</button></div> })}
-        {abierta === -1 && panel(repetir)}
+        {abierta === -1 && panel(repetir.slice(0, 9))}
       </div>}
 
       {tandas.map((t, ti) => {
