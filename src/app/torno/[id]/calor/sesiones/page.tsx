@@ -392,6 +392,11 @@ export default function SesionesCalorPage({ params }: { params: { id: string } }
     const enUso = new Set(Object.values(elegido.current).flat())
     mont.forEach((s, si) => s.forEach((x, pi) => {
       const key = `${si}-${pi}`, l = elegido.current[key] || []
+      /* SIN NADA FIJADO EN LA PARTE, SE MONTA DE NUEVO (aviso de Manu, 18 dic). Antes solo
+         cambiaba cada ejercicio por uno parecido: el número de ejercicios, las zonas y lo
+         decidido con los criterios de antes se quedaban como estaban, y los cambios de
+         Zonas o de los criterios no se notaban nunca. */
+      if (!l.some((_, ei) => fijos.has(`${key}-${ei}`))) { delete elegido.current[key]; return }
       l.forEach((k, ei) => {
         if (fijos.has(`${key}-${ei}`)) return
         const al = alternativas(cat, k, x.p, cfg, ets).filter(a => a.enc >= 50 && !l.includes(a.c.id) && !enUso.has(a.c.id))
@@ -399,6 +404,8 @@ export default function SesionesCalorPage({ params }: { params: { id: string } }
         if (al.length) { const nuevo = al[Math.floor(Math.random() * Math.min(3, al.length))].c.id; enUso.delete(k); enUso.add(nuevo); l[ei] = nuevo }
       })
     }))
+    // Semilla nueva: cada «Rehacer» da otra combinación, no la misma otra vez.
+    setSemilla(Math.floor(Math.random() * 1000) + 1)
     setVer(v => v + 1)
   }
 
