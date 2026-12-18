@@ -306,6 +306,8 @@ export function montarSesion(o: {
   gusta?: Gusta | null
   /** SUS PATOLOGÍAS (nombres): un ejercicio clínico de una patología solo sale si la tiene. */
   patologiasPac?: string[]
+  /** Para revisar: si viene, se apunta cuántos quedan tras cada filtro en cada elección. */
+  debug?: any[]
 }): ParteMontada[] {
   const { m, si, partes, cat, cfg, minSes, mix, elegido, ov, semilla, yaUsados, veces, novedad, ultima, previos, pctIgual } = o
   const etiquetasLib = o.etiquetasLib || []
@@ -494,6 +496,9 @@ export function montarSesion(o: {
       const parejos = rol === 'centro' && p.parejaDif !== false && ref ? baseZn.filter(c => esfDe(c) >= ref - 1) : []
       const baseP = parejos.length ? parejos : baseZn
       const base = rol === 'centro' && o.esqueleto !== false ? porEsqueleto(baseP) : baseP
+      if (o.debug) o.debug.push({ parte: key, rol, ya: (lista || []).length, l0: l0.length, sitio: l1.length, l: l.length, sinRep: sinRepetir.length, fam: base0.length, distintos: base1.length, zonaNum: baseZ.length, nivel: baseN.length,
+        atrasada: zAtras.map(z => z.x.el.k + ' ' + Math.round(z.r * 100) + '%').join(', '), deZona: deZona.length, parejos: baseP.length, esqueleto: base.length,
+        gusta: hayG ? base.filter(c => cuantosGusta(c) > 0).length : '-', top: base.slice().sort((a, b) => nota(b) - nota(a)).slice(0, 3).map(c => c.nombre) })
       // CUÁNTO IGUAL A LO QUE YA HACÍA: si toca uno conocido para acercarse al %, de los
       // conocidos; si no, de los nuevos. Si no hay de los que tocan, de todos.
       /* «MÁS» MANDA DE VERDAD: en cada parte, al menos 7 de cada 10 ejercicios salen de lo que

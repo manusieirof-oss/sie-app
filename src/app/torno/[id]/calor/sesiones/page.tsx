@@ -322,8 +322,9 @@ export default function SesionesCalorPage({ params }: { params: { id: string } }
     if (!mesa || !cat.length) return []
     // Una detrás de otra, con lo ya puesto en las anteriores: así no se repiten entre sesiones.
     const puestos = new Set<string>()
-    return Array.from({ length: mesa.nses }, (_, si) => {
-      const r = montarSesion({
+    const args: any[] = []
+    const res = Array.from({ length: mesa.nses }, (_, si) => {
+      const ar = ({
         m: mesa, si, partes: estDe(LETRA[si]), cat, cfg, minSes, mix: ses.MIX[LETRA[si]] || {}, elegido: elegido.current, ov, semilla,
         yaUsados: puestos, veces, novedad: novFinal, ultima: ultimaVez, previos, pctIgual: igualFinal, etiquetasLib: ets, reglas: reglasM, gusta, familiasDistintas: (ses as any).famDist !== false,
         // A su nivel = hasta dónde llega (su techo), no la media: lo suave no la baja.
@@ -331,9 +332,15 @@ export default function SesionesCalorPage({ params }: { params: { id: string } }
         maxNivel: ses.dif === 'baja' ? 2 : ses.dif === 'media' ? 3 : null,
         patologiasPac: cond.fuentes.patologias.filter((x: any) => x.estado !== 'resuelta').map((x: any) => String(x.nombre || '')),
       })
+      args.push({ ...ar, yaUsados: new Set(puestos) })
+      const r = montarSesion(ar)
       r.forEach(x => x.ejs.forEach(e => puestos.add(e.k)))
       return r
     })
+    /* PARA REVISAR UN MONTAJE (consola): __calor.probar(0) vuelve a montar la sesión A sin
+       tocar nada y devuelve, parte a parte, cuántos ejercicios quedan tras cada filtro. */
+    if (typeof window !== 'undefined') (window as any).__calor = { args, cat, probar: (si: number) => { const d: any[] = []; montarSesion({ ...args[si], elegido: {}, yaUsados: new Set(args[si].yaUsados), debug: d }); return d } }
+    return res
   }, [mesa, cat, cfg, minSes, ov, ver, semilla, ses, veces, ultimaVez, previos, reglasM, JSON.stringify(estilo), JSON.stringify(gusta), nivelPersona, cond]) // eslint-disable-line react-hooks/exhaustive-deps
   const sesDe = (i: number) => (mesa ? i % mesa.nses : 0)
   const catDe = (k: string) => cat.find(c => c.id === k)
