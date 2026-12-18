@@ -434,12 +434,16 @@ export function montarSesion(o: {
     const candidatos = () => {
       // DESCANSO ACTIVO: toca el corto (control, equilibrio…) detrás de cada principal.
       if (p.pareja && toca === 'ligero') {
-        const lig = cat.filter(c => !c.evitar && !prohibido(c) && !especificoNo(c) && dentroDif(c) && !usados.has(c.id) && esLigero(c) && !PESADAS.some(i => c.int.includes(i)))
+        const lig = cat.filter(c => !c.evitar && !prohibido(c) && !especificoNo(c) && dentroDif(c) && !usados.has(c.id) && !(lista || []).includes(c.id) && esLigero(c) && !PESADAS.some(i => c.int.includes(i)))
         const sinRep = yaUsados ? lig.filter(c => !yaUsados.has(c.id)) : lig
         if (sinRep.length || lig.length) return sinRep.length ? sinRep : lig
       }
       // Lo que tiene que evitar (Clínico, su momento, un test positivo) no se propone solo.
-      const l0 = cat.filter(c => !c.evitar && !prohibido(c) && !especificoNo(c) && dentroDif(c) && !usados.has(c.id) && p.i.some(i => admite(c, i, cfg)))
+      /* LO YA PUESTO EN ESTA PARTE, FUERA DESDE EL PRINCIPIO (aviso de Manu, 18 dic). Antes se
+         quitaba al final: si el filtro de turno (la zona que falta, lo que le gusta, lo
+         conocido) dejaba solo ejercicios ya puestos, no quedaba nada y la parte se cerraba a
+         medias con «no hay más ejercicios», habiendo muchos que encajaban. */
+      const l0 = cat.filter(c => !c.evitar && !prohibido(c) && !especificoNo(c) && dentroDif(c) && !usados.has(c.id) && !(lista || []).includes(c.id) && p.i.some(i => admite(c, i, cfg)))
       // Solo los que encajan en el sitio de la parte; si ninguno encaja, como antes.
       const enSitio = l0.filter(c => encaja(c, rol))
       const l1 = enSitio.length ? enSitio : l0
