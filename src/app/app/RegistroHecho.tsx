@@ -1,4 +1,5 @@
 'use client'
+import { OCULTAR_SESIONES } from './activas'
 import { useEffect, useState } from 'react'
 import { rpc, guardado } from './rapido'
 import Ico from './Ico'
@@ -16,7 +17,7 @@ export default function RegistroHecho() {
       <p className="desliza">▼ Lo que has hecho</p>
       {r.slice(0, 30).map((x: any, i: number) => (
         <div key={i} className="hecho"><i aria-hidden><Ico n={x.tipo === 'clase' ? 'clase' : x.tipo === 'casa' ? 'encasa' : 'app'}/></i>
-          <span><b>{x.nombre || (x.tipo === 'clase' ? 'Clase en el centro' : 'Entreno')}</b>
+          <span><b>{(x.tipo === 'clase' && OCULTAR_SESIONES ? '' : x.nombre) || (x.tipo === 'clase' ? 'Clase en el centro' : 'Entreno')}</b>
             <small>{x.tipo === 'clase' ? 'En el centro' : x.tipo === 'casa' ? 'En casa' : 'Con la app'}{x.total ? ` · ${x.hechos}/${x.total} ejercicios` : ''}</small></span>
           <em>{dia(x.fecha)}</em></div>
       ))}

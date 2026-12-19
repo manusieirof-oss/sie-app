@@ -8,6 +8,7 @@ import Link from 'next/link'
 import Navegacion from '../Navegacion'
 import Ico from '../Ico'
 import Servicios from '../Servicios'
+import { OCULTAR_SESIONES } from '../activas'
 import RegistroHecho from '../RegistroHecho'
 import TuSemana from '../TuSemana'
 
@@ -117,7 +118,7 @@ export default function EnCasa() {
 
         <section className="capp-ent-blq pro">
           <h3>Cuenta con un profesional</h3><p>Tu entrenador te prepara el plan y te sigue.</p>
-          {(d.sesiones || []).length > 0 && <>
+          {!OCULTAR_SESIONES && (d.sesiones || []).length > 0 && <>
             {fila('suyas', '🏋️', 'Las sesiones de tu entrenador', `(${(d.sesiones || []).length})`)}
             {abre === 'suyas' && <div className="capp-ent-dentro">
               {(d.sesiones || []).map((s: any) => (
@@ -184,8 +185,8 @@ function AgendaSemana({ d, logo, onEmpezar }: { d: any, logo: string | null, onE
   const dias = Array.from({ length: 7 }, (_, k) => { const x = new Date(lunes); x.setDate(x.getDate() + k); return x })
   const deDia = (x: Date) => {
     const f = iso(x)
-    const ag = agenda.filter((a: any) => a.fecha === f)
-    const casa = ag.some((a: any) => a.tipo === 'casa') || x < hoyD ? [] : (d.sesiones || []).filter((s: any) => (s.dias || []).includes(diaSem(x)))
+    const ag = agenda.filter((a: any) => a.fecha === f && !(OCULTAR_SESIONES && a.tipo === 'casa')).map((a: any) => OCULTAR_SESIONES ? { ...a, nombre: null } : a)
+    const casa = OCULTAR_SESIONES || ag.some((a: any) => a.tipo === 'casa') || x < hoyD ? [] : (d.sesiones || []).filter((s: any) => (s.dias || []).includes(diaSem(x)))
     return { centro: ag.filter((a: any) => a.tipo === 'centro'), casaAg: ag.filter((a: any) => a.tipo === 'casa'), casa, hecho: hechos.some(h => h.fecha === f) }
   }
   const Marca = () => logo ? <img src={logo} alt="" className="logo"/> : <span className="logo txt">SIE</span>

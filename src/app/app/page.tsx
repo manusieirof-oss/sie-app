@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { supabase } from '@/lib/supabase'
 import { rpc, guardado } from './rapido'
+import { OCULTAR_SESIONES } from './activas'
 import Navegacion from './Navegacion'
 import { tiene } from './activas'
 import Avisos from './Avisos'
@@ -59,7 +60,8 @@ export default function InicioApp() {
       // EL DÍA DEL SOBRE: al entrar sale para abrirlo (una vez al día; «Luego» lo deja en el álbum).
       if (tiene(y.activas, 'album')) rpc('app_album').then(({ data: al }) => {
         let visto = ''; try { visto = localStorage.getItem('capp_sobre_aviso') || '' } catch {}
-        if ((al as any)?.sobre === true && visto !== new Date().toDateString()) setHoja(h => h || 'sobre')
+        // (El sobre ya no salta en el inicio: sale en grande al entrar en el álbum. Manu, 19 dic.)
+        void visto; void al
       })
       rpc('app_mi_registro').then(({ data: rg, error }) => { if (!error) setHecho((rg as any[]) || []) })
       rpc('app_mi_agenda').then(({ data: ag, error }) => { if (!error) setAgenda((ag as any[]) || []) })
@@ -78,7 +80,8 @@ export default function InicioApp() {
 
   // Las clases de las que ya avisó que no viene no salen (SIE las pasa a canceladas).
   const prox = citas.proximas.find((c: any) => !(opc?.avisadas || []).includes(c.id))
-  const lista: any[] = agenda ?? (citas.proximas || []).filter((c: any) => !(opc?.avisadas || []).includes(c.id)).map((c: any) => ({ ...c, tipo: 'centro', nombre: c.sesion }))
+  const lista0: any[] = agenda ?? (citas.proximas || []).filter((c: any) => !(opc?.avisadas || []).includes(c.id)).map((c: any) => ({ ...c, tipo: 'centro', nombre: c.sesion }))
+  const lista: any[] = OCULTAR_SESIONES ? lista0.filter(a => a.tipo !== 'casa').map(a => ({ ...a, nombre: null })) : lista0
   const casaSig = !prox ? lista.find(a => a.tipo === 'casa') : null
   const cerrarHoja = () => {
     if (hoja === 'sobre') { try { localStorage.setItem('capp_sobre_aviso', new Date().toDateString()) } catch {} } if (hoja === 'esfuerzo') setEsf(false); setHoja(null) }
@@ -126,7 +129,7 @@ export default function InicioApp() {
                     <div><small>DÍA</small><b>{cuando(prox.fecha)}</b></div>
                     <div><small>HORA</small><b>{prox.hora}</b></div>
                     <div><small>SALA</small><b>{prox.sala || '—'}</b></div>
-                    <div><small>SESIÓN</small><b className="ses">{prox.sesion || 'Entrenamiento'}</b></div>
+                    <div><small>SESIÓN</small><b className="ses">{(!OCULTAR_SESIONES && prox.sesion) || 'Entrenamiento'}</b></div>
                   </div>
                   <div className="corte" aria-hidden/>
                   <div className="pie"><span className="cod" aria-hidden/><b>{corta(prox.fecha)}</b></div>

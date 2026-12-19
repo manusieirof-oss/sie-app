@@ -24,7 +24,7 @@ const iconoZona = (z: string) => 'zona_' + (/tobillo|pie/i.test(z) ? 'pie' : /ro
 
 /** Qué le falta para que brille: color, hacerlo bien las veces de su color y mejorar. */
 function brilloFalta(c: Cromo, umbral: number) {
-  if (umbral < 5) return 'Para que brille, primero tiene que llegar a bronce (5 veces).'
+  if (umbral < 2) return 'Para que brille, primero tiene que llegar a bronce (2 veces).'
   const falta: string[] = []
   if (c.veces < umbral) falta.push(`hacerlo bien ${umbral - c.veces} ${umbral - c.veces === 1 ? 'vez' : 'veces'} más`)
   if (!c.mejorado) falta.push('mejorar tu primera vez (más carga, repeticiones o tiempo)')
@@ -58,8 +58,9 @@ export default function Album() {
     if (!a) { setFuera(true); return }   // sin la parte 'album' (aún en pruebas)
     setCromos(((a?.cromos || []) as Cromo[]).map((c, i) => ({ ...c, numero: i + 1 })))
     setSobre(a?.sobre === true); setProximo(a?.proximo || ''); setSello(a?.sello || undefined)
-    // Desde el aviso del inicio («¡Tienes un sobre nuevo!»): se abre solo.
-    if (a?.sobre === true && typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('abrir') === '1') {
+    // EL SOBRE, EN GRANDE AL ENTRAR (Manu, 19 dic): ya no salta en el inicio; si hay uno
+    // esperando, es lo primero que se ve en el álbum.
+    if (a?.sobre === true && typeof window !== 'undefined') {
       setAbriendo(true); window.history.replaceState(null, '', '/app/album')
     }
   }

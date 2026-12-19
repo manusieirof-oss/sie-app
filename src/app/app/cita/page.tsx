@@ -1,4 +1,5 @@
 'use client'
+import { OCULTAR_SESIONES } from '../activas'
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { supabase } from '@/lib/supabase'
@@ -43,18 +44,18 @@ export default function Cita() {
               <div><small>DÍA</small><b>{cuando(prox.fecha)}</b></div>
               <div><small>HORA</small><b>{prox.hora}</b></div>
               <div><small>SALA</small><b>{prox.sala || '—'}</b></div>
-              <div><small>SESIÓN</small><b className="ses">{prox.sesion || 'Entrenamiento'}</b></div>
+              <div><small>SESIÓN</small><b className="ses">{(!OCULTAR_SESIONES && prox.sesion) || 'Entrenamiento'}</b></div>
             </div>
             <div className="corte" aria-hidden/>
             <div className="pie"><span className="cod" aria-hidden/><b>{corta(prox.fecha)}</b></div>
           </div>
-          {prox.sesion && <Link href="/app/sesion" className="capp-cita-ver">📋 Ver lo que me toca</Link>}
+          {!OCULTAR_SESIONES && prox.sesion && <Link href="/app/sesion" className="capp-cita-ver">📋 Ver lo que me toca</Link>}
           {opc?.faltar && <button type="button" className="capp-cita-no" onClick={() => setNopuedo(true)}>No puedo ir</button>}
         </>}
         {lista.length > 1 && (
           <section className="capp-sec">
             <h3>Tus siguientes clases</h3>
-            <ul className="capp-lista">{lista.slice(1).map((c: any) => <li key={c.id}><b>{larga(c.fecha)}</b>{c.hora}<span>{c.sesion || ''}</span></li>)}</ul>
+            <ul className="capp-lista">{lista.slice(1).map((c: any) => <li key={c.id}><b>{larga(c.fecha)}</b>{c.hora}<span>{OCULTAR_SESIONES ? '' : c.sesion || ''}</span></li>)}</ul>
           </section>
         )}
         {registro && registro.length > 0 && (

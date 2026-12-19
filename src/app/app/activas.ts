@@ -14,6 +14,11 @@ export function useActivas(): string[] | null {
   }, [])
   return a
 }
+/* SIN SESIONES DE MOMENTO (Manu, 19 dic): los clientes ven sus citas, pero no el nombre ni
+   el contenido de las sesiones (hechas ni por hacer) ni las de casa que les preparó el
+   centro: son datos que se han ido cambiando y confunden. Los cromos sí. Poner a false
+   para volver a enseñarlas. */
+export const OCULTAR_SESIONES = true
 export const tiene = (activas: string[] | null, parte: string) => !!activas && (activas.includes('*') || activas.includes(parte))
 
 // ¿Es «solo app» (no viene al centro)? Entonces la barra lleva «Camino» en vez de «Clase».
