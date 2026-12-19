@@ -18,7 +18,10 @@ export interface Pedido { donde: Donde, minutos: number, zonas: string[], materi
   /** «Tu entreno de hoy»: dificultad en estrellas (1-5, tope de esfuerzo) y si mezcla cardio. */
   estrellas?: number, cardio?: boolean }
 /** Cardio: saltos, comba, burpees, escaladores… (por el nombre). */
-const CARDIO = /salt|comba|cuerda|burpee|escalador|jumping|trote|carrera|correr|skipping|boxeador|rodillas al pecho|bici|remo erg|el[ií]ptic/i
+const CARDIO = /salt|comba|cuerda|burpee|escalador|jumping|trote|carrera|correr|skipping|boxeador|rodillas al pecho|bici|remo erg|el[ií]ptic|cinta/i
+/** Cardio en máquina (cinta, bici, elíptica, remo…): un bloque de 5 minutos seguidos. */
+const MAQ_CARDIO = /cinta|bicicleta est[aá]tica|bicicleta de aire|el[ií]ptic|remo erg|escaladora/i
+const esCardio = (n: string) => CARDIO.test(n) && !/abdominal|crunch/i.test(n)
 /** Estrellas → intensidad (para la dosis y lo que se elige). */
 export const intensidadDe = (e: number): Intensidad => e <= 2 ? 'suave' : e === 3 ? 'media' : 'intensa'
 export interface EjHazme { id: string, nombre: string, imagen: string | null, raw: any, parte: 'calentar' | 'principal' | 'calma', series: number, reps: number | null, segundos: number | null, clave: string }
@@ -123,10 +126,13 @@ export function montarHazme(p: Preparado, ped: Pedido, semilla: number): EjHazme
   const priAmplio = pri.length >= nPri ? pri : base.filter(c => !c.int.every(i => CALENTAR.includes(i) || i === 'est') && enZona(c))
   // CARDIO: uno de cada tres de la principal (intercalado), si lo pide.
   const nCardio = ped.cardio ? Math.max(1, Math.round(nPri / 3)) : 0
-  const cardio = ped.cardio ? base.filter(c => CARDIO.test(c.nombre) && esf(c) <= Math.max(tope, 2)) : []
+  const cardio = ped.cardio ? base.filter(c => esCardio(c.nombre) && esf(c) <= Math.max(tope, 2)) : []
+  const maquina = cardio.filter(c => MAQ_CARDIO.test(c.nombre)), corporal = cardio.filter(c => !MAQ_CARDIO.test(c.nombre))
+  let nCar = 0
   for (let k = 0; k < nPri; k++) {
     let e: EjHazme | null = null
-    if (nCardio && k % 3 === 2) { e = coger(cardio, 'principal'); if (e) { out.push(e); continue } }
+    // El primero de cardio, en máquina (5 min de cinta, bici…); los siguientes, alternando con los de peso corporal (escaladores, comba…).
+    if (nCardio && k % 3 === 2) { const l = nCar++ % 2 === 0 ? (maquina.length ? maquina : corporal) : (corporal.length ? corporal : maquina); e = coger(l, 'principal') || coger(cardio, 'principal'); if (e) { out.push(e); continue } }
     if (todo) { const pat = ESQUELETO[k % ESQUELETO.length]; e = coger(priAmplio.filter(c => (c.pats || []).includes(pat)), 'principal') }
     else { const z = zonas[k % zonas.length]; e = coger(priAmplio.filter(c => c.zonas.includes(z)), 'principal') }
     if (!e) e = coger(priAmplio, 'principal')
@@ -149,6 +155,7 @@ export function montarHazme(p: Preparado, ped: Pedido, semilla: number): EjHazme
 function aEj(p: Preparado, c: EjCat, parte: EjHazme['parte'], ped: Pedido): EjHazme {
   const d = DOSIS[ped.intensidad], t = porTiempo(c)
   const s = parte === 'principal' ? d.s : 2
+  if (MAQ_CARDIO.test(c.nombre) && esCardio(c.nombre)) return { id: c.id, nombre: c.nombre, imagen: c.imagen_url || null, raw: p.raw[c.id], parte, series: 1, reps: null, segundos: 300, clave: parte + '-' + c.id }
   return {
     id: c.id, nombre: c.nombre, imagen: c.imagen_url || null, raw: p.raw[c.id], parte, series: parte === 'calma' ? 1 : s,
     reps: t ? null : parte === 'principal' ? d.r : 10, segundos: t ? (parte === 'principal' ? d.t : 30) : null,

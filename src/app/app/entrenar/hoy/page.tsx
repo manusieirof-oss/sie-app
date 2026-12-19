@@ -67,8 +67,8 @@ export default function EntrenoHoy() {
     <main className="capp-col capp-hazme capp-hoy2" style={{ paddingBottom: 110 }}>
       <header className="capp-hola"><a href="/app/casa" className="volver-a">← Entrenamiento</a><h1>Tu entreno de hoy</h1></header>
       <div className="mandos">
-        <label className="tiempo"><span>⏱ <b>{min} min</b></span>
-          <input type="range" min={15} max={75} step={5} value={min} onChange={e => setMin(+e.target.value)}/></label>
+        <label className="tiempo"><span>⏱ <b>{min >= 60 ? `${Math.floor(min / 60)} h${min % 60 ? ` ${min % 60} min` : ''}` : `${min} min`}</b></span>
+          <input type="range" min={15} max={120} step={5} value={min} onChange={e => setMin(+e.target.value)}/></label>
         <div className="fila">
           <div className="estrellas" aria-label="Dificultad">{[1, 2, 3, 4, 5].map(n => <button key={n} type="button" className={n <= est ? 'on' : ''} onClick={() => setEst(n)} aria-label={`${n} estrellas`}>★</button>)}</div>
           <button type="button" className={`cardio ${cardio ? 'on' : ''}`} onClick={() => setCardio(c => !c)}>❤️ Cardio {cardio ? 'sí' : 'no'}</button>

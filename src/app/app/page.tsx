@@ -146,7 +146,19 @@ export default function InicioApp() {
                   <div className="pie"><span className="cod" aria-hidden/><b>{corta(casaSig.fecha)}</b></div>
                 </div>
               </button>
-            : <div className="capp-ini-sin"><b>Sin clases próximas</b><span>Pídela en el centro</span></div>}
+            /* SIN NADA APUNTADO: la entrada se ve igual, pero informa de qué puede hacer (Manu, 19 dic). */
+            : <Link href="/app/casa" className="capp-ini-mece" aria-label="Ir a Entrenamiento">
+                <span className="hilo" aria-hidden/>
+                <div className="capp-billete2">
+                  <div className="arriba"><span>🎟️ SIE · TU ENTRADA</span><small>LIBRE</small></div>
+                  <div className="datos">
+                    <div style={{ gridColumn: '1 / -1' }}><small>HOY</small><b className="ses">Aún no tienes nada apuntado</b></div>
+                    <div style={{ gridColumn: '1 / -1' }}><small>PUEDES</small><b style={{ fontSize: 14, lineHeight: 1.35 }}>⚡ Entrenar ya, aquí abajo<br/>📋 Crear tus sesiones en Entreno<br/>🏢 Pedir una clase en el centro</b></div>
+                  </div>
+                  <div className="corte" aria-hidden/>
+                  <div className="pie"><span className="cod" aria-hidden/><b>Ir a Entreno ›</b></div>
+                </div>
+              </Link>}
           {(opc?.solo_app || prox || casaSig) && <p className="toca">{opc?.solo_app && !prox && !casaSig ? 'Toca la entrada para empezar' : 'Toca la entrada para ver lo siguiente'}</p>}
           {/* TU ENTRENO DE HOY, desde el inicio: entrar en la app y un toque (Manu y Blanca, 19 dic). */}
           <Link href="/app/entrenar/hoy" className="capp-ini-ya">⚡ Entrena ya</Link>
