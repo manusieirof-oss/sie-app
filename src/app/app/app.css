@@ -1363,3 +1363,17 @@ html:has(.capp),html:has(.capp) body{height:auto;min-height:100%}
 .capp-entreno2 .carpetas button{border:0;background:none;border-radius:11px;padding:9px 2px;font:800 13px inherit;font-family:inherit;color:var(--gris);cursor:pointer}
 .capp-entreno2 .carpetas button.on{background:var(--blanco);color:var(--tinta);box-shadow:0 1px 3px rgba(0,0,0,.08)}
 .capp-entreno2 a.capp-casa-tarj{text-decoration:none;color:inherit}
+
+/* Tu entreno de hoy: tres mandos arriba */
+.capp-hoy2 .volver-a{font-size:13px;color:var(--gris);text-decoration:none;font-weight:700}
+.capp-hoy2 .mandos{background:var(--blanco);border-radius:18px;padding:12px 14px;margin:6px 0 14px;box-shadow:0 2px 10px rgba(0,0,0,.05)}
+.capp-hoy2 .tiempo{display:block;font-size:14px}.capp-hoy2 .tiempo input{width:100%;margin:6px 0 4px;accent-color:#3F8F95}
+.capp-hoy2 .fila{display:flex;align-items:center;gap:8px;margin-top:6px}
+.capp-hoy2 .estrellas{display:flex;gap:2px;flex:1}
+.capp-hoy2 .estrellas button{border:0;background:none;font-size:26px;line-height:1;color:#D9D6CC;cursor:pointer;padding:0 1px}
+.capp-hoy2 .estrellas button.on{color:#C4A444}
+.capp-hoy2 .cardio,.capp-hoy2 .otra{border:1px solid #DDD8CC;background:#fff;border-radius:99px;padding:7px 12px;font:800 13px inherit;font-family:inherit;cursor:pointer;color:var(--gris)}
+.capp-hoy2 .cardio.on{background:#FBE9E7;border-color:#E8A79E;color:#B03A2E}
+.capp-hoy2 .otra{font-size:16px;padding:5px 11px}
+.capp-entreno2 .capp-ya{display:block;text-align:center;text-decoration:none;background:var(--tinta);color:#fff;border-radius:18px;padding:16px;font-weight:800;font-size:18px;margin:4px 0 14px}
+.capp-entreno2 .capp-ya small{display:block;font-weight:600;font-size:12.5px;opacity:.8;margin-top:2px}

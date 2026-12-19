@@ -14,7 +14,13 @@ import { type Gusta } from '@/lib/estiloEntreno'
  */
 export type Donde = 'casa' | 'gimnasio'
 export type Intensidad = 'suave' | 'media' | 'intensa'
-export interface Pedido { donde: Donde, minutos: number, zonas: string[], material: string[], intensidad: Intensidad }
+export interface Pedido { donde: Donde, minutos: number, zonas: string[], material: string[], intensidad: Intensidad,
+  /** «Tu entreno de hoy»: dificultad en estrellas (1-5, tope de esfuerzo) y si mezcla cardio. */
+  estrellas?: number, cardio?: boolean }
+/** Cardio: saltos, comba, burpees, escaladores… (por el nombre). */
+const CARDIO = /salt|comba|cuerda|burpee|escalador|jumping|trote|carrera|correr|skipping|boxeador|rodillas al pecho|bici|remo erg|el[ií]ptic/i
+/** Estrellas → intensidad (para la dosis y lo que se elige). */
+export const intensidadDe = (e: number): Intensidad => e <= 2 ? 'suave' : e === 3 ? 'media' : 'intensa'
 export interface EjHazme { id: string, nombre: string, imagen: string | null, raw: any, parte: 'calentar' | 'principal' | 'calma', series: number, reps: number | null, segundos: number | null, clave: string }
 
 export const ZONAS_HAZME: [string, string][] = [['todo', 'Todo el cuerpo'], ['pierna', 'Pierna'], ['gluteo', 'Glúteo'], ['core', 'Core'], ['espalda', 'Espalda'], ['pectoral', 'Pecho'], ['brazo', 'Brazos y hombro']]
@@ -85,7 +91,7 @@ export function montarHazme(p: Preparado, ped: Pedido, semilla: number): EjHazme
   const todo = ped.zonas.includes('todo') || ped.zonas.length === 0
   const zonas = todo ? [] : ped.zonas
   const g = p.gusta
-  const tope = ped.intensidad === 'suave' ? 2 : ped.intensidad === 'media' ? 3 : 5
+  const tope = ped.estrellas ? ped.estrellas : ped.intensidad === 'suave' ? 2 : ped.intensidad === 'media' ? 3 : 5
   const base = p.cat.filter(c => vale(p, c, ped))
   const usados = new Set<string>(), familias = new Set<string>()
   const libre = (c: EjCat) => !usados.has(c.id) && !(c.fams || []).some(f => familias.has(f))
@@ -109,8 +115,12 @@ export function montarHazme(p: Preparado, ped: Pedido, semilla: number): EjHazme
   // un patrón de cada (rodilla, empuje, cadera, tracción, tronco) antes de repetir.
   const pri = base.filter(c => (!c.int.length || c.int.some(i => PRINCIPAL[ped.intensidad].includes(i))) && !c.int.every(i => CALENTAR.includes(i) || i === 'est') && esf(c) <= tope && enZona(c))
   const priAmplio = pri.length >= nPri ? pri : base.filter(c => !c.int.every(i => CALENTAR.includes(i) || i === 'est') && enZona(c))
+  // CARDIO: uno de cada tres de la principal (intercalado), si lo pide.
+  const nCardio = ped.cardio ? Math.max(1, Math.round(nPri / 3)) : 0
+  const cardio = ped.cardio ? base.filter(c => CARDIO.test(c.nombre) && esf(c) <= Math.max(tope, 2)) : []
   for (let k = 0; k < nPri; k++) {
     let e: EjHazme | null = null
+    if (nCardio && k % 3 === 2) { e = coger(cardio, 'principal'); if (e) { out.push(e); continue } }
     if (todo) { const pat = ESQUELETO[k % ESQUELETO.length]; e = coger(priAmplio.filter(c => (c.pats || []).includes(pat)), 'principal') }
     else { const z = zonas[k % zonas.length]; e = coger(priAmplio.filter(c => c.zonas.includes(z)), 'principal') }
     if (!e) e = coger(priAmplio, 'principal')

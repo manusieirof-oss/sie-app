@@ -1,0 +1,95 @@
+'use client'
+import { useEffect, useMemo, useState } from 'react'
+import { supabase } from '@/lib/supabase'
+import Entrenando, { type EjEntreno, type Resultado, type SerieHecha } from '../../Entrenando'
+import { animacionDe, resolverEtiquetas } from '@/lib/anim3d/asignar'
+import { prepararCatalogo, montarHazme, cambiarUno, intensidadDe, type Pedido, type EjHazme, type Preparado } from '@/lib/hazmeSesion'
+
+// «TU ENTRENO DE HOY» (Manu y Blanca, 19 dic): en 3 toques, entrar en la app → Entreno →
+// esto, y ya tiene el entreno en la mano. Sale montado al abrir; arriba solo tres mandos
+// (tiempo, estrellas de dificultad y cardio sí/no) y 🔄 para otro distinto.
+const PARTES: [EjHazme['parte'], string][] = [['calentar', 'Calentamiento'], ['principal', 'Principal'], ['calma', 'Vuelta a la calma']]
+const leer = () => { try { return JSON.parse(localStorage.getItem('capp_hoy') || '{}') } catch { return {} } }
+
+export default function EntrenoHoy() {
+  const g = typeof window !== 'undefined' ? leer() : {}
+  const [datos, setDatos] = useState<any>(undefined)
+  const [min, setMin] = useState<number>(g.min || 30)
+  const [est, setEst] = useState<number>(g.est || 3)
+  const [cardio, setCardio] = useState<boolean>(!!g.cardio)
+  const [semilla, setSemilla] = useState(() => Math.floor(Math.random() * 1e6))
+  const [lista, setLista] = useState<EjHazme[] | null>(null)
+  const [entrenando, setEntrenando] = useState(false)
+  const [ultimo, setUltimo] = useState<Record<string, SerieHecha>>({})
+
+  useEffect(() => { supabase.rpc('app_hazme_datos').then(({ data, error }) => setDatos(error ? null : data ?? null)) }, [])
+  useEffect(() => {
+    supabase.rpc('app_mi_progreso').then(({ data }) => {
+      const u: Record<string, SerieHecha> = {}, f: Record<string, string> = {}
+      for (const r of (data as any)?.registros || []) {
+        if (f[r.e] && f[r.e] >= r.f) continue
+        const s0 = (Array.isArray(r.s) ? r.s : []).find((x: any) => x && (x.reps || x.segundos)); if (!s0) continue
+        f[r.e] = r.f; u[r.e] = { reps: Number(s0.reps) || undefined, peso: Number(s0.peso) || undefined, segundos: Number(s0.segundos) || undefined }
+      }
+      setUltimo(u)
+    })
+  }, [])
+  const prep: Preparado | null = useMemo(() => datos ? prepararCatalogo(datos) : null, [datos])
+  const res = useMemo(() => resolverEtiquetas(datos?.etiquetas || []), [datos])
+  const ped: Pedido = { donde: 'gimnasio', minutos: min, zonas: ['todo'], material: [], intensidad: intensidadDe(est), estrellas: est, cardio }
+  // Se monta solo al abrir y cada vez que cambia un mando.
+  useEffect(() => {
+    if (!prep) return
+    setLista(montarHazme(prep, ped, semilla))
+    try { localStorage.setItem('capp_hoy', JSON.stringify({ min, est, cardio })) } catch { /* sin almacenamiento */ }
+  }, [prep, min, est, cardio, semilla]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  async function guardarHecha(r: Resultado[]): Promise<string | null> {
+    const { data } = await supabase.rpc('app_guardar_hazme', { nom: 'Tu entreno de hoy', items: r.map(x => ({ ejercicio_id: x.id, hecho: x.hecho, series: x.hecho ? x.series : [] })) })
+    if (!data) return null
+    const rirs = Object.fromEntries(r.filter(x => x.hecho && x.rir != null).map(x => [x.id, x.rir]))
+    if (Object.keys(rirs).length) await supabase.rpc('app_entreno_feedback', { eid: data, esf: null, rirs })
+    return String(data)
+  }
+
+  if (datos === undefined || (prep && !lista)) return <div className="capp-cargando" aria-busy="true"/>
+  if (datos === null) return <div className="capp-centro"><h1>Tu entreno de hoy</h1><p>Muy pronto.</p><p><a href="/app/casa" style={{ color: 'var(--tinta)', fontWeight: 700 }}>Volver</a></p></div>
+
+  if (entrenando && lista?.length) {
+    const ejs: EjEntreno[] = lista.map(x => {
+      let an = null; try { an = x.raw ? animacionDe(x.raw, res) : null } catch { an = null }
+      return { id: x.id, nombre: x.nombre, imagen: x.imagen, anim: an, series: x.series, reps: x.reps, segundos: x.segundos, peso: null, banda: null, prescripcion: null }
+    })
+    return <Entrenando nombre="Tu entreno de hoy" ejercicios={ejs} ultimo={ultimo} onTerminar={guardarHecha} onSalir={() => { window.location.href = '/app/casa' }}/>
+  }
+
+  return (
+    <main className="capp-col capp-hazme capp-hoy2" style={{ paddingBottom: 110 }}>
+      <header className="capp-hola"><a href="/app/casa" className="volver-a">← Entrenamiento</a><h1>Tu entreno de hoy</h1></header>
+      <div className="mandos">
+        <label className="tiempo"><span>⏱ <b>{min} min</b></span>
+          <input type="range" min={15} max={75} step={5} value={min} onChange={e => setMin(+e.target.value)}/></label>
+        <div className="fila">
+          <div className="estrellas" aria-label="Dificultad">{[1, 2, 3, 4, 5].map(n => <button key={n} type="button" className={n <= est ? 'on' : ''} onClick={() => setEst(n)} aria-label={`${n} estrellas`}>★</button>)}</div>
+          <button type="button" className={`cardio ${cardio ? 'on' : ''}`} onClick={() => setCardio(c => !c)}>❤️ Cardio {cardio ? 'sí' : 'no'}</button>
+          <button type="button" className="otra" onClick={() => setSemilla(s => s + 1)} aria-label="Otro entreno">🔄</button>
+        </div>
+      </div>
+      {!lista?.length ? <p className="aviso">No encontramos ejercicios con eso. Prueba con más tiempo o más estrellas.</p> : PARTES.map(([k, t]) => {
+        const xs = lista.map((x, i) => ({ x, i })).filter(o => o.x.parte === k)
+        if (!xs.length) return null
+        return <section key={k}>
+          <h3>{t}</h3>
+          {xs.map(({ x, i }) => (
+            <div key={x.clave + i} className="ej">
+              <span className="img">{x.imagen ? <img src={x.imagen} alt=""/> : null}</span>
+              <span className="txt"><b>{x.nombre}</b><small>{x.series} × {x.segundos ? `${x.segundos} s` : x.reps}</small></span>
+              <button type="button" aria-label="Cambiar este ejercicio" onClick={() => { const n = cambiarUno(prep!, ped, lista, i, Math.floor(Math.random() * 1e6)); if (n) setLista(l => l!.map((y, k2) => k2 === i ? n : y)) }}>↻</button>
+            </div>
+          ))}
+        </section>
+      })}
+      {!!lista?.length && <div className="capp-pie-fijo"><button type="button" className="capp-boton" onClick={() => setEntrenando(true)}>▶ Empezar</button></div>}
+    </main>
+  )
+}

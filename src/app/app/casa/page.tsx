@@ -109,6 +109,8 @@ export default function EnCasa() {
     <>
       <main className="capp-col capp-con-nav capp-ses capp-entreno2">
         <header className="capp-hola"><h1>Entrenamiento</h1></header>
+        {/* TU ENTRENO DE HOY: el tercer toque. Entra en la app → Entreno → aquí, y ya entrena. */}
+        <a href="/app/entrenar/hoy" className="capp-ya">⚡ Entrena ya<small>Tu entreno de hoy, listo en un toque</small></a>
         {/* LO DE HOY: la sesión que toca (o la clase, o día libre) con «▶ Empezar». */}
         {(() => {
           const hoyS = casaDe(semana[0]), pend = hoyS.find((x: any) => !hecha(semana[0], x)), clase = citasDe(semana[0])[0]
