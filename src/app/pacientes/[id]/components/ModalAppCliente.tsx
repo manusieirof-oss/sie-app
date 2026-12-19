@@ -71,16 +71,7 @@ ${enlace}
           <p style={{ fontSize: 12, color: 'var(--grl)', marginBottom: 0 }}>El mensaje lleva los pasos para instalarla. El enlace caduca pronto; el código sirve 7 días. Si no le funciona, genera otro.</p>
         </>}
         {error && <p style={{ color: 'var(--red)', fontSize: 13 }}>{error}</p>}
-        {/* EN PRUEBAS: ve lo nuevo de la app antes que nadie (para probarlo tú). */}
-        {tiene && <label style={{ display: 'flex', gap: 8, alignItems: 'flex-start', marginTop: 14, fontSize: 13, cursor: 'pointer' }}>
-          <input type="checkbox" checked={tiene.pruebas} onChange={async e => {
-            const v = e.target.checked
-            const { error } = await supabase.from('clientes_app').update({ pruebas: v }).eq('paciente_id', pac.id)
-            if (error) { alert('No se ha podido: ' + error.message); return }
-            setTiene(t => t && { ...t, pruebas: v })
-          }}/>
-          <span><b style={{ fontWeight: 600 }}>En pruebas</b><span style={{ display: 'block', fontSize: 12, color: 'var(--gr)' }}>Ve lo nuevo de la app antes que los demás clientes. Para probarlo tú.</span></span>
-        </label>}
+        {/* (Ya no hay «en pruebas»: toda la app está abierta a quien tenga acceso, ajustes app_abierto = '*'.) */}
         {/* SOLO APP: no viene al centro; en la app tiene «Tu camino» (sql/app-23). */}
         {tiene && <label style={{ display: 'flex', gap: 8, alignItems: 'flex-start', marginTop: 10, fontSize: 13, cursor: 'pointer' }}>
           <input type="checkbox" checked={tiene.solo} onChange={async e => {
