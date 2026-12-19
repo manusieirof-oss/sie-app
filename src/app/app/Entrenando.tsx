@@ -120,18 +120,26 @@ export default function Entrenando({ nombre, ejercicios, ultimo, logo, onTermina
     supabase.rpc('app_mi_semana').then(({ data, error }) => { if (!error && data) setSemana(data) })
   }
 
+  /* AL TERMINAR (maqueta de Manu y Blanca, 19 dic): la célula lo celebra, un resumen corto,
+     «¿cuánto te ha costado?» (una vez, para todo el entreno) y un solo camino: crear sus
+     entrenamientos o volver al inicio. */
   if (fase === 'fin' || fase === 'guardando') return (
-    <div className="capp-entr fin">
+    <div className="capp-entr fin capp-fin2">
       <div className="hecho">
-        <span className="ok">✓</span>
-        <h2>{fase === 'guardando' ? 'Guardando…' : '¡Sesión hecha!'}</h2>
-        {fase === 'fin' && <p>{res.filter(x => x.hecho).length} de {ejercicios.length} ejercicios · {mmss(reloj)} min. Suma a tus cromos.</p>}
+        {fase === 'fin' ? <div className="cel-fiesta">
+          <iframe src="/app-avatar/celula.html?modo=app&pct=100&mini=1" title="Tu célula lo celebra" tabIndex={-1}
+            onLoad={e => { const w = (e.target as HTMLIFrameElement).contentWindow; [300, 2500, 5000].forEach(t => setTimeout(() => w?.postMessage({ tipo: 'sie-final' }, location.origin), t)) }}/>
+          <span className="conf" aria-hidden>🎉</span><span className="conf b" aria-hidden>✨</span><span className="conf c" aria-hidden>⭐</span><span className="conf d" aria-hidden>🎊</span>
+        </div> : <span className="ok">✓</span>}
+        <h2>{fase === 'guardando' ? 'Guardando…' : '¡Entreno hecho!'}</h2>
+        {fase === 'fin' && <div className="resumen"><div><b>{Math.max(1, Math.round(reloj / 60))}</b><small>minutos</small></div><div><b>{res.filter(x => x.hecho).length}</b><small>ejercicios</small></div><div><b>{res.reduce((n, x) => n + x.series.length, 0)}</b><small>series</small></div></div>}
         {fase === 'fin' && logros.length > 0 && <div className="logros"><h4>🏆 ¡{logros.length === 1 ? 'Nuevo récord' : 'Nuevos récords'}!</h4>{logros.map((t, k) => <div key={k} dangerouslySetInnerHTML={{ __html: t }}/>)}</div>}
         {fase === 'fin' && semana?.meta && <div className="semana-fin">{(semana.esta || 0) >= semana.meta
           ? <>✅ <b>Meta de la semana cumplida</b> · {semana.esta} de {semana.meta} días{semana.racha > 0 ? <><br/><span style={{ color: '#C0601A' }}>🔥 {semana.racha} {semana.racha === 1 ? 'semana' : 'semanas'} seguidas</span></> : null}</>
           : <>Llevas <b>{semana.esta} de {semana.meta}</b> días esta semana. ¡Te {semana.meta - semana.esta === 1 ? 'queda 1' : `quedan ${semana.meta - semana.esta}`}!</>}</div>}
         {fase === 'fin' && <EsfuerzoElegir entrenoId={eid}/>}
-        {fase === 'fin' && <button type="button" className="capp-boton" onClick={onSalir}>Volver</button>}
+        {fase === 'fin' && <a className="capp-boton dorado" href="/app/casa">📋 Crea tus entrenamientos</a>}
+        {fase === 'fin' && <a className="capp-boton secundario" href="/app">Volver al inicio</a>}
       </div>
     </div>
   )
