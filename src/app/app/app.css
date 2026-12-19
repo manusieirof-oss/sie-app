@@ -1357,3 +1357,9 @@ html:has(.capp),html:has(.capp) body{height:auto;min-height:100%}
 .capp-entr .logros h4{margin:0 0 6px;color:#8A6410;font:800 15px system-ui}.capp-entr .logros div{font-size:14px;padding:3px 0;color:var(--tinta)}
 .capp-entr .logros b{color:#E2574C}.capp-entr .logros small{color:#6B6D6A}
 .capp-entr .semana-fin{background:#fff;border-radius:16px;padding:10px 14px;margin:10px 0 0;text-align:left;font-size:14px;width:100%;box-sizing:border-box;color:var(--tinta)}
+
+/* Entrenamiento en 4 carpetas (como «Cómo estás») */
+.capp-entreno2 .carpetas{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;background:#E2ECEA;border-radius:14px;padding:4px;margin:12px 0 14px}
+.capp-entreno2 .carpetas button{border:0;background:none;border-radius:11px;padding:9px 2px;font:800 13px inherit;font-family:inherit;color:var(--gris);cursor:pointer}
+.capp-entreno2 .carpetas button.on{background:var(--blanco);color:var(--tinta);box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.capp-entreno2 a.capp-casa-tarj{text-decoration:none;color:inherit}

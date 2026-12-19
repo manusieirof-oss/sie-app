@@ -7,7 +7,7 @@ import { animacionDe, resolverEtiquetas } from '@/lib/anim3d/asignar'
 import Link from 'next/link'
 import Navegacion from '../Navegacion'
 import Ico from '../Ico'
-import PestanasEntreno from '../PestanasEntreno'
+import Servicios from '../Servicios'
 import RegistroHecho from '../RegistroHecho'
 import TuSemana from '../TuSemana'
 
@@ -33,6 +33,11 @@ export default function EnCasa() {
   const [guardado, setGuardado] = useState(false)
   const [prefs, setPrefs] = useState(false)
   const [mias, setMias] = useState<any[]>([])
+  /* ENTRENAMIENTO EN 4 CARPETAS (maqueta de Manu, 18 dic), como «Cómo estás»: sin «En
+     casa» ni «A distancia». Arriba lo de hoy, una vez; debajo Sesiones, Meta, Servicios y
+     Ajustes. ?v=meta (o servicios, ajustes) abre directamente esa. */
+  type Pest = 'sesiones' | 'meta' | 'servicios' | 'ajustes'
+  const [pest, setPest] = useState<Pest>(() => { try { const v = new URLSearchParams(window.location.search).get('v'); return (['meta', 'servicios', 'ajustes'].includes(v || '') ? v : 'sesiones') as Pest } catch { return 'sesiones' } })
   const cargar = () => rpc('app_mi_casa').then(({ data }) => setD(data ?? null))
   useEffect(() => { cargar(); supabase.rpc('app_mis_sesiones').then(({ data }) => setMias((data as any[]) || [])) }, [])
   const cambiarDias = async (s: any, d: number) => {
@@ -102,11 +107,8 @@ export default function EnCasa() {
   // SU SEMANA
   return (
     <>
-      <main className="capp-col capp-con-nav capp-ses">
-        <PestanasEntreno/>
-        <header className="capp-hola"><small>Tu semana</small><h1>🏠 En casa</h1></header>
-        {/* META SEMANAL Y RACHA (TuSemana.tsx). */}
-        <TuSemana/>
+      <main className="capp-col capp-con-nav capp-ses capp-entreno2">
+        <header className="capp-hola"><h1>Entrenamiento</h1></header>
         {/* LO DE HOY: la sesión que toca (o la clase, o día libre) con «▶ Empezar». */}
         {(() => {
           const hoyS = casaDe(semana[0]), pend = hoyS.find((x: any) => !hecha(semana[0], x)), clase = citasDe(semana[0])[0]
@@ -118,22 +120,12 @@ export default function EnCasa() {
           if (clase) return <section className="capp-hoy-entreno"><small>HOY</small><h2>Clase en el centro</h2><p>A las {clase.hora}. ¡Te esperamos!</p></section>
           return <section className="capp-hoy-entreno libre"><small>HOY</small><h2>Día libre</h2><p>Descansa o sal a caminar. Si te apetece, haz una de tus sesiones de abajo.</p></section>
         })()}
-        <div className="capp-casa-semana">{semana.map((x, i) => {
-          const c = citasDe(x).length > 0, k = casaDe(x).length > 0
-          return <button key={i} type="button" className={`${i === dia ? 'on' : ''}${k ? ' casa' : ''}${c ? ' centro' : ''}`} onClick={() => setDia(i)}>
-            {DIAS[diaSem(x) - 1]}<b>{x.getDate()}</b><i>{c ? '🏢' : ''}{k ? '🏠' : ''}</i></button>
-        })}</div>
-        {citasDe(f).map((c: any, i: number) => <div key={i} className="capp-casa-tarj centro">🏢 <b>Clase en el centro</b><span>{c.hora}</span></div>)}
-        {casaDe(f).map((s: any) => (
-          <button key={s.id} type="button" className="capp-casa-tarj" onClick={() => { setAbierta(s); setGuardado(false); setHechas({}) }}>
-            🏠 <b>{s.nombre}</b><small className="min">⏱ {minutosDe(s.partes)} min</small><span>{hecha(f, s) ? '✓ Hecha' : dia === 0 ? '¡Hoy!' : 'Ver'}</span></button>
-        ))}
-        {!citasDe(f).length && !casaDe(f).length && <div className="capp-vacio">Día libre. ¡Descansa o sal a caminar!</div>}
+        <div className="carpetas" role="tablist">{([['sesiones', 'Sesiones'], ['meta', 'Meta'], ['servicios', 'Servicios'], ['ajustes', 'Ajustes']] as [Pest, string][]).map(([k, t]) =>
+          <button key={k} type="button" role="tab" aria-selected={pest === k} className={pest === k ? 'on' : ''} onClick={() => setPest(k)}>{t}</button>)}</div>
         {/* TUS SESIONES: las hace cuando quiera; elige él sus días. */}
-        <section className="capp-sec">
-          <h3>Tus sesiones para casa</h3>
+        {pest === 'sesiones' && <section className="capp-sec">
           {d.prefs?.minutos ? <p className="capp-casa-tiempo">⏱ Tienes unos <b>{d.prefs.minutos} min</b> cada vez{d.prefs.veces ? ` · ${d.prefs.veces === 7 ? 'todos los días' : d.prefs.veces + ' veces a la semana'}` : ''}</p>
-            : <button type="button" className="capp-link" onClick={() => setPrefs(true)}>Dinos cuánto tiempo tienes y qué material, para prepararte lo justo</button>}
+            : <button type="button" className="capp-link" onClick={() => setPest('ajustes')}>Dinos cuánto tiempo tienes y qué material, para prepararte lo justo</button>}
           {(d.sesiones || []).map((s: any) => (
             <div key={s.id} className="capp-estado-mol">
               <b>{s.nombre}</b><small>⏱ unos {minutosDe(s.partes)} min · te la preparó tu entrenador</small>
@@ -154,12 +146,10 @@ export default function EnCasa() {
           {!(d.sesiones || []).length && !mias.length && <div className="capp-vacio">Aún no tienes sesiones para casa. Tu entrenador te las preparará, o créate una tú.</div>}
           <Link href="/app/entrenar/hazme" className="capp-estado-nueva" style={{ display: 'block', textAlign: 'center', textDecoration: 'none', marginTop: 10, fontWeight: 800 }}>✨ Hazme una sesión</Link>
           <Link href="/app/entrenar/sesion" className="capp-estado-nueva" style={{ display: 'block', textAlign: 'center', textDecoration: 'none', marginTop: 10 }}>＋ Crear mi sesión con mis ejercicios</Link>
-        </section>
-
-        <section className="capp-sec">
-          <button type="button" className="capp-estado-nueva" onClick={() => setPrefs(!prefs)}>🧰 Mi casa: material y tiempo</button>
-          {prefs && <Prefs p={d.prefs} onHecho={() => { setPrefs(false); cargar() }}/>}
-        </section>
+        </section>}
+        {pest === 'meta' && <TuSemana/>}
+        {pest === 'servicios' && <Servicios/>}
+        {pest === 'ajustes' && <Prefs p={d.prefs} onHecho={cargar}/>}
         <RegistroHecho/>
       </main>
       <Navegacion/>
@@ -172,10 +162,10 @@ function Prefs({ p, onHecho }: { p: any, onHecho: () => void }) {
   const [min, setMin] = useState<number | null>(p?.minutos ?? null)
   const [veces, setVeces] = useState<number | null>(p?.veces ?? null)
   const [ok, setOk] = useState(false)
-  const guardar = async () => { const { data } = await supabase.rpc('app_guardar_prefs_casa', { material: mat, minutos: min, veces }); if (data) { setOk(true); setTimeout(onHecho, 1000) } }
+  const guardar = async () => { const { data } = await supabase.rpc('app_guardar_prefs_casa', { material: mat, minutos: min, veces }); if (data) { setOk(true); setTimeout(() => { setOk(false); onHecho() }, 1500) } }
   return (
     <div className="capp-estado-mol" style={{ marginTop: 10 }}>
-      <b>¿Qué material tienes en casa?</b>
+      <b>¿Qué material tienes?</b>
       <div className="capp-avisar-op">{MATERIAL_CASA.map(m => <button key={m} type="button" className={mat.includes(m) ? 'on' : ''} onClick={() => setMat(mat.includes(m) ? mat.filter(x => x !== m) : [...mat, m])}>{m}</button>)}</div>
       <b>¿Cuánto tiempo tienes cada vez?</b>
       <div className="capp-avisar-op">{[5, 10, 15, 20, 30].map(m => <button key={m} type="button" className={min === m ? 'on' : ''} onClick={() => setMin(m)}>{m} min</button>)}</div>

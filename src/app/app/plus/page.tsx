@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'react'
 import { rpc, guardado } from '../rapido'
 import Navegacion from '../Navegacion'
-import PestanasEntreno from '../PestanasEntreno'
+import Link from 'next/link'
 import RegistroHecho from '../RegistroHecho'
 
 // ENTRENO A DISTANCIA (DE PAGO): lo que ofrece y un botón para pedirlo al centro.
@@ -21,7 +21,7 @@ export default function Plus() {
   return (
     <>
     <main className="capp-col capp-con-nav capp-ses capp-plus">
-      <PestanasEntreno/>
+      <Link href="/app/casa?v=servicios" style={{ fontSize: 14, color: 'var(--tinta)', fontWeight: 700, textDecoration: 'none' }}>← Entrenamiento</Link>
       <header className="capp-hola"><h1>⭐ Entreno a distancia</h1></header>
       <p className="capp-plus-lema">Entrena donde quieras, con tu entrenador detrás.</p>
       <div className="capp-plus-lista">{PUNTOS.map(([i, t, d]) => <div key={t}><i>{i}</i><span><b>{t}</b><small>{d}</small></span></div>)}</div>
