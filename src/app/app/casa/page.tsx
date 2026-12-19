@@ -115,9 +115,25 @@ export default function EnCasa() {
         <header className="capp-hola"><h1>Entrenamiento</h1></header>
         <AgendaSemana d={d} logo={d.logo || null} onEmpezar={(s: any) => { setAbierta(s); setGuardado(false); setHechas({}) }}/>
 
+        <section className="capp-ent-blq pro">
+          <h3>Cuenta con un profesional</h3><p>Tu entrenador te prepara el plan y te sigue.</p>
+          {(d.sesiones || []).length > 0 && <>
+            {fila('suyas', '🏋️', 'Las sesiones de tu entrenador', `(${(d.sesiones || []).length})`)}
+            {abre === 'suyas' && <div className="capp-ent-dentro">
+              {(d.sesiones || []).map((s: any) => (
+                <div key={s.id} className="capp-estado-mol">
+                  <b>{s.nombre}</b><small>⏱ unos {minutosDe(s.partes)} min · te la preparó tu entrenador</small>
+                  <div className="capp-casa-dias">{DIAS.map((x, i) => <button key={x} type="button" className={(s.dias || []).includes(i + 1) ? 'on' : ''} onClick={() => cambiarDias(s, i + 1)}>{x}</button>)}</div>
+                  <label className="capp-casa-hora"><Ico n="hora"/> A qué hora <input type="time" value={s.hora || ''} onChange={e => cambiarHora(s, e.target.value)}/></label>
+                  <button type="button" className="capp-boton" onClick={() => { setAbierta(s); setGuardado(false); setHechas({}) }}>Hacerla ahora</button>
+                </div>))}
+            </div>}
+          </>}
+          {fila('servicios', '⭐', 'Entrenamiento a distancia y clases')}
+          {abre === 'servicios' && <div className="capp-ent-dentro"><Servicios/></div>}
+        </section>
         <section className="capp-ent-blq">
           <h3>Crea tus entrenamientos</h3><p>Hazlos tú, a tu ritmo y con tu material.</p>
-          <Link href="/app/entrenar/hoy" className="capp-ent-op"><i>⚡</i><span>Entrena ya</span><b>›</b></Link>
           <Link href="/app/entrenar/hazme" className="capp-ent-op"><i>✨</i><span>Hazme una sesión a mi medida</span><b>›</b></Link>
           <Link href="/app/entrenar/sesion" className="capp-ent-op"><i>＋</i><span>Crear mi sesión con mis ejercicios</span><b>›</b></Link>
           {fila('mias', '📋', 'Mis sesiones', mias.length ? `(${mias.length})` : '')}
@@ -138,23 +154,6 @@ export default function EnCasa() {
           {abre === 'ajustes' && <div className="capp-ent-dentro"><Prefs p={d.prefs} onHecho={cargar}/></div>}
         </section>
 
-        <section className="capp-ent-blq pro">
-          <h3>Cuenta con un profesional</h3><p>Tu entrenador te prepara el plan y te sigue.</p>
-          {(d.sesiones || []).length > 0 && <>
-            {fila('suyas', '🏋️', 'Las sesiones de tu entrenador', `(${(d.sesiones || []).length})`)}
-            {abre === 'suyas' && <div className="capp-ent-dentro">
-              {(d.sesiones || []).map((s: any) => (
-                <div key={s.id} className="capp-estado-mol">
-                  <b>{s.nombre}</b><small>⏱ unos {minutosDe(s.partes)} min · te la preparó tu entrenador</small>
-                  <div className="capp-casa-dias">{DIAS.map((x, i) => <button key={x} type="button" className={(s.dias || []).includes(i + 1) ? 'on' : ''} onClick={() => cambiarDias(s, i + 1)}>{x}</button>)}</div>
-                  <label className="capp-casa-hora"><Ico n="hora"/> A qué hora <input type="time" value={s.hora || ''} onChange={e => cambiarHora(s, e.target.value)}/></label>
-                  <button type="button" className="capp-boton" onClick={() => { setAbierta(s); setGuardado(false); setHechas({}) }}>Hacerla ahora</button>
-                </div>))}
-            </div>}
-          </>}
-          {fila('servicios', '⭐', 'Entrenamiento a distancia y clases')}
-          {abre === 'servicios' && <div className="capp-ent-dentro"><Servicios/></div>}
-        </section>
         <RegistroHecho/>
       </main>
       <Navegacion/>

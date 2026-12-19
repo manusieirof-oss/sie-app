@@ -1418,3 +1418,19 @@ html:has(.capp),html:has(.capp) body{height:auto;min-height:100%}
 .capp-fin2 .resumen div{text-align:center}.capp-fin2 .resumen b{display:block;font-size:22px}.capp-fin2 .resumen small{font-size:11px;opacity:.85}
 .capp-fin2 a.capp-boton{display:block;text-align:center;text-decoration:none;margin-top:10px}
 .capp-fin2 a.capp-boton.dorado{background:#C4A444;color:#262825}
+.capp-fin2 .cel-fiesta{width:100%;height:240px;margin:0 auto -6px}
+.capp-fin2 .cel-fiesta iframe{pointer-events:auto;background:transparent}
+.capp-fin2 .revisa{display:block;width:100%;margin-top:12px}
+/* La agenda, sobre el fondo azul (sin recuadro) */
+.capp-entreno2 .capp-agenda7{background:none;box-shadow:none;padding:0 0 4px;margin:0 0 14px}
+.capp-entreno2 .capp-agenda7 .cab b{color:#fff}
+.capp-entreno2 .capp-agenda7 .cab button{background:rgba(255,255,255,.16);color:#fff}
+.capp-entreno2 .capp-agenda7 .d{background:rgba(255,255,255,.14);color:#fff}
+.capp-entreno2 .capp-agenda7 .d small{color:#CFE7E9}
+.capp-entreno2 .capp-agenda7 .d.sel{background:#fff;color:var(--tinta)}.capp-entreno2 .capp-agenda7 .d.sel small{color:var(--gris)}
+.capp-entreno2 .capp-agenda7 .ico em{color:#9BE3B9}
+.capp-entreno2 .capp-agenda7 .mesv .cab-d{color:#CFE7E9}
+.capp-entreno2 .capp-agenda7 .dia{border-top:1px solid rgba(255,255,255,.18);color:#fff}
+.capp-entreno2 .capp-agenda7 .dia>small,.capp-entreno2 .capp-agenda7 .it small,.capp-entreno2 .capp-agenda7 .libre{color:#D7ECEE}
+.capp-entreno2 .capp-agenda7 .libre a{color:#F2D27A}
+.capp-entreno2 .capp-agenda7 .it .ok{color:#9BE3B9}

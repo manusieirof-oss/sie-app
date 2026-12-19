@@ -28,6 +28,6 @@ export function EsfuerzoElegir({ entrenoId }: { entrenoId: string | null }) {
     <b>¿Cuánto te ha costado?</b>
     <small>0 nada · 10 lo máximo</small>
     <div>{Array.from({ length: 11 }, (_, n) => <button key={n} type="button" className={v === n ? 'on' : ''} onClick={() => poner(n)}>{n}</button>)}</div>
-    {ok && <p>✓ Gracias, se lo decimos a tu entrenador.</p>}
+    {ok && <p>✓ Apuntado.</p>}
   </div>
 }

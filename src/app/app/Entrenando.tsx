@@ -50,7 +50,7 @@ export default function Entrenando({ nombre, ejercicios, ultimo, logo, onTermina
   const [res, setRes] = useState<Resultado[]>(() => ejercicios.map(e => ({ id: e.id, hecho: false, series: [], rir: null })))
   const [i, setI] = useState(0)
   const [valor, setValor] = useState<SerieHecha>(() => ejercicios[0] ? inicial(ejercicios[0]) : {})
-  const [fase, setFase] = useState<'serie' | 'descanso' | 'rir' | 'repaso' | 'guardando' | 'fin'>('serie')
+  const [fase, setFase] = useState<'serie' | 'descanso' | 'rir' | 'repaso' | 'revisar' | 'guardando' | 'fin'>('serie')
   const [quedan, setQuedan] = useState(DESCANSO)
   const [eid, setEid] = useState<string | null>(null)
   const [error, setError] = useState('')
@@ -87,7 +87,8 @@ export default function Entrenando({ nombre, ejercicios, ultimo, logo, onTermina
   }
   function siguiente(r0 = res) {
     if (i + 1 < ejercicios.length) { setI(i + 1); setValor(inicial(ejercicios[i + 1])); setFase('serie') }
-    else if (r0.some(x => x.hecho)) setFase('repaso')
+    // Al acabar, directo a la celebración (se guarda ya); «Revisa tu entreno» va después.
+    else if (r0.some(x => x.hecho)) terminar(r0)
     else terminar(r0)
   }
   /** REPASO: corregir lo apuntado de una serie antes de guardar. */
@@ -126,10 +127,10 @@ export default function Entrenando({ nombre, ejercicios, ultimo, logo, onTermina
   if (fase === 'fin' || fase === 'guardando') return (
     <div className="capp-entr fin capp-fin2">
       <div className="hecho">
+        {/* LA CÉLULA, sin fondo y viva: lo celebra con sus chispas y se puede tocar. */}
         {fase === 'fin' ? <div className="cel-fiesta">
-          <iframe src="/app-avatar/celula.html?modo=app&pct=100&mini=1" title="Tu célula lo celebra" tabIndex={-1}
-            onLoad={e => { const w = (e.target as HTMLIFrameElement).contentWindow; [300, 2500, 5000].forEach(t => setTimeout(() => w?.postMessage({ tipo: 'sie-final' }, location.origin), t)) }}/>
-          <span className="conf" aria-hidden>🎉</span><span className="conf b" aria-hidden>✨</span><span className="conf c" aria-hidden>⭐</span><span className="conf d" aria-hidden>🎊</span>
+          <iframe src="/app-avatar/celula.html?modo=app&pct=100&mini=1&escena=1" title="Tu célula lo celebra"
+            onLoad={e => { const w = (e.target as HTMLIFrameElement).contentWindow; [400, 2200, 4200].forEach(t => setTimeout(() => w?.postMessage({ tipo: 'sie-final' }, location.origin), t)) }}/>
         </div> : <span className="ok">✓</span>}
         <h2>{fase === 'guardando' ? 'Guardando…' : '¡Entreno hecho!'}</h2>
         {fase === 'fin' && <div className="resumen"><div><b>{Math.max(1, Math.round(reloj / 60))}</b><small>minutos</small></div><div><b>{res.filter(x => x.hecho).length}</b><small>ejercicios</small></div><div><b>{res.reduce((n, x) => n + x.series.length, 0)}</b><small>series</small></div></div>}
@@ -138,6 +139,7 @@ export default function Entrenando({ nombre, ejercicios, ultimo, logo, onTermina
           ? <>✅ <b>Meta de la semana cumplida</b> · {semana.esta} de {semana.meta} días{semana.racha > 0 ? <><br/><span style={{ color: '#C0601A' }}>🔥 {semana.racha} {semana.racha === 1 ? 'semana' : 'semanas'} seguidas</span></> : null}</>
           : <>Llevas <b>{semana.esta} de {semana.meta}</b> días esta semana. ¡Te {semana.meta - semana.esta === 1 ? 'queda 1' : `quedan ${semana.meta - semana.esta}`}!</>}</div>}
         {fase === 'fin' && <EsfuerzoElegir entrenoId={eid}/>}
+        {fase === 'fin' && <button type="button" className="capp-boton secundario revisa" onClick={() => setFase('revisar')}>📝 Revisa tu entreno</button>}
         {fase === 'fin' && <a className="capp-boton dorado" href="/app/casa">📋 Crea tus entrenamientos</a>}
         {fase === 'fin' && <a className="capp-boton secundario" href="/app">Volver al inicio</a>}
       </div>
@@ -146,7 +148,7 @@ export default function Entrenando({ nombre, ejercicios, ultimo, logo, onTermina
 
   /* REPASO AL ACABAR: lo apuntado de cada ejercicio, para corregir las repes (o los
      segundos o los kilos) que de verdad hizo. Luego se guarda. */
-  if (fase === 'repaso') return (
+  if (fase === 'repaso' || fase === 'revisar') return (
     <div className="capp-entr repaso" style={{ padding: '16px 14px 30px' }}>
       <h2 style={{ margin: '4px 0 4px' }}>Repasa lo que hiciste</h2>
       <p className="suave" style={{ marginTop: 0 }}>Si alguna serie fue distinta, corrígela con − y +. Luego guarda.</p>
@@ -166,7 +168,14 @@ export default function Entrenando({ nombre, ejercicios, ultimo, logo, onTermina
             </div>))}
         </div>))}
       {error && <p className="error">{error}</p>}
-      <button type="button" className="capp-boton" onClick={() => terminar()}>✓ Guardar la sesión</button>
+      {fase === 'revisar'
+        ? <button type="button" className="capp-boton" onClick={async () => {
+            const { data, error: e2 } = await supabase.rpc('app_corregir_entreno', { eid, items: res.map(x => ({ ejercicio_id: x.id, series: x.series })) })
+            if (e2 || !data) { setError(e2 && /app_corregir_entreno/.test(e2.message) ? 'Aún no se puede corregir (falta un paso en el centro).' : 'No se ha podido guardar.'); return }
+            setError(''); setFase('fin')
+          }}>✓ Guardar los cambios</button>
+        : <button type="button" className="capp-boton" onClick={() => terminar()}>✓ Guardar la sesión</button>}
+      {fase === 'revisar' && <button type="button" className="capp-boton secundario" style={{ marginTop: 8 }} onClick={() => setFase('fin')}>Volver</button>}
     </div>
   )
 
