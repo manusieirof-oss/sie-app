@@ -81,8 +81,9 @@ export default function Entrenando({ nombre, ejercicios, ultimo, logo, onTermina
   function serieHecha() {
     const nuevo = res.map((x, k) => k === i ? { ...x, hecho: true, series: [...x.series, valor] } : x); poner(nuevo)
     if (hechas + 1 < total) { setQuedan(DESCANSO); setFase('descanso') }
-    else if (e.segundos) siguiente(nuevo)
-    else setFase('rir')
+    // Sin «¿cuánto te costó?» al acabar cada ejercicio: saturaba (Manu, 19 dic). Serie,
+    // descanso y al siguiente.
+    else siguiente(nuevo)
   }
   function siguiente(r0 = res) {
     if (i + 1 < ejercicios.length) { setI(i + 1); setValor(inicial(ejercicios[i + 1])); setFase('serie') }

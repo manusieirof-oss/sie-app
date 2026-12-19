@@ -56,8 +56,14 @@ export function prepararCatalogo(d: Datos) {
   const no: string[] = d.pref?.activo && Array.isArray(d.pref?.no) ? d.pref.no : []
   const mols = (d.molestias || []).filter((m: any) => m?.zona)
   const fuera = new Set<string>()
+  /* EJERCICIOS CLÍNICOS FUERA (Manu, 19 dic: salía «movilidad de ciático»): los marcados
+     como específicos y los de familias de una patología (nervio ciático, embarazo) no salen
+     solos en la app; son para quien tiene esa patología y se los pone su entrenador. */
+  const CLINICAS = /nervio ci[aá]tico|embarazo/i
+  const famNom = (id: string) => String(porId[id]?.nombre || '')
   cat.forEach(c => {
     const e = raw[c.id]
+    if (e?.por_defecto?.especifico === '1' || (c.fams || []).some(f => CLINICAS.test(famNom(f)))) { fuera.add(c.id); return }
     if (no.some(k => encajaEn(e, k, c.int, ets))) { fuera.add(c.id); return }
     if (mols.length) {
       const a = anatomiaDe(e)

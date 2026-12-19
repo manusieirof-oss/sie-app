@@ -148,6 +148,8 @@ export default function InicioApp() {
               </button>
             : <div className="capp-ini-sin"><b>Sin clases próximas</b><span>Pídela en el centro</span></div>}
           {(opc?.solo_app || prox || casaSig) && <p className="toca">{opc?.solo_app && !prox && !casaSig ? 'Toca la entrada para empezar' : 'Toca la entrada para ver lo siguiente'}</p>}
+          {/* TU ENTRENO DE HOY, desde el inicio: entrar en la app y un toque (Manu y Blanca, 19 dic). */}
+          <Link href="/app/entrenar/hoy" className="capp-ini-ya">⚡ Entrena ya</Link>
         </div>
 
         {abajo.length > 0 && <div className="capp-ini-abajo" style={{ gridTemplateColumns: `repeat(${abajo.length}, minmax(0, 1fr))` }}>{abajo}</div>}
