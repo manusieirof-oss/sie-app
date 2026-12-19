@@ -60,12 +60,12 @@ export default function EntrenoHoy() {
       let an = null; try { an = x.raw ? animacionDe(x.raw, res) : null } catch { an = null }
       return { id: x.id, nombre: x.nombre, imagen: x.imagen, anim: an, series: x.series, reps: x.reps, segundos: x.segundos, peso: null, banda: null, prescripcion: null }
     })
-    return <Entrenando nombre="Tu entreno de hoy" ejercicios={ejs} ultimo={ultimo} onTerminar={guardarHecha} onSalir={() => { window.location.href = '/app/casa' }}/>
+    return <Entrenando nombre="Tu entreno de hoy" ejercicios={ejs} ultimo={ultimo} onTerminar={guardarHecha} onSalir={() => { window.location.href = '/app' }}/>
   }
 
   return (
     <main className="capp-col capp-hazme capp-hoy2" style={{ paddingBottom: 110 }}>
-      <header className="capp-hola"><a href="/app/casa" className="volver-a">← Entrenamiento</a><h1>Tu entreno de hoy</h1></header>
+      <header className="capp-hola"><a href="/app" className="volver-a">← Inicio</a><h1>Tu entreno de hoy</h1></header>
       <div className="mandos">
         <label className="tiempo"><span>⏱ <b>{min >= 60 ? `${Math.floor(min / 60)} h${min % 60 ? ` ${min % 60} min` : ''}` : `${min} min`}</b></span>
           <input type="range" min={15} max={120} step={5} value={min} onChange={e => setMin(+e.target.value)}/></label>

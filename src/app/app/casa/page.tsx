@@ -173,7 +173,11 @@ function AgendaSemana({ d, logo, onEmpezar }: { d: any, logo: string | null, onE
   const hoyD = new Date(); hoyD.setHours(12, 0, 0, 0)
   const [sel, setSel] = useState(iso(hoyD))
   useEffect(() => {
-    rpc('app_mi_agenda').then(({ data, error }) => { if (!error) setAgenda((data as any[]) || []) })
+    // 3 meses (sql/app-60); si aún no está el SQL, los 14 días de siempre.
+    supabase.rpc('app_mi_agenda_larga').then(({ data, error }) => {
+      if (!error) setAgenda((data as any[]) || [])
+      else rpc('app_mi_agenda').then(({ data: d2, error: e2 }) => { if (!e2) setAgenda((d2 as any[]) || []) })
+    })
     supabase.rpc('app_mi_semana').then(({ data, error }) => { if (!error) setHechos(((data as any)?.dias || [])) })
   }, [])
   const diaSem = (f: Date) => ((f.getDay() + 6) % 7) + 1
