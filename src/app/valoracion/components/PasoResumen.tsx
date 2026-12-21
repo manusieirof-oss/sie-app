@@ -1,4 +1,6 @@
 'use client'
+import { useEffect } from 'react'
+import { enMeses } from '@/lib/revaloracion'
 import ProximaRevaloracion from '@/components/ProximaRevaloracion'
 import { Ic } from '@/lib/icons'
 import { nombreTipoClase } from '@/lib/tipos'
@@ -131,6 +133,9 @@ const AVISO_INFORME = 'Este documento recoge las mediciones y observaciones real
 
 export default function PasoResumen({ up, form, testsValoracion, guardando, finalizar, firmaAceptada, imagenesAceptada, firmaCanvas, tiposClaseOpts = [], modo = 'inicial', clinica = {} }: any) {
   const esRevaloracion = modo === 'revaloracion'
+  // PRÓXIMA REVALORACIÓN A 3 MESES POR DEFECTO: si no se tocaba, no se guardaba ninguna
+  // fecha y no salía en la agenda (21 dic). Se puede cambiar o poner «Sin fecha».
+  useEffect(() => { if (up && form.proxima_revaloracion === undefined) up('proxima_revaloracion', enMeses(3)) }, []) // eslint-disable-line react-hooks/exhaustive-deps
   const secs = secciones(form, testsValoracion, tiposClaseOpts, esRevaloracion)
   const nombre = `${form.nombre || ''} ${form.apellidos || ''}`.trim() || 'Paciente'
   const hoy = new Date().toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric' })

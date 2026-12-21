@@ -105,6 +105,10 @@ export type UltimaClase = { paciente_id: string, fecha: string | null }
  */
 export async function ultimaClaseDe(pacienteIds: string[]) {
   if (!pacienteIds.length) return { ok: true as const, mapa: new Map<string, string>() }
+  // RÁPIDO y completo: la base da la última de cada uno (sql/pacientes-rapido.sql). La
+  // consulta de abajo, la de antes, se cortaba en 1.000 filas.
+  const rr = await supabase.rpc('ultima_clase_de', { ids: pacienteIds })
+  if (!rr.error && Array.isArray(rr.data)) return { ok: true as const, mapa: new Map<string, string>((rr.data as any[]).map(f => [f.paciente_id, f.fecha])) }
   const { data, error } = await supabase.from('citas')
     .select('paciente_id, fecha')
     .in('paciente_id', pacienteIds)

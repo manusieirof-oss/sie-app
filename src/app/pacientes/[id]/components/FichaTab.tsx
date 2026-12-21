@@ -380,11 +380,14 @@ export default function FichaTab({ pac, bono, recuperaciones, editando, form, se
 
   useEffect(() => {
     if (pac?.id) {
-      supabase.from('valoraciones').select('*').eq('paciente_id', pac.id).order('fecha', {ascending: false}).limit(1).then(({data}) => {
+      supabase.from('valoraciones').select('*').eq('paciente_id', pac.id).order('fecha', {ascending: false}).order('created_at', {ascending: false}).limit(10).then(({data}) => {
         if (data && data.length > 0) {
           const v = data[0]
-          const eg = v.estado_general ? JSON.parse(v.estado_general) : {}
-          setValoracion({...v, ...eg})
+          let eg: any = {}; try { eg = v.estado_general ? JSON.parse(v.estado_general) : {} } catch { eg = {} }
+          // Si la última (una revaloración) se guardó sin anamnesis, se enseña la anterior que
+          // la tenga, con su fecha: antes parecía que no había ninguna (21 dic).
+          const ant = String(v.anamnesis || '').trim() ? null : data.find((x: any) => String(x.anamnesis || '').trim())
+          setValoracion({...v, ...eg, anam_anterior: ant ? { texto: ant.anamnesis, fecha: ant.fecha, tipo: ant.tipo } : null})
         }
       })
       cargarObjetivos()
@@ -1264,6 +1267,11 @@ export default function FichaTab({ pac, bono, recuperaciones, editando, form, se
                 </button>
               </div>
             </>
+          ) : !valoracion.anamnesis && valoracion.anam_anterior ? (
+            <div>
+              <div className="muted" style={{fontSize:12,marginBottom:4}}>En la última {tipoVal.toLowerCase()} no se escribió. La de la {valoracion.anam_anterior.tipo === 'inicial' ? 'valoración inicial' : 'revaloración'} del {fmtLargo(valoracion.anam_anterior.fecha)}:</div>
+              <div style={{fontSize:13,color:'var(--n)',lineHeight:1.7,whiteSpace:'pre-line'}}>{valoracion.anam_anterior.texto}</div>
+            </div>
           ) : !valoracion.anamnesis ? (
             <div className="muted">Sin anamnesis recogida.</div>
           ) : (

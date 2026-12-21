@@ -1,4 +1,5 @@
 'use client'
+import { enMeses } from '@/lib/revaloracion'
 import { zonaDeVertebras } from '@/components/VertebrasElegir'
 import { altaEnVald } from '@/lib/vald'
 import { agendarHuecos, primerasFechas, semanasDeMeses } from '@/components/AgendaHuecos'
@@ -291,7 +292,7 @@ export default function ValoracionPage() {
       // vale es lo que hay hoy en su ficha, no lo que se apuntó el día de la valoración.
       const [vals, pats, mols, meds, deps, alerg, intol, opers, positivos] = await Promise.all([
         // La ANTERIOR a hoy: si la de hoy ya se guardó y se vuelve a entrar, «lo de antes» no puede ser ella misma.
-        supabase.from('valoraciones').select('*').eq('paciente_id',p.id).lt('fecha',new Date().toISOString().slice(0,10)).order('fecha',{ascending:false}).limit(1),
+        supabase.from('valoraciones').select('*').eq('paciente_id',p.id).lt('fecha',new Date().toISOString().slice(0,10)).order('fecha',{ascending:false}).limit(10),
         supabase.from('patologias').select('*').eq('paciente_id',p.id),
         supabase.from('molestias').select('id,zona,eva,lado,activa,created_at,tipo,sensacion,observaciones').eq('paciente_id',p.id).eq('activa',true),
         supabase.from('medicamentos').select('id,nombre,frecuencia').eq('paciente_id',p.id),
@@ -301,7 +302,12 @@ export default function ValoracionPage() {
         leerLista(p.id,'operaciones'),
         testsPositivosDe(p.id),
       ])
-      const val = vals.data?.[0] || null
+      /* LA ANAMNESIS DE ANTES: la de la última valoración que la tenga. Una revaloración
+         guardada con la anamnesis vacía la tapaba y parecía que no había ninguna (María da
+         Barca, Jorge Teixeira, 21 dic). */
+      const v0 = vals.data?.[0] || null
+      const conAnam = (vals.data || []).find((x: any) => String(x.anamnesis || '').trim())
+      const val = v0 ? { ...v0, anamnesis: String(v0.anamnesis || '').trim() ? v0.anamnesis : (conAnam?.anamnesis || ''), anamnesis_fecha: String(v0.anamnesis || '').trim() ? v0.fecha : conAnam?.fecha || null } : null
       /* LO DE ANTES, YA PUESTO (paso Anamnesis): trabajo, jornada y deportes salen rellenos
          para cambiar solo lo que haya cambiado. Las plantillas ya vienen de su ficha. */
       // Lo que quedó pendiente de la anterior: sale marcado al final, para hacerlo hoy o quitarlo.
@@ -626,7 +632,8 @@ export default function ValoracionPage() {
         const { error: ePe } = await supabase.from('pacientes').update({ reval_pendiente: rp && String(rp).trim() ? String(rp).trim() : null }).eq('id', pacienteId)
         if (ePe) alert('Aviso: lo que quedó pendiente no se ha guardado (' + ePe.message + '). ¿Falta ejecutar sql/reval-pendiente.sql?')
       }
-      const proxRev = (form as any).proxima_revaloracion as string | undefined
+      // Sin elegir: a 3 meses (antes no se guardaba nada y no salía en la agenda).
+      const proxRev = ((form as any).proxima_revaloracion ?? enMeses(3)) as string | undefined
       if (proxRev !== undefined) {
         const { error: eRev } = await supabase.from('pacientes').update({ proxima_revaloracion: proxRev || null }).eq('id', pacienteId)
         if (eRev) alert('Aviso: la fecha de la próxima revaloración no se ha guardado (' + eRev.message + '). Se puede poner desde la lista de pacientes.')

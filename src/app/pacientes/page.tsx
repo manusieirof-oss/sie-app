@@ -2,7 +2,7 @@
 import ProximaRevaloracion from '@/components/ProximaRevaloracion'
 import { estadoReval, textoReval, ordenReval, COLOR_REVAL } from '@/lib/revaloracion'
 import { usePuede } from '@/lib/permisos'
-import { useEffect, useState } from 'react'
+import { useDeferredValue, useEffect, useMemo, useState } from 'react'
 import CaraPaciente from '@/components/CaraPaciente'
 import { supabase } from '@/lib/supabase'
 import { cargarBonosTipos, BonoTipo, cambiarEstadoPago, cuotaVigenteDe, sesionesDe as sesionesDeBonos, bonosActivos } from '@/lib/bonos'
@@ -31,6 +31,8 @@ export default function PacientesPage() {
   const [bonosOpts, setBonosOpts] = useState<BonoTipo[]>([])
   const [loading, setLoading] = useState(true)
   const [buscar, setBuscar] = useState('')
+  // Lo que se escribe sale al momento; la lista se filtra justo detrás, sin trabar el teclado.
+  const buscarD = useDeferredValue(buscar)
   const [filtroPago, setFiltroPago] = useState('todos')
   const [filtroTipo, setFiltroTipo] = useState('todos')
   const [filtroEstado, setFiltroEstado] = useState('activo')
@@ -184,7 +186,13 @@ export default function PacientesPage() {
    * paciente y enseñarlas en esa columna haría creer que tiene cuota quien solo
    * compró ocho sesiones sueltas.
    */
-  const getBonoActual = (pacienteId: string) => cuotaVigenteDe(bonos, pacienteId)
+  /* RÁPIDO AL BUSCAR (21 dic, otra vez lento): cada letra recorría todos los bonos por cada
+     paciente, varias veces (lista, contadores, orden). Ahora los bonos se agrupan una vez
+     por paciente y lo de cada uno se calcula una sola vez. */
+  const bonosPorPac = useMemo(() => { const m = new Map<string, any[]>(); for (const b of bonos) { const l = m.get(b.paciente_id); if (l) l.push(b); else m.set(b.paciente_id, [b]) } return m }, [bonos])
+  const cacheCuota = useMemo(() => new Map<string, any>(), [bonos])
+  const cacheSes = useMemo(() => new Map<string, any[]>(), [bonos])
+  const getBonoActual = (pacienteId: string) => { if (!cacheCuota.has(pacienteId)) cacheCuota.set(pacienteId, cuotaVigenteDe(bonosPorPac.get(pacienteId) || [], pacienteId)); return cacheCuota.get(pacienteId) }
 
   /**
    * Sus bonos de SESIONES vigentes, que no son la cuota pero sí son "tener bono".
@@ -194,7 +202,7 @@ export default function PacientesPage() {
    * acaba de comprar cuatro sesiones es peor: parece que no tiene nada y se le asigna otro
    * encima. Es justo lo que ha pasado.
    */
-  const sesionesDe = (pacienteId: string) => sesionesDeBonos(bonos, pacienteId)
+  const sesionesDe = (pacienteId: string) => { if (!cacheSes.has(pacienteId)) cacheSes.set(pacienteId, sesionesDeBonos(bonosPorPac.get(pacienteId) || [], pacienteId)); return cacheSes.get(pacienteId) as any[] }
   /**
    * Cómo va de sesiones: las que le quedan entre todos sus bonos vivos (sin caducar).
    * null si no tiene bonos de sesiones.
@@ -275,7 +283,7 @@ export default function PacientesPage() {
   }
 
   const filtrados = pacientes.filter(p=>{
-    const q = buscar
+    const q = buscarD
     const matchQ = !q || contiene(`${p.nombre} ${p.apellidos}`, q) || contiene(p.nombre_clinica, q) || (p.telefono||'').includes(q)
     const bono = getBonoActual(p.id)
     const matchPago = filtroPago==='todos' || estadoPagoDe(bono)===filtroPago
@@ -331,7 +339,7 @@ export default function PacientesPage() {
 
   // Conteo por categoria, respetando buscador y los OTROS filtros
   function baseFiltrada(excluir: string) {
-    const q = buscar
+    const q = buscarD
     return pacientes.filter(p=>{
       const matchQ = !q || contiene(`${p.nombre} ${p.apellidos}`, q) || contiene(p.nombre_clinica, q) || (p.telefono||'').includes(q)
       const bono = getBonoActual(p.id)

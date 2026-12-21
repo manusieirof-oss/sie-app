@@ -90,7 +90,8 @@ const REF: Record<string, [RegExp, number][]> = {
 }
 const refDe = (zona: string, n: string) => { const m = n.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\(.*\)/, ''); return (REF[zona] || []).find(([re]) => re.test(m))?.[1] || null }
 /** Una medida de movilidad frente a lo normal: una barra por lado, la raya es lo normal. */
-function Medidor({ fl, ref, onToca }: { fl: Fila, ref: number, onToca?: () => void }) {
+// OJO: la prop no puede llamarse «ref» (React la reserva y la pantalla se rompía al llegar aquí).
+function Medidor({ fl, normal: ref, onToca }: { fl: Fila, normal: number, onToca?: () => void }) {
   const ls = ([[fl.izq, C_IZQ, 'Izq.'], [fl.der, C_DER, 'Der.'], [fl.uno, '#fff', '']] as [P[], string, string][]).filter(([ps]) => ps.length)
   return <div className="pv-med" onClick={onToca} style={onToca ? { cursor: 'pointer' } : undefined}>
     <p><span>{fl.n}</span><small>normal ≈ {ref}°{onToca ? ' · ⤢' : ''}</small></p>
@@ -297,7 +298,7 @@ export default function Progreso() {
     <div className="pv-anclas">{zonas.map(z => <button key={z.zona} type="button" className={`${z.zona === zSel.zona ? 'on' : ''} ${z.fs.length ? '' : 'sin'}`} onClick={() => setZonaM(z.zona)}>
       <span>{z.zona}</span><b>{z.pct != null ? `${z.pct}%` : '+ medir'}</b></button>)}</div>
     {zSel.fs.length ? <>
-      <div key={zSel.zona}>{zSel.fs.map(({ fl, ref }) => <Medidor key={fl.n} fl={fl} ref={ref as number} onToca={lados(fl).length ? () => verHist(fl) : undefined}/>)}</div>
+      <div key={zSel.zona}>{zSel.fs.map(({ fl, ref }) => <Medidor key={fl.n} fl={fl} normal={ref as number} onToca={lados(fl).length ? () => verHist(fl) : undefined}/>)}</div>
       <p className="pv-exp" style={{ fontSize: 12.5 }}>La raya blanca es la movilidad normal en adultos (orientativa: cada persona es distinta). El % es tu última medida frente a esa referencia.</p>
     </> : <div className="pv-vacio"><b>{zSel.zona}</b><p>Aún no tienes medidas de esta zona. Mídete con la cámara del móvil en un par de minutos.</p></div>}
     <Link href={`/app/autovalorar?test=${encodeURIComponent(zSel.test)}`} className="pv-link">📱 Medir {zSel.zona.toLowerCase()} con la cámara ›</Link></> })

@@ -299,6 +299,13 @@ export async function resumenCitasFuturas(pacienteIds: string[]): Promise<Record
   if (!pacienteIds?.length) return salida
   const hoy = hoyISO()
 
+  // RÁPIDO: la base las cuenta (sql/pacientes-rapido.sql). Sin esa función, como antes.
+  const rr = await supabase.rpc('resumen_citas_futuras', { ids: pacienteIds })
+  if (!rr.error && Array.isArray(rr.data)) {
+    for (const f of rr.data as any[]) salida[f.paciente_id] = { citas: f.citas, conSesion: f.con_sesion }
+    return salida
+  }
+
   /**
    * SE PIDE POR PÁGINAS. Supabase corta en 1000 filas y no lo dice.
    *

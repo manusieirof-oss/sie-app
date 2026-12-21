@@ -67,7 +67,7 @@ export default function PasoAnamnesis({ form, up, tiposJornada, deportesOpts, ti
       <div className={esRevaloracion ? 'g2' : ''} style={esRevaloracion ? {marginBottom:8} : undefined}>
       {esRevaloracion && (
         <div className="card">
-          <div className="card-title">Anamnesis anterior{anterior?.fecha ? <span style={{fontWeight:400,color:'var(--grl)',fontSize:11}}> · {String(anterior.fecha).split('-').reverse().join('/')}</span> : null}</div>
+          <div className="card-title">Anamnesis anterior{(anterior?.anamnesis_fecha || anterior?.fecha) ? <span style={{fontWeight:400,color:'var(--grl)',fontSize:11}}> · {String(anterior.anamnesis_fecha || anterior.fecha).split('-').reverse().join('/')}</span> : null}</div>
           <div style={{fontSize:13,lineHeight:1.6,color:'var(--gr)',background:'var(--bl)',borderRadius:8,padding:'9px 11px',minHeight:110,whiteSpace:'pre-wrap'}}>{anterior?.anamnesis?.trim() || 'No hay anamnesis anterior.'}</div>
         </div>
       )}

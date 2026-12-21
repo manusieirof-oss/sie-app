@@ -1160,6 +1160,10 @@ export default function ModoClase({ solo }: { solo?: SoloTaller } = {}) {
     if (!item || !ej) return
     if (!ej.pos) { sustituir(pid, i, nuevo); return }
     setSustituyendo(null)
+    const notaAntes = String(ej.comentario || '').trim()
+    if (notaAntes) await supabase.from('eventos_paciente').insert({ paciente_id: pid, tipo: 'sesion', titulo: `Ejercicio cambiado en clase: «${ej.nombre}» → «${nuevo.nombre}»`, descripcion: notaAntes, fecha })
+    // Que la nota no pase al nuevo mientras se recarga la sesión.
+    setSeleccion(prev => prev.map((s:any) => s.paciente.id !== pid ? s : { ...s, datos: s.datos.map((e:any, k:number) => k !== i ? e : { ...e, comentario: '' }) }))
     await borrarApuntadoHoy(pid, ej, item.sesionId, i)
     const [pi, pe] = String(ej.pos).split('.').map(Number)
     if (item.citaId) {
@@ -1186,6 +1190,10 @@ export default function ModoClase({ solo }: { solo?: SoloTaller } = {}) {
     const ej = item?.datos?.[i]
     if (!item || !ej) return
     setSustituyendo(null)
+    // La nota de hoy del de antes (lo normal: «le molestó») no se pierde ni pasa al nuevo:
+    // queda en su historial con los dos nombres.
+    const notaAntes = String(ej.comentario || '').trim()
+    if (notaAntes) await supabase.from('eventos_paciente').insert({ paciente_id: pid, tipo: 'sesion', titulo: `Ejercicio cambiado en clase: «${ej.nombre}» → «${nuevo.nombre}»`, descripcion: notaAntes, fecha })
     await borrarApuntadoHoy(pid, ej, item.sesionId, i)
     const sustituto = { ejercicio_id: nuevo.id, nombre: nuevo.nombre, imagen_url: nuevo.imagen_url || null }
     if (item.citaId && ej.pos) {
@@ -1216,6 +1224,9 @@ export default function ModoClase({ solo }: { solo?: SoloTaller } = {}) {
         plan: { series: e.plan?.series, descanso: e.plan?.descanso },
         series: (e.series || []).map(() => ({ peso: '', reps: '', segundos: '' })),
         comentarios: [], ultimoComent: '', ultimaEval: null, ultimaEvalFecha: null, precargado: false,
+        // Ni la nota escrita HOY en el de antes (p. ej. «le molestó»): se quedaba pegada al
+        // nuevo y parecía suya (Manu, 21 dic). La del de antes ya se borró con lo apuntado.
+        comentario: '', agarre: '', agarreHoy: false,
       }),
     }))
     // Y la historia DEL NUEVO: su última vez (peso, reps, notas) y su última evaluación.
