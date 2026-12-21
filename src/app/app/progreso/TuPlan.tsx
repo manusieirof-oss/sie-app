@@ -6,6 +6,7 @@ import { supabase } from '@/lib/supabase'
 import { mejorDe } from '../series'
 import { Arana, RoscoGrande } from './Graficas'
 import Desglose from './Desglose'
+import Dosis from './Dosis'
 import { PATRONES, patronesDe } from '../calcProgreso'
 import { principalDe, faseEn, enEvaluacion, tramos, type Asignacion } from '@/lib/sistemas'
 
@@ -139,11 +140,6 @@ export default function TuPlan() {
   const previstas = (p.previstas || []).filter((f: string) => !fin || f <= fin).length
   const total = hechas + (fin ? previstas : 0)
 
-  if (!fase && !objetivos.length && !sesiones.length && !p.proxima) return <>
-    <div className="pv-bloq"><div className="pv-fases"><i className="ok"/><i/><i/></div></div>
-    <p className="pv-exp"><b>🔒 Tu plan con un entrenador.</b> Un entrenador te prepara fases, sesiones y evaluaciones, y verifica que haces bien los ejercicios: así tus cromos brillan.</p>
-    <Link href="/app/casa" className="pv-link">Saber más ›</Link></>
-
   return <>
     {fase ? <div className="pv-hero"><b style={{ fontSize: 30 }}>Fase {i + 1} de {fases.length} · {fase.nombre}</b>
       <span>{semana && semanas ? `semana ${Math.min(semana, semanas)} de ${semanas} · ` : semana ? `semana ${semana} · ` : ''}ciclo «{s.nombre}»</span></div>
@@ -173,6 +169,10 @@ export default function TuPlan() {
       <div className="pv-barra"><div style={{ width: `${(100 * hechas) / total}%` }}/></div>
       <p className="pv-exp" style={{ marginTop: 4 }}>{hechas} de {total} sesiones hechas{hechas / total >= .5 ? ' · ¡vas bien!' : ''}</p></>
       : <p className="pv-exp" style={{ marginTop: 4 }}>{hechas} {hechas === 1 ? 'sesión hecha' : 'sesiones hechas'}{previstas ? ` · ${previstas} por delante` : ''}</p>}
+    {/* LA DOSIS (minutos activos e índice SIE): dentro de su plan, para todos los del centro.
+        Quien no tiene ciclo ni objetivos tiene aquí su tabla de entreno y resultados. */}
+    <h4 className="pv-h4">Tu dosis · minutos activos</h4>
+    <Dosis/>
     <LoQueEntrenas/>
     <Desglose/>
   </>
