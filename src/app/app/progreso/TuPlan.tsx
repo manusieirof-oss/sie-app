@@ -1,5 +1,5 @@
 'use client'
-import { useEffect, useState } from 'react'
+import { Fragment, useEffect, useState } from 'react'
 import Link from 'next/link'
 import { rpc, guardado } from '../rapido'
 import { supabase } from '@/lib/supabase'
@@ -29,7 +29,28 @@ function Barras({ items, suf = 'series' }: { items: [string, number][], suf?: st
   const mx = Math.max(1, ...items.map(x => x[1]))
   return <div className="pv-hb">{items.map(([n, v], i) => <div key={n}><p><span>{n}</span><b>{v} {suf}</b></p><i><em style={{ width: `${(100 * v) / mx}%`, animationDelay: `${i * .06}s` }}/></i></div>)}</div>
 }
-const TIPOS: [string, string][] = [['pat', 'Patrones de movimiento'], ['mus', 'Músculos'], ['art', 'Articulaciones'], ['mov', 'Movimientos'], ['mat', 'Material'], ['pos', 'Posición'], ['plano', 'Planos de movimiento']]
+const TIPOS: [string, string][] = [['pat', 'Patrones de movimiento'], ['mus', 'Músculos'], ['art', 'Articulaciones'], ['acc', 'Articulación + movimiento'], ['mov', 'Movimientos'], ['mat', 'Material'], ['pos', 'Posición'], ['plano', 'Planos de movimiento']]
+
+/** El mapa articulación × movimiento: filas, articulaciones; columnas, movimientos; cada
+    casilla, las series de ese gesto (más dorado, más series). Al tocarla, su número. */
+function MapaAcc({ cruce }: { cruce: Record<string, Record<string, number>> }) {
+  const [sel, setSel] = useState<string | null>(null)
+  const arts = Object.entries(cruce).map(([a, o]) => [a, Object.values(o).reduce((x, y) => x + y, 0)] as [string, number]).sort((a, b) => b[1] - a[1]).slice(0, 7).map(x => x[0])
+  const movT: Record<string, number> = {}; for (const a of arts) for (const [m, v] of Object.entries(cruce[a])) movT[m] = (movT[m] || 0) + v
+  const movs = Object.entries(movT).sort((a, b) => b[1] - a[1]).slice(0, 6).map(x => x[0])
+  const mx = Math.max(1, ...arts.flatMap(a => movs.map(m => cruce[a]?.[m] || 0)))
+  if (!arts.length) return null
+  const [sa, sm] = (sel || '|').split('|')
+  return <>
+    <div className="pv-mapa" style={{ gridTemplateColumns: `82px repeat(${movs.length}, 1fr)` }}>
+      <span/>{movs.map(m => <em key={m} style={{ color: '#F2D27A' }}>{m.length > 9 ? m.slice(0, 8) + '.' : m}</em>)}
+      {arts.map(a => <Fragment key={a}><b>{a}</b>{movs.map(m => { const v = cruce[a]?.[m] || 0, on = sel === `${a}|${m}`
+        return <button key={m} type="button" className={on ? 'on' : ''} onClick={() => v && setSel(on ? null : `${a}|${m}`)}
+          style={{ background: v ? '#F2C14E' : 'rgba(255,255,255,.06)', opacity: v ? .25 + .75 * Math.sqrt(v / mx) : 1 }}>{v || ''}</button> })}</Fragment>)}
+    </div>
+    <p className="pv-exp" style={{ fontSize: 12.5, marginTop: 0 }}>{sel ? <><b>{sa} · {sm.toLowerCase()}</b>: {cruce[sa]?.[sm] || 0} series en 3 meses.</> : 'Series de cada gesto: la articulación y el movimiento que hace. Toca una casilla.'}</p>
+  </>
+}
 
 /* LO QUE ENTRENAS (últimos 3 meses): patrones de movimiento, músculos, articulaciones y
    material, por las etiquetas de los ejercicios. Datos: app_mi_progreso (sql/app-68). */
@@ -39,7 +60,9 @@ function LoQueEntrenas() {
   useEffect(() => { rpc('app_mi_progreso').then(({ data }) => { if (data) setD(data) }) }, [])
   if (!d) return null
   const hoy = D(d.hoy || new Date().toISOString().slice(0, 10))
-  const cur: Record<string, Record<string, number>> = { pat: {}, mus: {}, art: {}, mov: {}, mat: {}, pos: {}, plano: {} }, prev: Record<string, number> = {}
+  const cur: Record<string, Record<string, number>> = { pat: {}, mus: {}, art: {}, acc: {}, mov: {}, mat: {}, pos: {}, plano: {} }, prev: Record<string, number> = {}
+  // Articulación × movimiento (de la anatomía del ejercicio, sql/app-71): para el mapa.
+  const cruce: Record<string, Record<string, number>> = {}
   let total = 0
   for (const r of d.registros || []) {
     const t = (hoy - D(r.f)) / 864e5, info = d.ejercicios?.[r.e]; if (!info || t > 180) continue
@@ -50,6 +73,9 @@ function LoQueEntrenas() {
     for (const k of info.mus || []) cur.mus[k] = (cur.mus[k] || 0) + n
     for (const k of info.art || []) cur.art[k] = (cur.art[k] || 0) + n
     for (const c of ['mov', 'pos', 'plano']) for (const k of info[c] || []) cur[c][k] = (cur[c][k] || 0) + n
+    // Las acciones principales del ejercicio (si no marca ninguna, todas): «Rodilla · flexión».
+    const acc: any[] = Array.isArray(info.acc) ? info.acc : [], prin = acc.some(x => x.p) ? acc.filter(x => x.p) : acc
+    for (const x of prin) { const k = `${x.a} · ${String(x.m).toLowerCase()}`; cur.acc[k] = (cur.acc[k] || 0) + n; (cruce[x.a] ||= {})[x.m] = ((cruce[x.a] || {})[x.m] || 0) + n }
     const mats: string[] = info.mat?.length ? info.mat : ['Sin material (tu cuerpo)']
     for (const k of mats) cur.mat[k] = (cur.mat[k] || 0) + n
   }
@@ -71,7 +97,9 @@ function LoQueEntrenas() {
         <div className="pv-hb">{pats.map(([n, c, pv], i) => { const mx = Math.max(1, ...pats.map(x => Math.max(x[1], x[2])))
           return <div key={n}><p><span>{n}</span><b>{c} series{pv ? ` ${c >= pv ? '↑' : '↓'}` : ''}</b></p><i><em style={{ width: `${(100 * c) / mx}%`, animationDelay: `${i * .06}s` }}/><u style={{ left: `${(100 * pv) / mx}%` }}/></i></div> })}</div>
         <p className="pv-exp" style={{ fontSize: 12.5 }}>En dorado, lo de estos 3 meses; en blanco discontinuo (y la rayita de las barras), los 3 meses anteriores.</p></>
-      : <><RoscoGrande items={top(cur[tipo], 40)} total={total}/><Barras items={top(cur[tipo])}/></>}</div>
+      : tipo === 'acc' ? <MapaAcc cruce={cruce}/>
+      : <><RoscoGrande items={top(cur[tipo], 40)} total={total}/><Barras items={top(cur[tipo])}/></>}
+      {tipo === 'acc' && <><RoscoGrande items={top(cur.acc, 40)} total={total}/><Barras items={top(cur.acc)}/></>}</div>
   </>
 }
 

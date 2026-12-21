@@ -61,17 +61,18 @@ export default function Desglose() {
   if (!d) return null
   const hoy = D(d.hoy || new Date().toISOString().slice(0, 10))
   const semanas: Record<string, number>[][] = [[], [], []].map(() => Array.from({ length: 12 }, () => ({}))) // tipo, ejec, lado
-  const zonas: Record<string, { n: number, tipo: Record<string, number>, ejec: Record<string, number>, ej: Record<string, number> }> = {}
+  const zonas: Record<string, { n: number, tipo: Record<string, number>, ejec: Record<string, number>, ej: Record<string, number>, mov: Record<string, number> }> = {}
   const pats: typeof zonas = {}
   const suma = (o: Record<string, number>, k: string, n: number) => { o[k] = (o[k] || 0) + n }
-  const zona = (g: typeof zonas, k: string) => g[k] ||= { n: 0, tipo: {}, ejec: {}, ej: {} }
+  const zona = (g: typeof zonas, k: string) => g[k] ||= { n: 0, tipo: {}, ejec: {}, ej: {}, mov: {} }
   for (const r of d.registros || []) {
     const t = (hoy - D(r.f)) / 864e5, info = d.ejercicios?.[r.e]; if (!info || t > 84 || t < 0) continue
     const m = mejorDe(r.s), n = m.n, w = 11 - Math.floor(t / 7), c = clasifica(r, info, m)
     // Estiramientos, masajes y aeróbico no tienen «ejecución» de fuerza: cuentan en su tipo, no ahí.
     const conEjec = !['Estiramientos', 'Masaje', 'Aeróbico'].includes(c.tipo)
     if (w >= 0) { suma(semanas[0][w], c.tipo, n); if (conEjec) { suma(semanas[1][w], c.ejec, n); suma(semanas[2][w], c.lado, n) } }
-    for (const a of info.art || []) { const z = zona(zonas, a); z.n += n; suma(z.tipo, c.tipo, n); if (conEjec) suma(z.ejec, c.ejec, n); suma(z.ej, info.n, n) }
+    const acc: any[] = Array.isArray(info.acc) ? info.acc : []
+    for (const a of info.art || []) { const z = zona(zonas, a); z.n += n; suma(z.tipo, c.tipo, n); if (conEjec) suma(z.ejec, c.ejec, n); suma(z.ej, info.n, n); for (const x of acc) if (x.a === a) suma(z.mov, String(x.m).toLowerCase(), n) }
     for (const p of patronesDe(info.mus || [])) { const z = zona(pats, p); z.n += n; suma(z.tipo, c.tipo, n); if (conEjec) suma(z.ejec, c.ejec, n); suma(z.ej, info.n, n) }
   }
   const sel = modo === 'tipo' ? semanas[0] : modo === 'ejec' ? semanas[1] : semanas[2]
@@ -116,6 +117,7 @@ export default function Desglose() {
           <p className="x">✅ <b>Lo que mejoras:</b> {vista === 'pat' && PATRON_PARA[k] ? PATRON_PARA[k] + '; ' : ''}{mejora.join(', ')}.</p>
           <div className="ej">{tp.map(([e, v]) => <span key={e}><i style={{ background: COL[e] }}/>{e} {pc(v, z.n)} %</span>)}</div>
           {ej.length > 0 && <div className="ej">{ej.map(([e, v]) => <span key={e}><i style={{ background: COL[e] }}/>{e} {pc(v, nEj)} %</span>)}</div>}
+          {Object.keys(z.mov).length > 0 && <p className="x">↔️ <b>Movimientos:</b> {reparto(z.mov).slice(0, 4).map(([m, v]) => `${m} (${pc(v, z.n)} %)`).join(' · ')}</p>}
           <p className="x">🏋️ <b>Lo que más haces:</b> {top.join(' · ')}</p>
         </>}
         {!on && <p className="mas">Toca para ver qué mejoras ›</p>}
