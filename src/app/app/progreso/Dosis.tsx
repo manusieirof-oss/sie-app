@@ -15,6 +15,13 @@ import { clasifica, COL, TIPOS } from './Desglose'
 export const SEG_REP: Record<string, number> = { Concéntrico: 3, Excéntrico: 5, Isométrico: 3, Explosivo: 1.5, Pliométrico: 1 }
 const D = (f: string) => new Date(f + 'T12:00:00').getTime()
 const FILAS = [...PATRONES.map(p => [p.k, p.t.split(' · ')[0]] as [string, string]), ['otros', 'Movilidad y otros'] as [string, string]]
+/** EL ÍNDICE SIE (Manu, 21 dic): los segundos activos de un día frente a los 86.400 del día
+    entero (el 100 %), × FACTOR para dejarlo en un número con un decimal. Con 1000 es el «por
+    mil» del día que pasas entrenando: 5 min al día ≈ 3,5; 14 min al día ≈ 10. Sirve igual por patrón y estímulo, para
+    ver sobre qué índices hay que trabajar. Se cambia aquí si queréis otra escala. */
+export const FACTOR = 1000
+export const indice = (segDia: number) => Math.round((segDia / 86400) * FACTOR * 10) / 10
+const ix = (segSemana: number) => indice(segSemana / 7).toLocaleString('es-ES', { minimumFractionDigits: 1, maximumFractionDigits: 1 })
 const mm = (s: number) => s >= 60 ? `${Math.round(s / 60)} min` : `${Math.round(s)} s`
 
 /** Segundos reales de un registro: la suma de sus series. */
@@ -49,27 +56,55 @@ export default function Dosis() {
   const mxS = Math.max(1, ...semanas), W = 300, H = 120
   const [cp, ct] = (cel || '|').split('|')
   return <>
-    <div className="pv-hero"><b>{Math.round(total4 / 60)} min</b><span>activos a la semana (media de las 4 últimas) · {Math.round(porSesion / 60)} min por sesión</span></div>
-    <svg viewBox={`0 0 ${W} ${H}`} width="100%" className="pv-graf">
-      {semanas.map((v, i) => { const bw = (W - 16) / 12 * .66, x = 8 + i * (W - 16) / 12 + ((W - 16) / 12 - bw) / 2, h = (v / mxS) * (H - 34)
-        return <g key={i}><rect x={x} y={H - 18 - h} width={bw} height={h} rx={4} fill={i >= 8 ? '#F2C14E' : 'rgba(255,255,255,.5)'} style={{ transformOrigin: `0 ${H - 18}px`, animation: `pv-sube .7s ${(i * .04).toFixed(2)}s both` }}/>
-          {i >= 8 && v > 0 && <text x={x + bw / 2} y={H - 22 - h} fill="#fff" fontSize={9} fontWeight={800} textAnchor="middle">{Math.round(v / 60)}</text>}</g> })}
-      <line x1={8} x2={W - 8} y1={H - 18} y2={H - 18} stroke="rgba(255,255,255,.3)"/>
-      <text x={8} y={H - 5} fill="#d7ecee" fontSize={10}>hace 12 semanas</text><text x={W - 8} y={H - 5} fill="#d7ecee" fontSize={10} textAnchor="end">minutos · esta</text>
+    {/* LA PRIMERA GRÁFICA, ESPECIAL: el índice en un medidor que se llena y, al lado, los
+        minutos; debajo, las 12 semanas con barras de luz y el índice de cada una. */}
+    <div className="pv-indice">
+      <svg viewBox="0 0 120 120" width={128} height={128}>
+        <defs><linearGradient id="ixg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#FFE29A"/><stop offset="1" stopColor="#FF8A65"/></linearGradient>
+          <filter id="ixf" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="3"/></filter></defs>
+        <circle cx={60} cy={60} r={50} fill="none" stroke="rgba(255,255,255,.15)" strokeWidth={11} strokeDasharray="236 314" transform="rotate(135 60 60)" strokeLinecap="round"/>
+        {(() => { const L = Math.min(1, indice(total4 / 7) / 10) * 236
+          return <>
+            <circle cx={60} cy={60} r={50} fill="none" stroke="url(#ixg)" strokeWidth={11} strokeDasharray={`0 314`} transform="rotate(135 60 60)" strokeLinecap="round" filter="url(#ixf)" opacity={.6}><animate attributeName="stroke-dasharray" from="0 314" to={`${L} 314`} dur="1.4s" fill="freeze"/></circle>
+            <circle cx={60} cy={60} r={50} fill="none" stroke="url(#ixg)" strokeWidth={11} strokeDasharray={`0 314`} transform="rotate(135 60 60)" strokeLinecap="round"><animate attributeName="stroke-dasharray" from="0 314" to={`${L} 314`} dur="1.4s" fill="freeze"/></circle></> })()}
+        <text x={60} y={62} textAnchor="middle" fill="#fff" fontSize={30} fontWeight={900}>{ix(total4)}</text>
+        <text x={60} y={80} textAnchor="middle" fill="#F2D27A" fontSize={9.5} fontWeight={800}>ÍNDICE SIE</text>
+        <text x={16} y={112} fill="#d7ecee" fontSize={8}>0</text><text x={98} y={112} fill="#d7ecee" fontSize={8}>10</text>
+      </svg>
+      <div><b>{Math.round(total4 / 60)} min</b><span>activos a la semana</span><b style={{ fontSize: 20, marginTop: 6 }}>{Math.round(porSesion / 60)} min</b><span>por sesión</span></div>
+    </div>
+    <svg viewBox={`0 0 ${W} ${H + 14}`} width="100%" className="pv-graf">
+      <defs><linearGradient id="dbg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#FFE29A"/><stop offset="1" stopColor="#F2A84E"/></linearGradient>
+        <linearGradient id="dbw" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#fff" stopOpacity=".75"/><stop offset="1" stopColor="#fff" stopOpacity=".2"/></linearGradient>
+        <filter id="dbf" x="-50%" y="-20%" width="200%" height="140%"><feGaussianBlur stdDeviation="2.5"/></filter></defs>
+      {semanas.map((v, i) => { const bw = (W - 16) / 12 * .6, x = 8 + i * (W - 16) / 12 + ((W - 16) / 12 - bw) / 2, h = (v / mxS) * (H - 34), y = H + 14 - 18 - h, ult = i >= 8
+        return <g key={i} style={{ transformOrigin: `0 ${H - 4}px`, animation: `pv-sube .8s ${(i * .05).toFixed(2)}s both` }}>
+          {ult && <rect x={x - 1} y={y} width={bw + 2} height={h} rx={bw / 2} fill="#F2C14E" filter="url(#dbf)" opacity={.7}/>}
+          <rect x={x} y={y} width={bw} height={h} rx={bw / 2} fill={ult ? 'url(#dbg)' : 'url(#dbw)'}/>
+          {v > 0 && <text x={x + bw / 2} y={y - 4} fill={ult ? '#fff' : '#d7ecee'} fontSize={ult ? 9.5 : 8} fontWeight={800} textAnchor="middle">{ix(v)}</text>}</g> })}
+      <line x1={8} x2={W - 8} y1={H - 4} y2={H - 4} stroke="rgba(255,255,255,.3)"/>
+      <text x={8} y={H + 10} fill="#d7ecee" fontSize={10}>hace 12 semanas</text><text x={W - 8} y={H + 10} fill="#d7ecee" fontSize={10} textAnchor="end">índice de cada semana · esta</text>
     </svg>
-    <h4 className="pv-h4">Minutos a la semana por patrón y estímulo</h4>
+    <p className="pv-exp" style={{ fontSize: 12 }}>El <b>índice SIE</b> mide qué parte de tu día pasas en movimiento real (por cada mil, media de las 4 últimas semanas): 5 minutos activos al día ≈ 3,5 y 14 minutos ≈ 10.</p>
+    {/* LOS SEGUNDOS, A LA VISTA: de la clase de 50 min, del día y de la semana. */}
+    {(() => { const n = (x: number) => Math.round(x).toLocaleString('es-ES'), p1 = (a: number, b: number) => ((100 * a) / b).toLocaleString('es-ES', { maximumFractionDigits: 1 })
+      const filas: [string, number, number][] = [['Por clase (50 min)', porSesion, 3000], ['Por día', total4 / 7, 86400], ['Por semana', total4, 604800]]
+      return <div className="pv-segs">{filas.map(([t, a, b]) => <div key={t}>
+        <span>{t}</span><b>{n(a)} s</b><small>de {n(b)} s · {p1(a, b)} %</small>
+        <i><em style={{ width: `${Math.min(100, (100 * a) / b * (b === 3000 ? 1 : b === 86400 ? 10 : 10))}%` }}/></i></div>)}</div> })()}
+    <h4 className="pv-h4">Índice por patrón y estímulo</h4>
     <div className="pv-mapa" style={{ gridTemplateColumns: `92px repeat(${cols.length}, 1fr)` }}>
       <span/>{cols.map(t => <em key={t} style={{ color: COL[t] }}>{t === 'Fuerza-resistencia' ? 'F-resist.' : t === 'Fuerza máxima' ? 'F. máx.' : t === 'Estiramientos' ? 'Estirar' : t}</em>)}
       {FILAS.filter(([k]) => matriz[k]).map(([k, n]) => <Fragment key={k}>
         <b>{n}</b>
         {cols.map(t => { const v = matriz[k]?.[t] || 0, on = cel === `${k}|${t}`
           return <button key={k + t} type="button" className={on ? 'on' : ''} onClick={() => v && setCel(on ? null : `${k}|${t}`)}
-            style={{ background: v ? COL[t] : 'rgba(255,255,255,.06)', opacity: v ? .3 + .7 * Math.sqrt(v / mxC) : 1 }}>{v >= 30 ? Math.round(v / 60) : v > 0 ? '·' : ''}</button> })}
+            style={{ background: v ? COL[t] : 'rgba(255,255,255,.06)', opacity: v ? .3 + .7 * Math.sqrt(v / mxC) : 1 }}>{v > 0 ? ix(v) : ''}</button> })}
       </Fragment>)}
     </div>
-    {cel ? <div className="pv-obj-op"><b>{FILAS.find(f => f[0] === cp)?.[1]} · {ct}: {mm(matriz[cp]?.[ct] || 0)} a la semana</b>
+    {cel ? <div className="pv-obj-op"><b>{FILAS.find(f => f[0] === cp)?.[1]} · {ct}: índice {ix(matriz[cp]?.[ct] || 0)} · {mm(matriz[cp]?.[ct] || 0)} a la semana</b>
       {Object.entries(ejs[cel] || {}).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([n, v]) => <p key={n}>{n}: {mm(v)}/semana</p>)}</div>
-      : <p className="pv-exp" style={{ fontSize: 12.5 }}>Cada casilla son los minutos de trabajo real a la semana (media de las 4 últimas). Cuanto más intenso el color, más tiempo. Toca una para ver de qué ejercicios sale.</p>}
+      : <p className="pv-exp" style={{ fontSize: 12.5 }}>Cada casilla es el índice de ese patrón y estímulo (media de las 4 últimas semanas): dónde está tu tiempo y sobre qué índices hay que trabajar. Toca una para ver sus minutos y de qué ejercicios salen.</p>}
     <p className="pv-exp" style={{ fontSize: 11.5, opacity: .85 }}>Cómo se cuenta: los ejercicios por tiempo, sus segundos; los de repeticiones, cada repetición {SEG_REP.Concéntrico} s (excéntrico {SEG_REP.Excéntrico} s, explosivo {SEG_REP.Explosivo} s, pliométrico {SEG_REP.Pliométrico} s). Sin descansos.</p>
   </>
 }
