@@ -253,8 +253,8 @@ function Prefs({ p, onHecho }: { p: any, onHecho: () => void }) {
   return (
     <div className="capp-estado-mol" style={{ marginTop: 10 }}>
       {/* Barras para días y tiempo y el material en su lista (21 dic). */}
-      <Barra titulo="¿Cuántos días a la semana?" valor={veces || 3} min={1} max={7} texto={v => v === 7 ? 'Todos' : `${v} ${v === 1 ? 'día' : 'días'}`} onCambio={setVeces}/>
       <Barra titulo="¿Cuánto tiempo tienes cada vez?" valor={min || 20} min={5} max={120} paso={5} texto={minTxt} onCambio={setMin}/>
+      <b>¿Qué material tienes?</b>
       <MaterialSel sel={mat} onCambio={setMat}/>
       {ok ? <p className="ok">✓ Guardado. Tu entrenador lo verá.</p> : <button type="button" className="capp-boton" onClick={guardar}>Guardar</button>}
     </div>

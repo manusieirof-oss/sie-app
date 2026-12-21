@@ -118,15 +118,17 @@ export default function Hazme() {
       <header className="capp-hola"><small>Entrenar</small><h1>Hazme una sesión</h1></header>
       {mis && <label className="capp-mis"><input type="checkbox" checked={usarMis} onChange={e => setUsarMis(e.target.checked)}/>
         <span><b>Usar mis medidas</b><small>{[mis.minutos ? minTxt(mis.minutos) : null, mis.material.length ? mis.material.join(', ') : 'sin material'].filter(Boolean).join(' · ')}</small></span></label>}
+      {/* EN ORDEN (21 dic): dónde → si es en casa, su material justo debajo → tiempo →
+          qué trabajar → intensidad. Todo más pequeño y sin emojis. */}
       <h4>¿Dónde vas a entrenar?</h4>
       <div className="grande">
-        {chip(ped.donde === 'casa', '🏠 En casa', () => setPed(p => ({ ...p, donde: 'casa' })))}
-        {chip(ped.donde === 'gimnasio', '🏋️ Gimnasio', () => setPed(p => ({ ...p, donde: 'gimnasio' })))}
+        {chip(ped.donde === 'casa', 'En casa', () => setPed(p => ({ ...p, donde: 'casa' })))}
+        {chip(ped.donde === 'gimnasio', 'En el gimnasio', () => setPed(p => ({ ...p, donde: 'gimnasio' })))}
       </div>
+      {ped.donde === 'casa' && <><h4>¿Qué material tienes?</h4><MaterialSel sel={matNom} onCambio={l => { setUsarMis(false); setMatNom(l); setPed(p => ({ ...p, material: clavesMaterial(l) })) }}/></>}
       <Barra titulo="¿Cuánto tiempo tienes?" valor={ped.minutos} min={10} max={120} paso={5} texto={minTxt} onCambio={m => { setUsarMis(false); setPed(p => ({ ...p, minutos: m })) }}/>
       <h4>¿Qué quieres trabajar?</h4>
       <div className="chips">{ZONAS_HAZME.map(([k, t]) => chip(ped.zonas.includes(k), t, () => alterna('zonas', k)))}</div>
-      {ped.donde === 'casa' && <MaterialSel sel={matNom} onCambio={l => { setUsarMis(false); setMatNom(l); setPed(p => ({ ...p, material: clavesMaterial(l) })) }}/>}
       <h4>¿Cómo de intensa?</h4>
       <div className="chips">{([['suave', 'Suave'], ['media', 'Media'], ['intensa', 'Intensa']] as const).map(([k, t]) => chip(ped.intensidad === k, t, () => setPed(p => ({ ...p, intensidad: k }))))}</div>
       {aviso && <p className="aviso">{aviso}</p>}

@@ -1640,3 +1640,22 @@ html:has(.capp),html:has(.capp) body{height:auto;min-height:100%}
 /* Dentro del bloque blanco: sin segunda caja (blanco sobre blanco), solo las rayitas. */
 .capp-ent-blq .capp-ent4{background:none;box-shadow:none;border-radius:0;border-top:1px solid #EEF1F0;margin-top:8px}
 .capp-ent-blq .capp-ent4>a,.capp-ent-blq .capp-ent4>button{padding:10px 6px}
+/* Material en rejilla de 5 (21 dic) */
+.capp-matrej{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;margin:4px 0 8px}
+.capp-matrej button{border:1px solid #DDE3E1;background:#fff;border-radius:10px;padding:8px 2px;font:700 10.5px inherit;font-family:inherit;color:var(--tinta);cursor:pointer;line-height:1.15;min-height:38px}
+.capp-matrej button.on{background:#173B40;border-color:#173B40;color:#fff}
+.capp-matrej small{grid-column:1/-1;font-size:11px;color:var(--gris)}
+/* Hazme una sesión, más pequeño (21 dic) */
+.capp-hazme .capp-hola h1{font-size:24px}
+.capp-hazme h4{margin:12px 0 5px;font-size:13.5px}
+.capp-hazme .chips button{padding:6px 11px;font-size:12.5px}
+.capp-hazme .grande{gap:6px}.capp-hazme .grande button{padding:9px 8px;font-size:13.5px;border-radius:12px}
+.capp-hazme .capp-barra{padding:8px 12px;margin:10px 0 6px;box-shadow:none;border:1px solid #E6EAE8}
+.capp-hazme .capp-barra span{font-size:13px}.capp-hazme .capp-barra span b{font-size:16px}.capp-hazme .capp-barra input{margin:4px 0 0;height:22px}
+.capp-hazme .capp-mis{padding:9px 12px}.capp-hazme .capp-mis b{font-size:14px}
+/* El borde del cromo, por fuera de la imagen (antes la imagen lo tapaba) */
+.capp-elige .ej-mini .f{box-shadow:none!important;border:2px solid #E3E8E6;box-sizing:border-box}
+.capp-elige .ej-mini.n-bronce .f{border:3px solid #C98A5B}.capp-elige .ej-mini.n-plata .f{border:3px solid #9DAAAD}
+.capp-elige .ej-mini.n-oro .f{border:3px solid #E8B24A}.capp-elige .ej-mini.n-diamante .f{border:3px solid #5FC9C0}
+.capp-parte{margin:10px 0}.capp-parte h3{font-size:14px;text-transform:uppercase;letter-spacing:.04em;color:#5d6b69;margin:0 0 6px}.capp-parte h3 small{font-weight:600}
+.capp-anadir{width:100%;border:1.5px dashed #C9D3D1;background:none;border-radius:12px;padding:9px;font:700 13px inherit;font-family:inherit;color:#3F8F95;cursor:pointer}
