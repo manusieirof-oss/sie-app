@@ -18,6 +18,9 @@ import { ajustesMedida } from '@/lib/medida'
 const G = COLOR.g, GD = COLOR.gd, GL = COLOR.gl, RED = COLOR.red, AMB = COLOR.amb, GREY = COLOR.gris
 
 export default function ResultadosTab({ citas, escalas, tests, recuperaciones, pac, molestias=[], patologias=[], deportesPac=[], registros=[], generarPDF }: any) {
+  const [suApp, setSuApp] = useState(false)
+  // Al salir de Resultados, se deja de «ser» esta persona.
+  useEffect(() => () => { try { sessionStorage.removeItem('sie_ver') } catch {} }, [])
   const [vista, setVista] = useState<'analisis'|'paciente'|'progreso'|'mapa'|'vald'|'cardio'>('analisis')
   // El DynaMo (VALD) trae y guarda tests: es de quien valora.
   const puedeVald = usePuede()('valoracion')
@@ -71,8 +74,19 @@ export default function ResultadosTab({ citas, escalas, tests, recuperaciones, p
           ))}
         </div>
         <div style={{flex:1}}/>
+        {pac?.id && <button className="btn btn-s btn-sm" onClick={()=>{ try{ sessionStorage.setItem('sie_ver', pac.id) }catch{}; setSuApp(true) }}>📱 Su app</button>}
         <button className="btn btn-p btn-sm" onClick={generarPDF}><Ic name="informe" size={12}/> PDF</button>
       </div>
+      {/* SU APP: la app de clientes tal como la ve esta persona (sql/app-64), en un móvil. */}
+      {suApp && <div className="modal-bg" onClick={e=>{ if(e.target===e.currentTarget){ try{ sessionStorage.removeItem('sie_ver') }catch{}; setSuApp(false) } }}>
+        <div style={{background:'#1c1c1c',borderRadius:42,padding:12,boxShadow:'0 20px 60px rgba(0,0,0,.4)',position:'relative'}}>
+          <div style={{position:'absolute',top:-34,left:0,right:0,display:'flex',alignItems:'center',color:'#fff',fontSize:13}}>
+            <span style={{flex:1}}>Así ve la app {pac?.nombre} · solo para mirar</span>
+            <button onClick={()=>{ try{ sessionStorage.removeItem('sie_ver') }catch{}; setSuApp(false) }} style={{border:0,background:'rgba(255,255,255,.2)',color:'#fff',borderRadius:99,width:28,height:28,cursor:'pointer'}}>✕</button>
+          </div>
+          <iframe src="/app/progreso" title="Su app" style={{width:375,height:'min(760px, 82vh)',border:0,borderRadius:32,background:'#fff',display:'block'}}/>
+        </div>
+      </div>}
 
       {/* Un ejercicio, una tarjeta: carga, técnica y esfuerzo juntos. Ver ProgresionEjercicios. */}
       {vista==='mapa'&&pac?.id&&<MapaTrabajo pacienteId={pac.id}/>}
