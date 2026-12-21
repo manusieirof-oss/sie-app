@@ -64,14 +64,14 @@ export default function Curvas({ etiq, series, alto = 160, uni = '', cero = true
     </g>
     {/* El último dato de cada serie: punto que late y su número. */}
     {series.map((s, k) => { let i = s.v.length - 1; while (i >= 0 && s.v[i] == null) i--; if (i < 0) return null
-      const v = s.v[i] as number, x = X(i), y = Y(v), ty = mini ? Math.max(12, Math.min(H - 4, y + 4 + (series.length > 1 ? (k ? 8 : -8) : 0))) : (y < pt + 34 ? y + 26 : y - 16) + (series.length > 1 ? (k ? 12 : -12) : 0)
+      const v = s.v[i] as number, x = X(i), y = Y(v), prev = (() => { let j = i - 1; while (j >= 0 && s.v[j] == null) j--; return j >= 0 ? Y(s.v[j] as number) : y })(),
+        // Por el lado de la curva que queda libre: si sube hasta el final, encima; si baja, debajo.
+        ty = mini ? Math.max(12, Math.min(H - 4, y + 4 + (series.length > 1 ? (k ? 8 : -8) : 0))) : ((prev >= y && y > pt + 22) || y > base - 22 ? y - 14 : prev >= y ? y + 36 : y + 24) + (series.length > 1 ? (k ? 12 : -12) : 0)
       return <g key={k}>
         <circle cx={x} cy={y} r={0} fill={s.col} stroke="#fff" strokeWidth={2}><animate attributeName="r" values="0;0;6" keyTimes="0;.85;1" dur="1.2s" fill="freeze"/></circle>
         <circle cx={x} cy={y} r={6} fill="none" stroke={s.col} strokeWidth={2} opacity={0}><animate attributeName="r" values="6;14" dur="1.8s" begin="1.2s" repeatCount="indefinite"/><animate attributeName="opacity" values=".7;0" dur="1.8s" begin="1.2s" repeatCount="indefinite"/></circle>
-        {!mini && (() => { const t = `${r1(v)}${uni}`, w = t.length * 7.6 + 14, yy = Math.max(pt + 2, Math.min(base - 8, ty))
-          // El último dato en una pastilla oscura: se lee aunque caiga encima de la línea.
-          return <rect x={x - 8 - w} y={yy - 14} width={w} height={20} rx={10} fill="rgba(20,60,64,.78)"/> })()}
-        <text x={mini ? W - pr + 12 : x - 15} y={mini ? ty : Math.max(pt + 2, Math.min(base - 8, ty))} fill={mini ? s.col : '#fff'} fontSize={mini ? 12.5 : 14} fontWeight={800} textAnchor={mini ? 'start' : 'end'}>{r1(v)}{uni}</text>
+        
+        <text x={mini ? W - pr + 12 : x - 10} y={mini ? ty : Math.max(pt + 2, Math.min(base - 8, ty))} paintOrder="stroke" stroke={mini ? 'none' : 'rgba(46,122,128,.85)'} strokeWidth={4} strokeLinejoin="round" fill={mini ? s.col : '#fff'} fontSize={mini ? 12.5 : 14} fontWeight={800} textAnchor={mini ? 'start' : 'end'}>{r1(v)}{uni}</text>
       </g> })}
     {!mini && ini && <text x={pl} y={H - 6} fill="#d7ecee" fontSize={10}>{ini}</text>}
     {!mini && fin && <text x={W - pr} y={H - 6} fill="#d7ecee" fontSize={10} textAnchor="end">{fin}</text>}
