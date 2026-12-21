@@ -1516,3 +1516,16 @@ html:has(.capp),html:has(.capp) body{height:auto;min-height:100%}
 .capp-hoy2 .ej .fr{display:block;font-style:normal;font-size:11px;font-weight:800;color:#8a6a3c;margin-top:1px}
 .capp-prog3 .pv-vacio{background:rgba(255,255,255,.12);border-radius:14px;padding:14px;margin:8px 0}.capp-prog3 .pv-vacio b{font-size:17px}.capp-prog3 .pv-vacio p{margin:6px 0;font-size:14px;line-height:1.45;color:#eaf5f6}
 .capp-prog3 .pv-anclas{grid-template-columns:repeat(auto-fill,minmax(96px,1fr))}
+/* Tu plan: objetivos como bolas (como en la ficha) y barras de lo que entrena */
+.capp-prog3 .pv-bolas{display:grid;grid-template-columns:repeat(3,1fr);gap:10px 8px;margin:6px 0 4px}
+.capp-prog3 .pv-bola{text-align:center}.capp-prog3 .pv-bola .b{display:flex;align-items:center;justify-content:center;width:58px;height:58px;margin:0 auto;border-radius:50%;overflow:hidden;
+  background:radial-gradient(circle at 33% 28%,#fff 0%,#9BD3D0 22%,#3F8F95 60%,#1F4A50 100%);box-shadow:inset -2px -4px 7px rgba(0,0,0,.18),0 3px 8px rgba(0,0,0,.25);animation:pv-pop .5s both}
+.capp-prog3 .pv-bola .b img{width:100%;height:100%;object-fit:cover;background:#fff}.capp-prog3 .pv-bola .b b{font-size:22px;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.3)}
+.capp-prog3 .pv-bola small{display:block;font-size:11px;font-weight:700;line-height:1.2;margin-top:5px;color:#eaf5f6}.capp-prog3 .pv-bola.log{opacity:.5}
+@keyframes pv-pop{from{transform:scale(.3);opacity:0}to{transform:scale(1);opacity:1}}
+.capp-prog3 .pv-hb>div{display:grid;grid-template-columns:105px 1fr 62px;align-items:center;gap:8px;margin:7px 0;font-size:12.5px}
+.capp-prog3 .pv-hb span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700}.capp-prog3 .pv-hb b{text-align:right;font-size:12px}
+.capp-prog3 .pv-hb i{position:relative;height:12px;border-radius:99px;background:rgba(255,255,255,.18);overflow:visible}
+.capp-prog3 .pv-hb em{display:block;height:100%;border-radius:99px;background:#F2C14E;animation:pv-crece .9s both;transform-origin:left}
+.capp-prog3 .pv-hb u{position:absolute;top:-3px;width:3px;height:18px;margin-left:-1px;background:#fff;border-radius:2px}
+@keyframes pv-crece{from{transform:scaleX(0)}to{transform:scaleX(1)}}
