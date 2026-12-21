@@ -319,11 +319,11 @@ export default function Progreso() {
   /* Elegir con qué ejercicio se mide una prueba: sus ejercicios en cromos; los que ya ha hecho
      se pueden elegir, los demás dicen que los haga para empezar a medir. */
   const elegirPrueba = (a: typeof datos.anclas[number]) => setDet({ t: `Medir: ${a.t.toLowerCase()}`, filas: [],
-    graf: <p className="pv-exp" style={{ marginTop: 0 }}>{a.conDato.length ? 'Elige con cuál quieres ver tu progreso.' : 'Aún no tienes datos. Haz uno de estos en tus entrenos (2 veces o más) o autovalórate abajo, y aquí verás cómo progresa tu fuerza.'}</p>,
+    graf: <p className="pv-exp" style={{ marginTop: 0 }}>{a.conDato.length ? 'Elige con cuál quieres ver tu progreso.' : 'Aún no tienes datos. Haz uno de estos en tus entrenos (2 veces o más), o autovalórate en ¿Cómo estás? › Autovalórate › Fuerza, y aquí verás cómo progresa tu fuerza.'}</p>,
     cuerpo: <div className="pv-cromos">{a.cands.map((c: any) => { const ok = a.conDato.includes(c.id)
       const v = datos.veces[c.id] || 0
       return <CromoMini key={c.id} id={c.id} alb={alb} img={c.img} n={c.n} on={a.ser?.id === c.id} pie={ok ? (a.ser?.id === c.id ? '✓ midiendo' : 'tienes datos') : v ? (a.k === 'core' ? 'sin segundos apuntados' : 'sin peso ni repeticiones') : 'aún sin hacer'}
-        onClick={() => { if (ok) { elegirAncla(a.k, c.id); setEjF(c.id); setDet(null) } else window.location.href = `/app/progreso/medir?k=${a.k}&e=${c.id}` }}/> })}</div>, pie: <Link href={`/app/progreso/medir?k=${a.k}`} className="pv-autov">💪 Autovalorar mi fuerza ({a.t.toLowerCase()})</Link> })
+        onClick={() => { if (ok) { elegirAncla(a.k, c.id); setEjF(c.id); setDet(null) } else window.location.href = `/app/autovalorar/fuerza?e=${c.id}` }}/> })}</div> })
   // El «álbum» de sus ejercicios, para ver la gráfica de cualquiera.
   const verAlbum = () => setDet({ t: 'Tus ejercicios', filas: [], graf: <p className="pv-exp" style={{ marginTop: 0 }}>Toca uno para ver cómo has progresado.</p>,
     cuerpo: <div className="pv-cromos">{datos.fuerza.map(f => <CromoMini key={f.id} id={f.id} alb={alb} img={f.img} n={f.n} on={!!fz && fz.id === f.id}

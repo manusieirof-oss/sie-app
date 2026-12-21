@@ -1494,3 +1494,11 @@ html:has(.capp),html:has(.capp) body{height:auto;min-height:100%}
 
 .capp-prog3 .pv-autov{display:block;text-align:center;margin:14px 0 0;padding:12px;border-radius:14px;background:#F2C14E;color:#1F4A50;font-weight:900;font-size:15px;text-decoration:none}
 .capp-prog3 .pv-cm .cromo .num{display:none}
+.capp-prog3 .pv-ok{background:rgba(255,255,255,.16);border-radius:12px;padding:10px 12px;font-size:14px;font-weight:700}
+.capp-prog3 .pv-agenda{display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.16);border-radius:12px;padding:8px 10px;margin:6px 0;font-size:13.5px}
+.capp-prog3 .pv-agenda span{flex:1}.capp-prog3 .pv-agenda button{border:0;border-radius:99px;padding:6px 10px;background:#fff;color:#1F4A50;font:800 12.5px inherit;font-family:inherit;cursor:pointer}
+.capp-prog3 .pv-pie2{display:flex;gap:8px;align-items:center}.capp-prog3 .pv-pie2 .capp-boton{flex:1}
+.capp-prog3 .pv-pie2 .capp-boton.sec{background:#fff;color:#1F4A50}
+.capp-prog3 .pv-pie2 input[type=date]{flex:1;border:0;border-radius:12px;padding:12px;font:700 15px inherit;font-family:inherit}
+.capp-prog3 .pv-x{border:0;background:rgba(255,255,255,.2);color:#fff;width:40px;height:40px;border-radius:99px;font-size:16px;cursor:pointer}
+.capp-auto .zonas a.zona-fz{background:var(--blanco);border-radius:14px;padding:12px 4px;display:flex;flex-direction:column;align-items:center;gap:3px;color:var(--tinta);text-decoration:none}

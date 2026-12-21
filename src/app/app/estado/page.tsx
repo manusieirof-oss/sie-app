@@ -190,8 +190,9 @@ function Compartir({ salud }: { salud: any }) {
 function Mejorar({ salud }: { salud: any }) {
   const [abierta, setAbierta] = useState<number | null>(null)
   const xs: any[] = salud?.mejorar || []
-  const auto = <div className="autoval"><b>Autovalórate</b><p>Mide tu movilidad con la cámara, en un par de minutos.</p>
-    <div className="zonas">{ZONAS_CAMARA.map(z => <Link key={z.test} href={`/app/autovalorar?test=${encodeURIComponent(z.test)}`}><Ico n={z.ico}/>{z.zona}</Link>)}</div></div>
+  const auto = <div className="autoval"><b>Autovalórate</b><p>Mide tu movilidad con la cámara y tu fuerza con 6 pruebas. Puedes hacerlo ahora o ponértelo para un día.</p>
+    <div className="zonas">{ZONAS_CAMARA.map(z => <Link key={z.test} href={`/app/autovalorar?test=${encodeURIComponent(z.test)}`}><Ico n={z.ico}/>{z.zona}</Link>)}
+      <Link href="/app/autovalorar/fuerza"><Ico n="pesas"/>Fuerza</Link></div></div>
   if (!xs.length) return <>{auto}<p className="vacio">Nada pendiente según tus tests.</p></>
   const valDe = (test: string) => (salud?.valoraciones || []).find((v: any) => (v.tests || []).includes(test)) || (salud?.valoraciones || [])[0]
   return <>
