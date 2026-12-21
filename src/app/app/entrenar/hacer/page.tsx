@@ -1,4 +1,5 @@
 'use client'
+import { EJES, dosisCap, textoAjuste } from '@/lib/dosisCap'
 import { RirElegir, EsfuerzoElegir } from '../../Feedback'
 import { Suspense, useEffect, useMemo, useState } from 'react'
 import Entrenando, { type EjEntreno, type Resultado, type SerieHecha } from '../../Entrenando'
@@ -49,7 +50,13 @@ function Hacer() {
         const { data } = await supabase.rpc('app_mis_sesiones')
         const s = (data || []).find((x: any) => x.id === de)
         setNombre(s?.nombre || 'Mi sesión')
-        setItems((s?.ejercicios || []).filter((id: string) => porId[id]).map((id: string) => ({ id, nombre: porId[id].nombre, imagen: porId[id].imagen, medida: porId[id].medida, hecho: false, series: [{}] })))
+        // Con su objetivo, lado y ejecución (Crear mi sesión): las series y reps salen de ahí.
+        setItems((s?.ejercicios || []).map((id: string, k: number) => ({ id, k })).filter(({ id }: any) => porId[id]).map(({ id, k }: any) => {
+          const a = (s?.ajustes || [])[k] || {}, pt = /tiempo/.test(porId[id].medida || ''), d = dosisCap(a.cap, pt), ej = EJES.find(e => e[0] === a.eje)?.[1]
+          const hay = a.cap || a.lado || a.eje
+          return { id, nombre: porId[id].nombre, imagen: porId[id].imagen, medida: porId[id].medida, hecho: false, series: [{}],
+            ...(hay ? { pauta: textoAjuste(a, pt), plan: { series: d.series, reps: d.reps, tiempo: d.segundos, lado: a.lado || undefined, regimen: ej } } : {}) }
+        }))
       }
     })()
   }, [de, ejsHoy])

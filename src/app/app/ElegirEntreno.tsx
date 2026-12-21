@@ -28,6 +28,7 @@ export function opcionesDe(ets: any[], categoria: string, porNombre = false, sol
 }
 // Estímulos: lado y tipo de ejecución (ids de trabajo.ts). Por defecto, todos.
 export const ESTIMULOS: { g: string, l: [string, string][] }[] = [
+  { g: 'Objetivo', l: [['c:fuerza', 'Fuerza máxima'], ['c:hiper', 'Hipertrofia'], ['c:fres', 'Fuerza-resistencia'], ['c:res', 'Resistencia'], ['c:expl', 'Potencia']] },
   { g: 'Lado', l: [['Bilateral', 'Bilateral'], ['Unilateral', 'Unilateral'], ['Alterno', 'Alterno']] },
   { g: 'Ejecución', l: [['conc', 'Concéntrico'], ['exc', 'Excéntrico'], ['iso', 'Isométrico'], ['expl', 'Explosivo'], ['plio', 'Pliométrico']] },
 ]
@@ -70,27 +71,21 @@ export function Cuadros4({ op, val, onCambio, gimnasio = false, onGuardarMateria
   </>
 }
 
-/** El velo con casillas. Si ya hay algo marcado, sale eso primero y «Ver todo» para añadir. */
-function Velo({ titulo, nota, opciones, sel, onGuardar, onCerrar, guardar = 'Guardar', todoVisible = false }: { titulo: string, nota?: string, opciones: Opcion[], sel: string[], onGuardar: (l: string[]) => void, onCerrar: () => void, guardar?: string, todoVisible?: boolean }) {
+/** El velo (22 dic): una hoja con todo a la vista, sin scroll ni buscador; se toca y listo. */
+function Velo({ titulo, nota, opciones, sel, onGuardar, onCerrar, guardar = 'Guardar' }: { titulo: string, nota?: string, opciones: Opcion[], sel: string[], onGuardar: (l: string[]) => void, onCerrar: () => void, guardar?: string, todoVisible?: boolean }) {
   const [m, setM] = useState<string[]>(sel)
-  const [todo, setTodo] = useState(todoVisible || !sel.length)
-  const [q, setQ] = useState('')
   const elegibles = opciones.filter(o => !o.v.startsWith('#'))
-  const vis = !todo ? opciones.filter(o => sel.includes(o.v)) : q ? elegibles.filter(o => normNombre(o.t).includes(normNombre(q))) : opciones
   const cambia = (v: string) => setM(l => l.includes(v) ? l.filter(x => x !== v) : [...l, v])
+  const muchos = elegibles.length > 36
   return <div className="capp-velo" onClick={e => { if (e.target === e.currentTarget) onCerrar() }}>
     <div className="capp-hoja capp-velo-lista" role="dialog" aria-label={titulo}>
       <button type="button" className="cerrar" onClick={onCerrar} aria-label="Cerrar">✕</button>
       <h3>{titulo}</h3>{nota && <p className="nota">{nota}</p>}
-      {todo && elegibles.length > 15 && <input className="busca" value={q} onChange={e => setQ(e.target.value)} placeholder="Buscar…" aria-label={`Buscar en ${titulo}`}/>}
-      <div className="lista">
-        {vis.map(o => o.v.startsWith('#') ? <p key={o.v} className="cab-g">{o.t}</p>
-          : <label key={o.v} className={o.grupo && !q ? 'grupo' : ''} style={{ paddingLeft: 8 + (q || !todo ? 0 : o.nivel) * 16 }}>
-            <input type="checkbox" checked={m.includes(o.v)} onChange={() => cambia(o.v)}/>{o.t}</label>)}
-        {!vis.length && <p className="vac">Nada con ese nombre.</p>}
+      <div className={`rej ${muchos ? 'mini' : ''}`}>
+        {opciones.map(o => o.v.startsWith('#') ? <p key={o.v} className="cab-g">{o.t}</p>
+          : <button key={o.v} type="button" className={m.includes(o.v) ? 'on' : ''} onClick={() => cambia(o.v)}>{o.t}</button>)}
       </div>
-      {!todo && <button type="button" className="ver" onClick={() => setTodo(true)}>+ Ver todo y añadir</button>}
-      {todo && <div className="masmenos"><button type="button" onClick={() => setM(elegibles.map(o => o.v))}>Marcar todo</button><button type="button" onClick={() => setM([])}>Quitar todo</button></div>}
+      <div className="masmenos"><button type="button" onClick={() => setM(elegibles.map(o => o.v))}>Marcar todo</button><button type="button" onClick={() => setM([])}>Quitar todo</button></div>
       <button type="button" className="capp-boton" onClick={() => onGuardar(m)}>{guardar}</button>
     </div>
   </div>

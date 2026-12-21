@@ -1718,3 +1718,17 @@ html:has(.capp),html:has(.capp) body{height:auto;min-height:100%}
 .capp-velo-lista .ver{margin:8px 0 0;border:1.5px dashed #C9D3D1;background:none;border-radius:12px;padding:9px;font:700 13.5px inherit;font-family:inherit;color:#3F8F95;cursor:pointer}
 .capp-velo-lista .masmenos{display:flex;gap:6px;margin:8px 0 0}.capp-velo-lista .masmenos button{flex:1;border:1px solid #DDE3E1;background:#fff;border-radius:99px;padding:7px;font:700 12.5px inherit;font-family:inherit;color:var(--tinta);cursor:pointer}
 .capp-velo-lista .capp-boton{margin-top:10px}
+/* Velo sin scroll (22 dic): todo a la vista en botones pequeños */
+.capp-velo-lista .rej{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+.capp-velo-lista .rej.mini{grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+.capp-velo-lista .rej button{border:1px solid #DDE3E1;background:#fff;border-radius:10px;padding:7px 4px;font:700 12px inherit;font-family:inherit;color:var(--tinta);cursor:pointer;line-height:1.15;min-height:34px;overflow:hidden;text-overflow:ellipsis}
+.capp-velo-lista .rej.mini button{font-size:11px;padding:6px 3px;min-height:30px}
+.capp-velo-lista .rej button.on{background:#173B40;border-color:#173B40;color:#fff}
+.capp-velo-lista .rej .cab-g{grid-column:1/-1;margin:6px 2px 0}
+/* Crear mi sesión: ajustar cada ejercicio (22 dic) */
+.capp-elegidos .nom{flex:1;min-width:0;border:0;background:none;text-align:left;padding:0;font-family:inherit;cursor:pointer}
+.capp-elegidos .nom b{display:block}.capp-elegidos .nom small{display:block;font-size:11.5px;color:#3F8F95;font-weight:700;margin-top:1px}
+.capp-elegidos li{flex-wrap:wrap}
+.capp-ajej{flex-basis:100%;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:6px}
+.capp-ajej label{display:flex;flex-direction:column;gap:2px;font-size:11px;font-weight:700;color:var(--gris)}
+.capp-ajej select{border:1px solid #DDE3E1;border-radius:9px;padding:6px 4px;font:600 12.5px inherit;font-family:inherit;background:#fff;color:var(--tinta);min-width:0}

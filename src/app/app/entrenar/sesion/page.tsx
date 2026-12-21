@@ -1,4 +1,5 @@
 'use client'
+import { CAPS, EJES, LADOS, textoAjuste, type AjusteEj } from '@/lib/dosisCap'
 import { Suspense, useEffect, useMemo, useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { supabase } from '@/lib/supabase'
@@ -14,7 +15,10 @@ function Editor() {
   const [bib, setBib] = useState<EjBib[]>([])
   const [nombre, setNombre] = useState('')
   // Cada ejercicio con su parte: calentamiento, principal o vuelta a la calma (sql/app-73).
-  const [lista, setLista] = useState<{ id: string, parte: Parte }[]>([])
+  const [lista, setLista] = useState<({ id: string, parte: Parte } & AjusteEj)[]>([])
+  // Ajustar un ejercicio (22 dic): objetivo, lado y ejecución; las series y reps salen solas.
+  const [ajEj, setAjEj] = useState<number | null>(null)
+  const ponAj = (i: number, a: AjusteEj) => setLista(l => l.map((x, z) => z === i ? { ...x, ...a } : x))
   const [eligiendo, setEligiendo] = useState<Parte | false>(false)
   const [buscar, setBuscar] = useState('')
   const [lupa, setLupa] = useState(false)
@@ -27,7 +31,7 @@ function Editor() {
     supabase.rpc('app_biblioteca').then(({ data }) => setBib(data || []))
     if (id) supabase.rpc('app_mis_sesiones').then(({ data }) => {
       const s = (data || []).find((x: any) => x.id === id)
-      if (s) { setNombre(s.nombre); setLista((s.ejercicios || []).map((e: string, k: number) => ({ id: e, parte: (s.partes || [])[k] || 'principal' }))) }
+      if (s) { setNombre(s.nombre); setLista((s.ejercicios || []).map((e: string, k: number) => ({ id: e, parte: (s.partes || [])[k] || 'principal', ...((s.ajustes || [])[k] || {}) }))) }
     })
   }, [id])
 
@@ -43,7 +47,8 @@ function Editor() {
   async function guardar() {
     setGuardando(true)
     const items = ordenada(lista)
-    let { data, error } = await supabase.rpc('app_guardar_sesion_partes', { sid: id, nom: nombre, items })
+    let { data, error } = await supabase.rpc('app_guardar_sesion_partes2', { sid: id, nom: nombre, items })
+    if (error) ({ data, error } = await supabase.rpc('app_guardar_sesion_partes', { sid: id, nom: nombre, items }))
     // Sin el SQL de las partes (app-73), como antes: solo la lista.
     if (error) ({ data } = await supabase.rpc('app_guardar_sesion', { sid: id, nom: nombre, ejs: items.map(x => x.id) }))
     setGuardando(false)
@@ -72,12 +77,18 @@ function Editor() {
             {xs.map(({ x, i }) => { const e = porId[x.id]; return (
               <li key={x.id + k}>
                 <span className="img">{e?.imagen ? <img src={e.imagen} alt=""/> : null}</span>
-                <b>{e?.nombre || '…'}</b>
+                {k === 'principal' ? <button type="button" className="nom" onClick={() => setAjEj(ajEj === i ? null : i)}>
+                  <b>{e?.nombre || '…'}</b><small>{textoAjuste(x, /tiempo/.test(e?.medida || ''))} ✎</small></button> : <b>{e?.nombre || '…'}</b>}
                 <span className="acc">
                   <button type="button" aria-label="Subir" onClick={() => mover(i, -1)}>↑</button>
                   <button type="button" aria-label="Bajar" onClick={() => mover(i, 1)}>↓</button>
                   <button type="button" aria-label="Quitar" onClick={() => setLista(l => l.filter((_, z) => z !== i))}>✕</button>
                 </span>
+                {ajEj === i && k === 'principal' && <div className="capp-ajej">
+                  <label>Objetivo<select value={x.cap || ''} onChange={ev => ponAj(i, { cap: ev.target.value || null })}><option value="">Normal</option>{CAPS.map(([v, t]) => <option key={v} value={v}>{t}</option>)}</select></label>
+                  <label>Lado<select value={x.lado || ''} onChange={ev => ponAj(i, { lado: ev.target.value || null })}><option value="">Como sea</option>{LADOS.map(v => <option key={v} value={v}>{v}</option>)}</select></label>
+                  <label>Ejecución<select value={x.eje || ''} onChange={ev => ponAj(i, { eje: ev.target.value || null })}><option value="">Normal</option>{EJES.map(([v, t]) => <option key={v} value={v}>{t}</option>)}</select></label>
+                </div>}
               </li>) })}
           </ul>}
           <button type="button" className="capp-anadir" onClick={() => setEligiendo(k)}>+ Añadir a {t.toLowerCase()}</button>

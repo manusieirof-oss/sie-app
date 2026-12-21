@@ -1,3 +1,4 @@
+import { dosisCap } from '@/lib/dosisCap'
 import { catalogo, ESQUELETO, ZONAS_PEQUENAS, type EjCat } from '@/lib/montarCalor'
 import { indices } from '@/lib/mapaTrabajo'
 import { categoriaDe } from '@/lib/etiquetas'
@@ -155,7 +156,9 @@ export function montarHazme(p: Preparado, ped: Pedido, semilla: number): EjHazme
   // Estímulo (22 dic): fuera los de un lado que no quiere y los que solo se hacen con ejecuciones quitadas.
   const sinE = ped.sinEst || []
   const FZA = ['conc', 'exc', 'iso', 'expl', 'plio']
-  const estOk = (c: EjCat) => !sinE.includes(c.lado) && (!(c.eje || []).some(x => FZA.includes(x)) || (c.eje || []).some(x => FZA.includes(x) && !sinE.includes(x)))
+  const CAPS5 = ['fuerza', 'hiper', 'fres', 'res', 'expl']
+  const capOk = (c: EjCat) => !c.int.some(i => CAPS5.includes(i)) || c.int.some(i => CAPS5.includes(i) && !sinE.includes('c:' + i))
+  const estOk = (c: EjCat) => capOk(c) && !sinE.includes(c.lado) && (!(c.eje || []).some(x => FZA.includes(x)) || (c.eje || []).some(x => FZA.includes(x) && !sinE.includes(x)))
   const pri = base.filter(c => estOk(c) && (!c.int.length || c.int.some(i => PRINCIPAL[ped.intensidad].includes(i))) && !c.int.every(i => CALENTAR.includes(i) || i === 'est') && esf(c) <= tope && enZona(c))
   const priAmplio = pri.length >= nPri ? pri : base.filter(c => estOk(c) && !c.int.every(i => CALENTAR.includes(i) || i === 'est') && enZona(c))
   // CARDIO: uno de cada tres de la principal (intercalado), si lo pide.
@@ -188,7 +191,11 @@ export function montarHazme(p: Preparado, ped: Pedido, semilla: number): EjHazme
 }
 
 function aEj(p: Preparado, c: EjCat, parte: EjHazme['parte'], ped: Pedido): EjHazme {
-  const d = DOSIS[ped.intensidad], t = porTiempo(c)
+  // Si ha quitado objetivos en Estímulo, la dosis del primero que le quede (fuerza máxima, hipertrofia…).
+  const sinE = ped.sinEst || []
+  const cap = sinE.some(x => x.startsWith('c:')) ? ['fuerza', 'hiper', 'fres', 'res', 'expl'].find(k => !sinE.includes('c:' + k) && c.int.includes(k)) : undefined
+  const dc = cap ? dosisCap(cap, false) : null
+  const d = dc ? { s: dc.series, r: dc.reps || 12, t: dosisCap(cap, true).segundos || 40 } : DOSIS[ped.intensidad], t = porTiempo(c)
   const s = parte === 'principal' ? d.s : 2
   if (MAQ_CARDIO.test(c.nombre) && esCardio(c.nombre)) return { id: c.id, nombre: c.nombre, imagen: c.imagen_url || null, raw: p.raw[c.id], parte, series: 1, reps: null, segundos: 300, clave: parte + '-' + c.id }
   return {
