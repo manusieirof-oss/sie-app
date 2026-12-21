@@ -36,9 +36,11 @@ function aviso() {
 }
 const mmss = (s: number) => `${Math.floor(s / 60)}:${String(Math.max(0, s) % 60).padStart(2, '0')}`
 
-export default function Entrenando({ nombre, ejercicios, ultimo, logo, onTerminar, onSalir, onLista }: {
+export default function Entrenando({ nombre, ejercicios, ultimo, logo, onTerminar, onSalir, onLista, guardable }: {
   nombre: string, ejercicios: EjEntreno[], ultimo: Record<string, SerieHecha>, logo?: string | null
   onTerminar: (r: Resultado[]) => Promise<string | null>, onSalir: () => void
+  /** «¿Te ha gustado? Guárdala»: al acabar, guardarla en «Mis sesiones» (Entrena ya). */
+  guardable?: boolean
   /** «Lista»: pasar a la lista de siempre (solo si aún no ha hecho nada). */
   onLista?: () => void
 }) {
@@ -140,6 +142,7 @@ export default function Entrenando({ nombre, ejercicios, ultimo, logo, onTermina
           ? <><Ico n="i_hecho"/> <b>Meta de la semana cumplida</b> · {semana.esta} de {semana.meta} días{semana.racha > 0 ? <><br/><span style={{ color: '#C0601A' }}><Ico n="i_racha"/> {semana.racha} {semana.racha === 1 ? 'semana' : 'semanas'} seguidas</span></> : null}</>
           : <>Llevas <b>{semana.esta} de {semana.meta}</b> días esta semana. ¡Te {semana.meta - semana.esta === 1 ? 'queda 1' : `quedan ${semana.meta - semana.esta}`}!</>}</div>}
         {fase === 'fin' && <EsfuerzoElegir entrenoId={eid}/>}
+        {fase === 'fin' && guardable && <GuardarSesion ids={ejercicios.map(e => e.id)}/>}
         {fase === 'fin' && <button type="button" className="capp-boton secundario revisa" onClick={() => setFase('revisar')}><Ico n="i_nota"/> Revisa tu entreno</button>}
         {fase === 'fin' && <a className="capp-boton dorado" href="/app/casa"><Ico n="i_lista"/> Crea tus entrenamientos</a>}
         {fase === 'fin' && <a className="capp-boton secundario" href="/app">Volver al inicio</a>}
@@ -233,4 +236,16 @@ export default function Entrenando({ nombre, ejercicios, ultimo, logo, onTermina
       </>}
     </div>
   )
+}
+
+/** ¿TE HA GUSTADO? GUÁRDALA (Entrena ya, 21 dic): la sesión que te ha tocado, a «Mis sesiones», con el nombre que quieras. */
+function GuardarSesion({ ids }: { ids: string[] }) {
+  const [nom, setNom] = useState(`Mi entreno · ${new Date().toLocaleDateString('es-ES', { day: 'numeric', month: 'short' })}`)
+  const [abierto, setAbierto] = useState(false)
+  const [ok, setOk] = useState<boolean | null>(null)
+  async function guardar() { const { data } = await supabase.rpc('app_guardar_sesion', { sid: null, nom, ejs: ids }); setOk(!!data) }
+  if (ok) return <p className="capp-guardada"><Ico n="i_hecho"/> Guardada en <b>Mis sesiones</b>. La tienes en Entreno.</p>
+  if (!abierto) return <button type="button" className="capp-boton dorado" onClick={() => setAbierto(true)}><Ico n="i_corazon"/> ¿Te ha gustado? Guarda esta sesión</button>
+  return <div className="capp-guardar-ses"><input className="capp-campo" value={nom} onChange={e => setNom(e.target.value)} maxLength={80} aria-label="Nombre de la sesión"/>
+    <button type="button" className="capp-boton" onClick={guardar}>Guardar en mis sesiones</button>{ok === false && <small>No se ha podido guardar. Prueba otra vez.</small>}</div>
 }

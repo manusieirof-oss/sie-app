@@ -33,6 +33,11 @@ export default function EnCasa() {
   const [guardado, setGuardado] = useState(false)
   const [prefs, setPrefs] = useState(false)
   const [mias, setMias] = useState<any[]>([])
+  const [progSes, setProgSes] = useState<string | null>(null)
+  async function programar(s: any, dias: number[], hora: string | null) {
+    setMias(l => l.map(x => x.id === s.id ? { ...x, dias, hora } : x))
+    await supabase.rpc('app_programar_sesion', { sid: s.id, ds: dias, h: hora || '' })
+  }
   /* ENTRENAMIENTO EN 4 CARPETAS (maqueta de Manu, 18 dic), como «Cómo estás»: sin «En
      casa» ni «A distancia». Arriba lo de hoy, una vez; debajo Sesiones, Meta, Servicios y
      Ajustes. ?v=meta (o servicios, ajustes) abre directamente esa. */
@@ -113,7 +118,7 @@ export default function EnCasa() {
     <>
       <main className="capp-col capp-con-nav capp-ses capp-entreno2">
         <header className="capp-hola"><h1>Entrenamiento</h1></header>
-        <AgendaSemana d={d} logo={d.logo || null} onEmpezar={(s: any) => { setAbierta(s); setGuardado(false); setHechas({}) }}/>
+        <AgendaSemana d={d} mias={mias} logo={d.logo || null} onEmpezar={(s: any) => { setAbierta(s); setGuardado(false); setHechas({}) }}/>
 
         <section className="capp-ent-blq pro">
           <h3>Cuenta con un profesional</h3><p>Tu entrenador te prepara el plan y te sigue.</p>
@@ -145,10 +150,21 @@ export default function EnCasa() {
           {abre === 'mias' && <div className="capp-ent-dentro">
             {/* MIS SESIONES, más compactas y cada una con su color (21 dic). */}
             {mias.map((s: any, k: number) => (
-              <div key={s.id} className="capp-mia" style={{ borderLeftColor: ['#F2B33D', '#8FC5A6', '#E0894A', '#A9B6D8', '#C792C8'][k % 5] }}>
-                <span><b>{s.nombre}</b><small><Ico n="i_cronometro"/> unos {Math.max(1, (s.ejercicios || []).length * 2)} min · {(s.ejercicios || []).length} ejercicios</small></span>
+              <div key={s.id}>
+              <div className="capp-mia" style={{ borderLeftColor: ['#F2B33D', '#8FC5A6', '#E0894A', '#A9B6D8', '#C792C8'][k % 5] }}>
+                <span><b>{s.nombre}</b><small><Ico n="i_cronometro"/> unos {Math.max(1, (s.ejercicios || []).length * 2)} min · {(s.ejercicios || []).length} ejercicios
+                  {(s.dias || []).length > 0 && <> · <Ico n="i_calendario"/> {(s.dias as number[]).map(x => DIAS[x - 1]).join(' ')}{s.hora ? ` ${s.hora}` : ''}</>}</small></span>
+                <button type="button" className={`prog ${progSes === s.id ? "on" : ""}`} aria-label="Ponerla en tu calendario" onClick={() => setProgSes(progSes === s.id ? null : s.id)}><Ico n="i_calendario"/></button>
                 <Link href={`/app/entrenar/sesion?id=${s.id}`} className="cambiar" aria-label="Cambiar">✎</Link>
                 <Link href={`/app/entrenar/hacer?de=${s.id}`} className="hacer" aria-label="Hacerla ahora">▶</Link>
+              </div>
+              {/* PROGRAMARLA (21 dic): qué días y a qué hora; sale en tu agenda de arriba. */}
+              {progSes === s.id && <div className="capp-mia-prog">
+                <small>¿Qué días la quieres hacer?</small>
+                <div className="capp-casa-dias">{DIAS.map((x, i) => <button key={x} type="button" className={(s.dias || []).includes(i + 1) ? 'on' : ''}
+                  onClick={() => programar(s, (s.dias || []).includes(i + 1) ? s.dias.filter((y: number) => y !== i + 1) : [...(s.dias || []), i + 1], s.hora)}>{x}</button>)}</div>
+                <label className="capp-casa-hora"><Ico n="hora"/> A qué hora <input type="time" value={s.hora || ''} onChange={e => programar(s, s.dias || [], e.target.value)}/></label>
+              </div>}
               </div>))}
             {!mias.length && <div className="capp-vacio">Aún no has creado ninguna. Prueba «Hazme una sesión» o crea la tuya.</div>}
           </div>}
@@ -165,7 +181,7 @@ export default function EnCasa() {
 /* LA AGENDA DE LA SEMANA: los 7 días con lo que tiene (con el logo del centro lo que le
    prepara el centro, ✓ lo hecho). ‹ › para ir de semana en semana y «Ver el mes» para
    verlo en grande. Tocar un día enseña lo de ese día. */
-function AgendaSemana({ d, logo, onEmpezar }: { d: any, logo: string | null, onEmpezar: (s: any) => void }) {
+function AgendaSemana({ d, mias = [], logo, onEmpezar }: { d: any, mias?: any[], logo: string | null, onEmpezar: (s: any) => void }) {
   const [agenda, setAgenda] = useState<any[]>(() => enMemoria('app_mi_agenda') || [])
   const [hechos, setHechos] = useState<{ fecha: string, donde: string }[]>([])
   const [off, setOff] = useState(0)
@@ -187,11 +203,13 @@ function AgendaSemana({ d, logo, onEmpezar }: { d: any, logo: string | null, onE
     const f = iso(x)
     const ag = agenda.filter((a: any) => a.fecha === f && !(OCULTAR_SESIONES && a.tipo === 'casa')).map((a: any) => OCULTAR_SESIONES ? { ...a, nombre: null } : a)
     const casa = OCULTAR_SESIONES || ag.some((a: any) => a.tipo === 'casa') || x < hoyD ? [] : (d.sesiones || []).filter((s: any) => (s.dias || []).includes(diaSem(x)))
-    return { centro: ag.filter((a: any) => a.tipo === 'centro'), casaAg: ag.filter((a: any) => a.tipo === 'casa'), casa, hecho: hechos.some(h => h.fecha === f) }
+    // Y las suyas que ha puesto en su calendario (Mis sesiones › 📅).
+    const propias = x < hoyD ? [] : mias.filter((s: any) => (s.dias || []).includes(diaSem(x)))
+    return { centro: ag.filter((a: any) => a.tipo === 'centro'), casaAg: ag.filter((a: any) => a.tipo === 'casa'), casa, propias, hecho: hechos.some(h => h.fecha === f) }
   }
   const Marca = () => logo ? <img src={logo} alt="" className="logo"/> : <span className="logo txt">SIE</span>
   const celda = (x: Date, peq = false) => {
-    const k = deDia(x), f = iso(x), hay = k.centro.length || k.casaAg.length || k.casa.length
+    const k = deDia(x), f = iso(x), hay = k.centro.length || k.casaAg.length || k.casa.length || k.propias.length
     return <button key={f} type="button" className={`d ${f === sel ? 'sel' : ''} ${f === iso(hoyD) ? 'hoy' : ''} ${x < hoyD ? 'pasado' : ''}`} onClick={() => { setSel(f); setMes(false) }}>
       {!peq && <small>{['L', 'M', 'X', 'J', 'V', 'S', 'D'][diaSem(x) - 1]}</small>}<b>{x.getDate()}</b>
       <span className="ico">{k.hecho ? <em>✓</em> : hay ? <Marca/> : null}</span></button>
@@ -217,8 +235,10 @@ function AgendaSemana({ d, logo, onEmpezar }: { d: any, logo: string | null, onE
         {[...kSel.casaAg.map((a: any) => (d.sesiones || []).find((s: any) => s.nombre === a.nombre) || a), ...kSel.casa].map((s: any, k: number) => (
           <div key={'k' + k} className="it"><Marca/><span><b>{s.nombre}</b><small>Te la preparó tu entrenador{s.hora ? ` · ${s.hora}` : ''}</small></span>
             {sel === iso(hoyD) && s.partes && <button type="button" onClick={() => onEmpezar(s)}>▶</button>}</div>))}
+        {kSel.propias.map((s: any) => <div key={'p' + s.id} className="it"><Ico n="i_lista"/><span><b>{s.nombre}</b><small>Tu sesión{s.hora ? ` · ${s.hora}` : ''}</small></span>
+          {sel === iso(hoyD) && <Link href={`/app/entrenar/hacer?de=${s.id}`} className="ir">▶</Link>}</div>)}
         {kSel.hecho && <div className="it"><em className="ok">✓</em><span><b>Entrenaste este día</b></span></div>}
-        {!kSel.centro.length && !kSel.casaAg.length && !kSel.casa.length && !kSel.hecho && <div className="libre">Día libre{sel >= iso(hoyD) ? <> · <Link href="/app/entrenar/hoy"><Ico n="i_rayo"/> Entrena ya</Link></> : null}</div>}
+        {!kSel.centro.length && !kSel.casaAg.length && !kSel.casa.length && !kSel.propias.length && !kSel.hecho && <div className="libre">Día libre{sel >= iso(hoyD) ? <> · <Link href="/app/entrenar/hoy"><Ico n="i_rayo"/> Entrena ya</Link></> : null}</div>}
       </div>
     </section>
   )

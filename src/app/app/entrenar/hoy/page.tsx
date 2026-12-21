@@ -69,7 +69,7 @@ export default function EntrenoHoy() {
       let an = null; try { an = x.raw ? animacionDe(x.raw, res) : null } catch { an = null }
       return { id: x.id, nombre: x.nombre, imagen: x.imagen, anim: an, series: x.series, reps: x.reps, segundos: x.segundos, peso: null, banda: null, prescripcion: null }
     })
-    return <Entrenando nombre="Tu entreno de hoy" ejercicios={ejs} ultimo={ultimo} onTerminar={guardarHecha} onSalir={() => { window.location.href = '/app' }}/>
+    return <Entrenando nombre="Tu entreno de hoy" ejercicios={ejs} ultimo={ultimo} guardable onTerminar={guardarHecha} onSalir={() => { window.location.href = '/app' }}/>
   }
 
   return (
