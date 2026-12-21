@@ -1511,9 +1511,16 @@ html:has(.capp),html:has(.capp) body{height:auto;min-height:100%}
 .capp-prog3 .pv-prox{display:flex;justify-content:space-between;gap:8px;background:rgba(255,255,255,.14);border-radius:12px;padding:10px 12px;font-size:14px;margin-bottom:6px}.capp-prog3 .pv-prox b{color:#F2D27A;text-align:right}
 .capp-prog3 .pv-barra{height:12px;border-radius:99px;background:rgba(255,255,255,.25);overflow:hidden;margin:6px 0}.capp-prog3 .pv-barra div{height:100%;background:#F2C14E}
 /* Entrena ya: la franja del color de su cromo y cuánto le falta para el siguiente. */
-.capp-hoy2 .ej{border-left:6px solid #E3E8E6}
-.capp-hoy2 .ej.fr-bronce{border-left-color:#C98A5B}.capp-hoy2 .ej.fr-plata{border-left-color:#A9B6B8}.capp-hoy2 .ej.fr-oro{border-left-color:#E8B24A}.capp-hoy2 .ej.fr-diamante{border-left-color:#5FC9C0}
-.capp-hoy2 .ej .fr{display:block;font-style:normal;font-size:11px;font-weight:800;color:#8a6a3c;margin-top:1px}
+/* Entrena ya: el color del cromo rodea la foto POR DENTRO (sin agrandar la tarjeta). Sin color,
+   fondo blanco y filo muy suave: el gris de antes parecía plata. */
+.capp-hoy2 .ej .img{background:#fff;box-shadow:inset 0 0 0 1px #E6ECEA}.capp-hoy2 .ej .img img{object-fit:contain}
+.capp-hoy2 .ej .img{position:relative}.capp-hoy2 .ej .img::after{content:'';position:absolute;inset:0;border-radius:10px;pointer-events:none}
+.capp-hoy2 .ej .img.fr-bronce::after{box-shadow:inset 0 0 0 3px #C98A5B}.capp-hoy2 .ej .img.fr-plata::after{box-shadow:inset 0 0 0 3px #9DAAAD}
+.capp-hoy2 .ej .img.fr-oro::after{box-shadow:inset 0 0 0 3px #E8B24A}.capp-hoy2 .ej .img.fr-diamante::after{box-shadow:inset 0 0 0 3px #5FC9C0}
+.capp-hoy2 .ej .frb{display:block;height:4px;border-radius:99px;background:#EEF1F0;margin:4px 0 1px;overflow:hidden;max-width:140px}
+.capp-hoy2 .ej .frb i{display:block;height:100%;border-radius:99px;background:#C9D3D1}
+.capp-hoy2 .ej .frb.fr-bronce i{background:#C98A5B}.capp-hoy2 .ej .frb.fr-plata i{background:#9DAAAD}.capp-hoy2 .ej .frb.fr-oro i{background:#E8B24A}.capp-hoy2 .ej .frb.fr-diamante i{background:#5FC9C0}
+.capp-hoy2 .ej .fr{display:block;font-style:normal;font-size:10px;font-weight:600;color:#8A8D88}
 .capp-prog3 .pv-vacio{background:rgba(255,255,255,.12);border-radius:14px;padding:14px;margin:8px 0}.capp-prog3 .pv-vacio b{font-size:17px}.capp-prog3 .pv-vacio p{margin:6px 0;font-size:14px;line-height:1.45;color:#eaf5f6}
 /* Tu plan: objetivos como bolas (como en la ficha) y barras de lo que entrena */
 .capp-prog3 .pv-bolas{display:grid;grid-template-columns:repeat(3,1fr);gap:10px 8px;margin:6px 0 4px}
@@ -1543,3 +1550,5 @@ html:has(.capp),html:has(.capp) body{height:auto;min-height:100%}
 .capp-prog3 .pv-med .l i{position:relative;height:10px;border-radius:99px;background:rgba(255,255,255,.18)}
 .capp-prog3 .pv-med .l i b{display:block;height:100%;border-radius:99px;animation:pv-crece .9s both;transform-origin:left}
 .capp-prog3 .pv-med .l i u{position:absolute;top:-3px;width:3px;height:16px;margin-left:-1px;background:#fff;border-radius:2px}
+.capp-prog3 .pv-fila{background:rgba(255,255,255,.1);border-radius:14px;padding:9px 10px 4px;margin:8px 0;cursor:pointer}.capp-prog3 .pv-fila>b{display:block;font-size:13px;line-height:1.25}
+.capp-prog3 .pv-curvas{user-select:none;-webkit-user-select:none}

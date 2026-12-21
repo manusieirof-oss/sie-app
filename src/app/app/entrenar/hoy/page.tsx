@@ -26,7 +26,9 @@ export default function EntrenoHoy() {
   const alb = useAlbum()
   // LA FRANJA DEL CROMO: el color que lleva y cuántas veces le faltan para el siguiente.
   const franja = (id: string) => { const v = alb.mapa[id]?.vistas || 0, n = nivelDe(v), sg = NIVELES.find(x => x.desde > v && x.clase !== 'nuevo')
-    return { clase: n && v > 0 ? n.clase : 'nuevo', txt: sg ? `${sg.desde - v === 1 ? '1 vez' : `${sg.desde - v} veces`} más para ${sg.nombre.toLowerCase()}` : '💎 diamante' } }
+    const ant = n && v > 0 && n.clase !== 'nuevo' ? n.desde : 0
+    return { clase: n && v > 0 ? n.clase : 'nuevo', pct: sg ? Math.round((100 * (v - ant)) / Math.max(1, sg.desde - ant)) : 100,
+      txt: sg ? `${v}/${sg.desde} · ${sg.desde - v} más para ${sg.nombre.toLowerCase()}` : '💎 diamante' } }
 
   useEffect(() => { supabase.rpc('app_hazme_datos').then(({ data, error }) => setDatos(error ? null : data ?? null)) }, [])
   useEffect(() => {
@@ -87,9 +89,12 @@ export default function EntrenoHoy() {
         return <section key={k}>
           <h3>{t}</h3>
           {xs.map(({ x, i }) => (
-            <div key={x.clave + i} className={`ej fr-${franja(x.id).clase}`}>
-              <span className="img">{x.imagen ? <img src={x.imagen} alt=""/> : null}</span>
-              <span className="txt"><b>{x.nombre}</b><small>{x.series} × {x.segundos ? `${x.segundos} s` : x.reps}</small><em className="fr">{franja(x.id).txt}</em></span>
+            <div key={x.clave + i} className="ej">
+              {/* El color de su cromo rodea la foto por dentro (no agranda la tarjeta); debajo,
+                  una barrita con lo que lleva y lo que le falta para el siguiente color. */}
+              <span className={`img fr-${franja(x.id).clase}`}>{x.imagen ? <img src={x.imagen} alt=""/> : null}</span>
+              <span className="txt"><b>{x.nombre}</b><small>{x.series} × {x.segundos ? `${x.segundos} s` : x.reps}</small>
+                <span className={`frb fr-${franja(x.id).clase}`}><i style={{ width: `${franja(x.id).pct}%` }}/></span><em className="fr">{franja(x.id).txt}</em></span>
               <button type="button" aria-label="Cambiar este ejercicio" onClick={() => { const n = cambiarUno(prep!, ped, lista, i, Math.floor(Math.random() * 1e6)); if (n) setLista(l => l!.map((y, k2) => k2 === i ? n : y)) }}>↻</button>
             </div>
           ))}

@@ -8,6 +8,7 @@ import { mejorDe } from '../series'
 import { capacidadPorReps } from '@/lib/capacidades'
 import CromoMini, { useAlbum } from './CromoMini'
 import TuPlan from './TuPlan'
+import Curvas from './Curvas'
 
 const ESTIRA = /estiramiento|estirar|stretch/i
 const MASAJE = /masaje|roller|foam|miofascial/i
@@ -35,29 +36,9 @@ const ANCLAS: [string, string][] = [['empuje', 'Empuje'], ['tiron', 'Tirón'], [
 let nId = 0
 const useUid = () => { const r = useRef(''); if (!r.current) r.current = 'pv' + (++nId); return r.current }
 
-/** Área que crece: un valor por punto, el primero y el último con su número. */
-function Area({ vals, ini, fin, uni = '', alto = 160, onToca }: { vals: number[], ini: string, fin: string, uni?: string, alto?: number, onToca?: () => void }) {
-  const id = useUid(), W = 300, H = alto, p = 30, n = vals.length, mx = Math.max(1, ...vals) * 1.15
-  const X = (i: number) => p + (i * (W - 2 * p)) / Math.max(1, n - 1), Y = (v: number) => H - 22 - (v / mx) * (H - 44)
-  const pts = vals.map((v, i) => `${X(i)},${Y(v)}`).join(' ')
-  return <svg viewBox={`0 0 ${W} ${H}`} width="100%" className="pv-graf" onClick={onToca} style={onToca ? { cursor: 'pointer' } : undefined}>
-    <defs>
-      <linearGradient id={id + 'g'} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#fff" stopOpacity=".55"/><stop offset="1" stopColor="#fff" stopOpacity="0"/></linearGradient>
-      <clipPath id={id + 'c'}><rect x={0} y={0} width={0} height={H}><animate attributeName="width" from="0" to={W} dur={DUR} fill="freeze" calcMode="spline" keyTimes="0;1" keySplines=".3 .7 .4 1"/></rect></clipPath>
-    </defs>
-    <line x1={p} x2={W - p} y1={H - 22} y2={H - 22} stroke="rgba(255,255,255,.35)"/>
-    <g clipPath={`url(#${id}c)`}>
-      <path d={`M${X(0)},${H - 22} L${pts.replace(/ /g, ' L')} L${X(n - 1)},${H - 22} Z`} fill={`url(#${id}g)`}/>
-      <polyline points={pts} fill="none" stroke="#fff" strokeWidth={3} strokeLinejoin="round" strokeLinecap="round"/>
-      {alto > 160 && vals.map((v, i) => <circle key={i} cx={X(i)} cy={Y(v)} r={3} fill="#fff"/>)}
-    </g>
-    <circle cx={X(0)} cy={Y(vals[0])} r={4.5} fill="#fff"/>
-    <circle cx={X(n - 1)} cy={Y(vals[n - 1])} r={0} fill="#C4A444" stroke="#fff" strokeWidth={2}><animate attributeName="r" values="0;0;6.5" keyTimes="0;.85;1" dur={DUR} fill="freeze"/></circle>
-    <text x={X(0)} y={Y(vals[0]) - 10} fill="#d7ecee" fontSize={11} textAnchor="start">{Math.round(vals[0] * 10) / 10}{uni}</text>
-    <text x={X(n - 1)} y={Y(vals[n - 1]) - 12} fill="#fff" fontSize={14} fontWeight={800} textAnchor="end" opacity={0}>{Math.round(vals[n - 1] * 10) / 10}{uni}<animate attributeName="opacity" values="0;0;1" keyTimes="0;.85;1" dur={DUR} fill="freeze"/></text>
-    <text x={p} y={H - 6} fill="#d7ecee" fontSize={10}>{ini}</text><text x={W - p} y={H - 6} fill="#d7ecee" fontSize={10} textAnchor="end">{fin}</text>
-    {onToca && <text x={W - 4} y={12} fill="#d7ecee" fontSize={10} textAnchor="end">toca para ver más ⤢</text>}
-  </svg>
+/** Área que crece (ahora con Curvas: suave, con sombra, y tocando se ve cada punto). */
+function Area({ vals, ini, fin, uni = '', alto = 170, onToca, etiq }: { vals: number[], ini: string, fin: string, uni?: string, alto?: number, onToca?: () => void, etiq?: string[] }) {
+  return <Curvas etiq={etiq || vals.map((_, i) => `${i + 1}ª`)} series={[{ v: vals, col: '#fff' }]} alto={alto} uni={uni} ini={ini} fin={fin} onToca={onToca}/>
 }
 /** Barras por semana con la línea de su meta; en dorado, las semanas que la cumplió. Suben al aparecer. */
 function BarrasMeta({ vals, meta, onToca }: { vals: number[], meta: number | null, onToca?: () => void }) {
@@ -80,42 +61,21 @@ const lados = (fl: Fila) => ([[fl.izq, C_IZQ, 'Izq.'], [fl.der, C_DER, 'Der.'], 
 const r1 = (x: number) => Math.round(x * 10) / 10
 /** Separa dos etiquetas que caerían una encima de otra. */
 const separa = (ys: number[]) => { const o = ys.slice(); if (o.length === 2 && Math.abs(o[0] - o[1]) < 12) { const m = (o[0] + o[1]) / 2, s = o[0] <= o[1] ? -1 : 1; o[0] = m + s * 6.5; o[1] = m - s * 6.5 } return o }
-/** VALORACIONES: una fila por medida; izquierda (azul) y derecha (naranja) en la misma fila,
-    de la primera vez a la última. Al tocar una fila, su historial entero. */
+/** Las series de una medida sobre todas sus fechas: izquierda, derecha o una sola. */
+const curvasDe = (fl: Fila) => { const fechas = Array.from(new Set([...fl.izq, ...fl.der, ...fl.uno].map(p => p.f))).sort()
+  const sr = ([[fl.izq, C_IZQ, 'Izq.'], [fl.der, C_DER, 'Der.'], [fl.uno, '#fff', '']] as [P[], string, string][]).filter(([ps]) => ps.length)
+    .map(([ps, col, lab]) => ({ v: fechas.map(f => ps.find(p => p.f === f)?.v ?? null), col, lab }))
+  return { fechas, sr } }
+/** TESTS: una fila por medida con su curva (izquierda azul, derecha naranja). Al tocarla, grande. */
 function Lados({ filas, onToca }: { filas: Fila[], onToca: (f: Fila) => void }) {
-  const W = 300, RH = 66, H = 8 + filas.length * RH, xa = 58, xb = W - 66
-  return <svg viewBox={`0 0 ${W} ${H}`} width="100%" className="pv-graf">
-    {filas.map((fl, i) => { const ls = lados(fl), top = 8 + i * RH, ya0 = top + 40
-      const vs = ls.flatMap(([ps]) => [ps[0].v, ps[ps.length - 1].v]), mn = Math.min(...vs), mx = Math.max(...vs)
-      const Y = (v: number) => mx === mn ? ya0 : ya0 + 13 - ((v - mn) / (mx - mn)) * 26
-      const ia = separa(ls.map(([ps]) => Y(ps[0].v))), ib = separa(ls.map(([ps]) => Y(ps[ps.length - 1].v)))
-      return <g key={i} onClick={() => onToca(fl)} style={{ cursor: 'pointer' }}>
-        <rect x={0} y={top} width={W} height={RH - 4} fill="transparent"/>
-        <text x={xa} y={top + 13} fill="#fff" fontSize={11.5} fontWeight={700}>{fl.n}</text>
-        {ls.map(([ps, col], k) => { const a = ps[0], b = ps[ps.length - 1], y1 = Y(a.v), y2 = Y(b.v), bg = `${(i * .15 + k * .1).toFixed(2)}s`
-          return <g key={k}>
-            <line x1={xa} y1={y1} x2={xa} y2={y1} stroke={col} strokeWidth={3} strokeLinecap="round"><animate attributeName="x2" from={xa} to={xb} begin={bg} dur=".8s" fill="freeze"/><animate attributeName="y2" from={y1} to={y2} begin={bg} dur=".8s" fill="freeze"/></line>
-            <circle cx={xa} cy={y1} r={4} fill={col}/>
-            <circle cx={xb} cy={y2} r={0} fill={col} stroke="#fff" strokeWidth={1.5}><animate attributeName="r" from="0" to="5.5" begin={`${(i * .15 + k * .1 + .7).toFixed(2)}s`} dur=".25s" fill="freeze"/></circle>
-            <text x={xa - 8} y={ia[k] + 4} fill={col} fontSize={11} fontWeight={700} textAnchor="end">{r1(a.v)}{fl.u}</text>
-            <text x={xb + 10} y={ib[k] + 4} fill={col} fontSize={12.5} fontWeight={800}>{r1(b.v)}{fl.u}</text>
-          </g> })}
-      </g> })}
-  </svg>
+  return <div>{filas.map((fl, i) => { const { fechas, sr } = curvasDe(fl)
+    return <div key={i} className="pv-fila" onClick={() => onToca(fl)}><b>{fl.n}</b>
+      <Curvas mini etiq={fechas.map(dmy)} series={sr} alto={64} uni={fl.u} cero={false} onToca={() => onToca(fl)}/></div> })}</div>
 }
-/** Historial completo de una medida: todas las fechas, un color por lado. */
+/** Historial completo de una medida: todas las fechas, un color por lado, tocando se ve cada día. */
 function Historial({ fl }: { fl: Fila }) {
-  const ls = lados(fl), fechas = Array.from(new Set(ls.flatMap(([ps]) => ps.map(p => p.f)))).sort()
-  const W = 300, H = 200, p = 34, vs = ls.flatMap(([ps]) => ps.map(x => x.v)), mn = Math.min(...vs), mx = Math.max(...vs), pad = (mx - mn) * .15 || 1
-  const X = (f: string) => p + (fechas.indexOf(f) * (W - 2 * p)) / Math.max(1, fechas.length - 1), Y = (v: number) => H - 28 - ((v - mn + pad) / (mx - mn + 2 * pad)) * (H - 50)
-  return <svg viewBox={`0 0 ${W} ${H}`} width="100%" className="pv-graf">
-    <line x1={p} x2={W - p} y1={H - 28} y2={H - 28} stroke="rgba(255,255,255,.35)"/>
-    {ls.map(([ps, col], k) => <g key={k}>
-      <polyline points={ps.map(x => `${X(x.f)},${Y(x.v)}`).join(' ')} fill="none" stroke={col} strokeWidth={2.5} strokeLinejoin="round"/>
-      {ps.map((x, j) => <circle key={j} cx={X(x.f)} cy={Y(x.v)} r={4} fill={col}/>)}
-    </g>)}
-    <text x={p} y={H - 10} fill="#d7ecee" fontSize={10}>{dmy(fechas[0])}</text><text x={W - p} y={H - 10} fill="#d7ecee" fontSize={10} textAnchor="end">{dmy(fechas[fechas.length - 1])}</text>
-  </svg>
+  const { fechas, sr } = curvasDe(fl)
+  return <Curvas etiq={fechas.map(dmy)} series={sr} alto={220} uni={fl.u} cero={false} ini={dmy(fechas[0])} fin={dmy(fechas[fechas.length - 1])}/>
 }
 /* MOVILIDAD NORMAL de referencia (grados, adultos; AAOS). Orientativa: cada persona es
    distinta. Se busca por zona y movimiento; el orden importa («flexión lateral» antes que
@@ -286,7 +246,7 @@ export default function Progreso() {
   const velos: { t: string, tag?: string, claro?: boolean, c: React.ReactNode }[] = []
   velos.push({ t: 'Tu evolución', c: <>
     <div className="pv-hero"><b>{a4 > 0 && b4 > 0 ? pctTxt(a4, b4) : `${s[11]}`}</b><span>{a4 > 0 && b4 > 0 ? (b4 >= a4 ? 'entrenas más que hace 3 meses' : 'menos que hace 3 meses: ¡a por ello!') : 'series esta semana'}</span></div>
-    <Area vals={s} ini="hace 12 semanas" fin="esta semana" onToca={() => setDet({ t: 'Lo que entrenaste cada semana', graf: <Area vals={s} ini="hace 12 semanas" fin="esta semana" alto={220}/>,
+    <Area vals={s} etiq={datos.semanas.map((w, k) => `${w} · ${datos.dias[k]} días`)} uni=" series" ini="hace 12 semanas" fin="esta semana" onToca={() => setDet({ t: 'Lo que entrenaste cada semana', graf: <Area vals={s} etiq={datos.semanas} uni=" series" ini="hace 12 semanas" fin="esta semana" alto={230}/>,
       filas: datos.semanas.map((w, k) => [w, datos.dias[k] ? `${datos.dias[k]} ${datos.dias[k] === 1 ? 'día' : 'días'} · ${s[k]} series` : '—'] as [string, string]).reverse() })}/>
     <p className="pv-exp">Cada punto es todo lo que trabajaste esa semana (series). {b4 >= a4 ? <b>Va hacia arriba: estás progresando.</b> : 'Si sube, estás progresando.'}</p></> })
   /* Elegir con qué ejercicio se mide una prueba: sus ejercicios en cromos; los que ya ha hecho
@@ -317,7 +277,7 @@ export default function Progreso() {
       <div><Link href={`/app/autovalorar/fuerza?e=${vacio.vacio.id}`} className="pv-link">💪 Autovalorarme con este ›</Link> · <button type="button" className="pv-mini" onClick={() => elegirPrueba(vacio)}>cambiar</button></div>
     </div> : fz ? <>
       <div className="pv-hero"><b>{pctTxt(fz.ps[0], fz.ps[fz.ps.length - 1])}</b><span>{fz.k === 'rm' ? 'más fuerza' : fz.k === 'peso' ? 'más peso' : fz.k === 'seg' ? 'más tiempo' : 'más repeticiones'} que la primera vez</span></div>
-      <Area vals={fz.ps} ini="1ª vez" fin="última" uni={uniF} onToca={() => setDet({ t: fz.n, graf: <Area vals={fz.ps} ini="1ª vez" fin="última" uni={uniF} alto={220}/>,
+      <Area vals={fz.ps} etiq={fz.fp.map(dmy)} ini="1ª vez" fin="última" uni={uniF} onToca={() => setDet({ t: fz.n, graf: <Area vals={fz.ps} etiq={fz.fp.map(dmy)} ini="1ª vez" fin="última" uni={uniF} alto={230}/>,
         filas: fz.fp.map((f: string, k: number) => [dmy(f), `${fz.ps[k]}${uniF}`] as [string, string]).reverse() })}/>
       <p className="pv-exp">{anclaDe ? <>{anclaDe.t}, medido con <b>{fz.n}</b> · <button type="button" className="pv-mini" onClick={() => elegirPrueba(anclaDe)}>cambiar</button></> : <b>{fz.n}</b>}: de {fz.ps[0]}{uniF} a <b>{fz.ps[fz.ps.length - 1]}{uniF}</b>.{fz.k === 'rm' ? ' Es tu fuerza estimada: el peso que podrías mover 1 vez, calculado con tus kilos y repeticiones.' : ''}</p>
     </> : <p className="pv-exp">Estas son tus 6 pruebas de fuerza. Toca una para ver qué ejercicios sirven para medirla.</p>}
