@@ -44,7 +44,7 @@ function MapaAcc({ cruce }: { cruce: Record<string, Record<string, number>> }) {
   if (!arts.length) return null
   const [sa, sm] = (sel || '|').split('|')
   return <>
-    <div className="pv-mapa" style={{ gridTemplateColumns: `82px repeat(${movs.length}, 1fr)` }}>
+    <div className="pv-mapa" style={{ gridTemplateColumns: `70px repeat(${movs.length}, minmax(0, 1fr))` }}>
       <span/>{movs.map(m => <em key={m} style={{ color: '#F2D27A' }}>{m.length > 9 ? m.slice(0, 8) + '.' : m}</em>)}
       {arts.map(a => <Fragment key={a}><b>{a}</b>{movs.map(m => { const v = cruce[a]?.[m] || 0, on = sel === `${a}|${m}`
         return <button key={m} type="button" className={on ? 'on' : ''} onClick={() => v && setSel(on ? null : `${a}|${m}`)}

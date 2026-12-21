@@ -14,7 +14,7 @@ import { clasifica, COL, TIPOS } from './Desglose'
    está en la base para todos los pacientes: sql/dosis-minutos.sql. */
 export const SEG_REP: Record<string, number> = { Concéntrico: 3, Excéntrico: 5, Isométrico: 3, Explosivo: 1.5, Pliométrico: 1 }
 const D = (f: string) => new Date(f + 'T12:00:00').getTime()
-const FILAS = [...PATRONES.map(p => [p.k, p.t.split(' · ')[0]] as [string, string]), ['otros', 'Movilidad y otros'] as [string, string]]
+const FILAS = [...PATRONES.map(p => [p.k, p.t.split(' · ')[0].replace('Empuje con los brazos', 'Empuje')] as [string, string]), ['otros', 'Otros'] as [string, string]]
 /** EL ÍNDICE SIE (Manu, 21 dic): los segundos activos de un día frente a los 86.400 del día
     entero (el 100 %), × FACTOR para dejarlo en un número con un decimal. Con 1000 es el «por
     mil» del día que pasas entrenando: 5 min al día ≈ 3,5; 14 min al día ≈ 10. Sirve igual por patrón y estímulo, para
@@ -22,6 +22,10 @@ const FILAS = [...PATRONES.map(p => [p.k, p.t.split(' · ')[0]] as [string, stri
 export const FACTOR = 1000
 export const indice = (segDia: number) => Math.round((segDia / 86400) * FACTOR * 10) / 10
 const ix = (segSemana: number) => indice(segSemana / 7).toLocaleString('es-ES', { minimumFractionDigits: 1, maximumFractionDigits: 1 })
+// Columnas del mapa con nombre corto: con nueve estímulos no cabía en el móvil.
+const CORTO: Record<string, string> = { 'Fuerza máxima': 'F. máx', Fuerza: 'Fuerza', Hipertrofia: 'Hiper.', 'Fuerza-resistencia': 'F-res.', Resistencia: 'Resist.', Aeróbico: 'Aerób.', Movilidad: 'Movil.', Estiramientos: 'Estir.', Masaje: 'Masaje', Otro: 'Otro' }
+// En las casillas los índices son pequeños: con dos decimales si no llegan a 1 (0,05 en vez de 0,0).
+const ixC = (segSemana: number) => { const v = (segSemana / 7 / 86400) * FACTOR; return v >= 1 ? v.toLocaleString('es-ES', { maximumFractionDigits: 1 }) : v.toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) }
 const mm = (s: number) => s >= 60 ? `${Math.round(s / 60)} min` : `${Math.round(s)} s`
 
 /** Segundos reales de un registro: la suma de sus series. */
@@ -93,13 +97,13 @@ export default function Dosis() {
         <span>{t}</span><b>{n(a)} s</b><small>de {n(b)} s · {p1(a, b)} %</small>
         <i><em style={{ width: `${Math.min(100, (100 * a) / b * (b === 3000 ? 1 : b === 86400 ? 10 : 10))}%` }}/></i></div>)}</div> })()}
     <h4 className="pv-h4">Índice por patrón y estímulo</h4>
-    <div className="pv-mapa" style={{ gridTemplateColumns: `92px repeat(${cols.length}, 1fr)` }}>
-      <span/>{cols.map(t => <em key={t} style={{ color: COL[t] }}>{t === 'Fuerza-resistencia' ? 'F-resist.' : t === 'Fuerza máxima' ? 'F. máx.' : t === 'Estiramientos' ? 'Estirar' : t === 'Movilidad' ? 'Movil.' : t}</em>)}
+    <div className="pv-mapa" style={{ gridTemplateColumns: `64px repeat(${cols.length}, minmax(0, 1fr))` }}>
+      <span/>{cols.map(t => <em key={t} style={{ color: COL[t] }}>{CORTO[t] || t}</em>)}
       {FILAS.filter(([k]) => matriz[k]).map(([k, n]) => <Fragment key={k}>
         <b>{n}</b>
         {cols.map(t => { const v = matriz[k]?.[t] || 0, on = cel === `${k}|${t}`
           return <button key={k + t} type="button" className={on ? 'on' : ''} onClick={() => v && setCel(on ? null : `${k}|${t}`)}
-            style={{ background: v ? COL[t] : 'rgba(255,255,255,.06)', opacity: v ? .3 + .7 * Math.sqrt(v / mxC) : 1 }}>{v > 0 ? ix(v) : ''}</button> })}
+            style={{ background: v ? COL[t] : 'rgba(255,255,255,.06)', opacity: v ? .3 + .7 * Math.sqrt(v / mxC) : 1 }}>{v > 0 ? ixC(v) : ''}</button> })}
       </Fragment>)}
     </div>
     {cel ? <div className="pv-obj-op"><b>{FILAS.find(f => f[0] === cp)?.[1]} · {ct}: índice {ix(matriz[cp]?.[ct] || 0)} · {mm(matriz[cp]?.[ct] || 0)} a la semana</b>

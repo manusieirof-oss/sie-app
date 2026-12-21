@@ -1577,3 +1577,6 @@ html:has(.capp),html:has(.capp) body{height:auto;min-height:100%}
 .capp-prog3 .pv-segs>div{background:rgba(255,255,255,.12);border-radius:12px;padding:8px}.capp-prog3 .pv-segs span{display:block;font-size:10.5px;font-weight:800;color:#F2D27A}
 .capp-prog3 .pv-segs b{display:block;font-size:16px;font-weight:900;margin-top:2px}.capp-prog3 .pv-segs small{display:block;font-size:10px;color:#d7ecee;line-height:1.2}
 .capp-prog3 .pv-segs i{display:block;height:5px;border-radius:99px;background:rgba(255,255,255,.18);margin-top:5px;overflow:hidden}.capp-prog3 .pv-segs em{display:block;height:100%;background:#F2C14E;border-radius:99px;animation:pv-crece .9s both;transform-origin:left}
+/* Mapas (dosis y articulación × movimiento): que nunca se salgan del móvil. */
+.capp-prog3 .pv-mapa{gap:2px;max-width:100%;overflow:hidden}.capp-prog3 .pv-mapa em{font-size:8.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.capp-prog3 .pv-mapa b{font-size:10.5px;overflow:hidden;text-overflow:ellipsis}.capp-prog3 .pv-mapa button{min-width:0;height:28px;padding:0;font-size:9.5px;border-radius:5px}
