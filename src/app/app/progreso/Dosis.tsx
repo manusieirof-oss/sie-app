@@ -63,7 +63,7 @@ export default function Dosis() {
       {FILAS.filter(([k]) => matriz[k]).map(([k, n]) => <Fragment key={k}>
         <b>{n}</b>
         {cols.map(t => { const v = matriz[k]?.[t] || 0, on = cel === `${k}|${t}`
-          return <button key={k + t} type="button" className={on ? 'on' : ''} onClick={() => setCel(on ? null : `${k}|${t}`)}
+          return <button key={k + t} type="button" className={on ? 'on' : ''} onClick={() => v && setCel(on ? null : `${k}|${t}`)}
             style={{ background: v ? COL[t] : 'rgba(255,255,255,.06)', opacity: v ? .3 + .7 * Math.sqrt(v / mxC) : 1 }}>{v >= 30 ? Math.round(v / 60) : v > 0 ? '·' : ''}</button> })}
       </Fragment>)}
     </div>
