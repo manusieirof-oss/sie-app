@@ -391,6 +391,17 @@ export default function ValoracionPage() {
         // se apuntó abreviado al coger la cita. Depende de que el paso 1 haya cargado TODOS
         // los campos del paciente al elegirlo — si carga menos, lo que falte se guarda vacío.
         if (form.desde_pendiente) Object.assign(upd, { nombre:form.nombre, apellidos:form.apellidos, nombre_clinica:form.nombre_clinica||null, telefono:form.telefono, email:form.email, dni:form.dni, fecha_nacimiento:form.fecha_nacimiento||null, sexo:form.sexo||null, altura_cm:form.altura_cm?parseInt(form.altura_cm):null, peso_kg:form.peso_kg?parseFloat(form.peso_kg):null, tipo_clase:form.tipo_clase_def, como_nos_conocio:form.como_nos_conocio||null, usa_plantillas:!!form.plantillas, plantilla_izq:form.plantillas?(form.plantilla_izq||null):null, plantilla_der:form.plantillas?(form.plantilla_der||null):null })
+        /* ELEGIDO EN EL BUSCADOR (no desde un pendiente): antes no se guardaba NADA de lo que
+           se tecleaba en el paso 1 (DNI, nombre de clínica, sexo, fecha de nacimiento…) y se
+           perdía sin aviso (Mercedes Romay, 21 dic). Ahora se guarda lo que tenga algo escrito;
+           lo vacío no se toca, así nunca se borra un dato que ya tenía la ficha. */
+        else {
+          const lleno = (v: any) => v != null && String(v).trim() !== ''
+          const campos: [string, any][] = [['nombre', form.nombre], ['apellidos', form.apellidos], ['nombre_clinica', form.nombre_clinica], ['telefono', form.telefono],
+            ['email', form.email], ['dni', form.dni], ['fecha_nacimiento', form.fecha_nacimiento], ['sexo', form.sexo], ['como_nos_conocio', form.como_nos_conocio],
+            ['altura_cm', form.altura_cm ? parseInt(form.altura_cm) : null], ['peso_kg', form.peso_kg ? parseFloat(form.peso_kg) : null]]
+          for (const [k, v] of campos) if (lleno(v)) upd[k] = v
+        }
         const { error: errUpd } = await supabase.from('pacientes').update(upd).eq('id',pacienteId)
         if (errUpd) alert('Aviso: los datos del paciente no se han actualizado (' + errUpd.message + '). El resto de la valoración sí se ha guardado.')
       }
