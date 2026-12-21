@@ -94,7 +94,7 @@ export default function Dosis() {
         <i><em style={{ width: `${Math.min(100, (100 * a) / b * (b === 3000 ? 1 : b === 86400 ? 10 : 10))}%` }}/></i></div>)}</div> })()}
     <h4 className="pv-h4">Índice por patrón y estímulo</h4>
     <div className="pv-mapa" style={{ gridTemplateColumns: `92px repeat(${cols.length}, 1fr)` }}>
-      <span/>{cols.map(t => <em key={t} style={{ color: COL[t] }}>{t === 'Fuerza-resistencia' ? 'F-resist.' : t === 'Fuerza máxima' ? 'F. máx.' : t === 'Estiramientos' ? 'Estirar' : t}</em>)}
+      <span/>{cols.map(t => <em key={t} style={{ color: COL[t] }}>{t === 'Fuerza-resistencia' ? 'F-resist.' : t === 'Fuerza máxima' ? 'F. máx.' : t === 'Estiramientos' ? 'Estirar' : t === 'Movilidad' ? 'Movil.' : t}</em>)}
       {FILAS.filter(([k]) => matriz[k]).map(([k, n]) => <Fragment key={k}>
         <b>{n}</b>
         {cols.map(t => { const v = matriz[k]?.[t] || 0, on = cel === `${k}|${t}`

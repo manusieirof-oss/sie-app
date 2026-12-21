@@ -15,18 +15,27 @@ import { capacidadPorReps } from '@/lib/capacidades'
 const ESTIRA = /estiramiento|estirar|stretch/i, MASAJE = /masaje|roller|foam|miofascial/i
 const CARDIO = /salt|comba|cuerda|burpee|escalador|jumping|trote|carrera|correr|skipping|boxeador|rodillas al pecho|bici|remo erg|el[ií]ptic|cinta|escaladora/i
 const D = (f: string) => new Date(f + 'T12:00:00').getTime()
+/* SIN CLASIFICAR («Otro»), NO (Manu, 21 dic): lo de movilidad va como Movilidad, y los
+   aguantes por tiempo sin capacidad marcada se clasifican por lo que dura la serie:
+   hasta 15 s fuerza, de 16 a 45 s fuerza-resistencia, más de 45 s resistencia.
+   Y lo dinámico hecho por tiempo (un curl de bíceps de 40 s) se pasa a las repeticiones que
+   serían (3 s cada una: 40 s ≈ 13) y se clasifica como si fueran repeticiones. */
+export const MOVILIDAD = /movilidad|moviliza/i
+export const ISO = /plancha|isom[eé]tric|aguant|sostenid|mantener/i
+export const capacidadPorSegundos = (seg: number, iso = true) => !(seg > 0) ? '' : !iso ? capacidadPorReps(Math.max(1, Math.round(seg / 3)))
+  : seg <= 15 ? 'Fuerza' : seg <= 45 ? 'Fuerza-resistencia' : 'Resistencia'
 
-export const TIPOS = ['Fuerza máxima', 'Fuerza', 'Hipertrofia', 'Fuerza-resistencia', 'Resistencia', 'Aeróbico', 'Estiramientos', 'Masaje']
+export const TIPOS = ['Fuerza máxima', 'Fuerza', 'Hipertrofia', 'Fuerza-resistencia', 'Resistencia', 'Aeróbico', 'Movilidad', 'Estiramientos', 'Masaje']
 const EJECS = ['Concéntrico', 'Excéntrico', 'Isométrico', 'Explosivo', 'Pliométrico']
 const LADOS = ['Bilateral', 'Unilateral', 'Alterno']
 export const COL: Record<string, string> = {
-  'Fuerza máxima': '#FF6B6B', Fuerza: '#FF8A65', Hipertrofia: '#F2C14E', 'Fuerza-resistencia': '#9BE7C4', Resistencia: '#8EC9FF', Aeróbico: '#7FD1D8', Estiramientos: '#C9B8FF', Masaje: '#F7A1C4',
+  'Fuerza máxima': '#FF6B6B', Fuerza: '#FF8A65', Hipertrofia: '#F2C14E', 'Fuerza-resistencia': '#9BE7C4', Resistencia: '#8EC9FF', Aeróbico: '#7FD1D8', Movilidad: '#B8E986', Estiramientos: '#C9B8FF', Masaje: '#F7A1C4',
   Concéntrico: '#F2C14E', Excéntrico: '#FF8A65', Isométrico: '#8EC9FF', Explosivo: '#FF6B6B', Pliométrico: '#C9B8FF',
   Bilateral: '#F2C14E', Unilateral: '#8EC9FF', Alterno: '#9BE7C4', Otro: 'rgba(255,255,255,.35)',
 }
 const PARA: Record<string, string> = {
   'Fuerza máxima': 'el máximo de fuerza', Fuerza: 'más fuerza y huesos más fuertes', Hipertrofia: 'ganar músculo', 'Fuerza-resistencia': 'aguantar la fuerza muchas veces',
-  Resistencia: 'aguantar sin cansarte', Aeróbico: 'corazón y pulmones', Estiramientos: 'ganar rango de movimiento', Masaje: 'soltar tensión',
+  Resistencia: 'aguantar sin cansarte', Aeróbico: 'corazón y pulmones', Movilidad: 'moverte mejor y con más rango', Estiramientos: 'ganar rango de movimiento', Masaje: 'soltar tensión',
   Concéntrico: 'fuerza para moverte', Excéntrico: 'proteger tendones y músculos al frenar', Isométrico: 'estabilidad y control', Explosivo: 'potencia y velocidad', Pliométrico: 'reacción y saltos',
 }
 const PATRON_PARA: Record<string, string> = {
@@ -39,8 +48,8 @@ const PATRON_PARA: Record<string, string> = {
 
 export function clasifica(r: any, info: any, m: any) {
   const nom = String(info?.n || '')
-  const tipo = ESTIRA.test(nom) ? 'Estiramientos' : MASAJE.test(nom) ? 'Masaje' : CARDIO.test(nom) && !/abdominal|crunch/i.test(nom) ? 'Aeróbico' : (() => {
-    const c = String(r.c || capacidadPorReps(m.reps)).toLowerCase()
+  const tipo = ESTIRA.test(nom) ? 'Estiramientos' : MASAJE.test(nom) ? 'Masaje' : MOVILIDAD.test(nom) ? 'Movilidad' : CARDIO.test(nom) && !/abdominal|crunch/i.test(nom) ? 'Aeróbico' : (() => {
+    const c = String(r.c || capacidadPorReps(m.reps) || capacidadPorSegundos(m.seg, ISO.test(nom) || /iso|est[aá]t/i.test(String(r.r || '')))).toLowerCase()
     return /m[aá]x/.test(c) ? 'Fuerza máxima' : /fuerza.?resist/.test(c) ? 'Fuerza-resistencia' : /fuerza/.test(c) ? 'Fuerza' : /hiper/.test(c) ? 'Hipertrofia' : /resist/.test(c) ? 'Resistencia' : 'Otro' })()
   const R = String(r.r || '').toLowerCase()
   const ejec = /exc/.test(R) ? 'Excéntrico' : /iso|est[aá]t/.test(R) ? 'Isométrico' : /plio/.test(R) ? 'Pliométrico' : /explo/.test(R) ? 'Explosivo' : /conc|din/.test(R) ? 'Concéntrico' : (m.seg > 0 && !m.reps ? 'Isométrico' : 'Concéntrico')
@@ -69,7 +78,7 @@ export default function Desglose() {
     const t = (hoy - D(r.f)) / 864e5, info = d.ejercicios?.[r.e]; if (!info || t > 84 || t < 0) continue
     const m = mejorDe(r.s), n = m.n, w = 11 - Math.floor(t / 7), c = clasifica(r, info, m)
     // Estiramientos, masajes y aeróbico no tienen «ejecución» de fuerza: cuentan en su tipo, no ahí.
-    const conEjec = !['Estiramientos', 'Masaje', 'Aeróbico'].includes(c.tipo)
+    const conEjec = !['Estiramientos', 'Masaje', 'Aeróbico', 'Movilidad'].includes(c.tipo)
     if (w >= 0) { suma(semanas[0][w], c.tipo, n); if (conEjec) { suma(semanas[1][w], c.ejec, n); suma(semanas[2][w], c.lado, n) } }
     const acc: any[] = Array.isArray(info.acc) ? info.acc : []
     for (const a of info.art || []) { const z = zona(zonas, a); z.n += n; suma(z.tipo, c.tipo, n); if (conEjec) suma(z.ejec, c.ejec, n); suma(z.ej, info.n, n); for (const x of acc) if (x.a === a) suma(z.mov, String(x.m).toLowerCase(), n) }

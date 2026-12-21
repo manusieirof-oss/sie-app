@@ -8,6 +8,7 @@ import { mejorDe } from '../series'
 import { capacidadPorReps } from '@/lib/capacidades'
 import CromoMini, { useAlbum } from './CromoMini'
 import TuPlan from './TuPlan'
+import { capacidadPorSegundos, ISO } from './Desglose'
 import Curvas from './Curvas'
 
 const ESTIRA = /estiramiento|estirar|stretch/i
@@ -178,7 +179,7 @@ export default function Progreso() {
           suma(lado, /alter/.test(L) ? 'Alterno' : /uni/.test(L) ? 'Unilateral' : L ? 'Bilateral' : '', m.n)
           const R = String(r.r || '').toLowerCase()
           suma(reg, /exc/.test(R) ? 'Excéntrico' : /iso|est[aá]t/.test(R) ? 'Isométrico' : /plio/.test(R) ? 'Pliométrico' : /explo/.test(R) ? 'Explosivo' : /conc|din/.test(R) ? 'Concéntrico' : '', m.n)
-          const c = String(r.c || capacidadPorReps(m.reps)).toLowerCase()
+          const c = String(r.c || capacidadPorReps(m.reps) || capacidadPorSegundos(m.seg, ISO.test(nom) || /iso|est[aá]t/i.test(R))).toLowerCase()
           suma(cap, /m[aá]x/.test(c) ? 'Fuerza máxima' : /fuerza.?resist/.test(c) ? 'Fuerza-resistencia' : /fuerza/.test(c) ? 'Fuerza' : /hiper/.test(c) ? 'Hipertrofia' : /resist/.test(c) ? 'Resistencia' : '', m.n)
         }
       }
