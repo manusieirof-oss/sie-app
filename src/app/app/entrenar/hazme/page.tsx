@@ -1,5 +1,6 @@
 'use client'
 import { useEffect, useMemo, useState } from 'react'
+import type { Ajuste } from '../../AjustesEntreno'
 import { supabase } from '@/lib/supabase'
 import Entrenando, { type EjEntreno, type Resultado, type SerieHecha } from '../../Entrenando'
 import { animacionDe, resolverEtiquetas } from '@/lib/anim3d/asignar'
@@ -27,6 +28,14 @@ export default function Hazme() {
   const [usarMis, setUsarMis] = useState(true)
   const [matNom, setMatNom] = useState<string[]>(['Esterilla'])
   useEffect(() => { supabase.rpc('app_hazme_datos').then(({ data, error }) => setDatos(error ? null : data ?? null)) }, [])
+  // Mis ajustes guardados (Ajustar mi entrenamiento): se elige uno y lo rellena todo.
+  const [ajustes, setAjustes] = useState<Ajuste[]>([])
+  const [ajOn, setAjOn] = useState<string | null>(null)
+  useEffect(() => { supabase.rpc('app_mis_ajustes').then(({ data, error }) => { if (!error) setAjustes((data as any[]) || []) }) }, [])
+  function usarAjuste(a: Ajuste) {
+    setAjOn(a.id || null); setUsarMis(false); setMatNom(a.material || [])
+    setPed(p => ({ ...p, minutos: a.minutos, intensidad: a.intensidad, cardio: a.cardio, material: clavesMaterial(a.material || []) }))
+  }
   useEffect(() => { supabase.rpc('app_mi_casa').then(({ data }) => { const p = (data as any)?.prefs; if (p && ((p.material || []).length || p.minutos)) setMis({ material: p.material || [], minutos: p.minutos ?? null }) }) }, [])
   useEffect(() => {
     if (!mis || !usarMis) return
@@ -116,7 +125,8 @@ export default function Hazme() {
     <main className="capp-col capp-hazme" style={{ paddingBottom: 120 }}>
       <a href="/app/casa" className="capp-volver">‹ Volver</a>
       <header className="capp-hola"><small>Entrenar</small><h1>Hazme una sesión</h1></header>
-      {mis && <label className="capp-mis"><input type="checkbox" checked={usarMis} onChange={e => setUsarMis(e.target.checked)}/>
+      {ajustes.length > 0 && <><h4>Mis ajustes</h4><div className="capp-ajchips">{ajustes.map(a => <button key={a.id} type="button" className={ajOn === a.id ? 'on' : ''} onClick={() => usarAjuste(a)}>{a.nombre}</button>)}</div></>}
+      {mis && !ajustes.length && <label className="capp-mis"><input type="checkbox" checked={usarMis} onChange={e => setUsarMis(e.target.checked)}/>
         <span><b>Usar mis medidas</b><small>{[mis.minutos ? minTxt(mis.minutos) : null, mis.material.length ? mis.material.join(', ') : 'sin material'].filter(Boolean).join(' · ')}</small></span></label>}
       {/* EN ORDEN (21 dic): dónde → si es en casa, su material justo debajo → tiempo →
           qué trabajar → intensidad. Todo más pequeño y sin emojis. */}
@@ -131,6 +141,8 @@ export default function Hazme() {
       <div className="chips">{ZONAS_HAZME.map(([k, t]) => chip(ped.zonas.includes(k), t, () => alterna('zonas', k)))}</div>
       <h4>¿Cómo de intensa?</h4>
       <div className="chips">{([['suave', 'Suave'], ['media', 'Media'], ['intensa', 'Intensa']] as const).map(([k, t]) => chip(ped.intensidad === k, t, () => setPed(p => ({ ...p, intensidad: k }))))}</div>
+      <h4>¿Con cardio?</h4>
+      <div className="chips">{chip(!ped.cardio, 'Sin cardio', () => setPed(p => ({ ...p, cardio: false })))}{chip(!!ped.cardio, 'Con cardio', () => setPed(p => ({ ...p, cardio: true })))}</div>
       {aviso && <p className="aviso">{aviso}</p>}
       <div className="capp-pie-fijo"><button type="button" className="capp-boton" onClick={() => hacer()}><Ico n="i_brillo"/> Hazme la sesión</button></div>
     </main>

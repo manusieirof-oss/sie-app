@@ -6,7 +6,7 @@ import { rpc, guardado as enMemoria } from '../rapido'
 import { animacionDe, resolverEtiquetas } from '@/lib/anim3d/asignar'
 import Link from 'next/link'
 import Navegacion from '../Navegacion'
-import { Barra, MaterialSel, minTxt } from '../Mandos'
+import AjustesEntreno from '../AjustesEntreno'
 import Ico from '../Ico'
 import Servicios from '../Servicios'
 import { OCULTAR_SESIONES } from '../activas'
@@ -34,9 +34,12 @@ export default function EnCasa() {
   const [prefs, setPrefs] = useState(false)
   const [mias, setMias] = useState<any[]>([])
   const [progSes, setProgSes] = useState<string | null>(null)
+  // Se guarda solo al tocar; avisamos con «✓ Guardado» para que se vea.
+  const [progOk, setProgOk] = useState<string | null>(null)
   async function programar(s: any, dias: number[], hora: string | null) {
     setMias(l => l.map(x => x.id === s.id ? { ...x, dias, hora } : x))
-    await supabase.rpc('app_programar_sesion', { sid: s.id, ds: dias, h: hora || '' })
+    const { error } = await supabase.rpc('app_programar_sesion', { sid: s.id, ds: dias, h: hora || '' })
+    setProgOk(error ? 'No se ha podido guardar' : '✓ Guardado en tu calendario'); setTimeout(() => setProgOk(null), 2200)
   }
   /* ENTRENAMIENTO EN 4 CARPETAS (maqueta de Manu, 18 dic), como «Cómo estás»: sin «En
      casa» ni «A distancia». Arriba lo de hoy, una vez; debajo Sesiones, Meta, Servicios y
@@ -164,11 +167,12 @@ export default function EnCasa() {
                 <div className="capp-casa-dias">{DIAS.map((x, i) => <button key={x} type="button" className={(s.dias || []).includes(i + 1) ? 'on' : ''}
                   onClick={() => programar(s, (s.dias || []).includes(i + 1) ? s.dias.filter((y: number) => y !== i + 1) : [...(s.dias || []), i + 1], s.hora)}>{x}</button>)}</div>
                 <label className="capp-casa-hora"><Ico n="hora"/> A qué hora <input type="time" value={s.hora || ''} onChange={e => programar(s, s.dias || [], e.target.value)}/></label>
+                <div className="pie"><span>{progOk || 'Se guarda solo. Puedes poner varias sesiones el mismo día.'}</span><button type="button" onClick={() => setProgSes(null)}>Listo</button></div>
               </div>}
               </div>))}
             {!mias.length && <div className="capp-vacio">Aún no has creado ninguna. Prueba «Hazme una sesión» o crea la tuya.</div>}
           </div>}
-          {abre === 'ajustes' && <div className="capp-ent-dentro"><Prefs p={d.prefs} onHecho={cargar}/></div>}
+          {abre === 'ajustes' && <div className="capp-ent-dentro"><AjustesEntreno/></div>}
         </section>
 
         <RegistroHecho/>
@@ -204,7 +208,7 @@ function AgendaSemana({ d, mias = [], logo, onEmpezar }: { d: any, mias?: any[],
     const ag = agenda.filter((a: any) => a.fecha === f && !(OCULTAR_SESIONES && a.tipo === 'casa')).map((a: any) => OCULTAR_SESIONES ? { ...a, nombre: null } : a)
     const casa = OCULTAR_SESIONES || ag.some((a: any) => a.tipo === 'casa') || x < hoyD ? [] : (d.sesiones || []).filter((s: any) => (s.dias || []).includes(diaSem(x)))
     // Y las suyas que ha puesto en su calendario (Mis sesiones › 📅).
-    const propias = x < hoyD ? [] : mias.filter((s: any) => (s.dias || []).includes(diaSem(x)))
+    const propias = x < hoyD ? [] : mias.filter((s: any) => (s.dias || []).includes(diaSem(x))).sort((a: any, b: any) => (a.hora || '99').localeCompare(b.hora || '99'))
     return { centro: ag.filter((a: any) => a.tipo === 'centro'), casaAg: ag.filter((a: any) => a.tipo === 'casa'), casa, propias, hecho: hechos.some(h => h.fecha === f) }
   }
   const Marca = () => logo ? <img src={logo} alt="" className="logo"/> : <span className="logo txt">SIE</span>
@@ -244,19 +248,3 @@ function AgendaSemana({ d, mias = [], logo, onEmpezar }: { d: any, mias?: any[],
   )
 }
 
-function Prefs({ p, onHecho }: { p: any, onHecho: () => void }) {
-  const [mat, setMat] = useState<string[]>(p?.material || [])
-  const [min, setMin] = useState<number | null>(p?.minutos ?? 20)
-  const [veces, setVeces] = useState<number | null>(p?.veces ?? 3)
-  const [ok, setOk] = useState(false)
-  const guardar = async () => { const { data } = await supabase.rpc('app_guardar_prefs_casa', { material: mat, minutos: min, veces }); if (data) { setOk(true); setTimeout(() => { setOk(false); onHecho() }, 1500) } }
-  return (
-    <div className="capp-estado-mol" style={{ marginTop: 10 }}>
-      {/* Barras para días y tiempo y el material en su lista (21 dic). */}
-      <Barra titulo="¿Cuánto tiempo tienes cada vez?" valor={min || 20} min={5} max={120} paso={5} texto={minTxt} onCambio={setMin}/>
-      <b>¿Qué material tienes?</b>
-      <MaterialSel sel={mat} onCambio={setMat}/>
-      {ok ? <p className="ok">✓ Guardado. Tu entrenador lo verá.</p> : <button type="button" className="capp-boton" onClick={guardar}>Guardar</button>}
-    </div>
-  )
-}

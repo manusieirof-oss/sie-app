@@ -1659,3 +1659,18 @@ html:has(.capp),html:has(.capp) body{height:auto;min-height:100%}
 .capp-elige .ej-mini.n-oro .f{border:3px solid #E8B24A}.capp-elige .ej-mini.n-diamante .f{border:3px solid #5FC9C0}
 .capp-parte{margin:10px 0}.capp-parte h3{font-size:14px;text-transform:uppercase;letter-spacing:.04em;color:#5d6b69;margin:0 0 6px}.capp-parte h3 small{font-weight:600}
 .capp-anadir{width:100%;border:1.5px dashed #C9D3D1;background:none;border-radius:12px;padding:9px;font:700 13px inherit;font-family:inherit;color:#3F8F95;cursor:pointer}
+/* Ajustar mi entrenamiento (21 dic): estrecho y compacto */
+.capp-ajustes .fila{display:flex;align-items:center;gap:6px;padding:8px 2px;border-bottom:1px solid #EEF1F0}
+.capp-ajustes .fila span{flex:1;min-width:0}.capp-ajustes .fila b{display:block;font-size:14px;color:var(--tinta)}.capp-ajustes .fila small{display:block;font-size:11.5px;color:var(--gris);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.capp-ajustes .fila button{width:32px;height:32px;border-radius:99px;border:0;background:#EEF4F2;color:var(--tinta);cursor:pointer;flex:none}
+.capp-ajustes .nuevo{width:100%;margin-top:8px;border:1.5px dashed #C9D3D1;background:none;border-radius:12px;padding:9px;font:700 13px inherit;font-family:inherit;color:#3F8F95;cursor:pointer}
+.capp-ajustes .vac{font-size:12.5px;color:var(--gris);margin:4px 0}.capp-ajustes .ok{font-size:13px;color:#2C8C5A;font-weight:700;margin:2px 0 6px}
+.capp-ajuste{padding:4px 0}.capp-ajuste>b{display:block;font-size:12.5px;color:var(--tinta);margin:8px 0 4px}
+.capp-ajuste .capp-campo{padding:9px 12px;font-size:14px;margin:0 0 6px}
+.capp-ajuste .capp-barra{padding:8px 10px;margin:6px 0;box-shadow:none;border:1px solid #E6EAE8}.capp-ajuste .capp-barra span{font-size:12.5px}.capp-ajuste .capp-barra span b{font-size:15px}.capp-ajuste .capp-barra input{height:22px;margin:3px 0 0}
+.capp-mini-op{display:flex;gap:5px}.capp-mini-op button{flex:1;border:1px solid #DDE3E1;background:#fff;border-radius:10px;padding:7px 4px;font:700 12.5px inherit;font-family:inherit;color:var(--tinta);cursor:pointer}
+.capp-mini-op button.on{background:#173B40;border-color:#173B40;color:#fff}.capp-mini-op.dos{margin-top:10px}
+.capp-mia-prog .pie{display:flex;align-items:center;gap:8px;margin-top:8px}.capp-mia-prog .pie span{flex:1;font-size:12px;color:var(--gris)}
+.capp-mia-prog .pie button{border:0;background:#173B40;color:#fff;border-radius:99px;padding:7px 16px;font:700 13px inherit;font-family:inherit;cursor:pointer}
+.capp-ajchips{display:flex;flex-wrap:wrap;gap:6px}.capp-ajchips button{border:1px solid #DDE3E1;background:#fff;border-radius:99px;padding:6px 12px;font:700 12.5px inherit;font-family:inherit;color:var(--tinta);cursor:pointer}
+.capp-ajchips button.on{background:#173B40;border-color:#173B40;color:#fff}
