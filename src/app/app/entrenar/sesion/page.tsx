@@ -4,7 +4,8 @@ import { useRouter, useSearchParams } from 'next/navigation'
 import { supabase } from '@/lib/supabase'
 import { EjBib } from '../comun'
 import Ico from '../../Ico'
-import CromoMini, { useAlbum } from '../../progreso/CromoMini'
+import { useAlbum } from '../../progreso/CromoMini'
+import { nivelDe } from '../../album/cromos'
 
 // CREAR O CAMBIAR UNA SESIÓN SUYA: nombre y una lista de ejercicios (solo los verificados
 // por el centro). Sencilla a propósito: sin series ni pesos; eso lo apunta al hacerla.
@@ -94,7 +95,10 @@ function Editor() {
             </div>}
             {visibles.length === 0 && bib.length > 0 && <p className="sub">No hay ejercicios con eso. Prueba otra zona o quita el filtro.</p>}
             {bib.length === 0 && <p className="sub">El centro todavía no ha verificado ejercicios para la app.</p>}
-            <div className="rej">{visibles.map(e => <CromoMini key={e.id} id={e.id} alb={alb} img={e.imagen} n={e.nombre} pie="+ añadir" onClick={() => setLista(l => [...l, e.id])}/>)}</div>
+            {/* Pequeños (4-5 por fila): solo la imagen y el nombre; si ya lo ha hecho, el borde del color de su cromo. */}
+            <div className="rej">{visibles.map(e => { const c = alb.mapa[e.id], nv = c && c.vistas > 0 ? nivelDe(c.vistas) : null
+              return <button key={e.id} type="button" className={`ej-mini ${nv ? 'n-' + nv.clase : ''}`} onClick={() => setLista(l => [...l, e.id])}>
+                <span className="f">{e.imagen ? <img src={e.imagen} alt="" loading="lazy"/> : null}</span><span className="t">{e.nombre}</span></button> })}</div>
             <button type="button" className="capp-boton listo" onClick={() => setEligiendo(false)}>Listo{lista.length ? ` · ${lista.length} ${lista.length === 1 ? 'ejercicio' : 'ejercicios'}` : ''}</button>
           </div>
         </div>
