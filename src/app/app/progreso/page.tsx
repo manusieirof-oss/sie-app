@@ -69,48 +69,64 @@ function Patrones({ c }: { c: any }) {
 const dia = (f: string) => new Date(f + 'T12:00:00').getTime()
 const pctTxt = (a: number, b: number) => { const p = Math.round(((b - a) / a) * 100); return (p > 0 ? '+' : '') + p + ' %' }
 
+/* ANIMADAS: cada vez que se llega a un velo, la gráfica se dibuja creciendo (1,2 s).
+   Al tocarla se abre grande con el detalle de cada punto (Detalle). */
+const DUR = '1.2s'
+let nId = 0
+const useUid = () => { const r = useRef(''); if (!r.current) r.current = 'pv' + (++nId); return r.current }
+
 /** Área que crece: un valor por punto, el primero y el último con su número. */
-function Area({ vals, ini, fin, uni = '' }: { vals: number[], ini: string, fin: string, uni?: string }) {
-  const W = 300, H = 160, p = 22, n = vals.length, mx = Math.max(1, ...vals) * 1.12
-  const X = (i: number) => p + (i * (W - 2 * p)) / Math.max(1, n - 1), Y = (v: number) => H - p - (v / mx) * (H - 2 * p)
+function Area({ vals, ini, fin, uni = '', alto = 160, onToca }: { vals: number[], ini: string, fin: string, uni?: string, alto?: number, onToca?: () => void }) {
+  const id = useUid(), W = 300, H = alto, p = 30, n = vals.length, mx = Math.max(1, ...vals) * 1.15
+  const X = (i: number) => p + (i * (W - 2 * p)) / Math.max(1, n - 1), Y = (v: number) => H - 22 - (v / mx) * (H - 44)
   const pts = vals.map((v, i) => `${X(i)},${Y(v)}`).join(' ')
-  return <svg viewBox={`0 0 ${W} ${H}`} width="100%" className="pv-graf">
-    <defs><linearGradient id="pvg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#fff" stopOpacity=".55"/><stop offset="1" stopColor="#fff" stopOpacity="0"/></linearGradient></defs>
-    <line x1={p} x2={W - p} y1={H - p} y2={H - p} stroke="rgba(255,255,255,.35)"/>
-    <path d={`M${X(0)},${H - p} L${pts.replace(/ /g, ' L')} L${X(n - 1)},${H - p} Z`} fill="url(#pvg)"/>
-    <polyline points={pts} fill="none" stroke="#fff" strokeWidth={3} strokeLinejoin="round" strokeLinecap="round"/>
-    {vals.map((v, i) => <circle key={i} cx={X(i)} cy={Y(v)} r={10} fill="transparent"><title>{v}{uni}</title></circle>)}
+  return <svg viewBox={`0 0 ${W} ${H}`} width="100%" className="pv-graf" onClick={onToca} style={onToca ? { cursor: 'pointer' } : undefined}>
+    <defs>
+      <linearGradient id={id + 'g'} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#fff" stopOpacity=".55"/><stop offset="1" stopColor="#fff" stopOpacity="0"/></linearGradient>
+      <clipPath id={id + 'c'}><rect x={0} y={0} width={0} height={H}><animate attributeName="width" from="0" to={W} dur={DUR} fill="freeze" calcMode="spline" keyTimes="0;1" keySplines=".3 .7 .4 1"/></rect></clipPath>
+    </defs>
+    <line x1={p} x2={W - p} y1={H - 22} y2={H - 22} stroke="rgba(255,255,255,.35)"/>
+    <g clipPath={`url(#${id}c)`}>
+      <path d={`M${X(0)},${H - 22} L${pts.replace(/ /g, ' L')} L${X(n - 1)},${H - 22} Z`} fill={`url(#${id}g)`}/>
+      <polyline points={pts} fill="none" stroke="#fff" strokeWidth={3} strokeLinejoin="round" strokeLinecap="round"/>
+      {alto > 160 && vals.map((v, i) => <circle key={i} cx={X(i)} cy={Y(v)} r={3} fill="#fff"/>)}
+    </g>
     <circle cx={X(0)} cy={Y(vals[0])} r={4.5} fill="#fff"/>
-    <circle cx={X(n - 1)} cy={Y(vals[n - 1])} r={6.5} fill="#C4A444" stroke="#fff" strokeWidth={2}/>
-    <text x={X(0)} y={Y(vals[0]) - 10} fill="#d7ecee" fontSize={11}>{Math.round(vals[0] * 10) / 10}{uni}</text>
-    <text x={X(n - 1)} y={Y(vals[n - 1]) - 12} fill="#fff" fontSize={14} fontWeight={800} textAnchor="end">{Math.round(vals[n - 1] * 10) / 10}{uni}</text>
+    <circle cx={X(n - 1)} cy={Y(vals[n - 1])} r={0} fill="#C4A444" stroke="#fff" strokeWidth={2}><animate attributeName="r" values="0;0;6.5" keyTimes="0;.85;1" dur={DUR} fill="freeze"/></circle>
+    <text x={X(0)} y={Y(vals[0]) - 10} fill="#d7ecee" fontSize={11} textAnchor="start">{Math.round(vals[0] * 10) / 10}{uni}</text>
+    <text x={X(n - 1)} y={Y(vals[n - 1]) - 12} fill="#fff" fontSize={14} fontWeight={800} textAnchor="end" opacity={0}>{Math.round(vals[n - 1] * 10) / 10}{uni}<animate attributeName="opacity" values="0;0;1" keyTimes="0;.85;1" dur={DUR} fill="freeze"/></text>
     <text x={p} y={H - 6} fill="#d7ecee" fontSize={10}>{ini}</text><text x={W - p} y={H - 6} fill="#d7ecee" fontSize={10} textAnchor="end">{fin}</text>
+    {onToca && <text x={W - 4} y={12} fill="#d7ecee" fontSize={10} textAnchor="end">toca para ver más ⤢</text>}
   </svg>
 }
-/** Barras por semana con la línea de su meta; en dorado, las semanas que la cumplió. */
-function BarrasMeta({ vals, meta }: { vals: number[], meta: number | null }) {
+/** Barras por semana con la línea de su meta; en dorado, las semanas que la cumplió. Suben al aparecer. */
+function BarrasMeta({ vals, meta, onToca }: { vals: number[], meta: number | null, onToca?: () => void }) {
   const W = 300, H = 160, p = 22, n = vals.length, mx = Math.max(meta || 0, ...vals, 1) * 1.15, bw = ((W - 2 * p) / n) * .62
   const Y = (v: number) => H - p - (v / mx) * (H - 2 * p)
-  return <svg viewBox={`0 0 ${W} ${H}`} width="100%" className="pv-graf">
-    {vals.map((v, i) => { const x = p + (i * (W - 2 * p)) / n + ((W - 2 * p) / n - bw) / 2
-      return <rect key={i} x={x} y={Y(v)} width={bw} height={Math.max(0, H - p - Y(v))} rx={4} fill={meta && v >= meta ? '#C4A444' : 'rgba(255,255,255,.55)'}><title>{v} {v === 1 ? 'día' : 'días'}</title></rect> })}
+  return <svg viewBox={`0 0 ${W} ${H}`} width="100%" className="pv-graf" onClick={onToca} style={onToca ? { cursor: 'pointer' } : undefined}>
+    {vals.map((v, i) => { const x = p + (i * (W - 2 * p)) / n + ((W - 2 * p) / n - bw) / 2, h = Math.max(0, H - p - Y(v)), b = `${(i * .06).toFixed(2)}s`
+      return <rect key={i} x={x} y={H - p} width={bw} height={0} rx={4} fill={meta && v >= meta ? '#C4A444' : 'rgba(255,255,255,.55)'}>
+        <animate attributeName="y" from={H - p} to={Y(v)} begin={b} dur=".6s" fill="freeze"/><animate attributeName="height" from="0" to={h} begin={b} dur=".6s" fill="freeze"/></rect> })}
     {meta ? <line x1={p} x2={W - p} y1={Y(meta)} y2={Y(meta)} stroke="#fff" strokeDasharray="5 4" strokeWidth={1.5}/> : null}
     <line x1={p} x2={W - p} y1={H - p} y2={H - p} stroke="rgba(255,255,255,.35)"/>
     <text x={p} y={H - 6} fill="#d7ecee" fontSize={10}>hace 12 semanas</text><text x={W - p} y={H - 6} fill="#d7ecee" fontSize={10} textAnchor="end">esta</text>
+    {onToca && <text x={W - 4} y={10} fill="#d7ecee" fontSize={10} textAnchor="end">toca para ver más ⤢</text>}
   </svg>
 }
-/** De la primera vez a la última, una línea por medida. */
-function Pendiente({ items }: { items: { n: string, a: number, b: number, u: string, fa: string, fb: string }[] }) {
-  const W = 300, H = 30 + items.length * 52
+type Val = { n: string, a: number, b: number, u: string, fa: string, fb: string }
+/** De la primera vez a la última, una línea por medida (derecho e izquierdo, cada uno la suya).
+    Márgenes anchos para que los números no se corten por los lados. */
+function Pendiente({ items }: { items: Val[] }) {
+  const W = 300, H = 30 + items.length * 52, xa = 62, xb = W - 74
   return <svg viewBox={`0 0 ${W} ${H}`} width="100%" className="pv-graf">
-    {items.map((it, i) => { const ya = 46 + i * 52, yb = it.b > it.a ? ya - 14 : it.b < it.a ? ya + 10 : ya
+    {items.map((it, i) => { const ya = 46 + i * 52, yb = it.b > it.a ? ya - 14 : it.b < it.a ? ya + 10 : ya, b = `${(i * .15).toFixed(2)}s`
       return <g key={i}>
-        <text x={40} y={Math.min(ya, yb) - 14} fill="#fff" fontSize={11.5} fontWeight={700}>{it.n}</text>
-        <line x1={40} y1={ya} x2={W - 44} y2={yb} stroke="#fff" strokeWidth={3} strokeLinecap="round"/>
-        <circle cx={40} cy={ya} r={5} fill="#fff"><title>{dmy(it.fa)}: {it.a}{it.u}</title></circle>
-        <circle cx={W - 44} cy={yb} r={7} fill={it.b >= it.a ? '#C4A444' : '#E0894A'} stroke="#fff" strokeWidth={2}><title>{dmy(it.fb)}: {it.b}{it.u}</title></circle>
-        <text x={34} y={ya + 4} fill="#d7ecee" fontSize={11} textAnchor="end">{it.a}{it.u}</text>
-        <text x={W - 32} y={yb + 4} fill="#fff" fontSize={12.5} fontWeight={800}>{it.b}{it.u}</text>
+        <text x={xa} y={Math.min(ya, yb) - 14} fill="#fff" fontSize={11.5} fontWeight={700}>{it.n}</text>
+        <line x1={xa} y1={ya} x2={xa} y2={ya} stroke="#fff" strokeWidth={3} strokeLinecap="round"><animate attributeName="x2" from={xa} to={xb} begin={b} dur=".8s" fill="freeze"/><animate attributeName="y2" from={ya} to={yb} begin={b} dur=".8s" fill="freeze"/></line>
+        <circle cx={xa} cy={ya} r={5} fill="#fff"/>
+        <circle cx={xb} cy={yb} r={0} fill={it.b >= it.a ? '#C4A444' : '#E0894A'} stroke="#fff" strokeWidth={2}><animate attributeName="r" from="0" to="7" begin={`${(i * .15 + .7).toFixed(2)}s`} dur=".25s" fill="freeze"/></circle>
+        <text x={xa - 9} y={ya + 4} fill="#d7ecee" fontSize={11} textAnchor="end">{it.a}{it.u}</text>
+        <text x={xb + 12} y={yb + 4} fill="#fff" fontSize={12.5} fontWeight={800}>{it.b}{it.u}</text>
       </g> })}
   </svg>
 }
@@ -118,13 +134,24 @@ const COL_R = ['#257de0', '#f47230', '#00b894', '#f2a600']
 function Donut({ parts }: { parts: [string, number][] }) {
   const tot = parts.reduce((s, p) => s + p[1], 0) || 1, r = 34, c = 2 * Math.PI * r
   let off = 0
-  return <svg viewBox="0 0 92 92" width={88} height={88}>{parts.map(([n, v], i) => { const L = Math.max(0, (c * v) / tot - 2), el = <circle key={n} cx={46} cy={46} r={r} fill="none" stroke={COL_R[i % 4]} strokeWidth={13} strokeDasharray={`${L} ${c - L}`} strokeDashoffset={-off} transform="rotate(-90 46 46)"><title>{n}: {Math.round((100 * v) / tot)}%</title></circle>; off += (c * v) / tot; return el })}</svg>
+  return <svg viewBox="0 0 92 92" width={88} height={88}>{parts.map(([n, v], i) => { const L = Math.max(0, (c * v) / tot - 2), el = v > 0 ? <circle key={n} cx={46} cy={46} r={r} fill="none" stroke={COL_R[i % 4]} strokeWidth={13} strokeDasharray={`0 ${c}`} strokeDashoffset={-off} transform="rotate(-90 46 46)"><animate attributeName="stroke-dasharray" from={`0 ${c}`} to={`${L} ${c - L}`} dur="1s" fill="freeze"/><title>{n}: {Math.round((100 * v) / tot)}%</title></circle> : null; off += (c * v) / tot; return el })}</svg>
 }
-function Resumen({ titulo, parts, texto }: { titulo: string, parts: [string, number][], texto: React.ReactNode }) {
+function Resumen({ titulo, parts, texto, extra }: { titulo: string, parts: [string, number][], texto: React.ReactNode, extra?: React.ReactNode }) {
   const tot = parts.reduce((s, p) => s + p[1], 0) || 1
   return <div className="pv-rs"><Donut parts={parts}/><div><h3>{titulo}</h3>
     <div className="ley">{parts.map(([n, v], i) => <span key={n}><i style={{ background: COL_R[i % 4] }}/>{n} <b>{Math.round((100 * v) / tot)}%</b></span>)}</div>
-    <p>{texto}</p></div></div>
+    <p>{texto}</p>{extra}</div></div>
+}
+/** Lo que sale al tocar una gráfica: grande y con el dato de cada punto. */
+type Det = { t: string, graf: React.ReactNode, filas: [string, string][] }
+function Detalle({ d, cerrar }: { d: Det, cerrar: () => void }) {
+  return <div className="pv-det" onClick={e => { if (e.target === e.currentTarget) cerrar() }}>
+    <div className="pv-det-c">
+      <div className="pv-det-cab"><b>{d.t}</b><button type="button" onClick={cerrar} aria-label="Cerrar">✕</button></div>
+      {d.graf}
+      <div className="pv-det-filas">{d.filas.map(([a, b], i) => <div key={i}><span>{a}</span><b>{b}</b></div>)}</div>
+    </div>
+  </div>
 }
 
 export default function Progreso() {
@@ -136,6 +163,8 @@ export default function Progreso() {
   const [error, setError] = useState(false)
   const [v, setV] = useState(0)
   const [ejF, setEjF] = useState<string | null>(null)
+  const [busca, setBusca] = useState('')
+  const [det, setDet] = useState<Det | null>(null)
   const x0 = useRef<number | null>(null)
   useEffect(() => {
     rpc('app_mi_progreso').then(({ data, error }) => { if (error) setError(true); else setD(data || { registros: [], ejercicios: {} }) })
@@ -168,23 +197,32 @@ export default function Progreso() {
     const fuerza = Object.entries(porEj).map(([id, fs]) => {
       const fechas = Object.keys(fs).sort()
       const k: 'peso' | 'reps' | 'seg' = fechas.filter(f => fs[f].peso > 0).length >= 2 ? 'peso' : fechas.filter(f => fs[f].reps > 0).length >= 2 ? 'reps' : 'seg'
-      const ps = fechas.map(f => fs[f][k]).filter(x => x > 0)
-      return { id, n: d.ejercicios?.[id]?.n || 'Ejercicio', k, ps }
-    }).filter(x => x.ps.length >= 2).sort((a, b) => (b.k === 'peso' ? 1 : 0) - (a.k === 'peso' ? 1 : 0) || b.ps.length - a.ps.length).slice(0, 4)
-    return { series, dias: diasSem.map(s => s.size), fuerza, lado, reg, cap }
+      const fp = fechas.filter(f => fs[f][k] > 0), ps = fp.map(f => fs[f][k])
+      return { id, n: d.ejercicios?.[id]?.n || 'Ejercicio', k, ps, fp }
+    }).filter(x => x.ps.length >= 2).sort((a, b) => (b.k === 'peso' ? 1 : 0) - (a.k === 'peso' ? 1 : 0) || b.ps.length - a.ps.length)
+    // Para el detalle: de qué día a qué día va cada una de las 12 semanas.
+    const semanas = Array.from({ length: 12 }, (_, i) => { const s = 11 - i, ini = new Date(hoy - (s * 7 + 6) * 864e5), fin = new Date(hoy - s * 7 * 864e5)
+      const t = (x: Date) => x.toLocaleDateString('es-ES', { day: 'numeric', month: 'short' }).replace('.', ''); return s === 0 ? 'Esta semana' : `${t(ini)} – ${t(fin)}` })
+    return { series, dias: diasSem.map(s => s.size), fuerza, semanas, lado, reg, cap }
   }, [d])
 
   // Sus valoraciones (movilidad y tests con números): de la primera vez a la última.
   const valor = useMemo(() => {
-    const out: { n: string, a: number, b: number, u: string, fa: string, fb: string }[] = []
+    const out: any[] = []
     const g = { ...agrupar(Array.isArray(mov) ? mov : [], true, false, () => true), ...agrupar(Array.isArray(tst) ? tst : [], false, false, () => true) }
     for (const zn of Object.keys(g)) for (const m of Object.values(g[zn].movs)) {
-      const ps = (m.der.length ? m.der : m.uno).slice().sort((x, y) => x.f.localeCompare(y.f))
-      if (ps.length < 2 || ps[0].f === ps[ps.length - 1].f) continue
       const u = esGrados(m.uni) ? '°' : m.uni ? ' ' + m.uni : ''
-      out.push({ n: `${m.item}${m.der.length ? ' (der.)' : ''}`.slice(0, 34), a: Math.round(ps[0].v * 10) / 10, b: Math.round(ps[ps.length - 1].v * 10) / 10, u, fa: ps[0].f, fb: ps[ps.length - 1].f })
+      const grupo: Val[] = []
+      for (const [lista, lado] of [[m.der, 'derecha'], [m.izq, 'izquierda'], [m.uno, '']] as const) {
+        const ps = lista.slice().sort((x, y) => x.f.localeCompare(y.f))
+        if (ps.length < 2 || ps[0].f === ps[ps.length - 1].f) continue
+        grupo.push({ n: `${m.item.slice(0, 26)}${lado ? ' · ' + lado : ''}`, a: Math.round(ps[0].v * 10) / 10, b: Math.round(ps[ps.length - 1].v * 10) / 10, u, fa: ps[0].f, fb: ps[ps.length - 1].f })
+      }
+      if (grupo.length) out.push(grupo)
     }
-    return out.sort((x, y) => (y.b - y.a) / Math.max(1, Math.abs(y.a)) - (x.b - x.a) / Math.max(1, Math.abs(x.a))).slice(0, 4)
+    // Las medidas que más han cambiado primero; derecha e izquierda siempre juntas.
+    const cambio = (g: Val[]) => Math.max(...g.map(x => (x.b - x.a) / Math.max(1, Math.abs(x.a))))
+    return (out as unknown as Val[][]).sort((x, y) => cambio(y) - cambio(x)).slice(0, 3).flat()
   }, [mov, tst])
 
   if (error) return <><main className="capp-col capp-con-nav capp-prog3"><div className="capp-vacio">Aún no está listo. Vuelve en un rato.</div></main><Navegacion/></>
@@ -194,6 +232,8 @@ export default function Progreso() {
   const meta: number | null = sem?.meta || null
   const cumplidas = meta ? datos.dias.filter(x => x >= meta).length : 0
   const fz = datos.fuerza.find(f => f.id === ejF) || datos.fuerza[0]
+  const sinAc = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+  const encontrados = busca.trim() ? datos.fuerza.filter(f => sinAc(f.n).includes(sinAc(busca.trim()))).slice(0, 8) : []
   const uniF = fz ? (fz.k === 'peso' ? ' kg' : fz.k === 'seg' ? ' s' : '') : ''
   const pagado = opc?.solo_app === true
   const tot = (o: Record<string, number>) => Object.values(o).reduce((x, y) => x + y, 0)
@@ -202,38 +242,50 @@ export default function Progreso() {
   const velos: { t: string, tag?: string, claro?: boolean, c: React.ReactNode }[] = []
   velos.push({ t: 'Tu evolución', c: <>
     <div className="pv-hero"><b>{a4 > 0 && b4 > 0 ? pctTxt(a4, b4) : `${s[11]}`}</b><span>{a4 > 0 && b4 > 0 ? (b4 >= a4 ? 'entrenas más que hace 3 meses' : 'menos que hace 3 meses: ¡a por ello!') : 'series esta semana'}</span></div>
-    <Area vals={s} ini="hace 12 semanas" fin="esta semana"/>
+    <Area vals={s} ini="hace 12 semanas" fin="esta semana" onToca={() => setDet({ t: 'Lo que entrenaste cada semana', graf: <Area vals={s} ini="hace 12 semanas" fin="esta semana" alto={220}/>,
+      filas: datos.semanas.map((w, k) => [w, datos.dias[k] ? `${datos.dias[k]} ${datos.dias[k] === 1 ? 'día' : 'días'} · ${s[k]} series` : '—'] as [string, string]).reverse() })}/>
     <p className="pv-exp">Cada punto es todo lo que trabajaste esa semana (series). {b4 >= a4 ? <b>Va hacia arriba: estás progresando.</b> : 'Si sube, estás progresando.'}</p></> })
   if (fz) velos.push({ t: 'Tu fuerza', c: <>
-    {datos.fuerza.length > 1 && <div className="pv-chips">{datos.fuerza.map(f => <button key={f.id} type="button" className={f.id === fz.id ? 'on' : ''} onClick={() => setEjF(f.id)}>{f.n}</button>)}</div>}
+    {datos.fuerza.length > 1 && <div className="pv-chips">{datos.fuerza.slice(0, 4).concat(datos.fuerza.slice(0, 4).some(f => f.id === fz.id) ? [] : [fz]).map(f => <button key={f.id} type="button" className={f.id === fz.id ? 'on' : ''} onClick={() => setEjF(f.id)}>{f.n}</button>)}</div>}
+    {datos.fuerza.length > 4 && <div className="pv-busca">
+      <input value={busca} onChange={e => setBusca(e.target.value)} placeholder={`🔍 Buscar entre tus ${datos.fuerza.length} ejercicios`}/>
+      {busca.trim() && <div className="pv-busca-r">{encontrados.length ? encontrados.map(f => <button key={f.id} type="button" onClick={() => { setEjF(f.id); setBusca('') }}>{f.n}</button>) : <span>No hay ninguno con ese nombre.</span>}</div>}
+    </div>}
     <div className="pv-hero"><b>{pctTxt(fz.ps[0], fz.ps[fz.ps.length - 1])}</b><span>{fz.k === 'peso' ? 'más peso' : fz.k === 'seg' ? 'más tiempo' : 'más repeticiones'} que la primera vez</span></div>
-    <Area vals={fz.ps} ini="1ª vez" fin="última" uni={uniF}/>
+    <Area vals={fz.ps} ini="1ª vez" fin="última" uni={uniF} onToca={() => setDet({ t: fz.n, graf: <Area vals={fz.ps} ini="1ª vez" fin="última" uni={uniF} alto={220}/>,
+      filas: fz.fp.map((f, k) => [dmy(f), `${fz.ps[k]}${uniF}`] as [string, string]).reverse() })}/>
     <p className="pv-exp">{fz.n}: de {fz.ps[0]}{uniF} a <b>{fz.ps[fz.ps.length - 1]}{uniF}</b>.{datos.fuerza.length > 1 ? ' Toca otro ejercicio arriba.' : ''}</p></> })
   velos.push({ t: 'Tu constancia', c: <>
     <div className="pv-hero">{meta ? <><b>{cumplidas} de 12</b><span>semanas cumpliste tu meta{sem?.racha > 1 ? ` · 🔥 ${sem.racha} seguidas` : ''}</span></> : <><b>{datos.dias.reduce((x, y) => x + y, 0)}</b><span>días entrenados en 12 semanas</span></>}</div>
-    <BarrasMeta vals={datos.dias} meta={meta}/>
+    <BarrasMeta vals={datos.dias} meta={meta} onToca={() => setDet({ t: 'Días que entrenaste cada semana', graf: <BarrasMeta vals={datos.dias} meta={meta}/>,
+      filas: datos.semanas.map((w, k) => [w, `${datos.dias[k]} ${datos.dias[k] === 1 ? 'día' : 'días'}${meta && datos.dias[k] >= meta ? ' ✓' : ''}`] as [string, string]).reverse() })}/>
     <p className="pv-exp">{meta ? <>La línea de puntos es tu meta ({meta} {meta === 1 ? 'día' : 'días'}). En dorado, las semanas que la cumpliste.</> : <>Ponte una meta en Entreno → Mi meta de la semana y verás aquí si la cumples.</>}</p></> })
   if (valor.length) velos.push({ t: 'Tus valoraciones', tag: '🏢 Centro y cámara', c: <>
     <div className="pv-hero"><b>{valor.filter(x => x.b > x.a).length} de {valor.length}</b><span>medidas han mejorado</span></div>
     <Pendiente items={valor}/>
-    <p className="pv-exp">De la primera vez que se midió a la última. En dorado, lo que ha subido.</p></> })
+    <p className="pv-exp">De la primera vez que se midió a la última, cada lado por separado. En dorado, lo que ha subido.</p></> })
   velos.push({ t: 'Tu plan', tag: '⭐ Entreno a distancia', c: pagado
     ? <><div className="pv-hero"><b>Tu camino</b><span>tu entrenador te sigue desde el centro</span></div><Link href="/app/camino" className="pv-link">Ir a mi camino ›</Link></>
     : <><div className="pv-bloq"><Area vals={[10, 12, 13, 15, 16, 18]} ini="inicio" fin="hoy"/></div>
       <p className="pv-exp"><b>🔒 Con el entreno a distancia</b> verás aquí tu plan, tus fases y cómo progresas con tu entrenador.</p>
       <Link href="/app/casa" className="pv-link">Saber más ›</Link></> })
-  const bi = pct(datos.lado, 'Bilateral'), ex = pct(datos.reg, 'Excéntrico'), iso = pct(datos.reg, 'Isométrico')
+  const bi = pct(datos.lado, 'Bilateral'), alt = pct(datos.lado, 'Alterno'), ex = pct(datos.reg, 'Excéntrico'), iso = pct(datos.reg, 'Isométrico')
+  // Siempre los tres, aunque uno esté a 0 %: así se ve lo que falta.
+  const tres = (o: Record<string, number>, ks: string[]) => ks.map(k => [k, o[k] || 0]) as [string, number][]
   const capOrden = Object.entries(datos.cap).sort((x, y) => y[1] - x[1])
   velos.push({ t: 'Tu resumen', claro: true, c: <>
-    {tot(datos.lado) > 0 && <Resumen titulo={bi >= .6 ? 'Sobre todo con los dos lados a la vez' : bi <= .3 ? 'Mucho trabajo a un lado' : 'Bien repartido entre lados'} parts={Object.entries(datos.lado) as [string, number][]}
-      texto={bi >= .6 ? <>Con los dos lados mueves más peso y ganas fuerza general. <b>Mete algo más a una pierna o un brazo</b>: corrige diferencias entre lados y mejora el equilibrio.</> : bi <= .3 ? <>Trabajar un lado cada vez corrige diferencias y mejora el equilibrio. <b>Añade algo a dos lados</b> para cargar más peso.</> : <>Combinas lo mejor de cada uno: fuerza con los dos lados y equilibrio con uno. <b>Sigue así.</b></>}/>}
-    {tot(datos.reg) > 0 && <Resumen titulo={ex + iso < .2 ? 'Casi todo subiendo el peso' : 'Ejecuciones variadas'} parts={Object.entries(datos.reg) as [string, number][]}
-      texto={ex < .1 ? <>Bajar despacio (excéntrico) es lo que más protege tendones y músculos y más fuerza da. <b>Prueba a bajar en 3 segundos</b> en algún ejercicio.</> : iso < .1 ? <>Mantener la postura (isométrico) da estabilidad a las articulaciones. <b>Añade alguna plancha o aguante</b>.</> : <>Combinas subir, bajar y aguantar: así el músculo y el tendón se adaptan mejor. <b>Muy bien.</b></>}/>}
+    {tot(datos.lado) > 0 && <Resumen titulo={bi >= .6 ? 'Sobre todo con los dos lados a la vez' : bi <= .3 ? 'Mucho trabajo a un lado' : 'Bien repartido entre lados'} parts={tres(datos.lado, ['Bilateral', 'Unilateral', 'Alterno'])}
+      texto={<>{bi >= .6 ? <>Con los dos lados mueves más peso y ganas fuerza general. <b>Mete 1 o 2 ejercicios a una pierna o un brazo en cada entreno</b> (zancada, remo a una mano…): 3 series de 8 a 10 por lado, empezando por el lado más flojo. Así corriges diferencias entre lados.</> : bi <= .3 ? <>Trabajar un lado cada vez corrige diferencias y mejora el equilibrio. <b>Añade 1 o 2 ejercicios con los dos lados a la vez</b> (sentadilla, press, remo): 3 o 4 series de 6 a 10 con más peso.</> : <>Combinas fuerza con los dos lados y equilibrio con uno. <b>Sigue así.</b></>}
+        {alt < .05 && <> <b>Prueba alguno alterno</b> (un lado y luego el otro sin parar, como la zancada alterna): 3 series de 10 a 12 contando los dos lados. Mejora la coordinación.</>}</>}/>}
+    {tot(datos.reg) > 0 && <Resumen titulo={ex + iso < .2 ? 'Casi todo subiendo el peso' : 'Ejecuciones variadas'} parts={tres(datos.reg, ['Concéntrico', 'Excéntrico', 'Isométrico'])}
+      texto={ex < .1 ? <>Te falta <b>trabajo excéntrico</b> (frenar el peso al bajar): es lo que más protege tendones y músculos y más fuerza da. <b>Haz 1 o 2 ejercicios por entreno así: subes en 1 segundo y bajas en 4 a 6 segundos.</b> 3 o 4 series de 6 a 8 repeticiones, con un peso que puedas frenar hasta abajo.</>
+        : iso < .1 ? <>Te falta <b>trabajo isométrico</b> (aguantar quieto en una postura): da estabilidad a las articulaciones. <b>Añade 1 o 2 aguantes por entreno</b> (plancha, sentadilla en pared, puente): 3 o 4 series de 20 a 45 segundos, descansando lo mismo.</>
+        : <>Combinas subir, bajar y aguantar: así el músculo y el tendón se adaptan mejor. <b>Muy bien, sigue así.</b></>}/>}
     {capOrden.length > 0 && <Resumen titulo={`Vas a mejorar sobre todo: ${capOrden[0][0].toLowerCase()}`} parts={capOrden as [string, number][]}
-      texto={capOrden[0][0] === 'Fuerza' ? <>Bien para el día a día, los huesos y las articulaciones. {!datos.cap['Resistencia'] || pct(datos.cap, 'Resistencia') < .15 ? <>Un poco más de <b>resistencia</b> te dejaría más compensado.</> : null}</>
-        : capOrden[0][0] === 'Hipertrofia' ? <>Ganas músculo, lo que protege tus articulaciones y acelera el metabolismo. {pct(datos.cap, 'Fuerza') < .15 ? <>Mete algo de <b>fuerza</b> (menos repeticiones, más peso).</> : null}</>
-        : capOrden[0][0] === 'Resistencia' ? <>Aguantas más sin cansarte. Para equilibrar, añade algo de <b>fuerza</b> con más peso.</>
-        : <>Ganas movilidad. Combínala con <b>fuerza</b> para que ese rango te sirva.</>}/>}
+      texto={capOrden[0][0] === 'Fuerza' ? <>Bien para el día a día, los huesos y las articulaciones. Para seguir ganando: 3 a 5 series de 4 a 6 repeticiones, pesado, descansando 2 a 3 minutos. {!datos.cap['Resistencia'] || pct(datos.cap, 'Resistencia') < .15 ? <><b>Te falta resistencia:</b> 1 bloque por semana de 2 o 3 series de 15 a 20 repeticiones con poco descanso (30 a 45 segundos), o 20 minutos de cardio.</> : null}</>
+        : capOrden[0][0] === 'Hipertrofia' ? <>Ganas músculo, lo que protege tus articulaciones y acelera el metabolismo: 3 o 4 series de 8 a 12, acabando a 1 o 2 repeticiones de no poder más. {pct(datos.cap, 'Fuerza') < .15 ? <><b>Te falta fuerza:</b> en 1 ejercicio por entreno haz 4 series de 4 a 6 con más peso, descansando 2 a 3 minutos.</> : null}</>
+        : capOrden[0][0] === 'Resistencia' ? <>Aguantas más sin cansarte. <b>Te falta fuerza:</b> en 1 o 2 ejercicios por entreno haz 3 o 4 series de 5 a 8 con más peso, descansando 2 minutos.</>
+        : <>Ganas movilidad. <b>Combínala con fuerza</b> para que ese rango te sirva: 2 ejercicios por entreno en el rango nuevo, 3 series de 8 a 10 despacio.</>}/>}
     {!tot(datos.lado) && !tot(datos.reg) && !capOrden.length && <p className="pv-exp" style={{ color: 'var(--gris)' }}>Cuando lleves unos cuantos entrenos, aquí te contaremos cómo entrenas y qué te conviene.</p>}
   </> })
 
@@ -242,12 +294,13 @@ export default function Progreso() {
   return (
     <>
       <main className={`capp-col capp-con-nav capp-prog3 ${V.claro ? 'claro' : ''}`} data-sin-deslizar
-        onTouchStart={e => { x0.current = (e.target as HTMLElement).closest?.('.pv-chips') ? null : e.touches[0].clientX }}
+        onTouchStart={e => { x0.current = (e.target as HTMLElement).closest?.('.pv-chips, .pv-busca, .pv-det') ? null : e.touches[0].clientX }}
         onTouchEnd={e => { if (x0.current == null) return; const dx = e.changedTouches[0].clientX - x0.current; x0.current = null; if (Math.abs(dx) > 50) pasa(dx < 0 ? 1 : -1) }}>
         <div className="pv-cab"><button type="button" onClick={() => pasa(-1)} aria-label="Anterior">‹</button><h1>{V.t}</h1><button type="button" onClick={() => pasa(1)} aria-label="Siguiente">›</button></div>
         <div className="pv-puntos">{velos.map((_, k) => <i key={k} className={k === i ? 'on' : ''} onClick={() => setV(k)}/>)}</div>
         {V.tag && <div className="pv-tag">{V.tag}</div>}
-        {V.c}
+        <div key={`${i}-${fz?.id || ''}`}>{V.c}</div>
+        {det && <Detalle d={det} cerrar={() => setDet(null)}/>}
       </main>
       <Navegacion/>
     </>
