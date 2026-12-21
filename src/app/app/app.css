@@ -1612,3 +1612,8 @@ html:has(.capp),html:has(.capp) body{height:auto;min-height:100%}
 .capp-elige .pv-cm{cursor:pointer;text-align:center}.capp-elige .pv-cm .cromo{width:100%;pointer-events:none}.capp-elige .pv-cm .cromo .num{display:none}
 .capp-elige .pv-cm small{display:block;font-size:10.5px;font-weight:800;color:#3F8F95;margin-top:3px}
 .capp-elige .listo{flex:none;margin-top:8px}
+/* Crea tus entrenamientos: cuatro cuadrados (21 dic) */
+.capp-ent4{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.capp-ent4>a,.capp-ent4>button{display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;aspect-ratio:1/0.9;border:0;border-radius:18px;background:var(--blanco);padding:14px;text-decoration:none;color:var(--tinta);font-family:inherit;text-align:left;cursor:pointer;box-shadow:0 2px 10px rgba(0,0,0,.06)}
+.capp-ent4 .capp-ico{width:38px;height:38px}.capp-ent4 b{font-size:15px;line-height:1.2;margin-top:auto}.capp-ent4 small{font-size:12px;color:var(--gris);margin-top:3px}
+.capp-ent4>button.on{box-shadow:inset 0 0 0 2px #3F8F95,0 2px 10px rgba(0,0,0,.06)}

@@ -11,7 +11,6 @@ import Ico from '../Ico'
 import Servicios from '../Servicios'
 import { OCULTAR_SESIONES } from '../activas'
 import RegistroHecho from '../RegistroHecho'
-import TuSemana from '../TuSemana'
 
 // 🏠 EN CASA (sql/app-21). Su semana: clases en el centro y sesiones cortas para casa que
 // le pone el equipo. Cada ejercicio con su 3D; apunta cada serie por repeticiones o por
@@ -135,9 +134,14 @@ export default function EnCasa() {
         </section>
         <section className="capp-ent-blq">
           <h3>Crea tus entrenamientos</h3><p>Hazlos tú, a tu ritmo y con tu material.</p>
-          <Link href="/app/entrenar/hazme" className="capp-ent-op"><i><Ico n="i_brillo"/></i><span>Hazme una sesión a mi medida</span><b>›</b></Link>
-          <Link href="/app/entrenar/sesion" className="capp-ent-op"><i>＋</i><span>Crear mi sesión con mis ejercicios</span><b>›</b></Link>
-          {fila('mias', '📋', 'Mis sesiones', mias.length ? `(${mias.length})` : '')}
+          {/* CUATRO CUADRADOS (Manu, 21 dic): arriba hazme / crear; abajo mis sesiones / ajustar.
+              La meta de la semana sale de aquí (es programación: irá en otro bloque más adelante). */}
+          <div className="capp-ent4">
+            <Link href="/app/entrenar/hazme"><Ico n="i_brillo"/><b>Hazme una sesión a mi medida</b><small>Con tus ajustes</small></Link>
+            <Link href="/app/entrenar/sesion"><Ico n="i_nota"/><b>Crear mi sesión con mis ejercicios</b><small>Tú eliges</small></Link>
+            <button type="button" className={abre === 'mias' ? 'on' : ''} onClick={() => setAbre(a => a === 'mias' ? null : 'mias')}><Ico n="i_lista"/><b>Mis sesiones</b><small>{mias.length ? `${mias.length} guardadas` : 'Aún ninguna'}</small></button>
+            <button type="button" className={abre === 'ajustes' ? 'on' : ''} onClick={() => setAbre(a => a === 'ajustes' ? null : 'ajustes')}><Ico n="i_medidor"/><b>Ajustar mi entrenamiento</b><small>Días, tiempo y material</small></button>
+          </div>
           {abre === 'mias' && <div className="capp-ent-dentro">
             {/* MIS SESIONES, más compactas y cada una con su color (21 dic). */}
             {mias.map((s: any, k: number) => (
@@ -148,9 +152,6 @@ export default function EnCasa() {
               </div>))}
             {!mias.length && <div className="capp-vacio">Aún no has creado ninguna. Prueba «Hazme una sesión» o crea la tuya.</div>}
           </div>}
-          {fila('meta', '🎯', 'Mi meta de la semana')}
-          {abre === 'meta' && <div className="capp-ent-dentro"><TuSemana/></div>}
-          {fila('ajustes', '🧰', 'Mi material y mi tiempo')}
           {abre === 'ajustes' && <div className="capp-ent-dentro"><Prefs p={d.prefs} onHecho={cargar}/></div>}
         </section>
 
