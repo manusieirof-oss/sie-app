@@ -2,12 +2,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { rpc, guardado } from '../rapido'
 import Navegacion from '../Navegacion'
-import { PATRONES, SEMANAS, calcularProgreso } from '../calcProgreso'
 import Link from 'next/link'
-import Figura from '../Figura'
 import { zonaDe, ZONAS_CAMARA, esTestCamara } from '../autoTests'
-import { deCasa, mejorDe } from '../series'
-import Ico from '../Ico'
+import { mejorDe } from '../series'
 import { capacidadPorReps } from '@/lib/capacidades'
 import CromoMini, { useAlbum } from './CromoMini'
 import TuPlan from './TuPlan'
@@ -28,60 +25,6 @@ const TXT: Record<string, Record<string, string>> = {
 // TU PROGRESO: una gráfica cada vez, como un velo que se pasa (flechas o deslizando sobre
 // ella). En músculos y articulaciones: series o porcentaje, y al tocar uno, sus últimas
 // 12 semanas. La fuerza de cada ejercicio va en su cromo (álbum). Datos: app_mi_progreso().
-/** Barras de músculos o articulaciones: series o %, y al tocar una, su gráfica semanal. */
-function Lista({ o, sem }: { o: Record<string, number>, sem: Record<string, number[]> }) {
-  const [pct, setPct] = useState(false)
-  const [abierta, setAbierta] = useState<string | null>(null)
-  // Los 10 primeros y, con «Ver todos», el resto: antes los demás no salían nunca.
-  const [todos, setTodos] = useState(false)
-  const todas = Object.entries(o).sort((a, b) => b[1] - a[1])
-  const xs = todos ? todas : todas.slice(0, 10), max = Math.max(1, ...xs.map(x => x[1])), tot = Object.values(o).reduce((s, n) => s + n, 0)
-  if (!xs.length) return <p className="vacio">Aún no hay nada aquí.</p>
-  return <>
-    <div className="modo"><button type="button" className={!pct ? 'on' : ''} onClick={() => setPct(false)}>Series</button><button type="button" className={pct ? 'on' : ''} onClick={() => setPct(true)}>% de tu entreno</button></div>
-    {xs.map(([k, n]) => {
-      const s = sem[k] || Array(SEMANAS).fill(0), smax = Math.max(1, ...s)
-      return <div key={k} className={'pbx' + (abierta === k ? ' abierta' : '')}>
-        <button type="button" className="pb" onClick={() => setAbierta(abierta === k ? null : k)}>
-          <span>{k}</span><div className="b"><i style={{ width: `${(100 * n) / max}%` }}/></div><em>{pct ? `${Math.round((100 * n) / tot)}%` : n}</em></button>
-        {abierta === k && <div className="semanas">
-          <div className="cols">{s.map((v, i) => <i key={i} style={{ height: `${Math.max(3, (100 * v) / smax)}%` }} title={`${v} series`}/>)}</div>
-          <small>Series por semana · últimas 12 semanas (la de la derecha es esta)</small>
-        </div>}
-      </div>
-    })}
-    {todas.length > 10 && <div className="modo" style={{ marginTop: 8 }}><button type="button" onClick={() => setTodos(!todos)}>{todos ? 'Ver solo los 10 primeros' : `Ver todos (${todas.length})`}</button></div>}
-    <p className="nota">Toca uno para ver cómo lo has trabajado semana a semana.</p>
-  </>
-}
-
-// DOS PESTAÑAS: «Lo tuyo» (lo que hace por su cuenta: entrenos en casa o con la app y lo
-// que se mide con la cámara) y «En el centro» (todo: también las clases, la movilidad del
-// centro, la fuerza del DynaMo y los demás tests con números de su ficha).
-const VELOS_TUYO = ['Tu constancia', 'Tu movilidad', 'Patrones de movimiento', 'Músculos']
-const VELOS_CENTRO = ['Patrones de movimiento', 'Cómo entrenas', 'Músculos', 'Articulaciones', 'Movilidad', 'Fuerza', 'Tests']
-const COLORES = ['#3F8F95', '#F2B33D', '#8FC5A6', '#A9B6D8', '#E0894A', '#C792C8', '#9A9C97']
-
-function Patrones({ c }: { c: any }) {
-  const max = Math.max(1, ...PATRONES.map(p => c.pat.cur[p.k] || 0)), tot = PATRONES.reduce((s, p) => s + (c.pat.cur[p.k] || 0), 0)
-  if (!tot) return <p className="vacio">Aún no hay nada aquí.</p>
-  return <>{PATRONES.map(p => {
-    const n = c.pat.cur[p.k] || 0, a = c.pat.prev[p.k] || 0, poco = tot > 0 && n / tot < .12
-    const t = !n ? '' : !a ? 'nuevo' : Math.round((100 * (n - a)) / a)
-    return <div key={p.k} className="patron">
-      <div className="tt"><b>{p.t}</b><em className={poco ? 'dn' : typeof t === 'number' && t > 0 ? 'up' : ''}>{n} series{poco ? ' · poco' : typeof t === 'number' ? (t > 0 ? ` · +${t}%` : t < 0 ? ` · ${t}%` : '') : t ? ` · ${t}` : ''}</em></div>
-      <div className="b"><i style={{ width: `${(100 * n) / max}%`, background: poco ? '#E0894A' : undefined }}/></div>
-      <small>{p.c}</small>
-    </div>
-  })}<p className="nota">El % compara con los 3 meses anteriores. En naranja, lo que menos trabajas.</p></>
-}
-
-/* ============================================================================
-   TU PROGRESO EN VELOS (maqueta de Manu, 21 dic): una tarjeta cada vez, con un número
-   grande que ya dice si va a mejor y UNA gráfica que sube. Igual para todos; la de sus
-   valoraciones y la del plan a distancia, solo si las tiene. Al final, su resumen: cómo
-   entrena (lado, ejecución, capacidades) y qué le conviene.
-   ========================================================================== */
 const dia = (f: string) => new Date(f + 'T12:00:00').getTime()
 const pctTxt = (a: number, b: number) => { const p = Math.round(((b - a) / a) * 100); return (p > 0 ? '+' : '') + p + ' %' }
 
@@ -216,6 +159,7 @@ export default function Progreso() {
   const [error, setError] = useState(false)
   const [v, setV] = useState(0)
   const [ejF, setEjF] = useState<string | null>(null)
+  const [zonaM, setZonaM] = useState<string | null>(null)
   const [det, setDet] = useState<Det | null>(null)
   const x0 = useRef<number | null>(null)
   useEffect(() => {
@@ -280,23 +224,30 @@ export default function Progreso() {
       }
       const conDato = cands.filter(c => serie(c.id)).sort((x, y) => Object.keys(porEj[y.id]).length - Object.keys(porEj[x.id]).length)
       const id = conDato.some(c => c.id === ancSel[k]) ? ancSel[k] : conDato[0]?.id
-      return { k, t, cands, conDato: conDato.map(c => c.id), ser: id ? serie(id) : null }
+      const vacio = ancSel[k] && !conDato.some(c => c.id === ancSel[k]) ? cands.find(c => c.id === ancSel[k]) || null : null
+      return { k, t, cands, conDato: conDato.map(c => c.id), ser: id ? serie(id) : null, vacio }
     })
     return { series, dias: diasSem.map(s => s.size), veces: Object.fromEntries(Object.entries(porEj).map(([id, fs]) => [id, Object.keys(fs).length])) as Record<string, number>, fuerza, anclas, semanas, lado, reg, cap, estira, masaje, aer }
   }, [d, anc, ancSel])
 
-  // Sus valoraciones (movilidad y tests con números): una fila por medida, con sus lados.
+  // TU MOVILIDAD (cámara y centro, por zonas) y TUS TESTS (los demás tests con números).
+  const ord = (l: any[]) => l.map(x => ({ f: x.f, v: x.v })).sort((x, y) => x.f.localeCompare(y.f))
+  const cambio = (fl: Fila) => Math.max(...lados(fl).map(([ps]) => (ps[ps.length - 1].v - ps[0].v) / Math.max(1, Math.abs(ps[0].v))))
+  const movZ = useMemo(() => {
+    const g = agrupar(Array.isArray(mov) ? mov : [], true, false, () => true), out: Record<string, Fila[]> = {}
+    for (const zn of Object.keys(g)) out[zn] = Object.values(g[zn].movs).map(m => ({ n: m.item.slice(0, 40), u: esGrados(m.uni) ? '°' : ' ' + m.uni, izq: ord(m.izq), der: ord(m.der), uno: ord(m.uno) }))
+      .filter(fl => fl.izq.length + fl.der.length + fl.uno.length > 0)
+    return out
+  }, [mov]) // eslint-disable-line react-hooks/exhaustive-deps
   const valor = useMemo(() => {
     const out: Fila[] = []
-    const g = { ...agrupar(Array.isArray(mov) ? mov : [], true, false, () => true), ...agrupar(Array.isArray(tst) ? tst : [], false, false, () => true) }
-    const ord = (l: any[]) => l.map(x => ({ f: x.f, v: x.v })).sort((x, y) => x.f.localeCompare(y.f))
-    for (const zn of Object.keys(g)) for (const m of Object.values(g[zn].movs)) {
-      const fl: Fila = { n: m.item.slice(0, 30), u: esGrados(m.uni) ? '°' : m.uni ? ' ' + m.uni : '', izq: ord(m.izq), der: ord(m.der), uno: ord(m.uno) }
+    const g = agrupar(Array.isArray(tst) ? tst : [], false, false, t => !esTestCamara(t))
+    for (const tn of Object.keys(g)) for (const m of Object.values(g[tn].movs)) {
+      const fl: Fila = { n: `${tn.replace(/ · (fuerza|movilidad)$/i, '')} · ${m.item}`.slice(0, 44), u: esGrados(m.uni) ? '°' : m.uni ? ' ' + m.uni : '', izq: ord(m.izq), der: ord(m.der), uno: ord(m.uno) }
       if (lados(fl).length) out.push(fl)
     }
-    const cambio = (fl: Fila) => Math.max(...lados(fl).map(([ps]) => (ps[ps.length - 1].v - ps[0].v) / Math.max(1, Math.abs(ps[0].v))))
     return out.sort((x, y) => cambio(y) - cambio(x))
-  }, [mov, tst])
+  }, [tst]) // eslint-disable-line react-hooks/exhaustive-deps
 
   if (error) return <><main className="capp-col capp-con-nav capp-prog3"><div className="capp-vacio">Aún no está listo. Vuelve en un rato.</div></main><Navegacion/></>
   if (!datos) return <><main className="capp-col capp-con-nav capp-prog3"><div className="capp-vacio">Un momento…</div></main><Navegacion/></>
@@ -318,22 +269,31 @@ export default function Progreso() {
     <p className="pv-exp">Cada punto es todo lo que trabajaste esa semana (series). {b4 >= a4 ? <b>Va hacia arriba: estás progresando.</b> : 'Si sube, estás progresando.'}</p></> })
   /* Elegir con qué ejercicio se mide una prueba: sus ejercicios en cromos; los que ya ha hecho
      se pueden elegir, los demás dicen que los haga para empezar a medir. */
+  velos.push({ t: 'Tu constancia', c: <>
+    <div className="pv-hero">{meta ? <><b>{cumplidas} de 12</b><span>semanas cumpliste tu meta{sem?.racha > 1 ? ` · 🔥 ${sem.racha} seguidas` : ''}</span></> : <><b>{datos.dias.reduce((x, y) => x + y, 0)}</b><span>días entrenados en 12 semanas</span></>}</div>
+    <BarrasMeta vals={datos.dias} meta={meta} onToca={() => setDet({ t: 'Días que entrenaste cada semana', graf: <BarrasMeta vals={datos.dias} meta={meta}/>,
+      filas: datos.semanas.map((w, k) => [w, `${datos.dias[k]} ${datos.dias[k] === 1 ? 'día' : 'días'}${meta && datos.dias[k] >= meta ? ' ✓' : ''}`] as [string, string]).reverse() })}/>
+    <p className="pv-exp">{meta ? <>La línea de puntos es tu meta ({meta} {meta === 1 ? 'día' : 'días'}). En dorado, las semanas que la cumpliste.</> : <>Ponte una meta en Entreno → Mi meta de la semana y verás aquí si la cumples.</>}</p></> })
   const elegirPrueba = (a: typeof datos.anclas[number]) => setDet({ t: `Medir: ${a.t.toLowerCase()}`, filas: [],
-    graf: <p className="pv-exp" style={{ marginTop: 0 }}>{a.conDato.length ? 'Elige con cuál quieres ver tu progreso.' : 'Aún no tienes datos. Haz uno de estos en tus entrenos (2 veces o más), o autovalórate en ¿Cómo estás? › Autovalórate › Fuerza, y aquí verás cómo progresa tu fuerza.'}</p>,
+    graf: <p className="pv-exp" style={{ marginTop: 0 }}>{a.conDato.length ? 'Elige cuál quieres ver.' : 'Aún no tienes datos de esta prueba. Elige uno para ver qué te falta.'}</p>,
     cuerpo: <div className="pv-cromos">{a.cands.map((c: any) => { const ok = a.conDato.includes(c.id)
       const v = datos.veces[c.id] || 0
       return <CromoMini key={c.id} id={c.id} alb={alb} img={c.img} n={c.n} on={a.ser?.id === c.id} pie={ok ? (a.ser?.id === c.id ? '✓ midiendo' : 'tienes datos') : v ? (a.k === 'core' ? 'sin segundos apuntados' : 'sin peso ni repeticiones') : 'aún sin hacer'}
-        onClick={() => { if (ok) { elegirAncla(a.k, c.id); setEjF(c.id); setDet(null) } else window.location.href = `/app/autovalorar/fuerza?e=${c.id}` }}/> })}</div> })
+        onClick={() => { elegirAncla(a.k, c.id); setEjF(c.id); setDet(null) }}/> })}</div> })
   // El «álbum» de sus ejercicios, para ver la gráfica de cualquiera.
   const verAlbum = () => setDet({ t: 'Tus ejercicios', filas: [], graf: <p className="pv-exp" style={{ marginTop: 0 }}>Toca uno para ver cómo has progresado.</p>,
     cuerpo: <div className="pv-cromos">{datos.fuerza.map(f => <CromoMini key={f.id} id={f.id} alb={alb} img={f.img} n={f.n} on={!!fz && fz.id === f.id}
       pie={`${datos.veces[f.id] || 0} veces`} onClick={() => { setEjF(f.id); setDet(null) }}/>)}</div> })
+  const vacio = datos.anclas.find(a => a.vacio && a.vacio.id === ejF)
   const anclaDe = fz ? datos.anclas.find(a => a.ser?.id === fz.id) : undefined
   velos.push({ t: 'Tu fuerza', c: <>
-    <div className="pv-anclas">{datos.anclas.map(a => { const on = a.ser && fz && a.ser.id === fz.id
+    <div className="pv-anclas">{datos.anclas.map(a => { const on = vacio ? vacio.k === a.k : a.ser && fz && a.ser.id === fz.id
       return <button key={a.k} type="button" className={`${on ? 'on' : ''} ${a.ser ? '' : 'sin'}`} onClick={() => a.ser && !on ? setEjF(a.ser.id) : elegirPrueba(a)}>
         <span>{a.t}</span><b>{a.ser ? pctTxt(a.ser.ps[0], a.ser.ps[a.ser.ps.length - 1]) : '+ elegir'}</b></button> })}</div>
-    {fz ? <>
+    {vacio ? <div className="pv-vacio">
+      <b>{vacio.vacio.n}</b><p>Aún no tienes datos de este ejercicio. Hazlo en tus entrenos (2 veces o más) o autovalórate, y aquí verás cómo progresa tu fuerza.</p>
+      <div><Link href={`/app/autovalorar/fuerza?e=${vacio.vacio.id}`} className="pv-link">💪 Autovalorarme con este ›</Link> · <button type="button" className="pv-mini" onClick={() => elegirPrueba(vacio)}>cambiar</button></div>
+    </div> : fz ? <>
       <div className="pv-hero"><b>{pctTxt(fz.ps[0], fz.ps[fz.ps.length - 1])}</b><span>{fz.k === 'rm' ? 'más fuerza' : fz.k === 'peso' ? 'más peso' : fz.k === 'seg' ? 'más tiempo' : 'más repeticiones'} que la primera vez</span></div>
       <Area vals={fz.ps} ini="1ª vez" fin="última" uni={uniF} onToca={() => setDet({ t: fz.n, graf: <Area vals={fz.ps} ini="1ª vez" fin="última" uni={uniF} alto={220}/>,
         filas: fz.fp.map((f: string, k: number) => [dmy(f), `${fz.ps[k]}${uniF}`] as [string, string]).reverse() })}/>
@@ -341,20 +301,29 @@ export default function Progreso() {
     </> : <p className="pv-exp">Estas son tus 6 pruebas de fuerza. Toca una para ver qué ejercicios sirven para medirla.</p>}
     {datos.fuerza.length > 0 && <button type="button" className="pv-otro" onClick={verAlbum}>🃏 Ver otro de tus {datos.fuerza.length} ejercicios</button>}
   </> })
-  velos.push({ t: 'Tu constancia', c: <>
-    <div className="pv-hero">{meta ? <><b>{cumplidas} de 12</b><span>semanas cumpliste tu meta{sem?.racha > 1 ? ` · 🔥 ${sem.racha} seguidas` : ''}</span></> : <><b>{datos.dias.reduce((x, y) => x + y, 0)}</b><span>días entrenados en 12 semanas</span></>}</div>
-    <BarrasMeta vals={datos.dias} meta={meta} onToca={() => setDet({ t: 'Días que entrenaste cada semana', graf: <BarrasMeta vals={datos.dias} meta={meta}/>,
-      filas: datos.semanas.map((w, k) => [w, `${datos.dias[k]} ${datos.dias[k] === 1 ? 'día' : 'días'}${meta && datos.dias[k] >= meta ? ' ✓' : ''}`] as [string, string]).reverse() })}/>
-    <p className="pv-exp">{meta ? <>La línea de puntos es tu meta ({meta} {meta === 1 ? 'día' : 'días'}). En dorado, las semanas que la cumpliste.</> : <>Ponte una meta en Entreno → Mi meta de la semana y verás aquí si la cumples.</>}</p></> })
-  const medidas = valor.flatMap(fl => lados(fl).map(([ps]) => ps[ps.length - 1].v > ps[0].v))
   const verHist = (fl: Fila) => { const ls = lados(fl), fechas = Array.from(new Set(ls.flatMap(([ps]) => ps.map(p => p.f)))).sort().reverse()
     setDet({ t: fl.n, graf: <><div className="pv-ley"><span><i style={{ background: C_IZQ }}/>Izquierda</span><span><i style={{ background: C_DER }}/>Derecha</span></div><Historial fl={fl}/></>,
       filas: fechas.map(f => [dmy(f), ls.map(([ps, , l]) => { const x = ps.find(p => p.f === f); return x ? `${l ? l + ' ' : ''}${r1(x.v)}${fl.u}` : '' }).filter(Boolean).join(' · ')] as [string, string]) }) }
-  if (valor.length) velos.push({ t: 'Tus valoraciones', tag: '🏢 Centro y cámara', c: <>
+  // MOVILIDAD: un recuadro por zona (como las pruebas de fuerza); la zona elegida, con sus medidas.
+  const zonas = ZONAS_CAMARA.map(z => { const fs = movZ[z.zona] || [], con = fs.filter(fl => lados(fl).length)
+    const mej = con.flatMap(fl => lados(fl).map(([ps]) => ps[ps.length - 1].v > ps[0].v))
+    return { ...z, fs, con, mej } })
+  const zSel = zonas.find(z => z.zona === zonaM) || zonas.find(z => z.con.length) || zonas[0]
+  velos.push({ t: 'Tu movilidad', tag: '📱 Cámara y centro', c: <>
+    <div className="pv-anclas">{zonas.map(z => <button key={z.zona} type="button" className={`${z.zona === zSel.zona ? 'on' : ''} ${z.con.length ? '' : 'sin'}`} onClick={() => setZonaM(z.zona)}>
+      <span>{z.zona}</span><b>{z.con.length ? `${z.mej.filter(Boolean).length}/${z.mej.length} ↑` : z.fs.length ? '1 vez' : '+ medir'}</b></button>)}</div>
+    {zSel.con.length ? <>
+      <div className="pv-ley"><span><i style={{ background: C_IZQ }}/>Izquierda</span><span><i style={{ background: C_DER }}/>Derecha</span></div>
+      <Lados filas={zSel.con.sort((x, y) => cambio(y) - cambio(x)).slice(0, 5)} onToca={verHist}/>
+      <p className="pv-exp">{zSel.zona}: de la primera vez que se midió a la última. Toca una medida para ver todas las veces.</p>
+    </> : <div className="pv-vacio"><b>{zSel.zona}</b><p>{zSel.fs.length ? 'Solo tienes una medida: con la siguiente verás cómo cambia.' : 'Aún no tienes medidas de esta zona.'} Mídete con la cámara del móvil en un par de minutos.</p></div>}
+    <Link href={`/app/autovalorar?test=${encodeURIComponent(zSel.test)}`} className="pv-link">📱 Medir {zSel.zona.toLowerCase()} con la cámara ›</Link></> })
+  const medidas = valor.flatMap(fl => lados(fl).map(([ps]) => ps[ps.length - 1].v > ps[0].v))
+  if (valor.length) velos.push({ t: 'Tus tests', tag: '🏢 En el centro', c: <>
     <div className="pv-hero"><b>{medidas.filter(Boolean).length} de {medidas.length}</b><span>medidas han mejorado</span></div>
     <div className="pv-ley"><span><i style={{ background: C_IZQ }}/>Izquierda</span><span><i style={{ background: C_DER }}/>Derecha</span></div>
     <Lados filas={valor.slice(0, 5)} onToca={verHist}/>
-    <p className="pv-exp">De la primera vez que se midió a la última. Toca una medida para ver todas las veces.{valor.length > 5 ? ` Son las 5 que más han cambiado de ${valor.length}.` : ''}</p></> })
+    <p className="pv-exp">Los tests que te hacemos en el centro (fuerza con el dinamómetro, equilibrio…), de la primera vez a la última. Toca uno para ver todas las veces.{valor.length > 5 ? ` Son los 5 que más han cambiado de ${valor.length}.` : ''}</p></> })
   velos.push({ t: 'Tu plan', tag: '🏢 Con tu entrenador', c: <TuPlan/> })
   const roscos: [string, Record<string, number>, string][] = [['Cómo usas los lados', datos.lado, 'lado'], ['Cómo mueves el peso', datos.reg, 'reg'], ['Qué fuerza desarrollas', datos.cap, 'cap'],
     ['Cómo estiras', datos.estira, 'estira'], ['Tus masajes', datos.masaje, 'masaje'], ['Tu trabajo aeróbico', datos.aer, 'aer']]
@@ -383,31 +352,6 @@ export default function Progreso() {
   )
 }
 
-/* TU CONSTANCIA: los entrenos que ha hecho por su cuenta cada semana (12 semanas) y,
-   si tiene entrenos de casa puestos, cuántos tocaban. Datos: app_mi_constancia() (sql/app-36). */
-function Constancia() {
-  const [d, setD] = useState<any[] | null>(() => guardado('app_mi_constancia') ?? null)
-  useEffect(() => { rpc('app_mi_constancia').then(({ data, error }) => { if (!error) setD((data as any[]) || []) }) }, [])
-  if (!d) return <p className="vacio">Un momento…</p>
-  if (!d.some(s => s.hechos || s.previstos)) return <p className="vacio">Aún no has entrenado por tu cuenta. Cuando hagas un entreno en casa o con la app, márcalo y saldrá aquí.</p>
-  const max = Math.max(1, ...d.map(s => Math.max(s.hechos, s.previstos))), est = d[d.length - 1]
-  const conPlan = d.some(s => s.previstos > 0)
-  const tot = d.reduce((a, s) => a + s.hechos, 0), prev = d.reduce((a, s) => a + s.previstos, 0)
-  return <div className="const">
-    <p className="grande"><b>{est.hechos}</b>{conPlan && est.previstos ? <> de <b>{est.previstos}</b></> : null} {est.hechos === 1 ? 'entreno' : 'entrenos'} esta semana</p>
-    <div className="cols">{d.map((s, i) => <div key={i} className="col" title={`${s.hechos}${s.previstos ? ' de ' + s.previstos : ''}`}>
-      {s.previstos > 0 && <i className="prev" style={{ height: `${(100 * s.previstos) / max}%` }}/>}
-      <i className={'hecho' + (s.previstos && s.hechos >= s.previstos ? ' ok' : '')} style={{ height: `${Math.max(s.hechos ? 6 : 0, (100 * s.hechos) / max)}%` }}/>
-    </div>)}</div>
-    <small>Últimas 12 semanas (la de la derecha es esta){conPlan ? ' · el hueco es lo que tocaba en casa' : ''}</small>
-    {conPlan && prev > 0 && <p className="nota">En estas semanas has hecho <b>{tot}</b> de los <b>{prev}</b> entrenos de casa que tenías ({Math.round((100 * Math.min(tot, prev)) / prev)}%). Los que no marcas cuentan como no hechos.</p>}
-  </div>
-}
-
-/* LAS MEDIDAS CON GRÁFICA: una tarjeta por zona o por test; dentro se elige el movimiento
-   o la medida y se ve lo último (con el muñeco si son grados) y la GRÁFICA de todas las
-   veces: derecho en verde, izquierdo en dorado discontinuo, la franja de lo normal. Punto
-   relleno = en el centro; punto hueco = medido por el cliente. */
 type Punto = { f: string, v: number, cli: boolean }
 type Mov = { item: string, ref: number | null, uni: string, der: Punto[], izq: Punto[], uno: Punto[] }
 type Grupo = { ico: string, zona: string | null, movs: Record<string, Mov> }
@@ -428,7 +372,9 @@ function agrupar(filas: any[], porZona: boolean, solo: boolean, filtro: (test: s
       const v = num(it.valor); if (!isFinite(v)) continue
       const uni = String(it.unidad || '').trim()
       if (porZona && !esGrados(uni)) continue
-      let nom = porZona ? String(it.nombre || 'Movimiento').split('·')[0].trim() : String(it.nombre || 'Medida').trim()
+      // Con la posición, para que se entienda: «Flexión (de pie)», no «Flexión» a secas.
+      const trozos = String(it.nombre || 'Movimiento').split('·').map(x => x.trim())
+      let nom = porZona ? trozos[0] + (trozos[1] ? ` (${trozos[1].toLowerCase()})` : '') : String(it.nombre || 'Medida').trim()
       // El lado viene en el resultado (derecho, der, d…) o escrito en el nombre («Flexión Izq.»).
       const ld = String(r.lado || '').toLowerCase().trim()
       let lado = ld.startsWith('d') ? 'der' : ld.startsWith('i') ? 'izq' : ''
@@ -444,105 +390,4 @@ function agrupar(filas: any[], porZona: boolean, solo: boolean, filtro: (test: s
     }
   }
   return g
-}
-
-/** MOVILIDAD (los tests de la cámara, por zonas). solo = solo lo medido por él. Datos: app_mi_movilidad() (sql/app-33). */
-function Movilidad({ solo = false }: { solo?: boolean }) {
-  const [d, setD] = useState<any[] | null>(() => guardado('app_mi_movilidad') ?? null)
-  useEffect(() => { rpc('app_mi_movilidad').then(({ data, error }) => { if (!error) setD((data as any[]) || []) }) }, [])
-  if (!d) return <p className="vacio">Un momento…</p>
-  const g = agrupar(Array.isArray(d) ? d : [], true, solo, () => true)
-  const orden = ZONAS_CAMARA.map(z => z.zona).filter(z => g[z])
-  if (!orden.length) return <><p className="vacio">{solo ? 'Aún no te has medido con la cámara.' : 'Aún no hay medidas de movilidad.'}</p><Link href="/app/autovalorar" className="capp-boton" style={{ display: 'block', textAlign: 'center', textDecoration: 'none', marginTop: 8 }}>Autovalórate con la cámara</Link></>
-  return <><Tarjetas g={g} orden={orden}/><Link href="/app/autovalorar" className="capp-ver-todo">Medirme ahora con la cámara</Link></>
-}
-
-/** FUERZA (los tests «· fuerza», como el DynaMo) u OTROS tests con números de su ficha. Datos: app_mis_tests() (sql/app-36). */
-function Tests({ clase }: { clase: 'fuerza' | 'otros' }) {
-  const [d, setD] = useState<any[] | null>(() => guardado('app_mis_tests') ?? null)
-  useEffect(() => { rpc('app_mis_tests').then(({ data, error }) => { if (!error) setD((data as any[]) || []) }) }, [])
-  if (!d) return <p className="vacio">Un momento…</p>
-  const filtro = (t: string) => clase === 'fuerza' ? / · fuerza$/i.test(t) : !/ · fuerza$/i.test(t) && !esTestCamara(t)
-  const g = agrupar(Array.isArray(d) ? d : [], false, false, filtro)
-  const orden = Object.keys(g).sort()
-  if (!orden.length) return <p className="vacio">{clase === 'fuerza' ? 'Aún no hay medidas de fuerza.' : 'Aún no hay otros tests con números.'}</p>
-  return <Tarjetas g={g} orden={orden}/>
-}
-
-function Tarjetas({ g, orden }: { g: Record<string, Grupo>, orden: string[] }) {
-  const [abierta, setAbierta] = useState<string | null>(null)
-  const [elegido, setElegido] = useState<Record<string, string>>({})
-  const abiertaYa = abierta && g[abierta] ? abierta : orden[0]
-  const ult = (a: Punto[]) => a.length ? a[a.length - 1].v : null
-  const dif = (a: Punto[]) => a.length > 1 ? Math.round((a[a.length - 1].v - a[0].v) * 10) / 10 : null
-  const difTxt = (n: number | null, u: string) => n == null ? '' : n > 0 ? `+${n}${u}` : n < 0 ? `${n}${u}` : '='
-  const fmt = (v: number) => String(Math.round(v * 10) / 10).replace('.', ',')
-  return <>
-    {orden.map(zn => {
-      const zz = g[zn], nombres = Object.keys(zz.movs)
-      const sel = zz.movs[elegido[zn]] ? elegido[zn] : nombres[0], m = zz.movs[sel]
-      const u = esGrados(m.uni) ? '°' : ' ' + m.uni
-      const principal = m.der.length ? m.der : m.uno
-      if (zn !== abiertaYa) {
-        const dd = dif(principal)
-        return <button key={zn} type="button" className="movz cerrada" onClick={() => setAbierta(zn)}>
-          <Ico n={zz.ico}/><b>{zn}</b><span>· {nombres.length} {nombres.length === 1 ? 'medida' : 'medidas'}</span>
-          <em className={dd && dd > 0 ? 'up' : dd && dd < 0 ? 'dn' : ''}>{difTxt(dd, u.trim() === '°' ? '°' : '')} ›</em>
-        </button>
-      }
-      const der = ult(principal), izq = ult(m.izq), dd = dif(principal), di = dif(m.izq)
-      const muneco = zz.zona && esGrados(m.uni)
-      return <div key={zn} className="movz">
-        <div className="zt"><Ico n={zz.ico}/><b>{zn}</b></div>
-        {nombres.length > 1 && (() => {
-          const i = nombres.indexOf(sel), ir = (k: number) => setElegido(e => ({ ...e, [zn]: nombres[(i + k + nombres.length) % nombres.length] }))
-          return <div className="movs movs-velo">
-            <div className="fila"><button type="button" onClick={() => ir(-1)} aria-label="Anterior">‹</button><b onClick={() => ir(1)}>{sel}</b><button type="button" onClick={() => ir(1)} aria-label="Siguiente">›</button></div>
-            <div className="pts">{nombres.map((n, j) => <i key={n} className={j === i ? 'on' : ''}/>)}</div>
-          </div>
-        })()}
-        <div className="top">
-          {muneco && <div className="fig"><Figura zona={zz.zona!} mov={sel} der={der} izq={izq} norma={m.ref}/></div>}
-          <div className="val">
-            {der != null && <p><i className="c-der"/>{m.der.length ? 'Der.' : 'Valor'} <strong>{fmt(der)}{u}</strong>{dd ? <em className={dd > 0 ? 'up' : 'dn'}> {difTxt(dd, u)}</em> : null}</p>}
-            {izq != null && <p><i className="c-izq"/>Izq. <strong>{fmt(izq)}{u}</strong>{di ? <em className={di > 0 ? 'up' : 'dn'}> {difTxt(di, u)}</em> : null}</p>}
-            {m.ref != null && <p className="ref">Normal: {fmt(m.ref)}{u}</p>}
-          </div>
-        </div>
-        <Grafica m={m} u={u}/>
-        <div className="ley"><span><i className="c-der"/>{m.der.length ? 'Derecho' : 'Valor'}</span>{m.izq.length > 0 && <span><i className="c-izq"/>Izquierdo</span>}<span>● en el centro · ○ medido por ti</span></div>
-      </div>
-    })}
-  </>
-}
-
-/** La gráfica de una medida: una línea por lado a lo largo de las fechas. */
-function Grafica({ m, u }: { m: Mov, u: string }) {
-  const W = 300, H = 150, x0 = 38, x1 = 290, y0 = 12, y1 = 118
-  const lados = [{ ps: m.der.length ? m.der : m.uno, c: '#3F8F95', dash: undefined as string | undefined }, { ps: m.izq, c: '#E0A12E', dash: '6 4' }].filter(l => l.ps.length)
-  const todos = lados.flatMap(l => l.ps)
-  if (!todos.length) return null
-  const ts = todos.map(p => new Date(p.f + 'T12:00:00').getTime()), tMin = Math.min(...ts), tMax = Math.max(...ts)
-  const vs = todos.map(p => p.v).concat(m.ref != null ? [m.ref] : [])
-  const lo = Math.min(...vs), hi = Math.max(...vs), rango = Math.max(hi - lo, Math.abs(hi) * 0.2, 1)
-  const paso = [1, 2, 2.5, 5, 10, 20, 25, 50, 100, 200, 500].find(s => s * 3 >= rango * 1.3) || 1000
-  const vMin = Math.floor((lo - rango * 0.15) / paso) * paso, vMax = Math.max(vMin + paso * 3, Math.ceil((hi + rango * 0.15) / paso) * paso)
-  const X = (f: string) => tMax === tMin ? (x0 + x1) / 2 : x0 + 10 + ((new Date(f + 'T12:00:00').getTime() - tMin) / (tMax - tMin)) * (x1 - x0 - 20)
-  const Y = (v: number) => y1 - ((v - vMin) / (vMax - vMin)) * (y1 - y0)
-  const marcas = [vMin, (vMin + vMax) / 2, vMax]
-  const fechas = Array.from(new Set(todos.map(p => p.f))).sort()
-  const etq = fechas.length <= 4 ? fechas : Array.from(new Set([0, 1, 2, 3].map(i => fechas[Math.round((i * (fechas.length - 1)) / 3)])))
-  const t = (v: number) => String(Math.round(v * 10) / 10).replace('.', ',') + (u === '°' ? '°' : '')
-  return (
-    <svg viewBox={`0 0 ${W} ${H}`} width="100%" className="graf" aria-hidden>
-      {m.ref != null && m.ref <= vMax && m.ref >= vMin && <><rect x={x0} y={y0} width={x1 - x0} height={Math.max(0, Y(m.ref) - y0)} fill="#F2C14E" opacity={.18}/>
-        <text x={x1 - 4} y={Y(m.ref) - 4} fontSize={9} fill="#9A7A2A" textAnchor="end">normal</text></>}
-      {marcas.map(v => <g key={v}><line x1={x0} x2={x1} y1={Y(v)} y2={Y(v)} stroke="#E7E4DC"/><text x={2} y={Y(v) + 3} fontSize={9} fill="#9A9C97">{t(v)}</text></g>)}
-      {etq.map(f => <text key={f} x={X(f)} y={H - 10} fontSize={9} fill="#9A9C97" textAnchor="middle">{dmy(f)}</text>)}
-      {lados.map((l, i) => <g key={i}>
-        {l.ps.length > 1 && <polyline points={l.ps.map(p => `${X(p.f)},${Y(p.v)}`).join(' ')} fill="none" stroke={l.c} strokeWidth={3} strokeDasharray={l.dash} strokeLinejoin="round"/>}
-        {l.ps.map((p, j) => <circle key={j} cx={X(p.f)} cy={Y(p.v)} r={4.5} fill={p.cli ? '#fff' : l.c} stroke={l.c} strokeWidth={2.5}/>)}
-      </g>)}
-    </svg>
-  )
 }

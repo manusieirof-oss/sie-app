@@ -1514,3 +1514,5 @@ html:has(.capp),html:has(.capp) body{height:auto;min-height:100%}
 .capp-hoy2 .ej{border-left:6px solid #E3E8E6}
 .capp-hoy2 .ej.fr-bronce{border-left-color:#C98A5B}.capp-hoy2 .ej.fr-plata{border-left-color:#A9B6B8}.capp-hoy2 .ej.fr-oro{border-left-color:#E8B24A}.capp-hoy2 .ej.fr-diamante{border-left-color:#5FC9C0}
 .capp-hoy2 .ej .fr{display:block;font-style:normal;font-size:11px;font-weight:800;color:#8a6a3c;margin-top:1px}
+.capp-prog3 .pv-vacio{background:rgba(255,255,255,.12);border-radius:14px;padding:14px;margin:8px 0}.capp-prog3 .pv-vacio b{font-size:17px}.capp-prog3 .pv-vacio p{margin:6px 0;font-size:14px;line-height:1.45;color:#eaf5f6}
+.capp-prog3 .pv-anclas{grid-template-columns:repeat(auto-fill,minmax(96px,1fr))}
