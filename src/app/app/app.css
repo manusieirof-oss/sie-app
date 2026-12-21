@@ -1442,7 +1442,8 @@ html:has(.capp),html:has(.capp) body{height:auto;min-height:100%}
 .capp-entreno2 .capp-agenda7 .mesv .ico em{color:#2C8C5A}
 
 /* Tu progreso en velos */
-.capp-prog3{min-height:100vh;background:linear-gradient(170deg,#2E7A80,#3F8F95 55%,#5FA9AE);color:#fff;padding-top:14px}
+/* Arriba con aire: en Safari la franja de arriba se ve blanca difuminada y tapaba el título. */
+.capp-prog3{min-height:100vh;background:linear-gradient(170deg,#2E7A80,#3F8F95 55%,#5FA9AE);color:#fff;padding-top:max(34px,calc(env(safe-area-inset-top) + 22px))}
 .capp-prog3.claro{background:#F7F6F2;color:var(--tinta)}
 .capp-prog3 .pv-cab{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .capp-prog3 .pv-cab h1{margin:0;font-size:22px;color:inherit;text-shadow:none}
@@ -1483,3 +1484,12 @@ html:has(.capp),html:has(.capp) body{height:auto;min-height:100%}
 .capp-prog3 .pv-anclas button{border:0;border-radius:12px;padding:8px 6px;background:rgba(255,255,255,.16);color:#fff;font-family:inherit;cursor:pointer;text-align:center}
 .capp-prog3 .pv-anclas button span{display:block;font-size:11.5px;font-weight:700;color:#e4f2f3}.capp-prog3 .pv-anclas button b{display:block;font-size:16px;font-weight:900;margin-top:2px}
 .capp-prog3 .pv-anclas button.sin b{font-size:12px;color:#F2D27A}.capp-prog3 .pv-anclas button.on{background:#fff;color:#1F4A50}.capp-prog3 .pv-anclas button.on span{color:#1F4A50}
+
+.capp-prog3 .pv-otro{display:block;margin:14px auto 0;border:0;border-radius:99px;padding:8px 14px;background:rgba(255,255,255,.14);color:#fff;font:700 13px inherit;font-family:inherit;cursor:pointer}
+.capp-prog3 .pv-mini{border:0;background:none;color:#F2D27A;font:800 14px inherit;font-family:inherit;padding:0;cursor:pointer;text-decoration:underline}
+.capp-prog3 .pv-cromos{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:6px}
+.capp-prog3 .pv-cromos button{border:0;border-radius:12px;background:#fff;padding:6px 6px 8px;font-family:inherit;cursor:pointer;color:#1F4A50;text-align:center;box-shadow:0 2px 0 rgba(0,0,0,.15)}
+.capp-prog3 .pv-cromos button img,.capp-prog3 .pv-cromos button i{display:block;width:100%;aspect-ratio:1;object-fit:contain;border-radius:8px;background:#F4F7F7}
+.capp-prog3 .pv-cromos button span{display:block;font-size:11px;font-weight:800;line-height:1.2;margin-top:4px;min-height:26px}
+.capp-prog3 .pv-cromos button small{display:block;font-size:10px;color:#5d7a7d;margin-top:2px}
+.capp-prog3 .pv-cromos button.sin{opacity:.55;cursor:default}.capp-prog3 .pv-cromos button.on{outline:3px solid #F2C14E}
