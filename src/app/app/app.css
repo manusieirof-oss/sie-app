@@ -1515,7 +1515,6 @@ html:has(.capp),html:has(.capp) body{height:auto;min-height:100%}
 .capp-hoy2 .ej.fr-bronce{border-left-color:#C98A5B}.capp-hoy2 .ej.fr-plata{border-left-color:#A9B6B8}.capp-hoy2 .ej.fr-oro{border-left-color:#E8B24A}.capp-hoy2 .ej.fr-diamante{border-left-color:#5FC9C0}
 .capp-hoy2 .ej .fr{display:block;font-style:normal;font-size:11px;font-weight:800;color:#8a6a3c;margin-top:1px}
 .capp-prog3 .pv-vacio{background:rgba(255,255,255,.12);border-radius:14px;padding:14px;margin:8px 0}.capp-prog3 .pv-vacio b{font-size:17px}.capp-prog3 .pv-vacio p{margin:6px 0;font-size:14px;line-height:1.45;color:#eaf5f6}
-.capp-prog3 .pv-anclas{grid-template-columns:repeat(auto-fill,minmax(96px,1fr))}
 /* Tu plan: objetivos como bolas (como en la ficha) y barras de lo que entrena */
 .capp-prog3 .pv-bolas{display:grid;grid-template-columns:repeat(3,1fr);gap:10px 8px;margin:6px 0 4px}
 .capp-prog3 .pv-bola{text-align:center}.capp-prog3 .pv-bola .b{display:flex;align-items:center;justify-content:center;width:58px;height:58px;margin:0 auto;border-radius:50%;overflow:hidden;
@@ -1529,3 +1528,18 @@ html:has(.capp),html:has(.capp) body{height:auto;min-height:100%}
 .capp-prog3 .pv-hb em{display:block;height:100%;border-radius:99px;background:#F2C14E;animation:pv-crece .9s both;transform-origin:left}
 .capp-prog3 .pv-hb u{position:absolute;top:-3px;width:3px;height:18px;margin-left:-1px;background:#fff;border-radius:2px}
 @keyframes pv-crece{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+.capp-prog3 .pv-hb>div{display:block;margin:9px 0}.capp-prog3 .pv-hb>div p{display:flex;justify-content:space-between;gap:10px;margin:0 0 4px;font-size:13px}
+.capp-prog3 .pv-hb>div p span{white-space:normal;font-weight:700}.capp-prog3 .pv-hb>div p b{flex:none;font-size:12.5px;color:#F2D27A}
+.capp-prog3 .pv-mini-cab{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:10px}.capp-prog3 .pv-mini-cab b{font-size:15px}
+.capp-prog3 .pv-mini-cab button{width:30px;height:30px;border-radius:99px;border:0;background:rgba(255,255,255,.18);color:#fff;font:800 16px inherit;font-family:inherit;cursor:pointer}
+.capp-prog3 .pv-bola{cursor:pointer}.capp-prog3 .pv-bola.on .b{outline:3px solid #F2C14E;outline-offset:2px}
+.capp-prog3 .pv-obj-op{background:rgba(255,255,255,.14);border-radius:14px;padding:12px;margin:8px 0}.capp-prog3 .pv-obj-op p{margin:4px 0;font-size:13.5px;color:#eaf5f6}
+.capp-prog3 .pv-obj-op .op{display:grid;grid-template-columns:repeat(2,1fr);gap:6px}.capp-prog3 .pv-obj-op .op button{border:0;border-radius:10px;padding:9px;background:rgba(255,255,255,.18);color:#fff;font:800 13px inherit;font-family:inherit;cursor:pointer}
+.capp-prog3 .pv-obj-op .op button.on{background:#fff;color:#1F4A50}.capp-prog3 .pv-obj-op small{display:block;margin-top:6px;color:#d7ecee;font-size:11.5px}
+.capp-prog3 .pv-med{background:rgba(255,255,255,.1);border-radius:12px;padding:9px 11px;margin:7px 0}
+.capp-prog3 .pv-med>p{display:flex;justify-content:space-between;gap:8px;margin:0 0 5px;font-size:13.5px;font-weight:800}.capp-prog3 .pv-med>p small{font-weight:600;color:#d7ecee;font-size:11.5px;flex:none}
+.capp-prog3 .pv-med .l{display:grid;grid-template-columns:34px 1fr 82px;align-items:center;gap:8px;margin:4px 0;font-size:12px}
+.capp-prog3 .pv-med .l em{font-style:normal;font-weight:800}.capp-prog3 .pv-med .l strong{text-align:right;font-size:13px}.capp-prog3 .pv-med .l strong small{font-weight:600;color:#d7ecee;font-size:11px}
+.capp-prog3 .pv-med .l i{position:relative;height:10px;border-radius:99px;background:rgba(255,255,255,.18)}
+.capp-prog3 .pv-med .l i b{display:block;height:100%;border-radius:99px;animation:pv-crece .9s both;transform-origin:left}
+.capp-prog3 .pv-med .l i u{position:absolute;top:-3px;width:3px;height:16px;margin-left:-1px;background:#fff;border-radius:2px}

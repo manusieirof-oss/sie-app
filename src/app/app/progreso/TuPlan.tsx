@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { rpc, guardado } from '../rapido'
+import { supabase } from '@/lib/supabase'
 import { mejorDe } from '../series'
 import { PATRONES, patronesDe } from '../calcProgreso'
 import { principalDe, faseEn, enEvaluacion, tramos, type Asignacion } from '@/lib/sistemas'
@@ -16,27 +17,27 @@ const sumar = (f: string, n: number) => new Date(D(f) + n * 864e5).toISOString()
 const dentro = (dias: number) => dias <= 0 ? 'hoy' : dias === 1 ? 'mañana' : dias < 14 ? `en ${dias} días` : `en ${Math.round(dias / 7)} semanas`
 
 /** Una bola de objetivo, como en la ficha del centro: su imagen o su inicial; apagada si ya está logrado. */
-function Bola({ o }: { o: any }) {
-  return <div className={`pv-bola ${o.logrado ? 'log' : ''}`}>
+function Bola({ o, on, onClick }: { o: any, on?: boolean, onClick?: () => void }) {
+  return <div className={`pv-bola ${o.logrado ? 'log' : ''} ${on ? 'on' : ''}`} onClick={onClick} role={onClick ? 'button' : undefined}>
     <span className="b">{o.img ? <img src={o.img} alt=""/> : <b>{String(o.n || '?').trim().charAt(0).toUpperCase()}</b>}</span>
     <small>{o.n}{o.logrado ? ' ✓' : ''}</small></div>
 }
 /** Barras tumbadas que crecen al aparecer. */
 function Barras({ items, suf = 'series' }: { items: [string, number][], suf?: string }) {
   const mx = Math.max(1, ...items.map(x => x[1]))
-  return <div className="pv-hb">{items.map(([n, v], i) => <div key={n}><span>{n}</span><i><em style={{ width: `${(100 * v) / mx}%`, animationDelay: `${i * .06}s` }}/></i><b>{v} {suf}</b></div>)}</div>
+  return <div className="pv-hb">{items.map(([n, v], i) => <div key={n}><p><span>{n}</span><b>{v} {suf}</b></p><i><em style={{ width: `${(100 * v) / mx}%`, animationDelay: `${i * .06}s` }}/></i></div>)}</div>
 }
-const TIPOS: [string, string][] = [['pat', 'Patrones'], ['mus', 'Músculos'], ['art', 'Articulaciones'], ['mat', 'Material']]
+const TIPOS: [string, string][] = [['pat', 'Patrones de movimiento'], ['mus', 'Músculos'], ['art', 'Articulaciones'], ['mov', 'Movimientos'], ['mat', 'Material'], ['pos', 'Posición'], ['plano', 'Planos de movimiento']]
 
 /* LO QUE ENTRENAS (últimos 3 meses): patrones de movimiento, músculos, articulaciones y
    material, por las etiquetas de los ejercicios. Datos: app_mi_progreso (sql/app-68). */
 function LoQueEntrenas() {
   const [d, setD] = useState<any>(() => guardado('app_mi_progreso') ?? null)
-  const [tipo, setTipo] = useState('pat')
+  const [ti, setTi] = useState(0)
   useEffect(() => { rpc('app_mi_progreso').then(({ data }) => { if (data) setD(data) }) }, [])
   if (!d) return null
   const hoy = D(d.hoy || new Date().toISOString().slice(0, 10))
-  const cur: Record<string, Record<string, number>> = { pat: {}, mus: {}, art: {}, mat: {} }, prev: Record<string, number> = {}
+  const cur: Record<string, Record<string, number>> = { pat: {}, mus: {}, art: {}, mov: {}, mat: {}, pos: {}, plano: {} }, prev: Record<string, number> = {}
   let total = 0
   for (const r of d.registros || []) {
     const t = (hoy - D(r.f)) / 864e5, info = d.ejercicios?.[r.e]; if (!info || t > 180) continue
@@ -46,19 +47,26 @@ function LoQueEntrenas() {
     for (const k of pats) cur.pat[k] = (cur.pat[k] || 0) + n
     for (const k of info.mus || []) cur.mus[k] = (cur.mus[k] || 0) + n
     for (const k of info.art || []) cur.art[k] = (cur.art[k] || 0) + n
+    for (const c of ['mov', 'pos', 'plano']) for (const k of info[c] || []) cur[c][k] = (cur[c][k] || 0) + n
     const mats: string[] = info.mat?.length ? info.mat : ['Sin material (tu cuerpo)']
     for (const k of mats) cur.mat[k] = (cur.mat[k] || 0) + n
   }
   if (!total) return null
   const top = (o: Record<string, number>, n = 8) => Object.entries(o).sort((a, b) => b[1] - a[1]).slice(0, n) as [string, number][]
-  const pats = PATRONES.map(x => [x.t.split(' · ')[0], cur.pat[x.k] || 0, prev[x.k] || 0, x.k] as [string, number, number, string])
+  const pats = PATRONES.map(x => [x.t, cur.pat[x.k] || 0, prev[x.k] || 0, x.k] as [string, number, number, string])
+  // Solo las listas que tienen algo (si los ejercicios no tienen esas etiquetas, no salen).
+  const vis = TIPOS.filter(([k]) => k === 'pat' || Object.keys(cur[k]).length > 0)
+  const tipo = vis[ti % vis.length][0]
   return <>
     <h4 className="pv-h4">Lo que entrenas · últimos 3 meses</h4>
     <p className="pv-exp" style={{ marginTop: 0 }}><b>{total} series</b> en total. Mira con qué trabajas más:</p>
-    <div className="pv-chips" style={{ marginTop: 8 }}>{TIPOS.map(([k, t]) => <button key={k} type="button" className={tipo === k ? 'on' : ''} onClick={() => setTipo(k)}>{t}</button>)}</div>
+    {/* Un mini velo: ‹ Músculos › y los puntitos. Así cada lista tiene todo el ancho. */}
+    <div className="pv-mini-cab"><button type="button" onClick={() => setTi((ti + vis.length - 1) % vis.length)} aria-label="Anterior">‹</button>
+      <b>{vis[ti % vis.length][1]}</b><button type="button" onClick={() => setTi((ti + 1) % vis.length)} aria-label="Siguiente">›</button></div>
+    <div className="pv-puntos" style={{ margin: '4px 0 8px' }}>{vis.map((_, k) => <i key={k} className={k === ti % vis.length ? 'on' : ''} onClick={() => setTi(k)}/>)}</div>
     <div key={tipo}>{tipo === 'pat'
       ? <><div className="pv-hb">{pats.map(([n, c, pv], i) => { const mx = Math.max(1, ...pats.map(x => Math.max(x[1], x[2])))
-          return <div key={n}><span>{n}</span><i><em style={{ width: `${(100 * c) / mx}%`, animationDelay: `${i * .06}s` }}/><u style={{ left: `${(100 * pv) / mx}%` }}/></i><b>{c}{pv ? <small> {c >= pv ? '↑' : '↓'}</small> : null}</b></div> })}</div>
+          return <div key={n}><p><span>{n}</span><b>{c} series{pv ? ` ${c >= pv ? '↑' : '↓'}` : ''}</b></p><i><em style={{ width: `${(100 * c) / mx}%`, animationDelay: `${i * .06}s` }}/><u style={{ left: `${(100 * pv) / mx}%` }}/></i></div> })}</div>
         <p className="pv-exp" style={{ fontSize: 12.5 }}>Series de cada patrón. La rayita blanca es lo que hacías los 3 meses anteriores.</p></>
       : <Barras items={top(cur[tipo])}/>}</div>
   </>
@@ -67,6 +75,11 @@ function LoQueEntrenas() {
 export default function TuPlan() {
   const [p, setP] = useState<any>(() => guardado('app_mi_plan') ?? null)
   const [err, setErr] = useState(false)
+  const [objSel, setObjSel] = useState<string | null>(null)
+  async function opinar(oid: string, v: string) {
+    setP((x: any) => ({ ...x, objetivos: (x.objetivos || []).map((o: any) => o.id === oid ? { ...o, opinion: { v, f: x.hoy } } : o) }))
+    await supabase.rpc('app_opinar_objetivo', { oid, v })
+  }
   useEffect(() => { rpc('app_mi_plan').then(({ data, error }) => { if (error) setErr(true); else setP(data || null) }) }, [])
   if (err) return <p className="pv-exp">Aún no está listo. Vuelve en un rato.</p>
   if (!p) return <p className="pv-exp">Un momento…</p>
@@ -110,7 +123,16 @@ export default function TuPlan() {
       <div className="pv-fn">{fases.map((f, k) => <span key={f.id}>{k + 1} · {f.nombre}{k < i ? ' ✓' : ''}</span>)}</div>
     </>}
     {(objetivos.length > 0 || sesiones.length > 0) && <h4 className="pv-h4">Qué trabajas ahora</h4>}
-    {objetivos.length > 0 && <div className="pv-bolas">{objetivos.map((o, k) => <Bola key={k} o={o}/>)}</div>}
+    {objetivos.length > 0 && <div className="pv-bolas">{objetivos.map((o, k) => <Bola key={k} o={o} on={objSel === o.id} onClick={o.id ? () => setObjSel(objSel === o.id ? null : o.id) : undefined}/>)}</div>}
+    {(() => { const o = objetivos.find(x => x.id && x.id === objSel); if (!o) return objetivos.some(x => x.id) ? <p className="pv-exp" style={{ fontSize: 12.5, marginTop: 2 }}>Toca un objetivo para ver cuándo se revalora y decirnos cómo lo notas.</p> : null
+      return <div className="pv-obj-op">
+        <b>{o.n}</b>
+        <p>{o.logrado ? '✓ Conseguido.' : o.revisar ? `Se revalora ${dentro(Math.round((D(o.revisar) - D(hoy)) / 864e5))} (${corta(o.revisar)}).` : 'Tu entrenador te dirá cuándo se revalora.'}</p>
+        {!o.logrado && <><p style={{ marginTop: 8 }}>¿Cómo lo notas?</p>
+          <div className="op">{[['mejor', '👍 Mejor'], ['igual', '➖ Igual'], ['peor', '👎 Peor'], ['conseguido', '🏁 Conseguido']].map(([v, t]) =>
+            <button key={v} type="button" className={o.opinion?.v === v ? 'on' : ''} onClick={() => opinar(o.id, v)}>{t}</button>)}</div>
+          {o.opinion && <small>Se lo hemos dicho a tu entrenador{o.opinion.f && o.opinion.f !== hoy ? ` (${corta(o.opinion.f)})` : ''}.</small>}</>}
+      </div> })()}
     {sesiones.length > 0 && <div className="pv-ses">{sesiones.map(x => <div key={x.id}>{x.nombre}</div>)}</div>}
     {(p.proxima || cambio) && <h4 className="pv-h4">Lo próximo</h4>}
     {p.proxima && <div className="pv-prox"><span>Próxima cita</span><b>{corta(p.proxima.fecha)}{p.proxima.hora ? ' · ' + String(p.proxima.hora).slice(0, 5) : ''}</b></div>}

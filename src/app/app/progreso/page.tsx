@@ -92,7 +92,6 @@ function Lados({ filas, onToca }: { filas: Fila[], onToca: (f: Fila) => void }) 
       return <g key={i} onClick={() => onToca(fl)} style={{ cursor: 'pointer' }}>
         <rect x={0} y={top} width={W} height={RH - 4} fill="transparent"/>
         <text x={xa} y={top + 13} fill="#fff" fontSize={11.5} fontWeight={700}>{fl.n}</text>
-        <text x={W - 4} y={top + 13} fill="#d7ecee" fontSize={10} textAnchor="end">ver historial ›</text>
         {ls.map(([ps, col], k) => { const a = ps[0], b = ps[ps.length - 1], y1 = Y(a.v), y2 = Y(b.v), bg = `${(i * .15 + k * .1).toFixed(2)}s`
           return <g key={k}>
             <line x1={xa} y1={y1} x2={xa} y2={y1} stroke={col} strokeWidth={3} strokeLinecap="round"><animate attributeName="x2" from={xa} to={xb} begin={bg} dur=".8s" fill="freeze"/><animate attributeName="y2" from={y1} to={y2} begin={bg} dur=".8s" fill="freeze"/></line>
@@ -117,6 +116,29 @@ function Historial({ fl }: { fl: Fila }) {
     </g>)}
     <text x={p} y={H - 10} fill="#d7ecee" fontSize={10}>{dmy(fechas[0])}</text><text x={W - p} y={H - 10} fill="#d7ecee" fontSize={10} textAnchor="end">{dmy(fechas[fechas.length - 1])}</text>
   </svg>
+}
+/* MOVILIDAD NORMAL de referencia (grados, adultos; AAOS). Orientativa: cada persona es
+   distinta. Se busca por zona y movimiento; el orden importa («flexión lateral» antes que
+   «flexión»). Sin referencia (p. ej. extensión de rodilla = 0°) no se da porcentaje. */
+const REF: Record<string, [RegExp, number][]> = {
+  Hombro: [[/rotacion externa/, 90], [/rotacion interna/, 70], [/abduccion/, 180], [/extension/, 60], [/flexion/, 180]],
+  Cadera: [[/rotacion externa/, 45], [/rotacion interna/, 45], [/abduccion/, 45], [/aduccion/, 30], [/extension/, 30], [/flexion/, 120]],
+  Rodilla: [[/flexion/, 135]],
+  Tobillo: [[/dorsiflexion/, 20], [/plantar/, 50]],
+  Tronco: [[/lateral/, 30], [/rotacion/, 45], [/extension/, 25], [/flexion/, 80]],
+  Cuello: [[/lateral/, 45], [/rotacion/, 70], [/extension/, 45], [/flexion/, 45]],
+}
+const refDe = (zona: string, n: string) => { const m = n.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\(.*\)/, ''); return (REF[zona] || []).find(([re]) => re.test(m))?.[1] || null }
+/** Una medida de movilidad frente a lo normal: una barra por lado, la raya es lo normal. */
+function Medidor({ fl, ref, onToca }: { fl: Fila, ref: number, onToca?: () => void }) {
+  const ls = ([[fl.izq, C_IZQ, 'Izq.'], [fl.der, C_DER, 'Der.'], [fl.uno, '#fff', '']] as [P[], string, string][]).filter(([ps]) => ps.length)
+  return <div className="pv-med" onClick={onToca} style={onToca ? { cursor: 'pointer' } : undefined}>
+    <p><span>{fl.n}</span><small>normal ≈ {ref}°{onToca ? ' · ⤢' : ''}</small></p>
+    {ls.map(([ps, col, l], k) => { const v = ps[ps.length - 1].v, pc = v / ref, ant = ps.length > 1 ? ps[0].v : null
+      return <div key={k} className="l"><em style={{ color: col }}>{l || 'Tú'}</em>
+        <i><b style={{ width: `${(Math.min(pc, 1.25) / 1.25) * 100}%`, background: col, animationDelay: `${k * .1}s` }}/><u style={{ left: `${100 / 1.25}%` }}/></i>
+        <strong>{r1(v)}° <small>{Math.round(pc * 100)}%{ant != null ? (v > ant ? ' ↑' : v < ant ? ' ↓' : '') : ''}</small></strong></div> })}
+  </div>
 }
 const COL_R = ['#F2C14E', '#FF8A65', '#FFFFFF', '#9BE7C4', '#C9B8FF']
 function Donut({ parts }: { parts: [string, number][] }) {
@@ -304,19 +326,20 @@ export default function Progreso() {
   const verHist = (fl: Fila) => { const ls = lados(fl), fechas = Array.from(new Set(ls.flatMap(([ps]) => ps.map(p => p.f)))).sort().reverse()
     setDet({ t: fl.n, graf: <><div className="pv-ley"><span><i style={{ background: C_IZQ }}/>Izquierda</span><span><i style={{ background: C_DER }}/>Derecha</span></div><Historial fl={fl}/></>,
       filas: fechas.map(f => [dmy(f), ls.map(([ps, , l]) => { const x = ps.find(p => p.f === f); return x ? `${l ? l + ' ' : ''}${r1(x.v)}${fl.u}` : '' }).filter(Boolean).join(' · ')] as [string, string]) }) }
-  // MOVILIDAD: un recuadro por zona (como las pruebas de fuerza); la zona elegida, con sus medidas.
-  const zonas = ZONAS_CAMARA.map(z => { const fs = movZ[z.zona] || [], con = fs.filter(fl => lados(fl).length)
-    const mej = con.flatMap(fl => lados(fl).map(([ps]) => ps[ps.length - 1].v > ps[0].v))
-    return { ...z, fs, con, mej } })
-  const zSel = zonas.find(z => z.zona === zonaM) || zonas.find(z => z.con.length) || zonas[0]
+  // MOVILIDAD: 6 zonas (como las 6 pruebas de fuerza). Cada medida frente a lo normal, aunque
+  // solo tenga una; al tocarla (si hay 2 o más), su historial.
+  const zonas = ZONAS_CAMARA.filter(z => REF[z.zona]).map(z => {
+    const fs = (movZ[z.zona] || []).map(fl => ({ fl, ref: refDe(z.zona, fl.n) })).filter(x => x.ref)
+    const pcs = fs.flatMap(({ fl, ref }) => [fl.izq, fl.der, fl.uno].filter(ps => ps.length).map(ps => ps[ps.length - 1].v / (ref as number)))
+    return { ...z, fs, pct: pcs.length ? Math.round((100 * pcs.reduce((a, b) => a + Math.min(b, 1.2), 0)) / pcs.length) : null } })
+  const zSel = zonas.find(z => z.zona === zonaM) || zonas.find(z => z.fs.length) || zonas[0]
   velos.push({ t: 'Tu movilidad', tag: '📱 Cámara y centro', c: <>
-    <div className="pv-anclas">{zonas.map(z => <button key={z.zona} type="button" className={`${z.zona === zSel.zona ? 'on' : ''} ${z.con.length ? '' : 'sin'}`} onClick={() => setZonaM(z.zona)}>
-      <span>{z.zona}</span><b>{z.con.length ? `${z.mej.filter(Boolean).length}/${z.mej.length} ↑` : z.fs.length ? '1 vez' : '+ medir'}</b></button>)}</div>
-    {zSel.con.length ? <>
-      <div className="pv-ley"><span><i style={{ background: C_IZQ }}/>Izquierda</span><span><i style={{ background: C_DER }}/>Derecha</span></div>
-      <Lados filas={zSel.con.sort((x, y) => cambio(y) - cambio(x)).slice(0, 5)} onToca={verHist}/>
-      <p className="pv-exp">{zSel.zona}: de la primera vez que se midió a la última. Toca una medida para ver todas las veces.</p>
-    </> : <div className="pv-vacio"><b>{zSel.zona}</b><p>{zSel.fs.length ? 'Solo tienes una medida: con la siguiente verás cómo cambia.' : 'Aún no tienes medidas de esta zona.'} Mídete con la cámara del móvil en un par de minutos.</p></div>}
+    <div className="pv-anclas">{zonas.map(z => <button key={z.zona} type="button" className={`${z.zona === zSel.zona ? 'on' : ''} ${z.fs.length ? '' : 'sin'}`} onClick={() => setZonaM(z.zona)}>
+      <span>{z.zona}</span><b>{z.pct != null ? `${z.pct}%` : '+ medir'}</b></button>)}</div>
+    {zSel.fs.length ? <>
+      <div key={zSel.zona}>{zSel.fs.map(({ fl, ref }) => <Medidor key={fl.n} fl={fl} ref={ref as number} onToca={lados(fl).length ? () => verHist(fl) : undefined}/>)}</div>
+      <p className="pv-exp" style={{ fontSize: 12.5 }}>La raya blanca es la movilidad normal en adultos (orientativa: cada persona es distinta). El % es tu última medida frente a esa referencia.</p>
+    </> : <div className="pv-vacio"><b>{zSel.zona}</b><p>Aún no tienes medidas de esta zona. Mídete con la cámara del móvil en un par de minutos.</p></div>}
     <Link href={`/app/autovalorar?test=${encodeURIComponent(zSel.test)}`} className="pv-link">📱 Medir {zSel.zona.toLowerCase()} con la cámara ›</Link></> })
   const medidas = valor.flatMap(fl => lados(fl).map(([ps]) => ps[ps.length - 1].v > ps[0].v))
   if (valor.length) velos.push({ t: 'Tus tests', tag: '🏢 En el centro', c: <>

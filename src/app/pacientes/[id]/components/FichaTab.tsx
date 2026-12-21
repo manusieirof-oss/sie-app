@@ -34,6 +34,7 @@ import FichaObjetivosResumen from './FichaObjetivosResumen'
 import CosasAMejorar from './CosasAMejorar'
 import { avisarGuia } from '@/lib/guiaEventos'
 import { usePuede } from '@/lib/permisos'
+import OpinionCliente from './OpinionCliente'
 
 const TIPOS_AL: Record<string,string> = {dolor:'Dolor / molestia',lesion:'Lesión',cita_medica:'Cita médica',personal:'Situación personal',duda:'Duda / consulta',otro:'Otro'}
 export const LBL_PAGO: Record<string,string> = { pagado:'Pagado', pendiente:'Pendiente', impago:'Impago' }
@@ -834,6 +835,7 @@ export default function FichaTab({ pac, bono, recuperaciones, editando, form, se
           </span>
           <button className="modal-close" onClick={()=>setObjAbierto(null)}><Ic name="cerrar" size={15}/></button>
         </div>
+        {pac?.id && <OpinionCliente pacienteId={pac.id} objetivoId={o.id}/>}
         {/* DE DONDE SALE. Tres vias y puede tener varias: que el paciente lo pida y
             que ademas un test lo mida corto es mas fuerte que cualquiera de las dos
             por separado, asi que se acumulan en vez de pisarse. Ver `viasObjetivo`. */}
