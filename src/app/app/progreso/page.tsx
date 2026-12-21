@@ -9,6 +9,7 @@ import { capacidadPorReps } from '@/lib/capacidades'
 import CromoMini, { useAlbum } from './CromoMini'
 import TuPlan from './TuPlan'
 import Curvas from './Curvas'
+import Dosis from './Dosis'
 
 const ESTIRA = /estiramiento|estirar|stretch/i
 const MASAJE = /masaje|roller|foam|miofascial/i
@@ -252,6 +253,7 @@ export default function Progreso() {
     <p className="pv-exp">Cada punto es todo lo que trabajaste esa semana (series). {b4 >= a4 ? <b>Va hacia arriba: estás progresando.</b> : 'Si sube, estás progresando.'}</p></> })
   /* Elegir con qué ejercicio se mide una prueba: sus ejercicios en cromos; los que ya ha hecho
      se pueden elegir, los demás dicen que los haga para empezar a medir. */
+  velos.push({ t: 'Tu dosis', tag: '⏱ Minutos activos', c: <Dosis/> })
   velos.push({ t: 'Tu constancia', c: <>
     <div className="pv-hero">{meta ? <><b>{cumplidas} de 12</b><span>semanas cumpliste tu meta{sem?.racha > 1 ? ` · 🔥 ${sem.racha} seguidas` : ''}</span></> : <><b>{datos.dias.reduce((x, y) => x + y, 0)}</b><span>días entrenados en 12 semanas</span></>}</div>
     <BarrasMeta vals={datos.dias} meta={meta} onToca={() => setDet({ t: 'Días que entrenaste cada semana', graf: <BarrasMeta vals={datos.dias} meta={meta}/>,

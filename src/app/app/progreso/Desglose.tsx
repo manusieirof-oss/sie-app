@@ -16,10 +16,10 @@ const ESTIRA = /estiramiento|estirar|stretch/i, MASAJE = /masaje|roller|foam|mio
 const CARDIO = /salt|comba|cuerda|burpee|escalador|jumping|trote|carrera|correr|skipping|boxeador|rodillas al pecho|bici|remo erg|el[ií]ptic|cinta|escaladora/i
 const D = (f: string) => new Date(f + 'T12:00:00').getTime()
 
-const TIPOS = ['Fuerza máxima', 'Fuerza', 'Hipertrofia', 'Fuerza-resistencia', 'Resistencia', 'Aeróbico', 'Estiramientos', 'Masaje']
+export const TIPOS = ['Fuerza máxima', 'Fuerza', 'Hipertrofia', 'Fuerza-resistencia', 'Resistencia', 'Aeróbico', 'Estiramientos', 'Masaje']
 const EJECS = ['Concéntrico', 'Excéntrico', 'Isométrico', 'Explosivo', 'Pliométrico']
 const LADOS = ['Bilateral', 'Unilateral', 'Alterno']
-const COL: Record<string, string> = {
+export const COL: Record<string, string> = {
   'Fuerza máxima': '#FF6B6B', Fuerza: '#FF8A65', Hipertrofia: '#F2C14E', 'Fuerza-resistencia': '#9BE7C4', Resistencia: '#8EC9FF', Aeróbico: '#7FD1D8', Estiramientos: '#C9B8FF', Masaje: '#F7A1C4',
   Concéntrico: '#F2C14E', Excéntrico: '#FF8A65', Isométrico: '#8EC9FF', Explosivo: '#FF6B6B', Pliométrico: '#C9B8FF',
   Bilateral: '#F2C14E', Unilateral: '#8EC9FF', Alterno: '#9BE7C4', Otro: 'rgba(255,255,255,.35)',
@@ -37,7 +37,7 @@ const PATRON_PARA: Record<string, string> = {
   tronco: 'una columna estable que transmite la fuerza y protege tu espalda',
 }
 
-function clasifica(r: any, info: any, m: any) {
+export function clasifica(r: any, info: any, m: any) {
   const nom = String(info?.n || '')
   const tipo = ESTIRA.test(nom) ? 'Estiramientos' : MASAJE.test(nom) ? 'Masaje' : CARDIO.test(nom) && !/abdominal|crunch/i.test(nom) ? 'Aeróbico' : (() => {
     const c = String(r.c || capacidadPorReps(m.reps)).toLowerCase()

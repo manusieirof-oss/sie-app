@@ -1565,3 +1565,8 @@ html:has(.capp),html:has(.capp) body{height:auto;min-height:100%}
 .capp-prog3 .pv-zona .bar{display:flex;height:9px;border-radius:99px;overflow:hidden;gap:2px;background:rgba(255,255,255,.12)}.capp-prog3 .pv-zona .bar i{display:block;height:100%;animation:pv-crece .8s both;transform-origin:left}
 .capp-prog3 .pv-zona .x{margin:7px 0 0;font-size:13px;line-height:1.45;color:#eaf5f6}.capp-prog3 .pv-zona .mas{margin:6px 0 0;font-size:11.5px;color:#d7ecee}
 .capp-prog3 .pv-zona .ej{display:flex;flex-wrap:wrap;gap:4px 10px;margin-top:6px;font-size:11.5px;font-weight:700}.capp-prog3 .pv-zona .ej i{display:inline-block;width:8px;height:8px;border-radius:99px;margin-right:4px}
+.capp-prog3 .pv-mapa{display:grid;gap:3px;align-items:center;margin:4px 0 8px}
+.capp-prog3 .pv-mapa em{font-style:normal;font-size:9.5px;font-weight:800;text-align:center;line-height:1.1}
+.capp-prog3 .pv-mapa b{font-size:11.5px;font-weight:800;line-height:1.15}
+.capp-prog3 .pv-mapa button{height:30px;border:0;border-radius:6px;color:#1F4A50;font:900 12px inherit;font-family:inherit;cursor:pointer;animation:pv-pop .4s both}
+.capp-prog3 .pv-mapa button.on{outline:2px solid #fff;outline-offset:1px}
