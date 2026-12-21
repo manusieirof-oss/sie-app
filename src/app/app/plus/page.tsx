@@ -4,6 +4,7 @@ import { rpc, guardado } from '../rapido'
 import Navegacion from '../Navegacion'
 import Link from 'next/link'
 import RegistroHecho from '../RegistroHecho'
+import Ico from '../Ico'
 
 // ENTRENO A DISTANCIA (DE PAGO): lo que ofrece y un botón para pedirlo al centro.
 // Todos lo ven desde el inicio; aún no se contrata desde la app, se habla con el centro.
@@ -22,7 +23,7 @@ export default function Plus() {
     <>
     <main className="capp-col capp-con-nav capp-ses capp-plus">
       <Link href="/app/casa?v=servicios" style={{ fontSize: 14, color: 'var(--tinta)', fontWeight: 700, textDecoration: 'none' }}>← Entrenamiento</Link>
-      <header className="capp-hola"><h1>⭐ Entreno a distancia</h1></header>
+      <header className="capp-hola"><h1><Ico n="i_estrella"/> Entreno a distancia</h1></header>
       <p className="capp-plus-lema">Entrena donde quieras, con tu entrenador detrás.</p>
       <div className="capp-plus-lista">{PUNTOS.map(([i, t, d]) => <div key={t}><i>{i}</i><span><b>{t}</b><small>{d}</small></span></div>)}</div>
       <div className="capp-plus-pide">

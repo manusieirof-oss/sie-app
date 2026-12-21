@@ -3,6 +3,7 @@ import { Suspense, useEffect, useMemo, useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { supabase } from '@/lib/supabase'
 import { EjBib } from '../comun'
+import Ico from '../../Ico'
 
 // CREAR O CAMBIAR UNA SESIÓN SUYA: nombre y una lista de ejercicios (solo los verificados
 // por el centro). Sencilla a propósito: sin series ni pesos; eso lo apunta al hacerla.
@@ -48,9 +49,9 @@ function Editor() {
       {/* VOLVER: antes no había forma de salir de aquí sin guardar. */}
       <button type="button" onClick={() => { if (!lista.length || confirm('¿Salir sin guardar los cambios?')) router.push('/app/casa') }}
         style={{ border: 0, background: 'transparent', color: 'var(--tinta)', fontWeight: 700, fontSize: 15, padding: '10px 0 0', cursor: 'pointer', fontFamily: 'inherit' }}>‹ Volver</button>
-      <header className="capp-hola"><small>🏠 En casa</small><h1>{id ? 'Tu sesión' : 'Tu sesión nueva'}</h1></header>
+      <header className="capp-hola"><small><Ico n="i_casa"/> En casa</small><h1>{id ? 'Tu sesión' : 'Tu sesión nueva'}</h1></header>
       {/* Lo que le llevaría: unos 2 minutos por ejercicio (3 series con su descanso). */}
-      <div className="capp-casa-tiempo">⏱ Te llevará unos <b>{Math.max(1, lista.length * 2)} min</b>{lista.length ? ` · ${lista.length} ${lista.length === 1 ? 'ejercicio' : 'ejercicios'}` : ''}</div>
+      <div className="capp-casa-tiempo"><Ico n="i_cronometro"/> Te llevará unos <b>{Math.max(1, lista.length * 2)} min</b>{lista.length ? ` · ${lista.length} ${lista.length === 1 ? 'ejercicio' : 'ejercicios'}` : ''}</div>
       <input className="capp-campo" value={nombre} onChange={e => setNombre(e.target.value)} placeholder="Ponle nombre (p. ej. Piernas en casa)" maxLength={80}/>
 
       <section className="capp-sec">

@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react'
 import dynamic from 'next/dynamic'
 import type { AnimEjercicio } from '@/lib/anim3d/tipos'
+import Ico from './Ico'
 
 const Animacion3D = dynamic(() => import('@/components/Animacion3D'), { ssr: false })
 
@@ -32,7 +33,7 @@ export default function Hoja3D({ nombre, pauta, imagen, anim, prescripcion, logo
           ? <Animacion3D anim={anim} alto={340} limpio prescripcion={prescripcion} logoUrl={logo ?? null}/>
           : <div className="foto">{imagen ? <img src={imagen} alt=""/> : <span>Sin foto</span>}</div>}
         <div className="tabs">
-          <button type="button" className={ver === '3d' ? 'on' : ''} onClick={() => setVer('3d')}>🧍 3D</button>
+          <button type="button" className={ver === '3d' ? 'on' : ''} onClick={() => setVer('3d')}><Ico n="i_persona"/> 3D</button>
           {imagen && <button type="button" className={ver === 'foto' ? 'on' : ''} onClick={() => setVer('foto')}>Foto</button>}
         </div>
         <h3>{nombre}</h3>

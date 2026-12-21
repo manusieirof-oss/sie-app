@@ -6,6 +6,7 @@ import { supabase } from '@/lib/supabase'
 import { rpc, guardado } from '../rapido'
 import Navegacion from '../Navegacion'
 import { NoPuedoIr } from '../AvisarApp'
+import Ico from '../Ico'
 
 // TU PRÓXIMA CLASE, COMO UN BILLETE DE CINE (que viene se da por hecho). Desde aquí: ver lo que le
 // toca (la sesión) y, más discreto, «No puedo ir» (sql/app-17). Debajo, sus demás citas.
@@ -39,7 +40,7 @@ export default function Cita() {
         <header className="capp-hola"><small>Tu clase</small><h1>Tu próxima clase</h1></header>
         {citas === null ? null : !prox ? <div className="capp-vacio">No tienes clases próximas. Pídela en el centro.</div> : <>
           <div className="capp-billete2">
-            <div className="arriba"><span>🎟️ SIE · ENTRADA</span><small>Nº {numero(prox.id)}</small></div>
+            <div className="arriba"><span><Ico n="i_ticket"/> SIE · ENTRADA</span><small>Nº {numero(prox.id)}</small></div>
             <div className="datos">
               <div><small>DÍA</small><b>{cuando(prox.fecha)}</b></div>
               <div><small>HORA</small><b>{prox.hora}</b></div>
@@ -49,7 +50,7 @@ export default function Cita() {
             <div className="corte" aria-hidden/>
             <div className="pie"><span className="cod" aria-hidden/><b>{corta(prox.fecha)}</b></div>
           </div>
-          {!OCULTAR_SESIONES && prox.sesion && <Link href="/app/sesion" className="capp-cita-ver">📋 Ver lo que me toca</Link>}
+          {!OCULTAR_SESIONES && prox.sesion && <Link href="/app/sesion" className="capp-cita-ver"><Ico n="i_lista"/> Ver lo que me toca</Link>}
           {opc?.faltar && <button type="button" className="capp-cita-no" onClick={() => setNopuedo(true)}>No puedo ir</button>}
         </>}
         {lista.length > 1 && (

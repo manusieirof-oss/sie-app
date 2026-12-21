@@ -5,6 +5,7 @@ import { supabase } from '@/lib/supabase'
 import { rpc, guardado } from '../rapido'
 import Navegacion from '../Navegacion'
 import RegistroHecho from '../RegistroHecho'
+import Ico from '../Ico'
 
 // TU CAMINO (sql/app-23): para quien no viene al centro. Al empezar, 3 preguntas; luego su
 // nivel de estrellas, la mini sesión de hoy con lo que tiene abierto, sus ejercicios (los de
@@ -61,11 +62,11 @@ export default function Camino() {
 
         <section className="capp-sec">
           <h3>¿Te ayudamos?</h3>
-          <div className="capp-estado-mol"><b>💬 Habla con nosotros</b><small>Te preparamos un entreno a tu medida.</small>
+          <div className="capp-estado-mol"><b><Ico n="i_mensaje"/> Habla con nosotros</b><small>Te preparamos un entreno a tu medida.</small>
             {wa('Hola, uso la app y me gustaría que me preparaseis un entreno') && <a className="capp-boton" style={{ display: 'block', textAlign: 'center', textDecoration: 'none', marginTop: 8 }} href={wa('Hola, uso la app y me gustaría que me preparaseis un entreno')!} target="_blank" rel="noreferrer">Escribir al centro</a>}</div>
-          <div className="capp-estado-mol"><b>🏢 Prueba una clase</b><small>Ven a conocernos y entrena con nosotros{opc?.centro ? ` en ${opc.centro}` : ''}.</small>
+          <div className="capp-estado-mol"><b><Ico n="i_centro"/> Prueba una clase</b><small>Ven a conocernos y entrena con nosotros{opc?.centro ? ` en ${opc.centro}` : ''}.</small>
             {wa('Hola, me gustaría probar una clase') && <a className="capp-boton" style={{ display: 'block', textAlign: 'center', textDecoration: 'none', marginTop: 8 }} href={wa('Hola, me gustaría probar una clase')!} target="_blank" rel="noreferrer">Pedir cita</a>}</div>
-          <div className="capp-estado-mol capp-camino-plus"><b>⭐ Versión completa (de pago)</b>
+          <div className="capp-estado-mol capp-camino-plus"><b><Ico n="i_estrella"/> Versión completa (de pago)</b>
             <ul><li>Programa hecho por tu entrenador</li><li>Le mandas vídeos y te corrige</li><li>Comentarios y ajustes cada semana</li></ul>
             {wa('Hola, me interesa la versión completa de la app') && <a className="capp-boton" style={{ display: 'block', textAlign: 'center', textDecoration: 'none', marginTop: 8 }} href={wa('Hola, me interesa la versión completa de la app')!} target="_blank" rel="noreferrer">Me interesa</a>}</div>
         </section>

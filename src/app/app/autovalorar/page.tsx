@@ -112,8 +112,8 @@ export default function Autovalorar() {
         {medibles.length > 1 && <button type="button" className="capp-boton" onClick={() => setMedir(medibles.map(m => m.id))}>Medir todo</button>}
         {/* Agendar: ponérsela para otro día; ese día le llega el aviso. */}
         {(() => { const ag = pend.find(v => v.tipo === test.nombre)
-          return ag ? <p className="sub">📅 La tienes puesta para el {larga(ag.fecha)}. <button type="button" style={{ border: 0, background: "none", color: "var(--tinta)", fontWeight: 800, textDecoration: "underline", cursor: "pointer", fontFamily: "inherit" }} onClick={async () => { await supabase.rpc('app_quitar_valoracion', { vid: ag.id }); cargarPend() }}>Quitar</button></p>
-            : dia === null ? <button type="button" className="capp-boton secundario" onClick={() => setDia('')}>📅 Agendar para otro día</button>
+          return ag ? <p className="sub"><Ico n="i_calendario"/> La tienes puesta para el {larga(ag.fecha)}. <button type="button" style={{ border: 0, background: "none", color: "var(--tinta)", fontWeight: 800, textDecoration: "underline", cursor: "pointer", fontFamily: "inherit" }} onClick={async () => { await supabase.rpc('app_quitar_valoracion', { vid: ag.id }); cargarPend() }}>Quitar</button></p>
+            : dia === null ? <button type="button" className="capp-boton secundario" onClick={() => setDia('')}><Ico n="i_calendario"/> Agendar para otro día</button>
             : <div style={{ display: 'flex', gap: 8, marginTop: 8 }}><input type="date" min={hoyISO()} value={dia} onChange={e => setDia(e.target.value)} style={{ flex: 1, borderRadius: 12, border: '1px solid #ccd', padding: 10, fontSize: 15 }}/>
                 <button type="button" className="capp-boton" disabled={!dia} onClick={agendar}>Guardar</button><button type="button" className="capp-boton secundario" style={{ marginTop: 0, width: 50 }} onClick={() => setDia(null)}>✕</button></div> })()}
         <p className="nota">Necesitas el móvil apoyado en una mesa o en el suelo, a 2–3 metros, y que se te vea entero. Las rotaciones se miden mejor en el centro.</p>

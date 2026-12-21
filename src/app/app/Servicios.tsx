@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { rpc, guardado } from './rapido'
+import Ico from './Ico'
 
 // SERVICIOS (carpeta de Entrenamiento): el entreno a distancia (de pago) y lo que ofrece
 // el centro. Quien ya lo tiene (solo app) ve el acceso a su camino.
@@ -19,7 +20,7 @@ export default function Servicios() {
   const solo = opc?.solo_app === true
   return (
     <section className="capp-sec capp-plus">
-      <h3>⭐ Entrenamiento a distancia</h3>
+      <h3><Ico n="i_estrella"/> Entrenamiento a distancia</h3>
       {solo ? <>
         <p className="capp-plus-lema">Ya lo tienes: tu entrenador te sigue desde el centro.</p>
         <Link href="/app/camino" className="capp-boton" style={{ display: 'block', textAlign: 'center', textDecoration: 'none' }}>Ir a mi camino</Link>
@@ -34,8 +35,8 @@ export default function Servicios() {
       </>}
       {wa('Hola, me gustaría pedir una revaloración') && <>
         <h3 style={{ marginTop: 18 }}>También en el centro</h3>
-        <a className="capp-casa-tarj" href={wa('Hola, me gustaría pedir una revaloración')!} target="_blank" rel="noreferrer">🩺 <b>Pedir una revaloración</b><span>Escribir</span></a>
-        <a className="capp-casa-tarj" href={wa('Hola, me gustaría reservar una clase')!} target="_blank" rel="noreferrer">📅 <b>Reservar una clase</b><span>Escribir</span></a>
+        <a className="capp-casa-tarj" href={wa('Hola, me gustaría pedir una revaloración')!} target="_blank" rel="noreferrer"><Ico n="i_salud"/> <b>Pedir una revaloración</b><span>Escribir</span></a>
+        <a className="capp-casa-tarj" href={wa('Hola, me gustaría reservar una clase')!} target="_blank" rel="noreferrer"><Ico n="i_calendario"/> <b>Reservar una clase</b><span>Escribir</span></a>
       </>}
     </section>
   )

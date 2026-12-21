@@ -123,7 +123,7 @@ export default function EnCasa() {
             {abre === 'suyas' && <div className="capp-ent-dentro">
               {(d.sesiones || []).map((s: any) => (
                 <div key={s.id} className="capp-estado-mol">
-                  <b>{s.nombre}</b><small>⏱ unos {minutosDe(s.partes)} min · te la preparó tu entrenador</small>
+                  <b>{s.nombre}</b><small><Ico n="i_cronometro"/> unos {minutosDe(s.partes)} min · te la preparó tu entrenador</small>
                   <div className="capp-casa-dias">{DIAS.map((x, i) => <button key={x} type="button" className={(s.dias || []).includes(i + 1) ? 'on' : ''} onClick={() => cambiarDias(s, i + 1)}>{x}</button>)}</div>
                   <label className="capp-casa-hora"><Ico n="hora"/> A qué hora <input type="time" value={s.hora || ''} onChange={e => cambiarHora(s, e.target.value)}/></label>
                   <button type="button" className="capp-boton" onClick={() => { setAbierta(s); setGuardado(false); setHechas({}) }}>Hacerla ahora</button>
@@ -135,13 +135,13 @@ export default function EnCasa() {
         </section>
         <section className="capp-ent-blq">
           <h3>Crea tus entrenamientos</h3><p>Hazlos tú, a tu ritmo y con tu material.</p>
-          <Link href="/app/entrenar/hazme" className="capp-ent-op"><i>✨</i><span>Hazme una sesión a mi medida</span><b>›</b></Link>
+          <Link href="/app/entrenar/hazme" className="capp-ent-op"><i><Ico n="i_brillo"/></i><span>Hazme una sesión a mi medida</span><b>›</b></Link>
           <Link href="/app/entrenar/sesion" className="capp-ent-op"><i>＋</i><span>Crear mi sesión con mis ejercicios</span><b>›</b></Link>
           {fila('mias', '📋', 'Mis sesiones', mias.length ? `(${mias.length})` : '')}
           {abre === 'mias' && <div className="capp-ent-dentro">
             {mias.map((s: any) => (
               <div key={s.id} className="capp-estado-mol">
-                <b>{s.nombre}</b><small>⏱ unos {Math.max(1, (s.ejercicios || []).length * 2)} min · tu sesión</small>
+                <b>{s.nombre}</b><small><Ico n="i_cronometro"/> unos {Math.max(1, (s.ejercicios || []).length * 2)} min · tu sesión</small>
                 <div style={{ display: 'flex', gap: 8, marginTop: 8 }}>
                   <Link href={`/app/entrenar/hacer?de=${s.id}`} className="capp-boton" style={{ flex: 1, textAlign: 'center', textDecoration: 'none' }}>Hacerla ahora</Link>
                   <Link href={`/app/entrenar/sesion?id=${s.id}`} className="capp-boton secundario" style={{ textAlign: 'center', textDecoration: 'none' }}>Cambiar</Link>
@@ -218,7 +218,7 @@ function AgendaSemana({ d, logo, onEmpezar }: { d: any, logo: string | null, onE
           <div key={'k' + k} className="it"><Marca/><span><b>{s.nombre}</b><small>Te la preparó tu entrenador{s.hora ? ` · ${s.hora}` : ''}</small></span>
             {sel === iso(hoyD) && s.partes && <button type="button" onClick={() => onEmpezar(s)}>▶</button>}</div>))}
         {kSel.hecho && <div className="it"><em className="ok">✓</em><span><b>Entrenaste este día</b></span></div>}
-        {!kSel.centro.length && !kSel.casaAg.length && !kSel.casa.length && !kSel.hecho && <div className="libre">Día libre{sel >= iso(hoyD) ? <> · <Link href="/app/entrenar/hoy">⚡ Entrena ya</Link></> : null}</div>}
+        {!kSel.centro.length && !kSel.casaAg.length && !kSel.casa.length && !kSel.hecho && <div className="libre">Día libre{sel >= iso(hoyD) ? <> · <Link href="/app/entrenar/hoy"><Ico n="i_rayo"/> Entrena ya</Link></> : null}</div>}
       </div>
     </section>
   )

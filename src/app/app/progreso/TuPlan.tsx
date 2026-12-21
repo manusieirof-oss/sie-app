@@ -6,6 +6,7 @@ import { supabase } from '@/lib/supabase'
 import { mejorDe } from '../series'
 import { Arana, RoscoGrande } from './Graficas'
 import Desglose from './Desglose'
+import Ico from '../Ico'
 import Dosis from './Dosis'
 import { PATRONES, patronesDe } from '../calcProgreso'
 import { principalDe, faseEn, enEvaluacion, tramos, type Asignacion } from '@/lib/sistemas'
@@ -156,8 +157,8 @@ export default function TuPlan() {
         <b>{o.n}</b>
         <p>{o.logrado ? '✓ Conseguido.' : o.revisar ? `Se revalora ${dentro(Math.round((D(o.revisar) - D(hoy)) / 864e5))} (${corta(o.revisar)}).` : 'Tu entrenador te dirá cuándo se revalora.'}</p>
         {!o.logrado && <><p style={{ marginTop: 8 }}>¿Cómo lo notas?</p>
-          <div className="op">{[['mejor', '👍 Mejor'], ['igual', '➖ Igual'], ['peor', '👎 Peor'], ['valorar', '🙋 Creo que estoy bien: ¿me valoráis?']].map(([v, t]) =>
-            <button key={v} type="button" className={o.opinion?.v === v ? 'on' : ''} onClick={() => opinar(o.id, v)}>{t}</button>)}</div>
+          <div className="op">{[['mejor', 'i_mejor_pulgar', 'Mejor'], ['igual', 'i_igual', 'Igual'], ['peor', 'i_peor_pulgar', 'Peor'], ['valorar', 'i_mano', 'Creo que estoy bien: ¿me valoráis?']].map(([v, ic, t]) =>
+            <button key={v} type="button" className={o.opinion?.v === v ? 'on' : ''} onClick={() => opinar(o.id, v)}><Ico n={ic}/> {t}</button>)}</div>
           {o.opinion && <small>Se lo hemos dicho a tu entrenador{o.opinion.f && o.opinion.f !== hoy ? ` (${corta(o.opinion.f)})` : ''}.</small>}</>}
       </div> })()}
     {sesiones.length > 0 && <div className="pv-ses">{sesiones.map(x => <div key={x.id}>{x.nombre}</div>)}</div>}

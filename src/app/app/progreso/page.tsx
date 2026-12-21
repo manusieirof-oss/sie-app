@@ -10,6 +10,7 @@ import CromoMini, { useAlbum } from './CromoMini'
 import TuPlan from './TuPlan'
 import { capacidadPorSegundos, ISO } from './Desglose'
 import Curvas from './Curvas'
+import Ico from '../Ico'
 
 const ESTIRA = /estiramiento|estirar|stretch/i
 const MASAJE = /masaje|roller|foam|miofascial/i
@@ -245,7 +246,7 @@ export default function Progreso() {
   const tot = (o: Record<string, number>) => Object.values(o).reduce((x, y) => x + y, 0)
   const pct = (o: Record<string, number>, k: string) => tot(o) ? (o[k] || 0) / tot(o) : 0
 
-  const velos: { t: string, tag?: string, claro?: boolean, c: React.ReactNode }[] = []
+  const velos: { t: string, tag?: React.ReactNode, claro?: boolean, c: React.ReactNode }[] = []
   velos.push({ t: 'Tu evolución', c: <>
     <div className="pv-hero"><b>{a4 > 0 && b4 > 0 ? pctTxt(a4, b4) : `${s[11]}`}</b><span>{a4 > 0 && b4 > 0 ? (b4 >= a4 ? 'entrenas más que hace 3 meses' : 'menos que hace 3 meses: ¡a por ello!') : 'series esta semana'}</span></div>
     <Area vals={s} etiq={datos.semanas.map((w, k) => `${w} · ${datos.dias[k]} días`)} uni=" series" ini="hace 12 semanas" fin="esta semana" onToca={() => setDet({ t: 'Lo que entrenaste cada semana', graf: <Area vals={s} etiq={datos.semanas} uni=" series" ini="hace 12 semanas" fin="esta semana" alto={230}/>,
@@ -254,7 +255,7 @@ export default function Progreso() {
   /* Elegir con qué ejercicio se mide una prueba: sus ejercicios en cromos; los que ya ha hecho
      se pueden elegir, los demás dicen que los haga para empezar a medir. */
   velos.push({ t: 'Tu constancia', c: <>
-    <div className="pv-hero">{meta ? <><b>{cumplidas} de 12</b><span>semanas cumpliste tu meta{sem?.racha > 1 ? ` · 🔥 ${sem.racha} seguidas` : ''}</span></> : <><b>{datos.dias.reduce((x, y) => x + y, 0)}</b><span>días entrenados en 12 semanas</span></>}</div>
+    <div className="pv-hero">{meta ? <><b>{cumplidas} de 12</b><span>semanas cumpliste tu meta{sem?.racha > 1 ? <> · <Ico n="i_racha"/> {sem.racha} seguidas</> : ''}</span></> : <><b>{datos.dias.reduce((x, y) => x + y, 0)}</b><span>días entrenados en 12 semanas</span></>}</div>
     <BarrasMeta vals={datos.dias} meta={meta} onToca={() => setDet({ t: 'Días que entrenaste cada semana', graf: <BarrasMeta vals={datos.dias} meta={meta}/>,
       filas: datos.semanas.map((w, k) => [w, `${datos.dias[k]} ${datos.dias[k] === 1 ? 'día' : 'días'}${meta && datos.dias[k] >= meta ? ' ✓' : ''}`] as [string, string]).reverse() })}/>
     <p className="pv-exp">{meta ? <>La línea de puntos es tu meta ({meta} {meta === 1 ? 'día' : 'días'}). En dorado, las semanas que la cumpliste.</> : <>Ponte una meta en Entreno → Mi meta de la semana y verás aquí si la cumples.</>}</p></> })
@@ -276,14 +277,14 @@ export default function Progreso() {
         <span>{a.t}</span><b>{a.ser ? pctTxt(a.ser.ps[0], a.ser.ps[a.ser.ps.length - 1]) : '+ elegir'}</b></button> })}</div>
     {vacio ? <div className="pv-vacio">
       <b>{vacio.vacio.n}</b><p>Aún no tienes datos de este ejercicio. Hazlo en tus entrenos (2 veces o más) o autovalórate, y aquí verás cómo progresa tu fuerza.</p>
-      <div><Link href={`/app/autovalorar/fuerza?e=${vacio.vacio.id}`} className="pv-link">💪 Autovalorarme con este ›</Link> · <button type="button" className="pv-mini" onClick={() => elegirPrueba(vacio)}>cambiar</button></div>
+      <div><Link href={`/app/autovalorar/fuerza?e=${vacio.vacio.id}`} className="pv-link"><Ico n="i_fuerza"/> Autovalorarme con este ›</Link> · <button type="button" className="pv-mini" onClick={() => elegirPrueba(vacio)}>cambiar</button></div>
     </div> : fz ? <>
       <div className="pv-hero"><b>{pctTxt(fz.ps[0], fz.ps[fz.ps.length - 1])}</b><span>{fz.k === 'rm' ? 'más fuerza' : fz.k === 'peso' ? 'más peso' : fz.k === 'seg' ? 'más tiempo' : 'más repeticiones'} que la primera vez</span></div>
       <Area vals={fz.ps} etiq={fz.fp.map(dmy)} ini="1ª vez" fin="última" uni={uniF} onToca={() => setDet({ t: fz.n, graf: <Area vals={fz.ps} etiq={fz.fp.map(dmy)} ini="1ª vez" fin="última" uni={uniF} alto={230}/>,
         filas: fz.fp.map((f: string, k: number) => [dmy(f), `${fz.ps[k]}${uniF}`] as [string, string]).reverse() })}/>
       <p className="pv-exp">{anclaDe ? <>{anclaDe.t}, medido con <b>{fz.n}</b> · <button type="button" className="pv-mini" onClick={() => elegirPrueba(anclaDe)}>cambiar</button></> : <b>{fz.n}</b>}: de {fz.ps[0]}{uniF} a <b>{fz.ps[fz.ps.length - 1]}{uniF}</b>.{fz.k === 'rm' ? ' Es tu fuerza estimada: el peso que podrías mover 1 vez, calculado con tus kilos y repeticiones.' : ''}</p>
     </> : <p className="pv-exp">Estas son tus 6 pruebas de fuerza. Toca una para ver qué ejercicios sirven para medirla.</p>}
-    {datos.fuerza.length > 0 && <button type="button" className="pv-otro" onClick={verAlbum}>🃏 Ver otro de tus {datos.fuerza.length} ejercicios</button>}
+    {datos.fuerza.length > 0 && <button type="button" className="pv-otro" onClick={verAlbum}><Ico n="i_cromo"/> Ver otro de tus {datos.fuerza.length} ejercicios</button>}
   </> })
   const verHist = (fl: Fila) => { const ls = lados(fl), fechas = Array.from(new Set(ls.flatMap(([ps]) => ps.map(p => p.f)))).sort().reverse()
     setDet({ t: fl.n, graf: <><div className="pv-ley"><span><i style={{ background: C_IZQ }}/>Izquierda</span><span><i style={{ background: C_DER }}/>Derecha</span></div><Historial fl={fl}/></>,
@@ -295,21 +296,21 @@ export default function Progreso() {
     const pcs = fs.flatMap(({ fl, ref }) => [fl.izq, fl.der, fl.uno].filter(ps => ps.length).map(ps => ps[ps.length - 1].v / (ref as number)))
     return { ...z, fs, pct: pcs.length ? Math.round((100 * pcs.reduce((a, b) => a + Math.min(b, 1.2), 0)) / pcs.length) : null } })
   const zSel = zonas.find(z => z.zona === zonaM) || zonas.find(z => z.fs.length) || zonas[0]
-  velos.push({ t: 'Tu movilidad', tag: '📱 Cámara y centro', c: <>
+  velos.push({ t: 'Tu movilidad', tag: <><Ico n="i_movil"/> Cámara y centro</>, c: <>
     <div className="pv-anclas">{zonas.map(z => <button key={z.zona} type="button" className={`${z.zona === zSel.zona ? 'on' : ''} ${z.fs.length ? '' : 'sin'}`} onClick={() => setZonaM(z.zona)}>
       <span>{z.zona}</span><b>{z.pct != null ? `${z.pct}%` : '+ medir'}</b></button>)}</div>
     {zSel.fs.length ? <>
       <div key={zSel.zona}>{zSel.fs.map(({ fl, ref }) => <Medidor key={fl.n} fl={fl} normal={ref as number} onToca={lados(fl).length ? () => verHist(fl) : undefined}/>)}</div>
       <p className="pv-exp" style={{ fontSize: 12.5 }}>La raya blanca es la movilidad normal en adultos (orientativa: cada persona es distinta). El % es tu última medida frente a esa referencia.</p>
     </> : <div className="pv-vacio"><b>{zSel.zona}</b><p>Aún no tienes medidas de esta zona. Mídete con la cámara del móvil en un par de minutos.</p></div>}
-    <Link href={`/app/autovalorar?test=${encodeURIComponent(zSel.test)}`} className="pv-link">📱 Medir {zSel.zona.toLowerCase()} con la cámara ›</Link></> })
+    <Link href={`/app/autovalorar?test=${encodeURIComponent(zSel.test)}`} className="pv-link"><Ico n="i_movil"/> Medir {zSel.zona.toLowerCase()} con la cámara ›</Link></> })
   const medidas = valor.flatMap(fl => lados(fl).map(([ps]) => ps[ps.length - 1].v > ps[0].v))
-  if (valor.length) velos.push({ t: 'Tus tests', tag: '🏢 En el centro', c: <>
+  if (valor.length) velos.push({ t: 'Tus tests', tag: <><Ico n="i_centro"/> En el centro</>, c: <>
     <div className="pv-hero"><b>{medidas.filter(Boolean).length} de {medidas.length}</b><span>medidas han mejorado</span></div>
     <div className="pv-ley"><span><i style={{ background: C_IZQ }}/>Izquierda</span><span><i style={{ background: C_DER }}/>Derecha</span></div>
     <Lados filas={valor.slice(0, 5)} onToca={verHist}/>
     <p className="pv-exp">Los tests que te hacemos en el centro (fuerza con el dinamómetro, equilibrio…), de la primera vez a la última. Toca uno para ver todas las veces.{valor.length > 5 ? ` Son los 5 que más han cambiado de ${valor.length}.` : ''}</p></> })
-  velos.push({ t: 'Tu plan', tag: '🏢 Tu entreno en el centro', c: <TuPlan/> })
+  velos.push({ t: 'Tu plan', tag: <><Ico n="i_centro"/> Tu entreno en el centro</>, c: <TuPlan/> })
   const roscos: [string, Record<string, number>, string][] = [['Cómo usas los lados', datos.lado, 'lado'], ['Cómo mueves el peso', datos.reg, 'reg'], ['Qué fuerza desarrollas', datos.cap, 'cap'],
     ['Cómo estiras', datos.estira, 'estira'], ['Tus masajes', datos.masaje, 'masaje'], ['Tu trabajo aeróbico', datos.aer, 'aer']]
   const conDatos = roscos.filter(([, o]) => tot(o) > 0)

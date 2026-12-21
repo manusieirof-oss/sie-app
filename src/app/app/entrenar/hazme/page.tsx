@@ -4,6 +4,7 @@ import { supabase } from '@/lib/supabase'
 import Entrenando, { type EjEntreno, type Resultado, type SerieHecha } from '../../Entrenando'
 import { animacionDe, resolverEtiquetas } from '@/lib/anim3d/asignar'
 import { prepararCatalogo, montarHazme, cambiarUno, ZONAS_HAZME, MATERIAL_CASA, type Pedido, type EjHazme, type Preparado } from '@/lib/hazmeSesion'
+import Ico from '../../Ico'
 
 // «HAZME UNA SESIÓN»: elige dónde, cuánto tiempo, qué trabajar, su material y cómo de
 // intensa, y la app le monta la sesión (lib/hazmeSesion). Puede cambiar un ejercicio (↻),
@@ -92,7 +93,7 @@ export default function Hazme() {
         <button type="button" className="capp-boton" onClick={() => setEntrenando(true)}>▶ Empezar ya</button>
         <div className="dos">
           <button type="button" onClick={guardarEnMias}>Guardar en mis sesiones</button>
-          <button type="button" onClick={() => { const s = semilla + 1; setSemilla(s); hacer(s) }}>🎲 Otra distinta</button>
+          <button type="button" onClick={() => { const s = semilla + 1; setSemilla(s); hacer(s) }}><Ico n="i_dado"/> Otra distinta</button>
         </div>
         <button type="button" className="volver" onClick={() => setLista(null)}>← Cambiar lo que pedí</button>
       </div>
@@ -119,7 +120,7 @@ export default function Hazme() {
       <h4>¿Cómo de intensa?</h4>
       <div className="chips">{([['suave', 'Suave'], ['media', 'Media'], ['intensa', 'Intensa']] as const).map(([k, t]) => chip(ped.intensidad === k, t, () => setPed(p => ({ ...p, intensidad: k }))))}</div>
       {aviso && <p className="aviso">{aviso}</p>}
-      <div className="capp-pie-fijo"><button type="button" className="capp-boton" onClick={() => hacer()}>✨ Hazme la sesión</button></div>
+      <div className="capp-pie-fijo"><button type="button" className="capp-boton" onClick={() => hacer()}><Ico n="i_brillo"/> Hazme la sesión</button></div>
     </main>
   )
 }

@@ -1,6 +1,7 @@
 'use client'
 import { useEffect, useState } from 'react'
 import { supabase } from '@/lib/supabase'
+import Ico from './Ico'
 
 /**
  * TU SEMANA (sql/app-45): cuántos días lleva frente a su meta, los 7 días (🏢 centro,
@@ -37,7 +38,7 @@ export default function TuSemana() {
         return <div key={i} className="d"><i className={`${c ? 'c' : k ? 'k' : ''}${iso(d) === iso(hoy) ? ' h' : ''}`}>{c ? '🏢' : k ? '🏠' : '·'}</i>{LETRA[i]}</div>
       })}</div>
       <div className="barra"><b style={{ width: `${Math.min(100, Math.round(n / meta * 100))}%` }}/></div>
-      {s.racha > 0 && <div className="fuego"><span>🔥</span>{s.racha} {s.racha === 1 ? 'semana' : 'semanas'} seguidas cumpliendo tu meta</div>}
+      {s.racha > 0 && <div className="fuego"><span><Ico n="i_racha"/></span>{s.racha} {s.racha === 1 ? 'semana' : 'semanas'} seguidas cumpliendo tu meta</div>}
       <div className="pie">
         <small>{s.mejor > 1 ? `Tu mejor racha: ${s.mejor} semanas.` : ''}</small>
         <button type="button" onClick={() => setCambiando(c => !c)}>{cambiando ? 'Cerrar' : 'Cambiar meta'}</button>

@@ -7,6 +7,7 @@ import Navegacion from '../Navegacion'
 import { TRAMOS, PREMIOS, premio, dondeEstoy, enClases, decorQuitado, guardarDecorQuitado, CIELOS, type DatosCircuito } from '../circuito'
 import Entrenar from './Entrenar'
 import IconoPremio from '../IconoPremio'
+import Ico from '../Ico'
 
 // TU CIRCUITO: el camino de casillas del tramo en el que está, sus puntos, cómo se suman y
 // la ropa que gana para su célula. Un regalo nuevo sale con su aviso la primera vez.
@@ -80,9 +81,9 @@ export default function Circuito() {
 
         {/* ENERGÍA: lo ganado en clase se gasta entrenando para avanzar (sql/app-16). */}
         {d.energia != null && <button type="button" className="capp-circ-energia" disabled={!d.energia} onClick={() => setEntrenando(true)}>
-          <b>⚡ {d.energia}</b><span>{d.energia ? 'Usar la energía del entreno' : 'Ven a clase para ganar energía'}</span></button>}
+          <b><Ico n="i_rayo"/> {d.energia}</b><span>{d.energia ? 'Usar la energía del entreno' : 'Ven a clase para ganar energía'}</span></button>}
 
-        {d.racha > 0 && <div className="capp-circ-racha">🔥 Llevas <b>{d.racha} {d.racha === 1 ? 'semana' : 'semanas'}</b> seguidas
+        {d.racha > 0 && <div className="capp-circ-racha"><Ico n="i_racha"/> Llevas <b>{d.racha} {d.racha === 1 ? 'semana' : 'semanas'}</b> seguidas
           <small>{d.vino_semana ? 'Esta semana ya cuenta. ' : 'Si vienes esta semana: +20. '}Si un día fallas, no pierdes puntos: solo empieza otra racha.</small></div>}
 
         {sp && <div className="capp-circ-prox"><span><IconoPremio id={sp.premio} alto="36px"/></span><div><b>Siguiente regalo: {premio(sp.premio)?.nombre.toLowerCase()}</b>
@@ -91,12 +92,12 @@ export default function Circuito() {
         <section className="capp-sec">
           <h3>Cómo avanzas</h3>
           <ul className="capp-circ-como">
-            <li>🏋️ Venir a clase<b>+10</b></li>
-            <li>💬 Decir cuánto te costó<b>+3</b></li>
-            <li>🔥 Cada semana que vienes<b>+20</b></li>
-            <li>🔥🔥 4 semanas seguidas<b>+60</b></li>
-            <li>⚡ Lo ganado es energía: úsala aquí entrenando con tu célula<b>⚡</b></li>
-            <li>🔥 Extra por tu ritmo (1 vez al día)<b>hasta +5</b></li>
+            <li><Ico n="pesas"/> Venir a clase<b>+10</b></li>
+            <li><Ico n="i_mensaje"/> Decir cuánto te costó<b>+3</b></li>
+            <li><Ico n="i_racha"/> Cada semana que vienes<b>+20</b></li>
+            <li><Ico n="i_racha"/><Ico n="i_racha"/> 4 semanas seguidas<b>+60</b></li>
+            <li><Ico n="i_rayo"/> Lo ganado es energía: úsala aquí entrenando con tu célula<b><Ico n="i_rayo"/></b></li>
+            <li><Ico n="i_racha"/> Extra por tu ritmo (1 vez al día)<b>hasta +5</b></li>
           </ul>
         </section>
 

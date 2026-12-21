@@ -4,6 +4,7 @@ import { rpc, guardado } from '../rapido'
 import { mejorDe } from '../series'
 import { PATRONES, patronesDe } from '../calcProgreso'
 import { capacidadPorReps } from '@/lib/capacidades'
+import Ico from '../Ico'
 
 /* DESGLOSE DE LO QUE ENTRENA (Tu plan; Manu, 21 dic: «más concienzudo»).
    1) SEMANA A SEMANA: las series de cada semana apiladas por tipo de trabajo (fuerza,
@@ -123,11 +124,11 @@ export default function Desglose() {
         <div className="bar">{tp.map(([e, v]) => <i key={e} style={{ width: `${pc(v, z.n)}%`, background: COL[e] }} title={e}/>)}</div>
         <p className="x">{frase.charAt(0).toUpperCase() + frase.slice(1)}.</p>
         {on && <>
-          <p className="x">✅ <b>Lo que mejoras:</b> {vista === 'pat' && PATRON_PARA[k] ? PATRON_PARA[k] + '; ' : ''}{mejora.join(', ')}.</p>
+          <p className="x"><Ico n="i_hecho"/> <b>Lo que mejoras:</b> {vista === 'pat' && PATRON_PARA[k] ? PATRON_PARA[k] + '; ' : ''}{mejora.join(', ')}.</p>
           <div className="ej">{tp.map(([e, v]) => <span key={e}><i style={{ background: COL[e] }}/>{e} {pc(v, z.n)} %</span>)}</div>
           {ej.length > 0 && <div className="ej">{ej.map(([e, v]) => <span key={e}><i style={{ background: COL[e] }}/>{e} {pc(v, nEj)} %</span>)}</div>}
           {Object.keys(z.mov).length > 0 && <p className="x">↔️ <b>Movimientos:</b> {reparto(z.mov).slice(0, 4).map(([m, v]) => `${m} (${pc(v, z.n)} %)`).join(' · ')}</p>}
-          <p className="x">🏋️ <b>Lo que más haces:</b> {top.join(' · ')}</p>
+          <p className="x"><Ico n="pesas"/> <b>Lo que más haces:</b> {top.join(' · ')}</p>
         </>}
         {!on && <p className="mas">Toca para ver qué mejoras ›</p>}
       </div> })}

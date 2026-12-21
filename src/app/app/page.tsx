@@ -113,7 +113,7 @@ export default function InicioApp() {
             ? <Link href="/app/camino" className="capp-ini-mece" aria-label="Empezar tu sesión de hoy">
                 <span className="hilo" aria-hidden/>
                 <div className="capp-billete2">
-                  <div className="arriba"><span>🎟️ SIE · TU SESIÓN</span><small>HOY</small></div>
+                  <div className="arriba"><span><Ico n="i_ticket"/> SIE · TU SESIÓN</span><small>HOY</small></div>
                   <div className="datos"><div><small>DÍA</small><b>Hoy</b></div><div><small>DURACIÓN</small><b>Unos min</b></div>
                     <div style={{ gridColumn: '1 / -1' }}><small>SESIÓN</small><b className="ses">Tu camino</b></div></div>
                   <div className="corte" aria-hidden/>
@@ -124,7 +124,7 @@ export default function InicioApp() {
             ? <button type="button" onClick={() => setHoja('agenda')} className="capp-ini-mece" aria-label="Ver lo siguiente">
                 <span className="hilo" aria-hidden/>
                 <div className="capp-billete2">
-                  <div className="arriba"><span>🎟️ SIE · ENTRADA</span><small>Nº {numero(prox.id)}</small></div>
+                  <div className="arriba"><span><Ico n="i_ticket"/> SIE · ENTRADA</span><small>Nº {numero(prox.id)}</small></div>
                   <div className="datos">
                     <div><small>DÍA</small><b>{cuando(prox.fecha)}</b></div>
                     <div><small>HORA</small><b>{prox.hora}</b></div>
@@ -139,7 +139,7 @@ export default function InicioApp() {
             ? <button type="button" onClick={() => setHoja('agenda')} className="capp-ini-mece" aria-label="Ver lo siguiente">
                 <span className="hilo" aria-hidden/>
                 <div className="capp-billete2">
-                  <div className="arriba"><span>🎟️ SIE · EN CASA</span><small>🏠</small></div>
+                  <div className="arriba"><span><Ico n="i_ticket"/> SIE · EN CASA</span><small><Ico n="i_casa"/></small></div>
                   <div className="datos">
                     <div><small>DÍA</small><b>{cuando(casaSig.fecha)}</b></div>
                     <div><small>HORA</small><b>{casaSig.hora || '—'}</b></div>
@@ -153,10 +153,10 @@ export default function InicioApp() {
             : <Link href="/app/casa" className="capp-ini-mece" aria-label="Ir a Entrenamiento">
                 <span className="hilo" aria-hidden/>
                 <div className="capp-billete2">
-                  <div className="arriba"><span>🎟️ SIE · TU ENTRADA</span><small>LIBRE</small></div>
+                  <div className="arriba"><span><Ico n="i_ticket"/> SIE · TU ENTRADA</span><small>LIBRE</small></div>
                   <div className="datos">
                     <div style={{ gridColumn: '1 / -1' }}><small>HOY</small><b className="ses">Aún no tienes nada apuntado</b></div>
-                    <div style={{ gridColumn: '1 / -1' }}><small>PUEDES</small><b style={{ fontSize: 14, lineHeight: 1.35 }}>⚡ Entrenar ya, aquí abajo<br/>📋 Crear tus sesiones en Entreno<br/>🏢 Pedir una clase en el centro</b></div>
+                    <div style={{ gridColumn: '1 / -1' }}><small>PUEDES</small><b style={{ fontSize: 14, lineHeight: 1.35 }}><Ico n="i_rayo"/> Entrenar ya, aquí abajo<br/><Ico n="i_lista"/> Crear tus sesiones en Entreno<br/><Ico n="i_centro"/> Pedir una clase en el centro</b></div>
                   </div>
                   <div className="corte" aria-hidden/>
                   <div className="pie"><span className="cod" aria-hidden/><b>Ir a Entreno ›</b></div>
@@ -164,7 +164,7 @@ export default function InicioApp() {
               </Link>}
           {(opc?.solo_app || prox || casaSig) && <p className="toca">{opc?.solo_app && !prox && !casaSig ? 'Toca la entrada para empezar' : 'Toca la entrada para ver lo siguiente'}</p>}
           {/* TU ENTRENO DE HOY, desde el inicio: entrar en la app y un toque (Manu y Blanca, 19 dic). */}
-          <Link href="/app/entrenar/hoy" className="capp-ini-ya">⚡ Entrena ya</Link>
+          <Link href="/app/entrenar/hoy" className="capp-ini-ya"><Ico n="i_rayo"/> Entrena ya</Link>
         </div>
 
         {abajo.length > 0 && <div className="capp-ini-abajo" style={{ gridTemplateColumns: `repeat(${abajo.length}, minmax(0, 1fr))` }}>{abajo}</div>}

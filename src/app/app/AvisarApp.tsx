@@ -3,6 +3,7 @@ import { useRef, useState } from 'react'
 import { supabase } from '@/lib/supabase'
 import { ZONAS_CUERPO } from '@/lib/zonasCuerpo'
 import Cuerpo3DElegir from './Cuerpo3DElegir'
+import Ico from './Ico'
 
 // AVISAR DESDE LA APP (sql/app-17 y 18): que no viene a su próxima clase (pasa a
 // cancelada, como si llamara) y cómo se encuentra (molestias: llegan a su ficha).
@@ -63,7 +64,7 @@ export function MeDuele({ onHecho, inicial, recaida = false }: { onHecho?: () =>
   return (
     <section className="capp-avisar">
       <Cuerpo3DElegir zona={zona} onElegir={r => { setZona(r.zona); setCerca(r.cerca); setLado(r.lado || '') }}/>
-      {z ? <div className="capp-zona-elegida"><b>📍 {z.nombre}</b>
+      {z ? <div className="capp-zona-elegida"><b><Ico n="i_ubicacion"/> {z.nombre}</b>
         {cerca.length > 0 && <span>¿No es aquí? {cerca.map(c => <button key={c} type="button" onClick={() => { setZona(c); setCerca(cerca.filter(x => x !== c).concat(zona!)) }}>{ZONAS_CUERPO.find(x => x.id === c)?.nombre}</button>)}</span>}
       </div> : <p style={{ margin: '8px 0 4px' }}>Toca en el muñeco la zona (o <button type="button" className="capp-link" onClick={() => setTodas(true)}>elígela de la lista</button>).</p>}
       {(todas || z) && <details className="capp-zonas-todas" open={todas && !z}><summary>Todas las zonas</summary>

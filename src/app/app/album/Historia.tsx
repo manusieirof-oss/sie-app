@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '@/lib/supabase'
 import { mejorDe, deCasa } from '../series'
+import Ico from '../Ico'
 
 // LA HISTORIA DE UN CROMO: al abrirlo, su línea se dibuja sola, punto a punto. Cada punto
 // lleva el color de dónde lo hizo (centro o casa); el récord, en rojo. Debajo, el primer
@@ -53,7 +54,7 @@ export default function Historia({ id, compacta = false }: { id: string, compact
       <div className="ley"><span style={{ color: '#3F8F95' }}>● en el centro</span><span style={{ color: '#C99318' }}>● en casa</span><span style={{ color: '#E2574C' }}>● récord</span></div>
       <div className="datos3"><div><b>{u(primero.v)}</b><small>EL 1.º DÍA</small></div><div><b>{u(ultimo.v)}</b><small>LA ÚLTIMA</small></div>
         <div><b>{fac >= 1.05 ? `×${fac.toFixed(1).replace('.', ',')}` : '='}</b><small>{fac >= 1.05 ? 'MÁS' : 'IGUAL'}</small></div></div>
-      {!compacta && <p className="hito">⭐ {frase}</p>}
+      {!compacta && <p className="hito"><Ico n="i_estrella"/> {frase}</p>}
     </div>
   )
 }

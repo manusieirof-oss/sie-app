@@ -5,6 +5,7 @@ import type { AnimEjercicio } from '@/lib/anim3d/tipos'
 import { RirElegir, EsfuerzoElegir } from './Feedback'
 import { supabase } from '@/lib/supabase'
 import { mejorDe } from './series'
+import Ico from './Ico'
 
 const Animacion3D = dynamic(() => import('@/components/Animacion3D'), { ssr: false })
 
@@ -134,13 +135,13 @@ export default function Entrenando({ nombre, ejercicios, ultimo, logo, onTermina
         </div> : <span className="ok">✓</span>}
         <h2>{fase === 'guardando' ? 'Guardando…' : '¡Entreno hecho!'}</h2>
         {fase === 'fin' && <div className="resumen"><div><b>{Math.max(1, Math.round(reloj / 60))}</b><small>minutos</small></div><div><b>{res.filter(x => x.hecho).length}</b><small>ejercicios</small></div><div><b>{res.reduce((n, x) => n + x.series.length, 0)}</b><small>series</small></div></div>}
-        {fase === 'fin' && logros.length > 0 && <div className="logros"><h4>🏆 ¡{logros.length === 1 ? 'Nuevo récord' : 'Nuevos récords'}!</h4>{logros.map((t, k) => <div key={k} dangerouslySetInnerHTML={{ __html: t }}/>)}</div>}
+        {fase === 'fin' && logros.length > 0 && <div className="logros"><h4><Ico n="i_trofeo"/> ¡{logros.length === 1 ? 'Nuevo récord' : 'Nuevos récords'}!</h4>{logros.map((t, k) => <div key={k} dangerouslySetInnerHTML={{ __html: t }}/>)}</div>}
         {fase === 'fin' && semana?.meta && <div className="semana-fin">{(semana.esta || 0) >= semana.meta
-          ? <>✅ <b>Meta de la semana cumplida</b> · {semana.esta} de {semana.meta} días{semana.racha > 0 ? <><br/><span style={{ color: '#C0601A' }}>🔥 {semana.racha} {semana.racha === 1 ? 'semana' : 'semanas'} seguidas</span></> : null}</>
+          ? <><Ico n="i_hecho"/> <b>Meta de la semana cumplida</b> · {semana.esta} de {semana.meta} días{semana.racha > 0 ? <><br/><span style={{ color: '#C0601A' }}><Ico n="i_racha"/> {semana.racha} {semana.racha === 1 ? 'semana' : 'semanas'} seguidas</span></> : null}</>
           : <>Llevas <b>{semana.esta} de {semana.meta}</b> días esta semana. ¡Te {semana.meta - semana.esta === 1 ? 'queda 1' : `quedan ${semana.meta - semana.esta}`}!</>}</div>}
         {fase === 'fin' && <EsfuerzoElegir entrenoId={eid}/>}
-        {fase === 'fin' && <button type="button" className="capp-boton secundario revisa" onClick={() => setFase('revisar')}>📝 Revisa tu entreno</button>}
-        {fase === 'fin' && <a className="capp-boton dorado" href="/app/casa">📋 Crea tus entrenamientos</a>}
+        {fase === 'fin' && <button type="button" className="capp-boton secundario revisa" onClick={() => setFase('revisar')}><Ico n="i_nota"/> Revisa tu entreno</button>}
+        {fase === 'fin' && <a className="capp-boton dorado" href="/app/casa"><Ico n="i_lista"/> Crea tus entrenamientos</a>}
         {fase === 'fin' && <a className="capp-boton secundario" href="/app">Volver al inicio</a>}
       </div>
     </div>
@@ -224,7 +225,7 @@ export default function Entrenando({ nombre, ejercicios, ultimo, logo, onTermina
             return <div key={k} className="s"><span className="n">{k + 1}</span><small>{e.segundos ? `${e.segundos} s` : `${e.reps || ''} reps`}{e.peso ? ` · ${e.peso} kg` : ''}</small></div>
           })}
         </div>
-        {u && (u.reps || u.segundos) && <p className="marca">🏅 La última vez: {u.segundos ? `${u.segundos} s` : `${u.reps} reps`}{u.peso ? ` · ${u.peso} kg` : ''}. ¡A por ello!</p>}
+        {u && (u.reps || u.segundos) && <p className="marca"><Ico n="i_medalla"/> La última vez: {u.segundos ? `${u.segundos} s` : `${u.reps} reps`}{u.peso ? ` · ${u.peso} kg` : ''}. ¡A por ello!</p>}
         <div className="pie">
           <button type="button" className="capp-boton" onClick={serieHecha}>✓ Serie hecha</button>
           <button type="button" className="saltar" onClick={() => siguiente()}>Saltar este ejercicio</button>

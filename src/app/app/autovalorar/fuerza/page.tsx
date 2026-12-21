@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { supabase } from '@/lib/supabase'
 import Entrenando, { type EjEntreno, type Resultado } from '../../Entrenando'
 import CromoMini, { useAlbum } from '../../progreso/CromoMini'
+import Ico from '../../Ico'
 
 // AUTOVALÓRATE · FUERZA (¿Cómo estás? › Autovalórate, el 8º recuadro). Las 6 pruebas con
 // sus ejercicios ancla (sql/app-65): elige uno, varios o uno de cada, y hazla ahora o
@@ -63,7 +64,7 @@ export default function Fuerza() {
       <Link href="/app/estado" style={{ color: '#d7ecee', fontWeight: 700, textDecoration: 'none', fontSize: 14 }}>← ¿Cómo estás?</Link>
       <h1 style={{ margin: '10px 0 4px', fontSize: 22 }}>Autovalora tu fuerza</h1>
       {msg && <p className="pv-ok">{msg}</p>}
-      {pend.map(v => <div key={v.id} className="pv-agenda"><span>📅 <b>{larga(v.fecha)}</b> · {v.ejercicios?.length || 0} ejercicios</span>
+      {pend.map(v => <div key={v.id} className="pv-agenda"><span><Ico n="i_calendario"/> <b>{larga(v.fecha)}</b> · {v.ejercicios?.length || 0} ejercicios</span>
         <button type="button" onClick={() => { setAid(v.id); setSel(v.ejercicios || []) }}>Elegir</button>
         <button type="button" onClick={async () => { await supabase.rpc('app_quitar_valoracion', { vid: v.id }); cargarPend() }} aria-label="Quitar">✕</button></div>)}
       <p className="pv-exp" style={{ marginTop: 4 }}>En los de peso, calienta con una serie ligera y ve subiendo hasta el máximo con el que hagas <b>entre 3 y 8 repeticiones bien hechas</b>, descansando 2 o 3 minutos. En el core, aguanta todo lo que puedas con buena postura. Apunta lo que hagas: con eso vemos tu fuerza.</p>
@@ -83,7 +84,7 @@ export default function Fuerza() {
           <button type="button" className="pv-x" onClick={() => setAgendar(false)} aria-label="Cancelar">✕</button>
         </> : <>
           <button type="button" className="capp-boton" onClick={() => setVamos(true)}>▶ Hacerla ahora ({sel.length})</button>
-          <button type="button" className="capp-boton sec" onClick={() => setAgendar(true)}>📅 Agendar</button>
+          <button type="button" className="capp-boton sec" onClick={() => setAgendar(true)}><Ico n="i_calendario"/> Agendar</button>
         </>}
       </div>}
     </main>

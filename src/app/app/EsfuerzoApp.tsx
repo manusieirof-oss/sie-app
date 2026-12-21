@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { useActivas, tiene } from './activas'
 import { dondeEstoy, premio, enClases, type DatosCircuito } from './circuito'
 import IconoPremio from './IconoPremio'
+import Ico from './Ico'
 
 /**
  * ¿CUÁNTO TE COSTÓ? Tras su clase (hasta 3 días después), el cliente dice de 0 a 10
@@ -57,7 +58,7 @@ function AvisoPuntos({ c }: { c: DatosCircuito }) {
         <div style={{ fontSize: 13, color: 'var(--gris)' }}>{partes.map(p => `${p[0]} +${p[1]}`).join(' · ')}</div>
         {sp && <><div className="bar"><span style={{ width: pct + '%' }}/></div>
           <div style={{ fontSize: 15 }}><b>Te {enClases(sp.pts - llega) === 1 ? 'falta 1 clase' : `faltan ${enClases(sp.pts - llega)} clases`}</b> para <IconoPremio id={sp.premio}/> {premio(sp.premio)?.nombre.toLowerCase()}</div></>}
-        {c.racha > 0 ? <div style={{ fontSize: 13, color: '#C0601A', marginTop: 8 }}>🔥 Llevas {c.racha} {c.racha === 1 ? 'semana' : 'semanas'} seguidas. La semana que viene: +20</div> : null}
+        {c.racha > 0 ? <div style={{ fontSize: 13, color: '#C0601A', marginTop: 8 }}><Ico n="i_racha"/> Llevas {c.racha} {c.racha === 1 ? 'semana' : 'semanas'} seguidas. La semana que viene: +20</div> : null}
         <Link className="capp-boton" href="/app/circuito" style={{ display: 'block', textDecoration: 'none', marginTop: 14 }}>{c.energia ? `⚡ Usar tu energía (${c.energia})` : 'Ver mi circuito'}</Link>
       </div>
     </section>

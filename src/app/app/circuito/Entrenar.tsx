@@ -1,6 +1,7 @@
 'use client'
 import { useEffect, useRef, useState } from 'react'
 import { supabase } from '@/lib/supabase'
+import Ico from '../Ico'
 
 // USAR LA ENERGÍA DEL ENTRENO (sql/app-20). La célula, en grande, hace el ejercicio del
 // tramo (golpear el saco, pesas o saltos). Se toca rápido como mucho 5 segundos: cada
@@ -67,7 +68,7 @@ export default function Entrenar({ energia, extraHoy, tema, onFin }: { energia: 
           src={`/app-avatar/celula.html?modo=app&mini=1&escena=1&pct=85&juego=${T.id}`}/>
       </div>
       <div className={`capp-ent-barra${lleno >= 1 ? ' llena' : ''}`}><span style={{ width: lleno * 100 + '%' }}/></div>
-      <div className="capp-ent-info"><span>⚡ {Math.round(lleno * energia)} de {energia}</span><span>⏱ {resta.toFixed(1)} s</span></div>
+      <div className="capp-ent-info"><span><Ico n="i_rayo"/> {Math.round(lleno * energia)} de {energia}</span><span><Ico n="i_cronometro"/> {resta.toFixed(1)} s</span></div>
       <button type="button" className="capp-ent-toca" onPointerDown={tocar}>{inicio ? '¡DALE!' : '¡EMPEZAR!'}</button>
     </div>
   )

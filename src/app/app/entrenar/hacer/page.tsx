@@ -6,6 +6,7 @@ import { animacionDe, resolverEtiquetas } from '@/lib/anim3d/asignar'
 import { useSearchParams } from 'next/navigation'
 import { supabase } from '@/lib/supabase'
 import { camposDe, ETIQUETA, EjBib } from '../comun'
+import Ico from '../../Ico'
 
 // HACER UNA SESIÓN POR SU CUENTA. Cada ejercicio con su foto, lo que le puso el centro (si
 // es la del centro), sus series para anotar y «Hecho». Al acabar, «Sesión hecha»: antes
@@ -133,7 +134,7 @@ function Hacer() {
   }
   return (
     <main className="capp-col" style={{ paddingBottom: 120 }}>
-      <header className="capp-hola"><small>🏠 En casa</small><h1>{nombre}</h1></header>
+      <header className="capp-hola"><small><Ico n="i_casa"/> En casa</small><h1>{nombre}</h1></header>
       {items.length === 0 && <div className="capp-vacio">Esta sesión no tiene ejercicios que puedas hacer por tu cuenta.</div>}
       {items.map((x, i) => {
         const [carga, vol] = camposDe(x.medida)

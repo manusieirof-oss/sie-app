@@ -6,6 +6,7 @@ import { animacionDe, resolverEtiquetas } from '@/lib/anim3d/asignar'
 import { useAlbum } from '../../progreso/CromoMini'
 import { nivelDe, NIVELES } from '../../album/cromos'
 import { prepararCatalogo, montarHazme, cambiarUno, intensidadDe, type Pedido, type EjHazme, type Preparado } from '@/lib/hazmeSesion'
+import Ico from '../../Ico'
 
 // «TU ENTRENO DE HOY» (Manu y Blanca, 19 dic): en 3 toques, entrar en la app → Entreno →
 // esto, y ya tiene el entreno en la mano. Sale montado al abrir; arriba solo tres mandos
@@ -75,12 +76,12 @@ export default function EntrenoHoy() {
     <main className="capp-col capp-hazme capp-hoy2" style={{ paddingBottom: 110 }}>
       <header className="capp-hola"><a href="/app" className="volver-a">← Inicio</a><h1>Tu entreno de hoy</h1></header>
       <div className="mandos">
-        <label className="tiempo"><span>⏱ <b>{min >= 60 ? `${Math.floor(min / 60)} h${min % 60 ? ` ${min % 60} min` : ''}` : `${min} min`}</b></span>
+        <label className="tiempo"><span><Ico n="i_cronometro"/> <b>{min >= 60 ? `${Math.floor(min / 60)} h${min % 60 ? ` ${min % 60} min` : ''}` : `${min} min`}</b></span>
           <input type="range" min={15} max={120} step={5} value={min} onChange={e => setMin(+e.target.value)}/></label>
         <div className="fila">
           <div className="estrellas" aria-label="Dificultad">{[1, 2, 3, 4, 5].map(n => <button key={n} type="button" className={n <= est ? 'on' : ''} onClick={() => setEst(n)} aria-label={`${n} estrellas`}>★</button>)}</div>
-          <button type="button" className={`cardio ${cardio ? 'on' : ''}`} onClick={() => setCardio(c => !c)}>❤️ Cardio {cardio ? 'sí' : 'no'}</button>
-          <button type="button" className="otra" onClick={() => setSemilla(Math.floor(Math.random() * 1e9))} aria-label="Otro entreno">🔄</button>
+          <button type="button" className={`cardio ${cardio ? 'on' : ''}`} onClick={() => setCardio(c => !c)}><Ico n="i_corazon"/> Cardio {cardio ? 'sí' : 'no'}</button>
+          <button type="button" className="otra" onClick={() => setSemilla(Math.floor(Math.random() * 1e9))} aria-label="Otro entreno"><Ico n="i_refrescar"/></button>
         </div>
       </div>
       {!lista?.length ? <p className="aviso">No encontramos ejercicios con eso. Prueba con más tiempo o más estrellas.</p> : PARTES.map(([k, t]) => {
