@@ -103,7 +103,8 @@ function Medidor({ fl, normal: ref, onToca }: { fl: Fila, normal: number, onToca
         <strong>{r1(v)}° <small>{Math.round(pc * 100)}%{ant != null ? (v > ant ? ' ↑' : v < ant ? ' ↓' : '') : ''}</small></strong></div> })}
   </div>
 }
-const COL_R = ['#F2C14E', '#FF8A65', '#FFFFFF', '#9BE7C4', '#C9B8FF']
+// Sin blanco: en el rosco parecía un trozo vacío (21 dic).
+const COL_R = ['#F2C14E', '#FF8A65', '#8EC9FF', '#9BE7C4', '#C9B8FF']
 function Donut({ parts }: { parts: [string, number][] }) {
   const tot = parts.reduce((s, p) => s + p[1], 0) || 1, r = 34, c = 2 * Math.PI * r
   let off = 0

@@ -10,6 +10,8 @@ export const PATRONES = [
   { k: 'traccion', t: 'Tracción · tirar', c: 'Remos, dominadas, jalones…' },
   { k: 'tronco', t: 'Tronco · core', c: 'Planchas, antirotación, abdominales…' },
 ]
+/** Nombre corto del PATRÓN (no de la articulación): «Rodilla» se leía como la articulación. */
+export const PATRON_CORTO: Record<string, string> = { rodilla: 'Sentadilla', cadera: 'Bisagra', empuje: 'Empuje', traccion: 'Tracción', tronco: 'Core', otros: 'Otros' }
 export const SEMANAS = 12
 /** El patrón de cada ejercicio, por sus músculos (como el generador de sesiones). */
 export function patronesDe(mus: string[]) {

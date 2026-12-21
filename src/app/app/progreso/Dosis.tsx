@@ -2,7 +2,7 @@
 import { Fragment, useEffect, useState } from 'react'
 import { rpc, guardado } from '../rapido'
 import { mejorDe, num } from '../series'
-import { PATRONES, patronesDe } from '../calcProgreso'
+import { PATRONES, PATRON_CORTO, patronesDe } from '../calcProgreso'
 import { clasifica, COL, TIPOS } from './Desglose'
 
 /* TU DOSIS: MINUTOS ACTIVOS (Manu, 21 dic: «el dato más importante del programa»).
@@ -14,7 +14,7 @@ import { clasifica, COL, TIPOS } from './Desglose'
    está en la base para todos los pacientes: sql/dosis-minutos.sql. */
 export const SEG_REP: Record<string, number> = { Concéntrico: 3, Excéntrico: 5, Isométrico: 3, Explosivo: 1.5, Pliométrico: 1 }
 const D = (f: string) => new Date(f + 'T12:00:00').getTime()
-const FILAS = [...PATRONES.map(p => [p.k, p.t.split(' · ')[0].replace('Empuje con los brazos', 'Empuje')] as [string, string]), ['otros', 'Otros'] as [string, string]]
+const FILAS = [...PATRONES.map(p => [p.k, PATRON_CORTO[p.k]] as [string, string]), ['otros', 'Otros'] as [string, string]]
 /** EL ÍNDICE SIE (Manu, 21 dic): los segundos activos de un día frente a los 86.400 del día
     entero (el 100 %), × FACTOR para dejarlo en un número con un decimal. Con 1000 es el «por
     mil» del día que pasas entrenando: 5 min al día ≈ 3,5; 14 min al día ≈ 10. Sirve igual por patrón y estímulo, para
@@ -108,7 +108,7 @@ export default function Dosis() {
     </div>
     {cel ? <div className="pv-obj-op"><b>{FILAS.find(f => f[0] === cp)?.[1]} · {ct}: índice {ix(matriz[cp]?.[ct] || 0)} · {mm(matriz[cp]?.[ct] || 0)} a la semana</b>
       {Object.entries(ejs[cel] || {}).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([n, v]) => <p key={n}>{n}: {mm(v)}/semana</p>)}</div>
-      : <p className="pv-exp" style={{ fontSize: 12.5 }}>Cada casilla es el índice de ese patrón y estímulo (media de las 4 últimas semanas): dónde está tu tiempo y sobre qué índices hay que trabajar. Toca una para ver sus minutos y de qué ejercicios salen.</p>}
+      : <p className="pv-exp" style={{ fontSize: 12.5 }}>Filas: patrones de movimiento (sentadilla = dominante de rodilla; bisagra = dominante de cadera). Cada casilla es el índice de ese patrón y estímulo (media de las 4 últimas semanas): dónde está tu tiempo y sobre qué índices hay que trabajar. Toca una para ver sus minutos y de qué ejercicios salen.</p>}
     <p className="pv-exp" style={{ fontSize: 11.5, opacity: .85 }}>Cómo se cuenta: los ejercicios por tiempo, sus segundos; los de repeticiones, cada repetición {SEG_REP.Concéntrico} s (excéntrico {SEG_REP.Excéntrico} s, explosivo {SEG_REP.Explosivo} s, pliométrico {SEG_REP.Pliométrico} s). Sin descansos.</p>
   </>
 }

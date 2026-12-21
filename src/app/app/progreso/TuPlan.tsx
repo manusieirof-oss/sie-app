@@ -8,7 +8,7 @@ import { Arana, RoscoGrande } from './Graficas'
 import Desglose from './Desglose'
 import Ico from '../Ico'
 import Dosis from './Dosis'
-import { PATRONES, patronesDe } from '../calcProgreso'
+import { PATRONES, PATRON_CORTO, patronesDe } from '../calcProgreso'
 import { principalDe, faseEn, enEvaluacion, tramos, type Asignacion } from '@/lib/sistemas'
 
 /* TU PLAN (Progreso, velo 5; maqueta del 21 dic). Para los clientes del centro y los de
@@ -95,7 +95,7 @@ function LoQueEntrenas() {
       <b>{vis[ti % vis.length][1]}</b><button type="button" onClick={() => setTi((ti + 1) % vis.length)} aria-label="Siguiente">›</button></div>
     <div className="pv-puntos" style={{ margin: '4px 0 8px' }}>{vis.map((_, k) => <i key={k} className={k === ti % vis.length ? 'on' : ''} onClick={() => setTi(k)}/>)}</div>
     <div key={tipo}>{tipo === 'pat'
-      ? <><Arana ejes={pats.map(([n, c, pv]) => [n.split(' · ')[0], c, pv] as [string, number, number])}/>
+      ? <><Arana ejes={pats.map(([n, c, pv, k]) => [PATRON_CORTO[k] || n, c, pv] as [string, number, number])}/>
         <div className="pv-hb">{pats.map(([n, c, pv], i) => { const mx = Math.max(1, ...pats.map(x => Math.max(x[1], x[2])))
           return <div key={n}><p><span>{n}</span><b>{c} series{pv ? ` ${c >= pv ? '↑' : '↓'}` : ''}</b></p><i><em style={{ width: `${(100 * c) / mx}%`, animationDelay: `${i * .06}s` }}/><u style={{ left: `${(100 * pv) / mx}%` }}/></i></div> })}</div>
         <p className="pv-exp" style={{ fontSize: 12.5 }}>En dorado, lo de estos 3 meses; en blanco discontinuo (y la rayita de las barras), los 3 meses anteriores.</p></>
