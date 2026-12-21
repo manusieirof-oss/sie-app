@@ -18,6 +18,8 @@ export interface Cromo {
   id: string, nombre: string, imagen: string | null, zona: string, veces: number, vistas: number
   primera: string | null, ultima: string | null
   peso_max: number | null, reps_max: number | null, seg_max: number | null, metros_max: number | null
+  /** Días que lo hizo por su cuenta con la app (sin verificar). */
+  por_su_cuenta?: number
   brilla: boolean, mejorado?: boolean, favorito: boolean, verificado?: boolean, numero?: number
   inicio?: { peso: number | null, reps: number | null, seg: number | null, metros: number | null }
   /** Series de cada tipo de fuerza y días de cada ejecución (sql/app-15): el fondo y el filo. */

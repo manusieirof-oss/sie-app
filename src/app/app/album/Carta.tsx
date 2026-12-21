@@ -50,8 +50,10 @@ export default function Carta({ c, onAbrir, grande = false, sello, fondo }: { c:
     if (grande && D?.requestPermission) D.requestPermission().catch(() => {})
   }
 
-  // Ganado si lo ha hecho bien alguna vez; el color, por las veces que lo ha hecho.
-  const n = c.veces > 0 ? nivelDe(c.vistas) : null
+  // Ganado si lo ha hecho bien alguna vez O si lo ha hecho por su cuenta (Manu, 21 dic):
+  // lo de casa sube de color aunque nadie lo vea, pero sin brillo ni sello. Lo hecho en
+  // clase que nadie marcó bien hecho sigue oscuro. El color, por todas las veces.
+  const n = c.veces > 0 || (c.por_su_cuenta || 0) > 0 ? nivelDe(c.vistas) : null
   // Lo ha hecho pero nunca bien: se ve, oscuro, como un cromo que aún no le ha tocado.
   if (!n) return (
     <button type="button" className={`cromo oscuro${grande ? ' grande' : ''}`} onClick={onAbrir} aria-label={`${c.nombre}, aún no conseguido`}>
@@ -70,7 +72,7 @@ export default function Carta({ c, onAbrir, grande = false, sello, fondo }: { c:
       <span className="num">{c.numero}</span>{grande && <span className="zona">{c.zona}</span>}
       {c.favorito && <span className="fav" aria-hidden>♥</span>}
       {fz && <span className="tipo-f">{fz.emoji} {fz.nombre}</span>}
-      <span className="foto">{f && <i className="patron" aria-hidden/>}{e === 'iso' && <i className="filo" aria-hidden/>}{c.imagen ? <img src={c.imagen} alt="" loading="lazy"/> : <span className="sin"/>}<Sello_ sello={sello}/></span>
+      <span className="foto">{f && <i className="patron" aria-hidden/>}{e === 'iso' && <i className="filo" aria-hidden/>}{c.imagen ? <img src={c.imagen} alt="" loading="lazy"/> : <span className="sin"/>}<Sello_ sello={c.veces > 0 ? sello : undefined}/></span>
       <span className="nom">{c.nombre}</span>
       <span className="pie">{n.nombre}{c.vistas > 1 && ` · ×${c.vistas}`}</span>
     </button>
