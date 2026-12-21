@@ -9,6 +9,7 @@ import { zonaDe, ZONAS_CAMARA, esTestCamara } from '../autoTests'
 import { deCasa, mejorDe } from '../series'
 import Ico from '../Ico'
 import { capacidadPorReps } from '@/lib/capacidades'
+import CromoMini from './CromoMini'
 
 const ESTIRA = /estiramiento|estirar|stretch/i
 const MASAJE = /masaje|roller|foam|miofascial/i
@@ -279,7 +280,7 @@ export default function Progreso() {
       const id = conDato.some(c => c.id === ancSel[k]) ? ancSel[k] : conDato[0]?.id
       return { k, t, cands, conDato: conDato.map(c => c.id), ser: id ? serie(id) : null }
     })
-    return { series, dias: diasSem.map(s => s.size), fuerza, anclas, semanas, lado, reg, cap, estira, masaje, aer }
+    return { series, dias: diasSem.map(s => s.size), veces: Object.fromEntries(Object.entries(porEj).map(([id, fs]) => [id, Object.keys(fs).length])) as Record<string, number>, fuerza, anclas, semanas, lado, reg, cap, estira, masaje, aer }
   }, [d, anc, ancSel])
 
   // Sus valoraciones (movilidad y tests con números): una fila por medida, con sus lados.
@@ -319,12 +320,12 @@ export default function Progreso() {
   const elegirPrueba = (a: typeof datos.anclas[number]) => setDet({ t: `Medir: ${a.t.toLowerCase()}`, filas: [],
     graf: <p className="pv-exp" style={{ marginTop: 0 }}>{a.conDato.length ? 'Elige con cuál quieres ver tu progreso.' : 'Aún no tienes datos. Haz uno de estos en tus entrenos (2 veces o más) o autovalórate abajo, y aquí verás cómo progresa tu fuerza.'}</p>,
     cuerpo: <div className="pv-cromos">{a.cands.map((c: any) => { const ok = a.conDato.includes(c.id)
-      return <button key={c.id} type="button" className={`${ok ? '' : 'sin'} ${a.ser?.id === c.id ? 'on' : ''}`} onClick={() => { if (ok) { elegirAncla(a.k, c.id); setEjF(c.id); setDet(null) } }}>
-        {c.img ? <img src={c.img} alt=""/> : <i/>}<span>{c.n}</span><small>{ok ? (a.ser?.id === c.id ? '✓ midiendo' : 'tienes datos') : 'aún sin datos'}</small></button> })}</div>, pie: <Link href={`/app/progreso/medir?k=${a.k}`} className="pv-autov">💪 Autovalorar mi fuerza ({a.t.toLowerCase()})</Link> })
+      return <CromoMini key={c.id} img={c.img} n={c.n} veces={datos.veces[c.id] || 0} on={a.ser?.id === c.id} pie={ok ? (a.ser?.id === c.id ? '✓ midiendo' : 'tienes datos') : 'aún sin hacer'}
+        onClick={() => { if (ok) { elegirAncla(a.k, c.id); setEjF(c.id); setDet(null) } else window.location.href = `/app/progreso/medir?k=${a.k}&e=${c.id}` }}/> })}</div>, pie: <Link href={`/app/progreso/medir?k=${a.k}`} className="pv-autov">💪 Autovalorar mi fuerza ({a.t.toLowerCase()})</Link> })
   // El «álbum» de sus ejercicios, para ver la gráfica de cualquiera.
   const verAlbum = () => setDet({ t: 'Tus ejercicios', filas: [], graf: <p className="pv-exp" style={{ marginTop: 0 }}>Toca uno para ver cómo has progresado.</p>,
-    cuerpo: <div className="pv-cromos">{datos.fuerza.map(f => <button key={f.id} type="button" className={fz && fz.id === f.id ? 'on' : ''} onClick={() => { setEjF(f.id); setDet(null) }}>
-      {f.img ? <img src={f.img} alt=""/> : <i/>}<span>{f.n}</span><small>{f.fp.length} veces</small></button>)}</div> })
+    cuerpo: <div className="pv-cromos">{datos.fuerza.map(f => <CromoMini key={f.id} img={f.img} n={f.n} veces={datos.veces[f.id] || 0} on={!!fz && fz.id === f.id}
+      pie={`${datos.veces[f.id] || 0} veces`} onClick={() => { setEjF(f.id); setDet(null) }}/>)}</div> })
   const anclaDe = fz ? datos.anclas.find(a => a.ser?.id === fz.id) : undefined
   velos.push({ t: 'Tu fuerza', c: <>
     <div className="pv-anclas">{datos.anclas.map(a => { const on = a.ser && fz && a.ser.id === fz.id

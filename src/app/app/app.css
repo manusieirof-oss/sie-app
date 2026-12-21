@@ -1488,10 +1488,7 @@ html:has(.capp),html:has(.capp) body{height:auto;min-height:100%}
 .capp-prog3 .pv-otro{display:block;margin:14px auto 0;border:0;border-radius:99px;padding:8px 14px;background:rgba(255,255,255,.14);color:#fff;font:700 13px inherit;font-family:inherit;cursor:pointer}
 .capp-prog3 .pv-mini{border:0;background:none;color:#F2D27A;font:800 14px inherit;font-family:inherit;padding:0;cursor:pointer;text-decoration:underline}
 .capp-prog3 .pv-cromos{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:6px}
-.capp-prog3 .pv-cromos button{border:0;border-radius:12px;background:#fff;padding:6px 6px 8px;font-family:inherit;cursor:pointer;color:#1F4A50;text-align:center;box-shadow:0 2px 0 rgba(0,0,0,.15)}
-.capp-prog3 .pv-cromos button img,.capp-prog3 .pv-cromos button i{display:block;width:100%;aspect-ratio:1;object-fit:contain;border-radius:8px;background:#F4F7F7}
-.capp-prog3 .pv-cromos button span{display:block;font-size:11px;font-weight:800;line-height:1.2;margin-top:4px;min-height:26px}
-.capp-prog3 .pv-cromos button small{display:block;font-size:10px;color:#5d7a7d;margin-top:2px}
-.capp-prog3 .pv-cromos button.sin{opacity:.55;cursor:default}.capp-prog3 .pv-cromos button.on{outline:3px solid #F2C14E}
+.capp-prog3 .pv-cromos .cromo{text-align:center}.capp-prog3 .pv-cromos .cromo .pie{font-size:10px}
+.capp-prog3 .pv-cromos .cromo.pv-on{outline:3px solid #F2C14E;outline-offset:2px}
 
 .capp-prog3 .pv-autov{display:block;text-align:center;margin:14px 0 0;padding:12px;border-radius:14px;background:#F2C14E;color:#1F4A50;font-weight:900;font-size:15px;text-decoration:none}

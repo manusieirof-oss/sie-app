@@ -1,6 +1,7 @@
 'use client'
 import { useEffect, useState } from 'react'
 import { supabase } from '@/lib/supabase'
+import CromoMini from '../CromoMini'
 import Entrenando, { type EjEntreno, type Resultado } from '../../Entrenando'
 
 // AUTOVALORAR LA FUERZA (Progreso › Tu fuerza): una prueba corta con uno de los ejercicios
@@ -14,7 +15,10 @@ export default function Medir() {
   const [cands, setCands] = useState<any[] | null>(null)
   const [sel, setSel] = useState<any>(null)
   const [vamos, setVamos] = useState(false)
-  useEffect(() => { supabase.rpc('app_anclas').then(({ data }) => setCands(Array.isArray((data as any)?.[k]) ? (data as any)[k] : [])) }, [k])
+  useEffect(() => { supabase.rpc('app_anclas').then(({ data }) => {
+    const l: any[] = Array.isArray((data as any)?.[k]) ? (data as any)[k] : []; setCands(l)
+    const e = new URLSearchParams(window.location.search).get('e'); if (e) setSel(l.find(c => c.id === e) || null)
+  }) }, [k])
   const core = k === 'core'
 
   async function guardar(r: Resultado[]): Promise<string | null> {
@@ -37,8 +41,7 @@ export default function Medir() {
         : <>Calienta con una serie ligera. Después ve subiendo el peso en cada serie hasta llegar al máximo con el que hagas <b>entre 3 y 8 repeticiones bien hechas</b>. Descansa 2 o 3 minutos entre series y apunta el peso y las repeticiones de cada una. Con eso calculamos tu fuerza.</>}</p>
       <p className="pv-exp" style={{ fontWeight: 800, color: '#fff' }}>Elige con qué ejercicio:</p>
       {cands === null ? <p className="pv-exp">Un momento…</p> : !cands.length ? <p className="pv-exp">Aún no hay ejercicios para esta prueba.</p> :
-        <div className="pv-cromos">{cands.map(c => <button key={c.id} type="button" className={sel?.id === c.id ? 'on' : ''} onClick={() => setSel(c)}>
-          {c.img ? <img src={c.img} alt=""/> : <i/>}<span>{c.n}</span></button>)}</div>}
+        <div className="pv-cromos">{cands.map(c => <CromoMini key={c.id} img={c.img} n={c.n} veces={0} on={sel?.id === c.id} pie={sel?.id === c.id ? '✓ elegido' : 'elegir'} onClick={() => setSel(c)}/>)}</div>}
       <p className="pv-exp" style={{ fontSize: 12.5 }}>Si tienes alguna molestia o no conoces bien el ejercicio, hazlo con tu entrenador en el centro.</p>
       {sel && <div className="capp-pie-fijo"><button type="button" className="capp-boton" onClick={() => setVamos(true)}>▶ Empezar con {sel.n}</button></div>}
     </main>
