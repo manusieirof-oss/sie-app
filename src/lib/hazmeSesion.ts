@@ -94,7 +94,15 @@ const esf = (c: EjCat) => c.nivel?.esf || 1
 const porTiempo = (c: EjCat) => c.porTiempo
 
 /** Un número pseudoaleatorio estable por semilla y texto (para «Otra distinta»). */
-const azar = (s: number, id: string) => { let h = s * 9301 + 49297; for (let i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) % 233280; return h / 233280 }
+/* Azar repetible por semilla. Antes, cambiar la semilla movía todos los ejercicios lo mismo
+   (solo «giraba» el orden), así que 🔄 cambiaba la primera vez y luego casi nada. Ahora la
+   semilla se mezcla en cada letra y cada semilla da un orden distinto de verdad. */
+const azar = (s: number, id: string) => {
+  let h = (s ^ 0x9e3779b9) >>> 0
+  for (let i = 0; i < id.length; i++) { h = Math.imul(h ^ id.charCodeAt(i), 2654435761) >>> 0; h ^= h >>> 13 }
+  h = Math.imul(h ^ (h >>> 16), 2246822507) >>> 0; h ^= h >>> 13
+  return (h >>> 0) / 4294967296
+}
 
 export function montarHazme(p: Preparado, ped: Pedido, semilla: number): EjHazme[] {
   const todo = ped.zonas.includes('todo') || ped.zonas.length === 0

@@ -1502,3 +1502,15 @@ html:has(.capp),html:has(.capp) body{height:auto;min-height:100%}
 .capp-prog3 .pv-pie2 input[type=date]{flex:1;border:0;border-radius:12px;padding:12px;font:700 15px inherit;font-family:inherit}
 .capp-prog3 .pv-x{border:0;background:rgba(255,255,255,.2);color:#fff;width:40px;height:40px;border-radius:99px;font-size:16px;cursor:pointer}
 .capp-auto .zonas a.zona-fz{background:var(--blanco);border-radius:14px;padding:12px 4px;display:flex;flex-direction:column;align-items:center;gap:3px;color:var(--tinta);text-decoration:none}
+.capp-prog3 .pv-fases{display:flex;gap:4px;margin:14px 0 4px}.capp-prog3 .pv-fases i{flex:1;height:10px;border-radius:99px;background:rgba(255,255,255,.25)}
+.capp-prog3 .pv-fases i.ok{background:#F2C14E}.capp-prog3 .pv-fases i.ya{background:#fff}
+.capp-prog3 .pv-fn{display:flex;gap:4px;font-size:10.5px;color:#d7ecee}.capp-prog3 .pv-fn span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.capp-prog3 .pv-h4{margin:18px 0 6px;font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:#cfe7e9}
+.capp-prog3 .pv-ob{background:rgba(255,255,255,.14);border-radius:12px;padding:9px 12px;margin-bottom:6px;font-size:14px;font-weight:700}
+.capp-prog3 .pv-ses{display:flex;gap:8px;flex-wrap:wrap}.capp-prog3 .pv-ses div{flex:1 1 45%;background:#fff;color:#1F4A50;border-radius:12px;padding:9px;font-size:12.5px;font-weight:800;text-align:center}
+.capp-prog3 .pv-prox{display:flex;justify-content:space-between;gap:8px;background:rgba(255,255,255,.14);border-radius:12px;padding:10px 12px;font-size:14px;margin-bottom:6px}.capp-prog3 .pv-prox b{color:#F2D27A;text-align:right}
+.capp-prog3 .pv-barra{height:12px;border-radius:99px;background:rgba(255,255,255,.25);overflow:hidden;margin:6px 0}.capp-prog3 .pv-barra div{height:100%;background:#F2C14E}
+/* Entrena ya: la franja del color de su cromo y cuánto le falta para el siguiente. */
+.capp-hoy2 .ej{border-left:6px solid #E3E8E6}
+.capp-hoy2 .ej.fr-bronce{border-left-color:#C98A5B}.capp-hoy2 .ej.fr-plata{border-left-color:#A9B6B8}.capp-hoy2 .ej.fr-oro{border-left-color:#E8B24A}.capp-hoy2 .ej.fr-diamante{border-left-color:#5FC9C0}
+.capp-hoy2 .ej .fr{display:block;font-style:normal;font-size:11px;font-weight:800;color:#8a6a3c;margin-top:1px}

@@ -3,6 +3,8 @@ import { useEffect, useMemo, useState } from 'react'
 import { supabase } from '@/lib/supabase'
 import Entrenando, { type EjEntreno, type Resultado, type SerieHecha } from '../../Entrenando'
 import { animacionDe, resolverEtiquetas } from '@/lib/anim3d/asignar'
+import { useAlbum } from '../../progreso/CromoMini'
+import { nivelDe, NIVELES } from '../../album/cromos'
 import { prepararCatalogo, montarHazme, cambiarUno, intensidadDe, type Pedido, type EjHazme, type Preparado } from '@/lib/hazmeSesion'
 
 // «TU ENTRENO DE HOY» (Manu y Blanca, 19 dic): en 3 toques, entrar en la app → Entreno →
@@ -21,6 +23,10 @@ export default function EntrenoHoy() {
   const [lista, setLista] = useState<EjHazme[] | null>(null)
   const [entrenando, setEntrenando] = useState(false)
   const [ultimo, setUltimo] = useState<Record<string, SerieHecha>>({})
+  const alb = useAlbum()
+  // LA FRANJA DEL CROMO: el color que lleva y cuántas veces le faltan para el siguiente.
+  const franja = (id: string) => { const v = alb.mapa[id]?.vistas || 0, n = nivelDe(v), sg = NIVELES.find(x => x.desde > v && x.clase !== 'nuevo')
+    return { clase: n && v > 0 ? n.clase : 'nuevo', txt: sg ? `${sg.desde - v === 1 ? '1 vez' : `${sg.desde - v} veces`} más para ${sg.nombre.toLowerCase()}` : '💎 diamante' } }
 
   useEffect(() => { supabase.rpc('app_hazme_datos').then(({ data, error }) => setDatos(error ? null : data ?? null)) }, [])
   useEffect(() => {
@@ -72,7 +78,7 @@ export default function EntrenoHoy() {
         <div className="fila">
           <div className="estrellas" aria-label="Dificultad">{[1, 2, 3, 4, 5].map(n => <button key={n} type="button" className={n <= est ? 'on' : ''} onClick={() => setEst(n)} aria-label={`${n} estrellas`}>★</button>)}</div>
           <button type="button" className={`cardio ${cardio ? 'on' : ''}`} onClick={() => setCardio(c => !c)}>❤️ Cardio {cardio ? 'sí' : 'no'}</button>
-          <button type="button" className="otra" onClick={() => setSemilla(s => s + 1)} aria-label="Otro entreno">🔄</button>
+          <button type="button" className="otra" onClick={() => setSemilla(Math.floor(Math.random() * 1e9))} aria-label="Otro entreno">🔄</button>
         </div>
       </div>
       {!lista?.length ? <p className="aviso">No encontramos ejercicios con eso. Prueba con más tiempo o más estrellas.</p> : PARTES.map(([k, t]) => {
@@ -81,9 +87,9 @@ export default function EntrenoHoy() {
         return <section key={k}>
           <h3>{t}</h3>
           {xs.map(({ x, i }) => (
-            <div key={x.clave + i} className="ej">
+            <div key={x.clave + i} className={`ej fr-${franja(x.id).clase}`}>
               <span className="img">{x.imagen ? <img src={x.imagen} alt=""/> : null}</span>
-              <span className="txt"><b>{x.nombre}</b><small>{x.series} × {x.segundos ? `${x.segundos} s` : x.reps}</small></span>
+              <span className="txt"><b>{x.nombre}</b><small>{x.series} × {x.segundos ? `${x.segundos} s` : x.reps}</small><em className="fr">{franja(x.id).txt}</em></span>
               <button type="button" aria-label="Cambiar este ejercicio" onClick={() => { const n = cambiarUno(prep!, ped, lista, i, Math.floor(Math.random() * 1e6)); if (n) setLista(l => l!.map((y, k2) => k2 === i ? n : y)) }}>↻</button>
             </div>
           ))}

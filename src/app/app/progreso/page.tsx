@@ -10,6 +10,7 @@ import { deCasa, mejorDe } from '../series'
 import Ico from '../Ico'
 import { capacidadPorReps } from '@/lib/capacidades'
 import CromoMini, { useAlbum } from './CromoMini'
+import TuPlan from './TuPlan'
 
 const ESTIRA = /estiramiento|estirar|stretch/i
 const MASAJE = /masaje|roller|foam|miofascial/i
@@ -306,7 +307,6 @@ export default function Progreso() {
   const conAncla = datos.anclas.filter(a => a.ser)
   const fz: any = conAncla.find(a => a.ser!.id === ejF)?.ser || datos.fuerza.find(f => f.id === ejF) || conAncla[0]?.ser || datos.fuerza[0]
   const uniF = fz ? (fz.k === 'peso' || fz.k === 'rm' ? ' kg' : fz.k === 'seg' ? ' s' : '') : ''
-  const pagado = opc?.solo_app === true
   const tot = (o: Record<string, number>) => Object.values(o).reduce((x, y) => x + y, 0)
   const pct = (o: Record<string, number>, k: string) => tot(o) ? (o[k] || 0) / tot(o) : 0
 
@@ -355,11 +355,7 @@ export default function Progreso() {
     <div className="pv-ley"><span><i style={{ background: C_IZQ }}/>Izquierda</span><span><i style={{ background: C_DER }}/>Derecha</span></div>
     <Lados filas={valor.slice(0, 5)} onToca={verHist}/>
     <p className="pv-exp">De la primera vez que se midió a la última. Toca una medida para ver todas las veces.{valor.length > 5 ? ` Son las 5 que más han cambiado de ${valor.length}.` : ''}</p></> })
-  velos.push({ t: 'Tu plan', tag: '⭐ Entreno a distancia', c: pagado
-    ? <><div className="pv-hero"><b>Tu camino</b><span>tu entrenador te sigue desde el centro</span></div><Link href="/app/camino" className="pv-link">Ir a mi camino ›</Link></>
-    : <><div className="pv-bloq"><Area vals={[10, 12, 13, 15, 16, 18]} ini="inicio" fin="hoy"/></div>
-      <p className="pv-exp"><b>🔒 Con el entreno a distancia</b> verás aquí tu plan, tus fases y cómo progresas con tu entrenador.</p>
-      <Link href="/app/casa" className="pv-link">Saber más ›</Link></> })
+  velos.push({ t: 'Tu plan', tag: '🏢 Con tu entrenador', c: <TuPlan/> })
   const roscos: [string, Record<string, number>, string][] = [['Cómo usas los lados', datos.lado, 'lado'], ['Cómo mueves el peso', datos.reg, 'reg'], ['Qué fuerza desarrollas', datos.cap, 'cap'],
     ['Cómo estiras', datos.estira, 'estira'], ['Tus masajes', datos.masaje, 'masaje'], ['Tu trabajo aeróbico', datos.aer, 'aer']]
   const conDatos = roscos.filter(([, o]) => tot(o) > 0)
