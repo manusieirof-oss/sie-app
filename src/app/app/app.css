@@ -1558,3 +1558,10 @@ html:has(.capp),html:has(.capp) body{height:auto;min-height:100%}
 .capp-prog3 .pv-rosco .ley button{border:0;border-radius:99px;padding:4px 9px;background:rgba(255,255,255,.12);color:#fff;font:700 11.5px inherit;font-family:inherit;cursor:pointer}
 .capp-prog3 .pv-rosco .ley button.on{background:#fff;color:#1F4A50}.capp-prog3 .pv-rosco .ley i{display:inline-block;width:8px;height:8px;border-radius:99px;margin-right:5px}
 .capp-prog3 .pv-obj-op .op button:last-child{grid-column:1/-1}
+@keyframes pv-sube{from{transform:scaleY(0)}to{transform:scaleY(1)}}
+.capp-prog3 .pv-ley2{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:11px;font-weight:700;color:#eaf5f6;margin:2px 0 6px}.capp-prog3 .pv-ley2 i,.capp-prog3 .pv-pt{display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:4px;vertical-align:-1px}
+.capp-prog3 .pv-zona{background:rgba(255,255,255,.1);border-radius:14px;padding:10px 12px;margin:8px 0;cursor:pointer}.capp-prog3 .pv-zona.on{background:rgba(255,255,255,.17)}
+.capp-prog3 .pv-zona .t{display:flex;justify-content:space-between;margin:0 0 6px;font-size:14px}.capp-prog3 .pv-zona .t span{color:#F2D27A;font-weight:800;font-size:12.5px}
+.capp-prog3 .pv-zona .bar{display:flex;height:9px;border-radius:99px;overflow:hidden;gap:2px;background:rgba(255,255,255,.12)}.capp-prog3 .pv-zona .bar i{display:block;height:100%;animation:pv-crece .8s both;transform-origin:left}
+.capp-prog3 .pv-zona .x{margin:7px 0 0;font-size:13px;line-height:1.45;color:#eaf5f6}.capp-prog3 .pv-zona .mas{margin:6px 0 0;font-size:11.5px;color:#d7ecee}
+.capp-prog3 .pv-zona .ej{display:flex;flex-wrap:wrap;gap:4px 10px;margin-top:6px;font-size:11.5px;font-weight:700}.capp-prog3 .pv-zona .ej i{display:inline-block;width:8px;height:8px;border-radius:99px;margin-right:4px}

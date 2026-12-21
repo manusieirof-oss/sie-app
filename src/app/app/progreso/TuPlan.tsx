@@ -5,6 +5,7 @@ import { rpc, guardado } from '../rapido'
 import { supabase } from '@/lib/supabase'
 import { mejorDe } from '../series'
 import { Arana, RoscoGrande } from './Graficas'
+import Desglose from './Desglose'
 import { PATRONES, patronesDe } from '../calcProgreso'
 import { principalDe, faseEn, enEvaluacion, tramos, type Asignacion } from '@/lib/sistemas'
 
@@ -145,5 +146,6 @@ export default function TuPlan() {
       <p className="pv-exp" style={{ marginTop: 4 }}>{hechas} de {total} sesiones hechas{hechas / total >= .5 ? ' · ¡vas bien!' : ''}</p></>
       : <p className="pv-exp" style={{ marginTop: 4 }}>{hechas} {hechas === 1 ? 'sesión hecha' : 'sesiones hechas'}{previstas ? ` · ${previstas} por delante` : ''}</p>}
     <LoQueEntrenas/>
+    <Desglose/>
   </>
 }
