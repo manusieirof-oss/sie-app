@@ -187,7 +187,7 @@ function Resumen({ titulo, parts, txt }: { titulo: string, parts: [string, numbe
   </div></div>
 }
 /** Lo que sale al tocar una gráfica: grande y con el dato de cada punto. */
-type Det = { t: string, graf: React.ReactNode, filas: [string, string][], cuerpo?: React.ReactNode }
+type Det = { t: string, graf: React.ReactNode, filas: [string, string][], cuerpo?: React.ReactNode, pie?: React.ReactNode }
 function Detalle({ d, cerrar }: { d: Det, cerrar: () => void }) {
   return <div className="pv-det" onClick={e => { if (e.target === e.currentTarget) cerrar() }}>
     <div className="pv-det-c">
@@ -195,6 +195,7 @@ function Detalle({ d, cerrar }: { d: Det, cerrar: () => void }) {
       {d.graf}
       {d.cuerpo}
       <div className="pv-det-filas">{d.filas.map(([a, b], i) => <div key={i}><span>{a}</span><b>{b}</b></div>)}</div>
+      {d.pie}
     </div>
   </div>
 }
@@ -316,10 +317,10 @@ export default function Progreso() {
   /* Elegir con qué ejercicio se mide una prueba: sus ejercicios en cromos; los que ya ha hecho
      se pueden elegir, los demás dicen que los haga para empezar a medir. */
   const elegirPrueba = (a: typeof datos.anclas[number]) => setDet({ t: `Medir: ${a.t.toLowerCase()}`, filas: [],
-    graf: <p className="pv-exp" style={{ marginTop: 0 }}>{a.conDato.length ? 'Elige con cuál quieres ver tu progreso.' : 'Haz uno de estos en tus entrenos (2 veces o más) y aquí verás cómo progresa tu fuerza.'}</p>,
+    graf: <p className="pv-exp" style={{ marginTop: 0 }}>{a.conDato.length ? 'Elige con cuál quieres ver tu progreso.' : 'Aún no tienes datos. Haz uno de estos en tus entrenos (2 veces o más) o autovalórate abajo, y aquí verás cómo progresa tu fuerza.'}</p>,
     cuerpo: <div className="pv-cromos">{a.cands.map((c: any) => { const ok = a.conDato.includes(c.id)
       return <button key={c.id} type="button" className={`${ok ? '' : 'sin'} ${a.ser?.id === c.id ? 'on' : ''}`} onClick={() => { if (ok) { elegirAncla(a.k, c.id); setEjF(c.id); setDet(null) } }}>
-        {c.img ? <img src={c.img} alt=""/> : <i/>}<span>{c.n}</span><small>{ok ? (a.ser?.id === c.id ? '✓ midiendo' : 'tienes datos') : 'aún sin datos'}</small></button> })}</div> })
+        {c.img ? <img src={c.img} alt=""/> : <i/>}<span>{c.n}</span><small>{ok ? (a.ser?.id === c.id ? '✓ midiendo' : 'tienes datos') : 'aún sin datos'}</small></button> })}</div>, pie: <Link href={`/app/progreso/medir?k=${a.k}`} className="pv-autov">💪 Autovalorar mi fuerza ({a.t.toLowerCase()})</Link> })
   // El «álbum» de sus ejercicios, para ver la gráfica de cualquiera.
   const verAlbum = () => setDet({ t: 'Tus ejercicios', filas: [], graf: <p className="pv-exp" style={{ marginTop: 0 }}>Toca uno para ver cómo has progresado.</p>,
     cuerpo: <div className="pv-cromos">{datos.fuerza.map(f => <button key={f.id} type="button" className={fz && fz.id === f.id ? 'on' : ''} onClick={() => { setEjF(f.id); setDet(null) }}>

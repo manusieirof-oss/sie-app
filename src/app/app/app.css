@@ -1493,3 +1493,5 @@ html:has(.capp),html:has(.capp) body{height:auto;min-height:100%}
 .capp-prog3 .pv-cromos button span{display:block;font-size:11px;font-weight:800;line-height:1.2;margin-top:4px;min-height:26px}
 .capp-prog3 .pv-cromos button small{display:block;font-size:10px;color:#5d7a7d;margin-top:2px}
 .capp-prog3 .pv-cromos button.sin{opacity:.55;cursor:default}.capp-prog3 .pv-cromos button.on{outline:3px solid #F2C14E}
+
+.capp-prog3 .pv-autov{display:block;text-align:center;margin:14px 0 0;padding:12px;border-radius:14px;background:#F2C14E;color:#1F4A50;font-weight:900;font-size:15px;text-decoration:none}
