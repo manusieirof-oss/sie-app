@@ -16,7 +16,11 @@ export type Donde = 'casa' | 'gimnasio'
 export type Intensidad = 'suave' | 'media' | 'intensa'
 export interface Pedido { donde: Donde, minutos: number, zonas: string[], material: string[], intensidad: Intensidad,
   /** «Tu entreno de hoy»: dificultad en estrellas (1-5, tope de esfuerzo) y si mezcla cardio. */
-  estrellas?: number, cardio?: boolean }
+  estrellas?: number, cardio?: boolean,
+  /** Lo que quiere trabajar (22 dic): ids de etiquetas de músculos y de movimientos (patrones). */
+  musculos?: string[], movs?: string[] }
+/** Material para el pedido: las claves de siempre y los nombres de la lista completa (n:…). */
+export const materialPedido = (nombres: string[]) => ['nada', ...MATERIAL_CASA.filter(m => m[0] !== 'nada' && nombres.some(x => m[2].test(x) || x === m[1])).map(m => m[0]), ...nombres.map(n => 'n:' + n)]
 /** Cardio: saltos, comba, burpees, escaladores… (por el nombre). */
 const CARDIO = /salt|comba|cuerda|burpee|escalador|jumping|trote|carrera|correr|skipping|boxeador|rodillas al pecho|bici|remo erg|el[ií]ptic|cinta/i
 /** Cardio en máquina (cinta, bici, elíptica, remo…): un bloque de 5 minutos seguidos. */
@@ -78,8 +82,16 @@ export function prepararCatalogo(d: Datos) {
       if (avisosDeEjercicio(mols, ets, ids).length) fuera.add(c.id)
     }
   })
+  // Cada ejercicio con sus etiquetas, sus músculos y todas las madres: para «qué quieres trabajar».
+  const anc: Record<string, Set<string>> = {}
+  cat.forEach(c => {
+    const st = new Set<string>()
+    const ids = [...(c.etiquetas || []), ...anatomiaDe(raw[c.id]).mus.map((x: any) => x.u)].filter(Boolean)
+    for (const id of ids) { let e = porId[id]; let v = 0; while (e && v++ < 8 && !st.has(e.id)) { st.add(e.id); e = porId[e.padre_id] } }
+    anc[c.id] = st
+  })
   const gusta: Gusta | null = d.pref?.activo ? d.pref?.gusta || null : null
-  return { cat, raw, material, fuera, gusta }
+  return { cat, raw, material, fuera, gusta, anc }
 }
 export type Preparado = ReturnType<typeof prepararCatalogo>
 
@@ -87,10 +99,12 @@ function vale(p: Preparado, c: EjCat, ped: Pedido) {
   if (p.fuera.has(c.id)) return false
   const mats = p.material[c.id] || []
   if (ped.donde === 'casa') {
-    const quiere = MATERIAL_CASA.filter(m => ped.material.includes(m[0]) && m[0] !== 'nada')
+    const quiere = MATERIAL_CASA.filter(m => ped.material.includes(m[0]) && m[0] !== 'nada').map(q => q[2])
+    // Y los de la lista completa (22 dic): el nombre de la etiqueta de material elegido.
+    const esc = (x: string) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+    ped.material.filter(x => x.startsWith('n:')).forEach(n => quiere.push(new RegExp(`(^| )${esc(n.slice(2))}( |$)`, 'i')))
     // Cada material del ejercicio tiene que estar en casa (marcado o de los de siempre).
-    if (!mats.every(m => DE_CASA.test(m) || quiere.some(q => q[2].test(m)))) return false
-    if (/m[aá]quina|polea|multipower|barra|rack|banco|landmine|disco/i.test(mats.join(' '))) return false
+    if (!mats.every(m => DE_CASA.test(m) || quiere.some(q => q.test(m)))) return false
   }
   return true
 }
@@ -109,14 +123,16 @@ const azar = (s: number, id: string) => {
 }
 
 export function montarHazme(p: Preparado, ped: Pedido, semilla: number): EjHazme[] {
-  const todo = ped.zonas.includes('todo') || ped.zonas.length === 0
+  const sel = [...(ped.musculos || []), ...(ped.movs || [])]
+  const todo = !sel.length && (ped.zonas.includes('todo') || ped.zonas.length === 0)
   const zonas = todo ? [] : ped.zonas
+  const tiene = (c: EjCat, id: string) => !!p.anc?.[c.id]?.has(id)
   const g = p.gusta
   const tope = ped.estrellas ? ped.estrellas : ped.intensidad === 'suave' ? 2 : ped.intensidad === 'media' ? 3 : 5
   const base = p.cat.filter(c => vale(p, c, ped))
   const usados = new Set<string>(), familias = new Set<string>()
   const libre = (c: EjCat) => !usados.has(c.id) && !(c.fams || []).some(f => familias.has(f))
-  const enZona = (c: EjCat) => todo ? (!c.zonas.length || !c.zonas.every(z => ZONAS_PEQUENAS.includes(z))) : c.zonas.some(z => zonas.includes(z))
+  const enZona = (c: EjCat) => sel.length ? sel.some(i => tiene(c, i)) : todo ? (!c.zonas.length || !c.zonas.every(z => ZONAS_PEQUENAS.includes(z))) : c.zonas.some(z => zonas.includes(z))
   const nota = (c: EjCat) => azar(semilla, c.id) * 40
     + (g ? ((g.zonas || []).filter(z => c.zonas.includes(z)).length + (g.caps || []).filter(i => c.int.includes(i)).length) * 30 : 0)
     + (ped.intensidad === 'intensa' ? esf(c) * 6 : ped.intensidad === 'suave' ? (6 - esf(c)) * 6 : 0)
@@ -146,6 +162,7 @@ export function montarHazme(p: Preparado, ped: Pedido, semilla: number): EjHazme
     // El primero de cardio, en máquina (5 min de cinta, bici…); los siguientes, alternando con los de peso corporal (escaladores, comba…).
     if (nCardio && k % 3 === 2) { const l = nCar++ % 2 === 0 ? (maquina.length ? maquina : corporal) : (corporal.length ? corporal : maquina); e = coger(l, 'principal') || coger(cardio, 'principal'); if (e) { out.push(e); continue } }
     if (todo) { const pat = ESQUELETO[k % ESQUELETO.length]; e = coger(priAmplio.filter(c => (c.pats || []).includes(pat)), 'principal') }
+    else if (sel.length) { const i = sel[k % sel.length]; e = coger(priAmplio.filter(c => tiene(c, i)), 'principal') }
     else { const z = zonas[k % zonas.length]; e = coger(priAmplio.filter(c => c.zonas.includes(z)), 'principal') }
     if (!e) e = coger(priAmplio, 'principal')
     if (e) out.push(e)

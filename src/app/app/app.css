@@ -1674,3 +1674,28 @@ html:has(.capp),html:has(.capp) body{height:auto;min-height:100%}
 .capp-mia-prog .pie button{border:0;background:#173B40;color:#fff;border-radius:99px;padding:7px 16px;font:700 13px inherit;font-family:inherit;cursor:pointer}
 .capp-ajchips{display:flex;flex-wrap:wrap;gap:6px}.capp-ajchips button{border:1px solid #DDE3E1;background:#fff;border-radius:99px;padding:6px 12px;font:700 12.5px inherit;font-family:inherit;color:var(--tinta);cursor:pointer}
 .capp-ajchips button.on{background:#173B40;border-color:#173B40;color:#fff}
+/* Mis sesiones (22 dic): los tres botones a la derecha, en una columna y pequeños */
+.capp-mia{align-items:center}.capp-mia>span:first-child small{flex-wrap:wrap}
+.capp-mia .acc{display:flex;flex-direction:column;gap:4px;flex:none!important;min-width:0}
+.capp-mia .acc a,.capp-mia .acc .prog{width:28px;height:28px;font-size:12px}.capp-mia .acc .prog .capp-ico{width:15px;height:15px}
+/* Los tres mandos de «Entrena ya» (Hazme y Ajustes) */
+.capp-m3{background:var(--blanco);border:1px solid #E6EAE8;border-radius:14px;padding:10px 12px;margin:6px 0 10px}
+.capp-m3 .tiempo{display:block;font-size:14px}.capp-m3 .tiempo span{display:flex;align-items:center;gap:5px}.capp-m3 .tiempo .capp-ico{width:16px;height:16px}
+.capp-m3 .tiempo input{width:100%;margin:6px 0 2px;accent-color:#3F8F95}
+.capp-m3 .fila{display:flex;align-items:center;gap:8px;margin-top:4px}
+.capp-m3 .estrellas{display:flex;gap:2px;flex:1}.capp-m3 .estrellas button{border:0;background:none;font-size:24px;line-height:1;color:#D9D6CC;cursor:pointer;padding:0 1px}.capp-m3 .estrellas button.on{color:#C4A444}
+.capp-m3 .cardio{display:inline-flex;align-items:center;gap:4px;border:1px solid #DDD8CC;background:#fff;border-radius:99px;padding:6px 11px;font:800 12.5px inherit;font-family:inherit;cursor:pointer;color:var(--gris)}.capp-m3 .cardio .capp-ico{width:15px;height:15px}
+.capp-m3 .cardio.on{background:#FBE9E7;border-color:#E8A79E;color:#B03A2E}
+/* Desplegable con casillas */
+.capp-desp{background:var(--blanco);border:1px solid #E6EAE8;border-radius:12px;margin:6px 0;overflow:hidden}
+.capp-desp .cab{display:flex;align-items:center;gap:8px;width:100%;border:0;background:none;padding:9px 12px;text-align:left;font-family:inherit;cursor:pointer}
+.capp-desp .cab span{flex:1;min-width:0}.capp-desp .cab b{display:block;font-size:13.5px;color:var(--tinta)}.capp-desp .cab small{display:block;font-size:11.5px;color:var(--gris);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.capp-desp .cab i{font-style:normal;color:var(--gris)}
+.capp-desp .lista{border-top:1px solid #EEF1F0;max-height:300px;overflow:auto;padding:4px 0}
+.capp-desp .busca{display:block;width:calc(100% - 16px);margin:4px 8px 6px;border:1px solid #DDE3E1;border-radius:9px;padding:7px 10px;font:14px inherit;font-family:inherit}
+.capp-desp label{display:flex;align-items:center;gap:8px;padding:6px 10px;font-size:13.5px;color:var(--tinta);cursor:pointer}
+.capp-desp label input{width:18px;height:18px;accent-color:#3F8F95;flex:none;margin:0}
+.capp-desp label.grupo{font-weight:800}
+.capp-desp .vac{font-size:12.5px;color:var(--gris);padding:6px 12px;margin:0}
+.capp-desp .pie{position:sticky;bottom:0;display:flex;justify-content:flex-end;gap:6px;background:var(--blanco);padding:6px 8px;border-top:1px solid #EEF1F0}
+.capp-desp .pie button{border:1px solid #DDE3E1;background:#fff;border-radius:99px;padding:6px 14px;font:700 12.5px inherit;font-family:inherit;cursor:pointer;color:var(--tinta)}.capp-desp .pie .ok{background:#173B40;border-color:#173B40;color:#fff}

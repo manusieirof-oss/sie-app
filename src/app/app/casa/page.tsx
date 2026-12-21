@@ -148,7 +148,7 @@ export default function EnCasa() {
             <Link href="/app/entrenar/hazme"><Ico n="i_brillo"/><b>Hazme una sesión a mi medida</b><small>Con tus ajustes</small></Link>
             <Link href="/app/entrenar/sesion"><Ico n="i_nota"/><b>Crear mi sesión con mis ejercicios</b><small>Tú eliges</small></Link>
             <button type="button" className={abre === 'mias' ? 'on' : ''} onClick={() => setAbre(a => a === 'mias' ? null : 'mias')}><Ico n="i_lista"/><b>Mis sesiones</b><small>{mias.length ? `${mias.length} guardadas` : 'Aún ninguna'}</small></button>
-            <button type="button" className={abre === 'ajustes' ? 'on' : ''} onClick={() => setAbre(a => a === 'ajustes' ? null : 'ajustes')}><Ico n="i_medidor"/><b>Ajustar mi entrenamiento</b><small>Días, tiempo y material</small></button>
+            <button type="button" className={abre === 'ajustes' ? 'on' : ''} onClick={() => setAbre(a => a === 'ajustes' ? null : 'ajustes')}><Ico n="i_medidor"/><b>Ajustar mi entrenamiento</b><small>Tiempo, dificultad y material</small></button>
           </div>
           {abre === 'mias' && <div className="capp-ent-dentro">
             {/* MIS SESIONES, más compactas y cada una con su color (21 dic). */}
@@ -157,9 +157,11 @@ export default function EnCasa() {
               <div className="capp-mia" style={{ borderLeftColor: ['#F2B33D', '#8FC5A6', '#E0894A', '#A9B6D8', '#C792C8'][k % 5] }}>
                 <span><b>{s.nombre}</b><small><Ico n="i_cronometro"/> unos {Math.max(1, (s.ejercicios || []).length * 2)} min · {(s.ejercicios || []).length} ejercicios
                   {(s.dias || []).length > 0 && <> · <Ico n="i_calendario"/> {(s.dias as number[]).map(x => DIAS[x - 1]).join(' ')}{s.hora ? ` ${s.hora}` : ''}</>}</small></span>
+                <span className="acc">
                 <button type="button" className={`prog ${progSes === s.id ? "on" : ""}`} aria-label="Ponerla en tu calendario" onClick={() => setProgSes(progSes === s.id ? null : s.id)}><Ico n="i_calendario"/></button>
                 <Link href={`/app/entrenar/sesion?id=${s.id}`} className="cambiar" aria-label="Cambiar">✎</Link>
                 <Link href={`/app/entrenar/hacer?de=${s.id}`} className="hacer" aria-label="Hacerla ahora">▶</Link>
+                </span>
               </div>
               {/* PROGRAMARLA (21 dic): qué días y a qué hora; sale en tu agenda de arriba. */}
               {progSes === s.id && <div className="capp-mia-prog">

@@ -1,12 +1,12 @@
 'use client'
 import { useEffect, useMemo, useState } from 'react'
-import type { Ajuste } from '../../AjustesEntreno'
+import { limpiaAjuste, type Ajuste } from '../../AjustesEntreno'
 import { supabase } from '@/lib/supabase'
 import Entrenando, { type EjEntreno, type Resultado, type SerieHecha } from '../../Entrenando'
 import { animacionDe, resolverEtiquetas } from '@/lib/anim3d/asignar'
-import { prepararCatalogo, montarHazme, cambiarUno, ZONAS_HAZME, type Pedido, type EjHazme, type Preparado } from '@/lib/hazmeSesion'
+import { prepararCatalogo, montarHazme, cambiarUno, intensidadDe, materialPedido, type Pedido, type EjHazme, type Preparado } from '@/lib/hazmeSesion'
 import Ico from '../../Ico'
-import { Barra, MaterialSel, clavesMaterial, minTxt } from '../../Mandos'
+import { Desplegable, Mandos3, minTxt, useOpciones } from '../../Mandos'
 
 // «HAZME UNA SESIÓN»: elige dónde, cuánto tiempo, qué trabajar, su material y cómo de
 // intensa, y la app le monta la sesión (lib/hazmeSesion). Puede cambiar un ejercicio (↻),
@@ -15,7 +15,7 @@ const PARTES: [EjHazme['parte'], string][] = [['calentar', 'Calentamiento'], ['p
 
 export default function Hazme() {
   const [datos, setDatos] = useState<any>(undefined)
-  const [ped, setPed] = useState<Pedido>({ donde: 'casa', minutos: 30, zonas: ['todo'], material: ['nada', 'esterilla'], intensidad: 'media' })
+  const [ped, setPed] = useState<Pedido>({ donde: 'casa', minutos: 30, zonas: ['todo'], material: materialPedido(['esterilla']), intensidad: 'media', estrellas: 3, cardio: false, musculos: [], movs: [] })
   const [lista, setLista] = useState<EjHazme[] | null>(null)
   const [semilla, setSemilla] = useState(() => Math.floor(Math.random() * 1e6))
   const [entrenando, setEntrenando] = useState(false)
@@ -26,20 +26,20 @@ export default function Hazme() {
   // salen ya puestos (marcado «Usar mis medidas»); se puede quitar y elegir otra cosa.
   const [mis, setMis] = useState<{ material: string[], minutos: number | null } | null>(null)
   const [usarMis, setUsarMis] = useState(true)
-  const [matNom, setMatNom] = useState<string[]>(['Esterilla'])
+  const [matNom, setMatNom] = useState<string[]>([])
   useEffect(() => { supabase.rpc('app_hazme_datos').then(({ data, error }) => setDatos(error ? null : data ?? null)) }, [])
   // Mis ajustes guardados (Ajustar mi entrenamiento): se elige uno y lo rellena todo.
   const [ajustes, setAjustes] = useState<Ajuste[]>([])
   const [ajOn, setAjOn] = useState<string | null>(null)
-  useEffect(() => { supabase.rpc('app_mis_ajustes').then(({ data, error }) => { if (!error) setAjustes((data as any[]) || []) }) }, [])
+  useEffect(() => { supabase.rpc('app_mis_ajustes').then(({ data, error }) => { if (!error) setAjustes(((data as any[]) || []).map(limpiaAjuste)) }) }, [])
   function usarAjuste(a: Ajuste) {
     setAjOn(a.id || null); setUsarMis(false); setMatNom(a.material || [])
-    setPed(p => ({ ...p, minutos: a.minutos, intensidad: a.intensidad, cardio: a.cardio, material: clavesMaterial(a.material || []) }))
+    setPed(p => ({ ...p, minutos: a.minutos, estrellas: a.estrellas, intensidad: intensidadDe(a.estrellas), cardio: a.cardio, material: materialPedido(a.material), musculos: a.musculos, movs: a.movs }))
   }
   useEffect(() => { supabase.rpc('app_mi_casa').then(({ data }) => { const p = (data as any)?.prefs; if (p && ((p.material || []).length || p.minutos)) setMis({ material: p.material || [], minutos: p.minutos ?? null }) }) }, [])
   useEffect(() => {
     if (!mis || !usarMis) return
-    setMatNom(mis.material); setPed(p => ({ ...p, donde: 'casa', material: clavesMaterial(mis.material), minutos: mis.minutos || p.minutos }))
+    setMatNom(mis.material); setPed(p => ({ ...p, donde: 'casa', material: materialPedido(mis.material), minutos: mis.minutos || p.minutos }))
   }, [mis, usarMis])
   useEffect(() => {
     supabase.rpc('app_mi_progreso').then(({ data }) => {
@@ -53,6 +53,7 @@ export default function Hazme() {
     })
   }, [])
   const prep: Preparado | null = useMemo(() => datos ? prepararCatalogo(datos) : null, [datos])
+  const op = useOpciones(datos?.etiquetas)
   const res = useMemo(() => resolverEtiquetas(datos?.etiquetas || []), [datos])
 
   const alterna = (k: 'zonas' | 'material', v: string) => setPed(p => {
@@ -135,14 +136,13 @@ export default function Hazme() {
         {chip(ped.donde === 'casa', 'En casa', () => setPed(p => ({ ...p, donde: 'casa' })))}
         {chip(ped.donde === 'gimnasio', 'En el gimnasio', () => setPed(p => ({ ...p, donde: 'gimnasio' })))}
       </div>
-      {ped.donde === 'casa' && <><h4>¿Qué material tienes?</h4><MaterialSel sel={matNom} onCambio={l => { setUsarMis(false); setMatNom(l); setPed(p => ({ ...p, material: clavesMaterial(l) })) }}/></>}
-      <Barra titulo="¿Cuánto tiempo tienes?" valor={ped.minutos} min={10} max={120} paso={5} texto={minTxt} onCambio={m => { setUsarMis(false); setPed(p => ({ ...p, minutos: m })) }}/>
+      {/* LOS TRES MANDOS DE «ENTRENA YA» (22 dic): tiempo, estrellas y cardio en un bloque. */}
+      <Mandos3 min={ped.minutos} est={ped.estrellas || 3} cardio={!!ped.cardio} onMin={m => { setUsarMis(false); setAjOn(null); setPed(p => ({ ...p, minutos: m })) }}
+        onEst={n => { setAjOn(null); setPed(p => ({ ...p, estrellas: n, intensidad: intensidadDe(n) })) }} onCardio={c => { setAjOn(null); setPed(p => ({ ...p, cardio: c })) }}/>
+      {ped.donde === 'casa' && <Desplegable titulo="¿Qué material tienes?" vacio="Sin material (pared, silla, toalla y suelo ya cuentan)" opciones={op.material} sel={matNom} onCambio={l => { setUsarMis(false); setAjOn(null); setMatNom(l); setPed(p => ({ ...p, material: materialPedido(l) })) }}/>}
       <h4>¿Qué quieres trabajar?</h4>
-      <div className="chips">{ZONAS_HAZME.map(([k, t]) => chip(ped.zonas.includes(k), t, () => alterna('zonas', k)))}</div>
-      <h4>¿Cómo de intensa?</h4>
-      <div className="chips">{([['suave', 'Suave'], ['media', 'Media'], ['intensa', 'Intensa']] as const).map(([k, t]) => chip(ped.intensidad === k, t, () => setPed(p => ({ ...p, intensidad: k }))))}</div>
-      <h4>¿Con cardio?</h4>
-      <div className="chips">{chip(!ped.cardio, 'Sin cardio', () => setPed(p => ({ ...p, cardio: false })))}{chip(!!ped.cardio, 'Con cardio', () => setPed(p => ({ ...p, cardio: true })))}</div>
+      <Desplegable titulo="Músculos" vacio="Todos" opciones={op.musculos} sel={ped.musculos || []} onCambio={l => { setAjOn(null); setPed(p => ({ ...p, musculos: l })) }}/>
+      <Desplegable titulo="Movimientos" vacio="Todos" opciones={op.movs} sel={ped.movs || []} onCambio={l => { setAjOn(null); setPed(p => ({ ...p, movs: l })) }}/>
       {aviso && <p className="aviso">{aviso}</p>}
       <div className="capp-pie-fijo"><button type="button" className="capp-boton" onClick={() => hacer()}><Ico n="i_brillo"/> Hazme la sesión</button></div>
     </main>
