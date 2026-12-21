@@ -10,11 +10,10 @@ import Ico from './Ico'
 const LETRA = ['L', 'M', 'X', 'J', 'V', 'S', 'D']
 export default function TuSemana() {
   const [s, setS] = useState<any>(undefined)
-  const [cambiando, setCambiando] = useState(false)
   const cargar = () => supabase.rpc('app_mi_semana').then(({ data, error }) => setS(error ? null : data))
   useEffect(() => { cargar() }, [])
   if (!s) return null
-  async function poner(d: number) { setS((x: any) => ({ ...x, meta: d })); setCambiando(false); await supabase.rpc('app_poner_meta', { d }); cargar() }
+  async function poner(d: number) { setS((x: any) => ({ ...x, meta: d })); await supabase.rpc('app_poner_meta', { d }); cargar() }
   const lunes = new Date(s.lunes + 'T12:00:00'), hoy = new Date(); hoy.setHours(12, 0, 0, 0)
   const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
   const dias = Array.from({ length: 7 }, (_, i) => { const d = new Date(lunes); d.setDate(d.getDate() + i); return d })
@@ -39,11 +38,10 @@ export default function TuSemana() {
       })}</div>
       <div className="barra"><b style={{ width: `${Math.min(100, Math.round(n / meta * 100))}%` }}/></div>
       {s.racha > 0 && <div className="fuego"><span><Ico n="i_racha"/></span>{s.racha} {s.racha === 1 ? 'semana' : 'semanas'} seguidas cumpliendo tu meta</div>}
-      <div className="pie">
-        <small>{s.mejor > 1 ? `Tu mejor racha: ${s.mejor} semanas.` : ''}</small>
-        <button type="button" onClick={() => setCambiando(c => !c)}>{cambiando ? 'Cerrar' : 'Cambiar meta'}</button>
-      </div>
-      {cambiando && elegir}
+      {s.mejor > 1 && <div className="pie"><small>Tu mejor racha: {s.mejor} semanas.</small></div>}
+      {/* La meta se cambia aquí mismo (antes, escondido tras «Cambiar meta» y no se encontraba). */}
+      <b className="capp-meta-tit">Tu meta: días a la semana</b>
+      {elegir}
     </section>
   )
 }

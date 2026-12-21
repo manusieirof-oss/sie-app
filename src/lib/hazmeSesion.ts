@@ -30,6 +30,10 @@ export const ZONAS_HAZME: [string, string][] = [['todo', 'Todo el cuerpo'], ['pi
 export const MATERIAL_CASA: [string, string, RegExp][] = [
   ['nada', 'Nada', /^$/], ['gomas', 'Gomas', /goma|banda|miniband|el[aá]stic|tubing/i], ['mancuernas', 'Mancuernas', /mancuern/i],
   ['kettlebell', 'Kettlebell', /kettle|pesa rusa/i], ['esterilla', 'Esterilla', /esterilla|colchoneta|\bmat\b/i], ['fitball', 'Fitball', /fitball|pelota|bal[oó]n/i],
+  // Lo que más hay en casa además (21 dic): la misma lista en «Mi material» y en «Hazme una sesión».
+  ['barra', 'Barra de dominadas', /barra de dominad|barra fija/i], ['banco', 'Banco', /banco/i], ['step', 'Step o escalón', /step|escal[oó]n|caj[oó]n/i],
+  ['rodillo', 'Rodillo (foam)', /rodillo|roller|foam/i], ['bici', 'Bici estática', /bici/i], ['trx', 'TRX o suspensión', /trx|suspensi/i],
+  ['lastre', 'Disco o lastre', /disco|lastre|chaleco/i],
 ]
 /** Lo que hay en cualquier casa: no hace falta marcarlo. */
 // El stick vale con un palo de escoba y el deslizador con un trapo o un calcetín.

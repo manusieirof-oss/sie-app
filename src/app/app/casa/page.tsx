@@ -6,6 +6,7 @@ import { rpc, guardado as enMemoria } from '../rapido'
 import { animacionDe, resolverEtiquetas } from '@/lib/anim3d/asignar'
 import Link from 'next/link'
 import Navegacion from '../Navegacion'
+import { Barra, MaterialSel, minTxt } from '../Mandos'
 import Ico from '../Ico'
 import Servicios from '../Servicios'
 import { OCULTAR_SESIONES } from '../activas'
@@ -17,7 +18,6 @@ import TuSemana from '../TuSemana'
 // segundos (como se le puso) y marca «Sesión hecha». Y «Mi casa»: su material, su tiempo
 // y cuántas veces a la semana, para que le preparéis lo que le venga bien.
 
-const MATERIAL_CASA = ['Esterilla', 'Silla', 'Gomas', 'Mancuernas', 'Kettlebell', 'Fitball', 'Escaleras', 'Step', 'Bici estática', 'Barra de dominadas', 'Rodillo', 'Banco']
 const DIAS = ['L', 'M', 'X', 'J', 'V', 'S', 'D']
 const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 const ll = (x: any) => x !== '' && x != null
@@ -139,13 +139,12 @@ export default function EnCasa() {
           <Link href="/app/entrenar/sesion" className="capp-ent-op"><i>＋</i><span>Crear mi sesión con mis ejercicios</span><b>›</b></Link>
           {fila('mias', '📋', 'Mis sesiones', mias.length ? `(${mias.length})` : '')}
           {abre === 'mias' && <div className="capp-ent-dentro">
-            {mias.map((s: any) => (
-              <div key={s.id} className="capp-estado-mol">
-                <b>{s.nombre}</b><small><Ico n="i_cronometro"/> unos {Math.max(1, (s.ejercicios || []).length * 2)} min · tu sesión</small>
-                <div style={{ display: 'flex', gap: 8, marginTop: 8 }}>
-                  <Link href={`/app/entrenar/hacer?de=${s.id}`} className="capp-boton" style={{ flex: 1, textAlign: 'center', textDecoration: 'none' }}>Hacerla ahora</Link>
-                  <Link href={`/app/entrenar/sesion?id=${s.id}`} className="capp-boton secundario" style={{ textAlign: 'center', textDecoration: 'none' }}>Cambiar</Link>
-                </div>
+            {/* MIS SESIONES, más compactas y cada una con su color (21 dic). */}
+            {mias.map((s: any, k: number) => (
+              <div key={s.id} className="capp-mia" style={{ borderLeftColor: ['#F2B33D', '#8FC5A6', '#E0894A', '#A9B6D8', '#C792C8'][k % 5] }}>
+                <span><b>{s.nombre}</b><small><Ico n="i_cronometro"/> unos {Math.max(1, (s.ejercicios || []).length * 2)} min · {(s.ejercicios || []).length} ejercicios</small></span>
+                <Link href={`/app/entrenar/sesion?id=${s.id}`} className="cambiar" aria-label="Cambiar">✎</Link>
+                <Link href={`/app/entrenar/hacer?de=${s.id}`} className="hacer" aria-label="Hacerla ahora">▶</Link>
               </div>))}
             {!mias.length && <div className="capp-vacio">Aún no has creado ninguna. Prueba «Hazme una sesión» o crea la tuya.</div>}
           </div>}
@@ -226,18 +225,16 @@ function AgendaSemana({ d, logo, onEmpezar }: { d: any, logo: string | null, onE
 
 function Prefs({ p, onHecho }: { p: any, onHecho: () => void }) {
   const [mat, setMat] = useState<string[]>(p?.material || [])
-  const [min, setMin] = useState<number | null>(p?.minutos ?? null)
-  const [veces, setVeces] = useState<number | null>(p?.veces ?? null)
+  const [min, setMin] = useState<number | null>(p?.minutos ?? 20)
+  const [veces, setVeces] = useState<number | null>(p?.veces ?? 3)
   const [ok, setOk] = useState(false)
   const guardar = async () => { const { data } = await supabase.rpc('app_guardar_prefs_casa', { material: mat, minutos: min, veces }); if (data) { setOk(true); setTimeout(() => { setOk(false); onHecho() }, 1500) } }
   return (
     <div className="capp-estado-mol" style={{ marginTop: 10 }}>
-      <b>¿Qué material tienes?</b>
-      <div className="capp-avisar-op">{MATERIAL_CASA.map(m => <button key={m} type="button" className={mat.includes(m) ? 'on' : ''} onClick={() => setMat(mat.includes(m) ? mat.filter(x => x !== m) : [...mat, m])}>{m}</button>)}</div>
-      <b>¿Cuánto tiempo tienes cada vez?</b>
-      <div className="capp-avisar-op">{[5, 10, 15, 20, 30].map(m => <button key={m} type="button" className={min === m ? 'on' : ''} onClick={() => setMin(m)}>{m} min</button>)}</div>
-      <b>¿Cuántas veces a la semana?</b>
-      <div className="capp-avisar-op">{[1, 2, 3, 4, 5, 7].map(m => <button key={m} type="button" className={veces === m ? 'on' : ''} onClick={() => setVeces(m)}>{m === 7 ? 'Todos los días' : m}</button>)}</div>
+      {/* Barras para días y tiempo y el material en su lista (21 dic). */}
+      <Barra titulo="¿Cuántos días a la semana?" valor={veces || 3} min={1} max={7} texto={v => v === 7 ? 'Todos' : `${v} ${v === 1 ? 'día' : 'días'}`} onCambio={setVeces}/>
+      <Barra titulo="¿Cuánto tiempo tienes cada vez?" valor={min || 20} min={5} max={120} paso={5} texto={minTxt} onCambio={setMin}/>
+      <MaterialSel sel={mat} onCambio={setMat}/>
       {ok ? <p className="ok">✓ Guardado. Tu entrenador lo verá.</p> : <button type="button" className="capp-boton" onClick={guardar}>Guardar</button>}
     </div>
   )

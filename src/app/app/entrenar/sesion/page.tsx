@@ -4,6 +4,7 @@ import { useRouter, useSearchParams } from 'next/navigation'
 import { supabase } from '@/lib/supabase'
 import { EjBib } from '../comun'
 import Ico from '../../Ico'
+import CromoMini, { useAlbum } from '../../progreso/CromoMini'
 
 // CREAR O CAMBIAR UNA SESIÓN SUYA: nombre y una lista de ejercicios (solo los verificados
 // por el centro). Sencilla a propósito: sin series ni pesos; eso lo apunta al hacerla.
@@ -14,6 +15,8 @@ function Editor() {
   const [lista, setLista] = useState<string[]>([])
   const [eligiendo, setEligiendo] = useState(false)
   const [buscar, setBuscar] = useState('')
+  const [lupa, setLupa] = useState(false)
+  const alb = useAlbum()
   const [guardando, setGuardando] = useState(false)
   // Buscar por GRUPO MUSCULAR (los músculos vienen de la biblioteca: sql/app-50).
   const [grupo, setGrupo] = useState<string | null>(null)
@@ -75,30 +78,24 @@ function Editor() {
       <button type="button" className="capp-boton" disabled={guardando || !lista.length} onClick={guardar}>{guardando ? 'Guardando…' : 'Guardar sesión'}</button>
       {id && <button type="button" className="capp-sobre-saltar" style={{ color: 'var(--mora)', width: '100%', marginTop: 8 }} onClick={borrar}>Borrar esta sesión</button>}
 
+      {/* AÑADIR EJERCICIOS (21 dic): los ejercicios en cromos (imagen, nombre y su color),
+          filtros por zona arriba y la lupa para escribir solo si se quiere: antes salía el
+          teclado nada más abrir y tapaba casi toda la pantalla. Se pueden añadir varios seguidos. */}
       {eligiendo && (
         <div className="capp-velo" onClick={e => { if (e.target === e.currentTarget) setEligiendo(false) }}>
-          <div className="capp-hoja" style={{ textAlign: 'left' }} role="dialog" aria-label="Elegir ejercicio">
-            <button type="button" className="cerrar" onClick={() => setEligiendo(false)} aria-label="Cerrar">✕</button>
-            <h2 style={{ marginBottom: 12 }}>Añadir ejercicio</h2>
-            <input className="capp-campo" value={buscar} onChange={e => setBuscar(e.target.value)} placeholder="Buscar…" autoFocus/>
-            {hayMus && <div className="capp-avisar-op" style={{ marginTop: 8 }}>
+          <div className="capp-hoja capp-elige" role="dialog" aria-label="Elegir ejercicios">
+            <div className="cab"><h2>Añadir ejercicios</h2>
+              <button type="button" className={`lupa ${lupa ? 'on' : ''}`} onClick={() => { setLupa(l => !l); setBuscar('') }} aria-label="Buscar por nombre">⌕</button>
+              <button type="button" className="cerrar2" onClick={() => setEligiendo(false)} aria-label="Cerrar">✕</button></div>
+            {lupa && <input className="capp-campo" value={buscar} onChange={e => setBuscar(e.target.value)} placeholder="Escribe el nombre…" autoFocus/>}
+            {hayMus && <div className="zonas">
+              <button type="button" className={!grupo ? 'on' : ''} onClick={() => setGrupo(null)}>Todos</button>
               {GRUPOS.map(([g]) => <button key={g} type="button" className={grupo === g ? 'on' : ''} onClick={() => setGrupo(grupo === g ? null : g)}>{g}</button>)}
             </div>}
-            {visibles.length === 0 && bib.length > 0 && <p className="sub">No hay ejercicios con eso. Prueba otro grupo o quita el filtro.</p>}
+            {visibles.length === 0 && bib.length > 0 && <p className="sub">No hay ejercicios con eso. Prueba otra zona o quita el filtro.</p>}
             {bib.length === 0 && <p className="sub">El centro todavía no ha verificado ejercicios para la app.</p>}
-            {zonas.map(z => (
-              <div key={z} style={{ marginTop: 14 }}>
-                <h3 style={{ fontSize: 18, marginBottom: 6 }}>{z}</h3>
-                <ul className="capp-elegidos">
-                  {visibles.filter(e => e.zona === z).map(e => (
-                    <li key={e.id} onClick={() => { setLista(l => [...l, e.id]) }} style={{ cursor: 'pointer' }}>
-                      <span className="img">{e.imagen ? <img src={e.imagen} alt=""/> : null}</span>
-                      <b>{e.nombre}</b><span className="acc"><span className="mas">+</span></span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            ))}
+            <div className="rej">{visibles.map(e => <CromoMini key={e.id} id={e.id} alb={alb} img={e.imagen} n={e.nombre} pie="+ añadir" onClick={() => setLista(l => [...l, e.id])}/>)}</div>
+            <button type="button" className="capp-boton listo" onClick={() => setEligiendo(false)}>Listo{lista.length ? ` · ${lista.length} ${lista.length === 1 ? 'ejercicio' : 'ejercicios'}` : ''}</button>
           </div>
         </div>
       )}

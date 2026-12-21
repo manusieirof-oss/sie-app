@@ -3,8 +3,9 @@ import { useEffect, useMemo, useState } from 'react'
 import { supabase } from '@/lib/supabase'
 import Entrenando, { type EjEntreno, type Resultado, type SerieHecha } from '../../Entrenando'
 import { animacionDe, resolverEtiquetas } from '@/lib/anim3d/asignar'
-import { prepararCatalogo, montarHazme, cambiarUno, ZONAS_HAZME, MATERIAL_CASA, type Pedido, type EjHazme, type Preparado } from '@/lib/hazmeSesion'
+import { prepararCatalogo, montarHazme, cambiarUno, ZONAS_HAZME, type Pedido, type EjHazme, type Preparado } from '@/lib/hazmeSesion'
 import Ico from '../../Ico'
+import { Barra, MaterialSel, clavesMaterial, minTxt } from '../../Mandos'
 
 // «HAZME UNA SESIÓN»: elige dónde, cuánto tiempo, qué trabajar, su material y cómo de
 // intensa, y la app le monta la sesión (lib/hazmeSesion). Puede cambiar un ejercicio (↻),
@@ -20,7 +21,17 @@ export default function Hazme() {
   const [aviso, setAviso] = useState('')
   const [ultimo, setUltimo] = useState<Record<string, SerieHecha>>({})
 
+  // MIS MEDIDAS (21 dic): si guardó su material y su tiempo en «Mi material y mi tiempo»,
+  // salen ya puestos (marcado «Usar mis medidas»); se puede quitar y elegir otra cosa.
+  const [mis, setMis] = useState<{ material: string[], minutos: number | null } | null>(null)
+  const [usarMis, setUsarMis] = useState(true)
+  const [matNom, setMatNom] = useState<string[]>(['Esterilla'])
   useEffect(() => { supabase.rpc('app_hazme_datos').then(({ data, error }) => setDatos(error ? null : data ?? null)) }, [])
+  useEffect(() => { supabase.rpc('app_mi_casa').then(({ data }) => { const p = (data as any)?.prefs; if (p && ((p.material || []).length || p.minutos)) setMis({ material: p.material || [], minutos: p.minutos ?? null }) }) }, [])
+  useEffect(() => {
+    if (!mis || !usarMis) return
+    setMatNom(mis.material); setPed(p => ({ ...p, donde: 'casa', material: clavesMaterial(mis.material), minutos: mis.minutos || p.minutos }))
+  }, [mis, usarMis])
   useEffect(() => {
     supabase.rpc('app_mi_progreso').then(({ data }) => {
       const u: Record<string, SerieHecha> = {}, f: Record<string, string> = {}
@@ -103,20 +114,19 @@ export default function Hazme() {
   const chip = (on: boolean, t: string, f: () => void) => <button key={t} type="button" className={on ? 'on' : ''} onClick={f}>{t}</button>
   return (
     <main className="capp-col capp-hazme" style={{ paddingBottom: 120 }}>
+      <a href="/app/casa" className="capp-volver">‹ Volver</a>
       <header className="capp-hola"><small>Entrenar</small><h1>Hazme una sesión</h1></header>
+      {mis && <label className="capp-mis"><input type="checkbox" checked={usarMis} onChange={e => setUsarMis(e.target.checked)}/>
+        <span><b>Usar mis medidas</b><small>{[mis.minutos ? minTxt(mis.minutos) : null, mis.material.length ? mis.material.join(', ') : 'sin material'].filter(Boolean).join(' · ')}</small></span></label>}
       <h4>¿Dónde vas a entrenar?</h4>
       <div className="grande">
         {chip(ped.donde === 'casa', '🏠 En casa', () => setPed(p => ({ ...p, donde: 'casa' })))}
         {chip(ped.donde === 'gimnasio', '🏋️ Gimnasio', () => setPed(p => ({ ...p, donde: 'gimnasio' })))}
       </div>
-      <h4>¿Cuánto tiempo tienes?</h4>
-      <div className="chips">{[20, 30, 45, 60].map(m => chip(ped.minutos === m, `${m} min`, () => setPed(p => ({ ...p, minutos: m }))))}</div>
+      <Barra titulo="¿Cuánto tiempo tienes?" valor={ped.minutos} min={10} max={120} paso={5} texto={minTxt} onCambio={m => { setUsarMis(false); setPed(p => ({ ...p, minutos: m })) }}/>
       <h4>¿Qué quieres trabajar?</h4>
       <div className="chips">{ZONAS_HAZME.map(([k, t]) => chip(ped.zonas.includes(k), t, () => alterna('zonas', k)))}</div>
-      {ped.donde === 'casa' && <>
-        <h4>¿Qué material tienes?</h4>
-        <div className="chips">{MATERIAL_CASA.map(([k, t]) => chip(ped.material.includes(k), t, () => alterna('material', k)))}</div>
-      </>}
+      {ped.donde === 'casa' && <MaterialSel sel={matNom} onCambio={l => { setUsarMis(false); setMatNom(l); setPed(p => ({ ...p, material: clavesMaterial(l) })) }}/>}
       <h4>¿Cómo de intensa?</h4>
       <div className="chips">{([['suave', 'Suave'], ['media', 'Media'], ['intensa', 'Intensa']] as const).map(([k, t]) => chip(ped.intensidad === k, t, () => setPed(p => ({ ...p, intensidad: k }))))}</div>
       {aviso && <p className="aviso">{aviso}</p>}

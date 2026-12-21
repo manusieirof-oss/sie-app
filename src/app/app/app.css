@@ -1580,3 +1580,35 @@ html:has(.capp),html:has(.capp) body{height:auto;min-height:100%}
 /* Mapas (dosis y articulación × movimiento): que nunca se salgan del móvil. */
 .capp-prog3 .pv-mapa{gap:2px;max-width:100%;overflow:hidden}.capp-prog3 .pv-mapa em{font-size:8.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .capp-prog3 .pv-mapa b{font-size:10.5px;overflow:hidden;text-overflow:ellipsis}.capp-prog3 .pv-mapa button{min-width:0;height:28px;padding:0;font-size:9.5px;border-radius:5px}
+/* Mandos (Entrenamiento, 21 dic) */
+.capp-barra{display:block;background:var(--blanco);border-radius:16px;padding:12px 14px;margin:6px 0 10px;box-shadow:0 2px 10px rgba(0,0,0,.05)}
+.capp-barra span{display:flex;justify-content:space-between;align-items:baseline;font-size:14px;font-weight:700;color:var(--tinta)}.capp-barra span b{font-size:20px;font-weight:900}
+.capp-barra input{width:100%;margin:8px 0 2px;accent-color:#3F8F95;height:28px}
+.capp-barra small{display:flex;justify-content:space-between;font-size:11px;color:var(--gris)}.capp-barra small i{font-style:normal}
+.capp-matsel{display:flex;align-items:center;gap:10px;width:100%;border:0;background:var(--blanco);border-radius:16px;padding:12px 14px;margin:6px 0 10px;box-shadow:0 2px 10px rgba(0,0,0,.05);font-family:inherit;cursor:pointer;text-align:left;color:var(--tinta)}
+.capp-matsel span{flex:1;min-width:0}.capp-matsel small{display:block;font-size:12px;color:var(--gris);font-weight:700}.capp-matsel b{display:block;font-size:14.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.capp-matsel>i{font-style:normal;font-size:18px}
+.capp-matlista{text-align:left}.capp-matlista h2{margin:0 0 4px}.capp-matlista>button:not(.cerrar):not(.capp-boton){display:flex;align-items:center;gap:12px;width:100%;border:0;border-bottom:1px solid #EEF1F0;background:none;padding:12px 4px;font:700 15px inherit;font-family:inherit;color:var(--tinta);cursor:pointer;text-align:left}
+.capp-matlista>button i{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:7px;border:2px solid #C9D3D1;font-style:normal;font-size:14px;color:#fff}
+.capp-matlista>button.on i{background:#3F8F95;border-color:#3F8F95}.capp-matlista .capp-boton{margin-top:14px}
+/* El día elegido de la agenda: tarjeta blanca, que se lea bien (antes, texto claro sobre blanco). */
+.capp-entreno2 .capp-agenda7 .dia{background:#fff;border:0;border-radius:16px;padding:10px 12px;margin-top:10px;color:var(--tinta);box-shadow:0 2px 10px rgba(0,0,0,.06)}
+.capp-entreno2 .capp-agenda7 .dia>small{color:var(--tinta);font-size:13px}
+.capp-entreno2 .capp-agenda7 .it small,.capp-entreno2 .capp-agenda7 .libre{color:#5d6b69}
+.capp-entreno2 .capp-agenda7 .libre a{color:#2E7A80}.capp-entreno2 .capp-agenda7 .it .ok{color:#2C8C5A}
+.capp-volver{display:inline-block;padding:10px 0 0;color:var(--tinta);font-weight:800;font-size:15px;text-decoration:none}
+.capp-mis{display:flex;align-items:center;gap:12px;background:#E9F4F1;border-radius:16px;padding:12px 14px;margin:6px 0 4px;cursor:pointer}
+.capp-mis input{width:22px;height:22px;accent-color:#3F8F95;flex:none}.capp-mis b{display:block;font-size:15px;color:var(--tinta)}.capp-mis small{display:block;font-size:12.5px;color:var(--gris)}
+.capp-mia{display:flex;align-items:center;gap:8px;background:var(--blanco);border-radius:14px;border-left:6px solid #F2B33D;padding:9px 10px;margin:6px 0;box-shadow:0 1px 6px rgba(0,0,0,.05)}
+.capp-mia span{flex:1;min-width:0}.capp-mia b{display:block;font-size:14.5px;color:var(--tinta);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.capp-mia small{display:flex;align-items:center;gap:4px;font-size:12px;color:var(--gris)}
+.capp-mia a{display:inline-flex;align-items:center;justify-content:center;width:38px;height:38px;border-radius:99px;text-decoration:none;font-size:16px;flex:none}
+.capp-mia .cambiar{background:#EEF4F2;color:var(--tinta)}.capp-mia .hacer{background:#3F8F95;color:#fff}
+.capp-meta-tit{display:block;font-size:13px;margin:12px 0 4px;color:var(--tinta)}
+.capp-elige{text-align:left;max-height:88vh;display:flex;flex-direction:column}
+.capp-elige .cab{display:flex;align-items:center;gap:8px}.capp-elige .cab h2{flex:1;margin:0;font-size:20px}
+.capp-elige .cab button{width:38px;height:38px;border-radius:99px;border:0;background:#EEF4F2;color:var(--tinta);font-size:18px;cursor:pointer}.capp-elige .cab .lupa.on{background:var(--tinta);color:#fff}
+.capp-elige .zonas{display:flex;gap:6px;overflow-x:auto;padding:10px 0 8px;flex:none}
+.capp-elige .zonas button{flex:none;border:0;border-radius:99px;padding:7px 12px;background:#EEF4F2;color:var(--tinta);font:700 13px inherit;font-family:inherit;cursor:pointer}.capp-elige .zonas button.on{background:var(--tinta);color:#fff}
+.capp-elige .rej{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;overflow-y:auto;padding:4px 2px 8px;flex:1;min-height:0}
+.capp-elige .pv-cm{cursor:pointer;text-align:center}.capp-elige .pv-cm .cromo{width:100%;pointer-events:none}.capp-elige .pv-cm .cromo .num{display:none}
+.capp-elige .pv-cm small{display:block;font-size:10.5px;font-weight:800;color:#3F8F95;margin-top:3px}
+.capp-elige .listo{flex:none;margin-top:8px}
