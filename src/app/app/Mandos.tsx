@@ -1,7 +1,7 @@
 'use client'
-import { useMemo, useState } from 'react'
+import { useState } from 'react'
 import { MATERIAL_CASA } from '@/lib/hazmeSesion'
-import { categoriaDe, normNombre } from '@/lib/etiquetas'
+import { normNombre } from '@/lib/etiquetas'
 import Ico from './Ico'
 
 /* MANDOS DE LA APP (Entrenamiento, 21 dic): la barrita para subir y bajar (tiempo, días)
@@ -61,29 +61,3 @@ export function Desplegable({ titulo, vacio, opciones, sel, onCambio }: { titulo
   </div>
 }
 
-/** Las opciones de una categoría de la biblioteca (material, musculo, patron), en árbol.
-    `porNombre`: el valor es el nombre (material, como se guarda); si no, el id. */
-export function opcionesDe(ets: any[], categoria: string, porNombre = false): Opcion[] {
-  const de = ets.filter(e => categoriaDe(ets, e) === categoria)
-  const raices = new Set(de.filter(e => !e.padre_id).map(e => e.id))
-  const hijos: Record<string, any[]> = {}
-  de.forEach(e => { const k = e.padre_id || ''; (hijos[k] = hijos[k] || []).push(e) })
-  Object.values(hijos).forEach(l => l.sort((a, b) => String(a.nombre).localeCompare(String(b.nombre), 'es')))
-  const out: Opcion[] = [], visto = new Set<string>(), nombres = new Set<string>()
-  const ir = (id: string, nivel: number) => (hijos[id] || []).forEach(e => {
-    if (visto.has(e.id)) return; visto.add(e.id)
-    const n = String(e.nombre || '').trim()
-    if (!raices.has(e.id) && n && !(porNombre && nombres.has(normNombre(n)))) { nombres.add(normNombre(n)); out.push({ v: porNombre ? n : e.id, t: n.charAt(0).toUpperCase() + n.slice(1), nivel }) }
-    ir(e.id, raices.has(e.id) ? nivel : nivel + 1)
-  })
-  ir('', 0)
-  return out
-}
-export function useOpciones(ets: any[] | null | undefined) {
-  return useMemo(() => {
-    const e = ets || []
-    // Lo que hay en cualquier casa no hace falta marcarlo.
-    const material = opcionesDe(e, 'material', true).filter(o => !/^(pared|silla|toalla|suelo|peso corporal|sin material)$/i.test(o.t))
-    return { material, musculos: opcionesDe(e, 'musculo'), movs: opcionesDe(e, 'patron') }
-  }, [ets])
-}

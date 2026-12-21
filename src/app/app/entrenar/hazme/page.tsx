@@ -6,7 +6,8 @@ import Entrenando, { type EjEntreno, type Resultado, type SerieHecha } from '../
 import { animacionDe, resolverEtiquetas } from '@/lib/anim3d/asignar'
 import { prepararCatalogo, montarHazme, cambiarUno, intensidadDe, materialPedido, type Pedido, type EjHazme, type Preparado } from '@/lib/hazmeSesion'
 import Ico from '../../Ico'
-import { Desplegable, Mandos3, minTxt, useOpciones } from '../../Mandos'
+import { Mandos3, minTxt } from '../../Mandos'
+import { Cuadros4, useOpciones } from '../../ElegirEntreno'
 
 // «HAZME UNA SESIÓN»: elige dónde, cuánto tiempo, qué trabajar, su material y cómo de
 // intensa, y la app le monta la sesión (lib/hazmeSesion). Puede cambiar un ejercicio (↻),
@@ -15,7 +16,7 @@ const PARTES: [EjHazme['parte'], string][] = [['calentar', 'Calentamiento'], ['p
 
 export default function Hazme() {
   const [datos, setDatos] = useState<any>(undefined)
-  const [ped, setPed] = useState<Pedido>({ donde: 'casa', minutos: 30, zonas: ['todo'], material: materialPedido(['esterilla']), intensidad: 'media', estrellas: 3, cardio: false, musculos: [], movs: [] })
+  const [ped, setPed] = useState<Pedido>({ donde: 'casa', minutos: 30, zonas: ['todo'], material: materialPedido(['esterilla']), intensidad: 'media', estrellas: 3, cardio: false, musculos: [], movs: [], sinEst: [] })
   const [lista, setLista] = useState<EjHazme[] | null>(null)
   const [semilla, setSemilla] = useState(() => Math.floor(Math.random() * 1e6))
   const [entrenando, setEntrenando] = useState(false)
@@ -34,7 +35,7 @@ export default function Hazme() {
   useEffect(() => { supabase.rpc('app_mis_ajustes').then(({ data, error }) => { if (!error) setAjustes(((data as any[]) || []).map(limpiaAjuste)) }) }, [])
   function usarAjuste(a: Ajuste) {
     setAjOn(a.id || null); setUsarMis(false); setMatNom(a.material || [])
-    setPed(p => ({ ...p, minutos: a.minutos, estrellas: a.estrellas, intensidad: intensidadDe(a.estrellas), cardio: a.cardio, material: materialPedido(a.material), musculos: a.musculos, movs: a.movs }))
+    setPed(p => ({ ...p, donde: a.donde, sinEst: a.sinEst, minutos: a.minutos, estrellas: a.estrellas, intensidad: intensidadDe(a.estrellas), cardio: a.cardio, material: materialPedido(a.material), musculos: a.musculos, movs: a.movs }))
   }
   useEffect(() => { supabase.rpc('app_mi_casa').then(({ data }) => { const p = (data as any)?.prefs; if (p && ((p.material || []).length || p.minutos)) setMis({ material: p.material || [], minutos: p.minutos ?? null }) }) }, [])
   useEffect(() => {
@@ -139,10 +140,10 @@ export default function Hazme() {
       {/* LOS TRES MANDOS DE «ENTRENA YA» (22 dic): tiempo, estrellas y cardio en un bloque. */}
       <Mandos3 min={ped.minutos} est={ped.estrellas || 3} cardio={!!ped.cardio} onMin={m => { setUsarMis(false); setAjOn(null); setPed(p => ({ ...p, minutos: m })) }}
         onEst={n => { setAjOn(null); setPed(p => ({ ...p, estrellas: n, intensidad: intensidadDe(n) })) }} onCardio={c => { setAjOn(null); setPed(p => ({ ...p, cardio: c })) }}/>
-      {ped.donde === 'casa' && <Desplegable titulo="¿Qué material tienes?" vacio="Sin material (pared, silla, toalla y suelo ya cuentan)" opciones={op.material} sel={matNom} onCambio={l => { setUsarMis(false); setAjOn(null); setMatNom(l); setPed(p => ({ ...p, material: materialPedido(l) })) }}/>}
-      <h4>¿Qué quieres trabajar?</h4>
-      <Desplegable titulo="Músculos" vacio="Todos" opciones={op.musculos} sel={ped.musculos || []} onCambio={l => { setAjOn(null); setPed(p => ({ ...p, musculos: l })) }}/>
-      <Desplegable titulo="Movimientos" vacio="Todos" opciones={op.movs} sel={ped.movs || []} onCambio={l => { setAjOn(null); setPed(p => ({ ...p, movs: l })) }}/>
+      {/* LOS CUATRO CUADRADOS (22 dic): material, músculos, movimientos y estímulo. */}
+      <Cuadros4 op={op} gimnasio={ped.donde === 'gimnasio'} val={{ material: matNom, musculos: ped.musculos || [], movs: ped.movs || [], sinEst: ped.sinEst || [] }}
+        onCambio={v => { setAjOn(null); if (v.material) { setUsarMis(false); setMatNom(v.material) } setPed(p => ({ ...p, ...v, material: v.material ? materialPedido(v.material) : p.material })) }}
+        onGuardarMaterial={l => { supabase.rpc('app_guardar_prefs_casa', { material: l, minutos: ped.minutos, veces: null }) }}/>
       {aviso && <p className="aviso">{aviso}</p>}
       <div className="capp-pie-fijo"><button type="button" className="capp-boton" onClick={() => hacer()}><Ico n="i_brillo"/> Hazme la sesión</button></div>
     </main>
