@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { rpc, guardado } from '../rapido'
 import { supabase } from '@/lib/supabase'
 import { mejorDe } from '../series'
+import { Arana, RoscoGrande } from './Graficas'
 import { PATRONES, patronesDe } from '../calcProgreso'
 import { principalDe, faseEn, enEvaluacion, tramos, type Asignacion } from '@/lib/sistemas'
 
@@ -65,10 +66,11 @@ function LoQueEntrenas() {
       <b>{vis[ti % vis.length][1]}</b><button type="button" onClick={() => setTi((ti + 1) % vis.length)} aria-label="Siguiente">›</button></div>
     <div className="pv-puntos" style={{ margin: '4px 0 8px' }}>{vis.map((_, k) => <i key={k} className={k === ti % vis.length ? 'on' : ''} onClick={() => setTi(k)}/>)}</div>
     <div key={tipo}>{tipo === 'pat'
-      ? <><div className="pv-hb">{pats.map(([n, c, pv], i) => { const mx = Math.max(1, ...pats.map(x => Math.max(x[1], x[2])))
+      ? <><Arana ejes={pats.map(([n, c, pv]) => [n.split(' · ')[0], c, pv] as [string, number, number])}/>
+        <div className="pv-hb">{pats.map(([n, c, pv], i) => { const mx = Math.max(1, ...pats.map(x => Math.max(x[1], x[2])))
           return <div key={n}><p><span>{n}</span><b>{c} series{pv ? ` ${c >= pv ? '↑' : '↓'}` : ''}</b></p><i><em style={{ width: `${(100 * c) / mx}%`, animationDelay: `${i * .06}s` }}/><u style={{ left: `${(100 * pv) / mx}%` }}/></i></div> })}</div>
-        <p className="pv-exp" style={{ fontSize: 12.5 }}>Series de cada patrón. La rayita blanca es lo que hacías los 3 meses anteriores.</p></>
-      : <Barras items={top(cur[tipo])}/>}</div>
+        <p className="pv-exp" style={{ fontSize: 12.5 }}>En dorado, lo de estos 3 meses; en blanco discontinuo (y la rayita de las barras), los 3 meses anteriores.</p></>
+      : <><RoscoGrande items={top(cur[tipo], 40)} total={total}/><Barras items={top(cur[tipo])}/></>}</div>
   </>
 }
 
@@ -129,7 +131,7 @@ export default function TuPlan() {
         <b>{o.n}</b>
         <p>{o.logrado ? '✓ Conseguido.' : o.revisar ? `Se revalora ${dentro(Math.round((D(o.revisar) - D(hoy)) / 864e5))} (${corta(o.revisar)}).` : 'Tu entrenador te dirá cuándo se revalora.'}</p>
         {!o.logrado && <><p style={{ marginTop: 8 }}>¿Cómo lo notas?</p>
-          <div className="op">{[['mejor', '👍 Mejor'], ['igual', '➖ Igual'], ['peor', '👎 Peor'], ['conseguido', '🏁 Conseguido']].map(([v, t]) =>
+          <div className="op">{[['mejor', '👍 Mejor'], ['igual', '➖ Igual'], ['peor', '👎 Peor'], ['valorar', '🙋 Creo que estoy bien: ¿me valoráis?']].map(([v, t]) =>
             <button key={v} type="button" className={o.opinion?.v === v ? 'on' : ''} onClick={() => opinar(o.id, v)}>{t}</button>)}</div>
           {o.opinion && <small>Se lo hemos dicho a tu entrenador{o.opinion.f && o.opinion.f !== hoy ? ` (${corta(o.opinion.f)})` : ''}.</small>}</>}
       </div> })()}

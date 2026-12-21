@@ -5,7 +5,7 @@ import { supabase } from '@/lib/supabase'
 /* LO QUE DICE EL CLIENTE DE ESTE OBJETIVO desde su app (Progreso › Tu plan): va mejor,
    igual, peor o cree que lo ha conseguido. Feedback para el entrenador (sql/app-69).
    Sin opiniones (o sin la tabla aún), no pinta nada. */
-const TXT: Record<string, string> = { mejor: '👍 lo nota mejor', igual: '➖ lo nota igual', peor: '👎 lo nota peor', conseguido: '🏁 cree que lo ha conseguido' }
+const TXT: Record<string, string> = { mejor: '👍 lo nota mejor', igual: '➖ lo nota igual', peor: '👎 lo nota peor', conseguido: '🏁 cree que lo ha conseguido', valorar: '🙋 se nota bien y pide que se lo valoréis' }
 export default function OpinionCliente({ pacienteId, objetivoId }: { pacienteId: string, objetivoId: string }) {
   const [ops, setOps] = useState<any[]>([])
   useEffect(() => {
