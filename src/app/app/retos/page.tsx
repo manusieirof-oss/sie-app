@@ -5,7 +5,7 @@ import { supabase } from '@/lib/supabase'
 import Ico from '../Ico'
 import FiguraReto, { colorFigura } from '../FiguraReto'
 import { faltaPara, type Forma } from '@/lib/forma'
-import { duracionDe, faseDe, semanaDe, totalSesiones, type MiReto, type Reto } from './datos'
+import { RETOS_ABIERTOS, duracionDe, faseDe, semanaDe, totalSesiones, type MiReto, type Reto } from './datos'
 
 /* RETOS (maqueta de Manu, 22 dic): tarjetones a todo lo ancho, la figura del entrenador a
    la izquierda sobresaliendo y «Info» a la derecha. En la info: duración, sesiones,
@@ -24,6 +24,7 @@ export default function Retos() {
     supabase.rpc('app_mi_forma').then(({ data, error }) => setForma(error ? null : (data as any)?.ultima?.niveles || null))
   }
   useEffect(() => { cargar() }, [])
+  if (!RETOS_ABIERTOS) return <main className="capp-col"><Link href="/app" className="capp-volver">‹ Volver</Link><header className="capp-hola"><small>Aventúrate</small><h1>Retos</h1></header><p>Próximamente.</p></main>
   if (!retos) return <div className="capp-cargando" aria-busy="true"/>
   return (
     <main className="capp-col capp-retos" style={{ paddingBottom: 100 }}>

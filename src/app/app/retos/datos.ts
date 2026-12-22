@@ -1,4 +1,6 @@
 /* RETOS: utilidades comunes (app). */
+/** Retos cerrados por ahora (Manu, 22 dic): «Próximamente»; los pacientes no los ven ni entran. */
+export const RETOS_ABIERTOS = false
 export type Fase = { desde: number, hasta: number, texto: string, cap?: string, caps?: string[] }
 export type Reto = { id: string, titulo: string, subtitulo?: string, entrenador?: string, tipo?: string, color1: string, color2: string, figura: string,
   semanas: number, duracion?: string | null, por_semana: number, minutos: number, zonas: string[], cardio: boolean, estructura: string, estr: any,

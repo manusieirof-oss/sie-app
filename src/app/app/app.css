@@ -1829,3 +1829,4 @@ html:has(.capp),html:has(.capp) body{height:auto;min-height:100%}
 .capp-ini-forma .capp-ico{width:26px;height:26px}.capp-ini-forma b{display:block;font-size:15px}.capp-ini-forma small{display:block;font-size:11.5px;font-weight:600;color:var(--gris)}.capp-ini-forma i{margin-left:auto;font-style:normal;font-size:20px;font-weight:800}
 .capp-retos .tj .parati{position:absolute;right:10px;bottom:10px;background:#fff;color:#2C8C5A;border-radius:99px;padding:2px 8px;font-size:10.5px;font-weight:800}.capp-retos .tj .parati.no{color:#B03A2E;opacity:.9}
 .capp-reto-info .nec.ok{color:#2C8C5A;font-weight:700}.capp-reto-info .nec.no{color:#B03A2E}
+.capp-ini-retos.pronto{filter:grayscale(.7);opacity:.6;cursor:default}

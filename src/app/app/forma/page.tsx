@@ -4,7 +4,7 @@ import Link from 'next/link'
 import { supabase } from '@/lib/supabase'
 import { PATRONES, estadoDe, faltaPara, type Forma } from '@/lib/forma'
 import Ico from '../Ico'
-import type { Reto } from '../retos/datos'
+import { RETOS_ABIERTOS, type Reto } from '../retos/datos'
 
 /* ¿EN QUÉ FORMA ESTÁS? (Manu, 22 dic): se hace, no se pregunta. Patrón a patrón, escalera
    de 5 escalones con estrellas: haces el ejercicio, anotas y, si llegas, subes al siguiente.
@@ -24,7 +24,8 @@ export default function FormaPage() {
   useEffect(() => {
     supabase.rpc('app_mi_forma').then(({ data, error }) => setPrev(error ? null : (data as any)?.ultima || null))
     supabase.rpc('app_biblioteca').then(({ data }) => setBib((data as any[]) || []))
-    supabase.rpc('app_retos').then(({ data }) => setRetos((data as any[]) || []))
+    // Retos cerrados por ahora: no se recomiendan.
+    if (RETOS_ABIERTOS) supabase.rpc('app_retos').then(({ data }) => setRetos((data as any[]) || []))
   }, [])
   const p = PATRONES[pi], e = p?.l[ei]
   useEffect(() => { if (e) setVal(e.meta) }, [pi, ei]) // eslint-disable-line react-hooks/exhaustive-deps

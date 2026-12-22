@@ -1,5 +1,5 @@
 'use client'
-import { tocaReto, type MiReto } from '../retos/datos'
+import { RETOS_ABIERTOS, tocaReto, type MiReto } from '../retos/datos'
 import Entrenando, { type EjEntreno, type Resultado, type SerieHecha } from '../Entrenando'
 import { useEffect, useMemo, useState } from 'react'
 import { supabase } from '@/lib/supabase'
@@ -215,7 +215,7 @@ function AgendaSemana({ d, mias = [], logo, onEmpezar }: { d: any, mias?: any[],
     const casa = OCULTAR_SESIONES || ag.some((a: any) => a.tipo === 'casa') || x < hoyD ? [] : (d.sesiones || []).filter((s: any) => (s.dias || []).includes(diaSem(x)))
     // Y las suyas que ha puesto en su calendario (Mis sesiones › 📅).
     const propias = x < hoyD ? [] : mias.filter((s: any) => (s.dias || []).includes(diaSem(x))).sort((a: any, b: any) => (a.hora || '99').localeCompare(b.hora || '99'))
-    const conReto = x >= hoyD && tocaReto(reto, x)
+    const conReto = RETOS_ABIERTOS && x >= hoyD && tocaReto(reto, x)
     return { centro: ag.filter((a: any) => a.tipo === 'centro'), casaAg: ag.filter((a: any) => a.tipo === 'casa'), casa, propias, conReto, hecho: hechos.some(h => h.fecha === f) }
   }
   const Marca = () => logo ? <img src={logo} alt="" className="logo"/> : <span className="logo txt">SIE</span>
