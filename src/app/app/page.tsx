@@ -167,6 +167,7 @@ export default function InicioApp() {
           <Link href="/app/entrenar/hoy" className="capp-ini-ya"><Ico n="i_rayo"/> Entrena ya</Link>
           {/* RETOS (22 dic): planes de varias semanas de los entrenadores. */}
           <Link href="/app/retos" className="capp-ini-retos"><span aria-hidden>🏁</span><span><b>Retos</b><small>Planes de varias semanas de tus entrenadores</small></span><i>›</i></Link>
+          <Link href="/app/forma" className="capp-ini-forma"><Ico n="i_medidor"/><span><b>¿En qué forma estás?</b><small>Hazte la prueba y te proponemos lo tuyo</small></span><i>›</i></Link>
         </div>
 
         {abajo.length > 0 && <div className="capp-ini-abajo" style={{ gridTemplateColumns: `repeat(${abajo.length}, minmax(0, 1fr))` }}>{abajo}</div>}

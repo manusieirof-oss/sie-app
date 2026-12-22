@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { supabase } from '@/lib/supabase'
 import Ico from '../Ico'
 import FiguraReto, { colorFigura } from '../FiguraReto'
+import { faltaPara, type Forma } from '@/lib/forma'
 import { duracionDe, faseDe, semanaDe, totalSesiones, type MiReto, type Reto } from './datos'
 
 /* RETOS (maqueta de Manu, 22 dic): tarjetones a todo lo ancho, la figura del entrenador a
@@ -15,9 +16,12 @@ export default function Retos() {
   const [retos, setRetos] = useState<Reto[] | null>(null)
   const [mio, setMio] = useState<MiReto | null>(null)
   const [info, setInfo] = useState<Reto | null>(null)
+  // Su forma (sql/app-85): qué retos son para él y qué le falta para los demás.
+  const [forma, setForma] = useState<Forma | null | undefined>(undefined)
   const cargar = () => {
     supabase.rpc('app_retos').then(({ data, error }) => setRetos(error ? [] : (data as any[]) || []))
     supabase.rpc('app_mi_reto').then(({ data }) => setMio((data as any) || null))
+    supabase.rpc('app_mi_forma').then(({ data, error }) => setForma(error ? null : (data as any)?.ultima?.niveles || null))
   }
   useEffect(() => { cargar() }, [])
   if (!retos) return <div className="capp-cargando" aria-busy="true"/>
@@ -27,19 +31,23 @@ export default function Retos() {
       <header className="capp-hola"><small>Aventúrate</small><h1>Retos</h1></header>
       <p className="int">Elige uno: te lo ponemos en tu agenda con todas sus sesiones.</p>
       {mio && <MiRetoCaja m={mio} onDejar={cargar}/>}
-      {retos.map(r => <Tarjeton key={r.id} r={r} activo={mio?.reto.id === r.id} onInfo={() => setInfo(r)}/>)}
+      {forma === null && <Link href="/app/forma" className="capp-ini-forma" style={{ margin: '0 0 30px' }}><Ico n="i_medidor"/><span><b>¿En qué forma estás?</b><small>Hazte la prueba y te decimos qué retos son para ti</small></span><i>›</i></Link>}
+      {/* Primero los que son para él (22 dic). */}
+      {[...retos].sort((a, b) => faltaPara(a.requisitos, forma || null).length - faltaPara(b.requisitos, forma || null).length)
+        .map(r => <Tarjeton key={r.id} r={r} activo={mio?.reto.id === r.id} falta={forma ? faltaPara(r.requisitos, forma) : null} onInfo={() => setInfo(r)}/>)}
       {!retos.length && <p className="int">Pronto tendrás aquí los retos de tus entrenadores.</p>}
-      {info && <Info r={info} yaTiene={!!mio} esEste={mio?.reto.id === info.id} onCerrar={() => setInfo(null)} onActivado={() => { setInfo(null); cargar() }}/>}
+      {info && <Info r={info} falta={forma ? faltaPara(info.requisitos, forma) : null} yaTiene={!!mio} esEste={mio?.reto.id === info.id} onCerrar={() => setInfo(null)} onActivado={() => { setInfo(null); cargar() }}/>}
     </main>
   )
 }
 
-function Tarjeton({ r, activo, onInfo }: { r: Reto, activo: boolean, onInfo: () => void }) {
+function Tarjeton({ r, activo, falta, onInfo }: { r: Reto, activo: boolean, falta: ReturnType<typeof faltaPara> | null, onInfo: () => void }) {
   return <div className="tj" style={{ background: `linear-gradient(135deg, ${r.color1}, ${r.color2})` }} onClick={onInfo}>
     <FiguraReto f={r.figura} color={colorFigura(r.figura)} className="fig"/>
     <div className="tx">{r.entrenador && <small>Con {r.entrenador}{activo ? ' · el tuyo' : ''}</small>}<h3>{r.titulo}</h3>{r.subtitulo && <p>{r.subtitulo}</p>}
       <div className="ch"><span>{duracionDe(r)}</span><span>{r.por_semana} por semana</span><span>{r.minutos} min</span></div></div>
     <button type="button" className="inf" onClick={e => { e.stopPropagation(); onInfo() }}>Info</button>
+    {falta && <span className={`parati ${falta.length ? 'no' : ''}`}>{falta.length ? 'Aún no' : '✓ Para ti'}</span>}
   </div>
 }
 
@@ -58,7 +66,7 @@ function MiRetoCaja({ m, onDejar }: { m: MiReto, onDejar: () => void }) {
   </div>
 }
 
-function Info({ r, yaTiene, esEste, onCerrar, onActivado }: { r: Reto, yaTiene: boolean, esEste: boolean, onCerrar: () => void, onActivado: () => void }) {
+function Info({ r, falta, yaTiene, esEste, onCerrar, onActivado }: { r: Reto, falta: ReturnType<typeof faltaPara> | null, yaTiene: boolean, esEste: boolean, onCerrar: () => void, onActivado: () => void }) {
   const [activar, setActivar] = useState(false)
   const [dias, setDias] = useState<number[]>(() => [[1], [1, 4], [1, 3, 5], [1, 2, 4, 5], [1, 2, 3, 4, 5], [1, 2, 3, 4, 5, 6], [1, 2, 3, 4, 5, 6, 7]][Math.min(7, Math.max(1, r.por_semana)) - 1])
   const [hora, setHora] = useState('')
@@ -66,6 +74,7 @@ function Info({ r, yaTiene, esEste, onCerrar, onActivado }: { r: Reto, yaTiene: 
   const [error, setError] = useState('')
   async function ok() {
     if (!dias.length) { setError('Elige al menos un día.'); return }
+    if (falta?.length && !confirm('Según tu prueba de forma, este reto aún te queda grande. ¿Lo activas igualmente?')) return
     if (yaTiene && !esEste && !confirm('Ya tienes un reto. ¿Cambiarlo por este?')) return
     const { data, error } = await supabase.rpc('app_activar_reto', { rid: r.id, ds: dias.sort(), h: hora, don: donde })
     if (error || !data) { setError('No se ha podido activar.'); return }
@@ -84,6 +93,10 @@ function Info({ r, yaTiene, esEste, onCerrar, onActivado }: { r: Reto, yaTiene: 
         {r.objetivos?.length > 0 && <><h4>Qué vas a conseguir</h4><ul>{r.objetivos.map((o, k) => <li key={k}>{o}</li>)}</ul></>}
         {r.fases?.length > 0 && <><h4>Cómo está hecho</h4>{r.fases.map((f, k) => <div key={k} className="sem"><b>{f.desde === f.hasta ? `Semana ${f.desde}` : `Semanas ${f.desde}-${f.hasta}`}</b> · {f.texto}</div>)}</>}
         {r.necesitas && <><h4>Necesitas</h4><p className="nec">{r.necesitas}</p></>}
+        {r.requisitos && Object.keys(r.requisitos).length > 0 && <><h4>¿Es para ti?</h4>
+          {falta === null ? <p className="nec">Hazte la prueba <Link href="/app/forma">¿En qué forma estás?</Link> y te lo decimos.</p>
+            : !falta.length ? <p className="nec ok">✓ Sí: llegas a todo lo que pide.</p>
+            : <p className="nec no">Aún no. Te falta: {falta.map(f => `${f.t} ${'★'.repeat(f.n)} (tienes ${'★'.repeat(f.tiene) || 'ninguna'})`).join(', ')}.</p>}</>}
         {!activar ? <>
           <button type="button" className="capp-boton act" onClick={() => setActivar(true)}>{esEste ? 'Cambiar días y hora' : 'Activar el reto'}</button>
           <p className="not">Elige qué días y a qué hora, y se pone en tu agenda.</p>

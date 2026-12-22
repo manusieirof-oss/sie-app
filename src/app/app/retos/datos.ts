@@ -2,7 +2,7 @@
 export type Fase = { desde: number, hasta: number, texto: string, cap?: string, caps?: string[] }
 export type Reto = { id: string, titulo: string, subtitulo?: string, entrenador?: string, tipo?: string, color1: string, color2: string, figura: string,
   semanas: number, duracion?: string | null, por_semana: number, minutos: number, zonas: string[], cardio: boolean, estructura: string, estr: any,
-  objetivos: string[], fases: Fase[], necesitas?: string }
+  objetivos: string[], fases: Fase[], necesitas?: string, requisitos?: Record<string, number> }
 export type MiReto = { reto: Reto, inicio: string, dias: number[], hora: string | null, donde: 'casa' | 'gimnasio', hechas: number }
 export const duracionDe = (r: Reto) => r.duracion || `${r.semanas} ${r.semanas === 1 ? 'semana' : 'semanas'}`
 export const totalSesiones = (r: Reto) => r.semanas * r.por_semana

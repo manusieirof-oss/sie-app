@@ -1,3 +1,4 @@
+import { vaConSuForma, type Forma } from '@/lib/forma'
 import { dosisCap } from '@/lib/dosisCap'
 import { catalogo, ESQUELETO, ZONAS_PEQUENAS, type EjCat } from '@/lib/montarCalor'
 import { indices } from '@/lib/mapaTrabajo'
@@ -23,7 +24,9 @@ export interface Pedido { donde: Donde, minutos: number, zonas: string[], materi
   /** Estímulos que NO quiere (lado: Bilateral/Unilateral/Alterno; ejecución: conc, exc, iso, expl, plio). */
   sinEst?: string[]
   /** Retos (22 dic): las capacidades de la parte principal (p. ej. ['mov'] en movilidad, ['ctrl'] en control). */
-  capsPri?: string[] }
+  capsPri?: string[]
+  /** ¿En qué forma estás? (lib/forma): cada patrón hasta sus estrellas. */
+  forma?: Forma | null }
 /** Material para el pedido: las claves de siempre y los nombres de la lista completa (n:…). */
 export const materialPedido = (nombres: string[]) => ['nada', ...MATERIAL_CASA.filter(m => m[0] !== 'nada' && nombres.some(x => m[2].test(x) || x === m[1])).map(m => m[0]), ...nombres.map(n => 'n:' + n)]
 /** Cardio: saltos, comba, burpees, escaladores… (por el nombre). */
@@ -134,7 +137,7 @@ export function montarHazme(p: Preparado, ped: Pedido, semilla: number): EjHazme
   const tiene = (c: EjCat, id: string) => !!p.anc?.[c.id]?.has(id)
   const g = p.gusta
   const tope = ped.estrellas ? ped.estrellas : ped.intensidad === 'suave' ? 2 : ped.intensidad === 'media' ? 3 : 5
-  const base = p.cat.filter(c => vale(p, c, ped))
+  const base = p.cat.filter(c => vale(p, c, ped) && vaConSuForma(ped.forma, c, esf(c)))
   const usados = new Set<string>(), familias = new Set<string>()
   const libre = (c: EjCat) => !usados.has(c.id) && !(c.fams || []).some(f => familias.has(f))
   const enZona = (c: EjCat) => sel.length ? sel.some(i => tiene(c, i)) : todo ? (!c.zonas.length || !c.zonas.every(z => ZONAS_PEQUENAS.includes(z))) : c.zonas.some(z => zonas.includes(z))

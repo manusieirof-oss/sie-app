@@ -1,4 +1,5 @@
 'use client'
+import type { Forma } from '@/lib/forma'
 import { useEffect, useMemo, useState } from 'react'
 import { supabase } from '@/lib/supabase'
 import Entrenando, { type EjEntreno, type Resultado, type SerieHecha } from '../../Entrenando'
@@ -46,12 +47,15 @@ export default function EntrenoHoy() {
   const prep: Preparado | null = useMemo(() => datos ? prepararCatalogo(datos) : null, [datos])
   const res = useMemo(() => resolverEtiquetas(datos?.etiquetas || []), [datos])
   const ped: Pedido = { donde: 'gimnasio', minutos: min, zonas: ['todo'], material: [], intensidad: intensidadDe(est), estrellas: est, cardio }
+  // Su forma (¿En qué forma estás?): se espera a tenerla para no montar dos veces.
+  const [miForma, setMiForma] = useState<Forma | null | undefined>(undefined)
+  useEffect(() => { supabase.rpc('app_mi_forma').then(({ data, error }) => setMiForma(error ? null : (data as any)?.ultima?.niveles || null)) }, [])
   // Se monta solo al abrir y cada vez que cambia un mando.
   useEffect(() => {
-    if (!prep) return
-    setLista(montarHazme(prep, ped, semilla))
+    if (!prep || miForma === undefined) return
+    setLista(montarHazme(prep, { ...ped, forma: miForma }, semilla))
     try { localStorage.setItem('capp_hoy', JSON.stringify({ min, est, cardio })) } catch { /* sin almacenamiento */ }
-  }, [prep, min, est, cardio, semilla]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [prep, min, est, cardio, semilla, miForma]) // eslint-disable-line react-hooks/exhaustive-deps
 
   async function guardarHecha(r: Resultado[]): Promise<string | null> {
     const { data } = await supabase.rpc('app_guardar_hazme', { nom: 'Tu entreno de hoy', items: r.map(x => ({ ejercicio_id: x.id, hecho: x.hecho, series: x.hecho ? x.series : [] })) })

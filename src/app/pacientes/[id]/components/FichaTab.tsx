@@ -1,4 +1,5 @@
 'use client'
+import FormaFicha from './FormaFicha'
 import ProgramaPaciente from '@/components/ficha/ProgramaPaciente'
 import { traerTodo } from '@/lib/paginar'
 import { HorarioDeseado } from '@/components/AgendaHuecos'
@@ -1416,6 +1417,7 @@ export default function FichaTab({ pac, bono, recuperaciones, editando, form, se
           agendarle. Pensado para la gente que se va y vuelve (lib/horarioFavorito). */}
       {/* TODO LO DEL HORARIO EN UN BLOQUE CON SU TÍTULO: a qué viene, lo que le gustaría y
           lo que dijo en la valoración. Antes salía suelto debajo del bono y parecía parte de él. */}
+      {resumen && pac?.id && <FormaFicha pacienteId={pac.id}/>}
       {ubicar && <div className="sec">
         <div className="sec-h"><span className="ct-l"><Ic name="calendario" size={13}/> Horario</span></div>
         <div style={{paddingTop:10}}>

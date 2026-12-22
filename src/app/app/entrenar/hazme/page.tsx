@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { limpiaAjuste, type Ajuste } from '../../AjustesEntreno'
 import { ESTR_DEFECTO, type EstrCfg } from '../../Estructura'
 import { faseDe, semanaDe, type MiReto } from '../../retos/datos'
+import type { Forma } from '@/lib/forma'
 import { supabase } from '@/lib/supabase'
 import Entrenando, { type Estructura, type EjEntreno, type Resultado, type SerieHecha } from '../../Entrenando'
 import { animacionDe, resolverEtiquetas } from '@/lib/anim3d/asignar'
@@ -60,6 +61,9 @@ export default function Hazme() {
   const op = useOpciones(datos?.etiquetas)
   // Las dos casillas vienen del ajuste elegido; la tabla de cada estímulo, del centro (22 dic).
   const [tabla, setTabla] = useState<any>({})
+  // Su forma (¿En qué forma estás?): cada patrón hasta sus estrellas.
+  const [miForma, setMiForma] = useState<Forma | null>(null)
+  useEffect(() => { supabase.rpc('app_mi_forma').then(({ data, error }) => { if (!error) setMiForma((data as any)?.ultima?.niveles || null) }) }, [])
   useEffect(() => { supabase.rpc('app_tabla_estimulos').then(({ data, error }) => { if (!error) setTabla(data || {}) }) }, [])
   const [forma, setForma] = useState<{ verificar: boolean, descansos: boolean, estructura: Estructura, estr: EstrCfg } | null>(null)
   const pref: PrefEst | null = useMemo(() => forma ? prefDe(forma, tabla) : null, [forma, tabla])
@@ -72,7 +76,7 @@ export default function Hazme() {
   })
   function hacer(s = semilla) {
     if (!prep) return
-    const l = montarHazme(prep, ped, s)
+    const l = montarHazme(prep, { ...ped, forma: miForma }, s)
     // Solo de lo elegido: si hay pocos, la sesión sale más corta y se avisa (no se rellena con otros).
     const nPri = l.filter(x => x.parte === 'principal').length, pide = Math.max(2, Math.round(ped.minutos * 0.7 / 4))
     setLista(l); setAviso(!l.length ? 'Con lo que has elegido no encontramos ejercicios. Prueba con más material o más zonas.'
@@ -94,7 +98,7 @@ export default function Hazme() {
       sinEst: ['fuerza', 'hiper', 'fres', 'res', 'expl'].filter(k => k !== cap).map(k => 'c:' + k), capsPri: f?.caps, musculos: [], movs: [] }
     setPed(p)
     if (r.estructura !== 'uno') setForma({ verificar: false, descansos: false, estructura: r.estructura as Estructura, estr: { ...ESTR_DEFECTO[r.estructura as Estructura], ...(r.estr || {}) } })
-    const l = montarHazme(prep, p, semilla); setLista(l)
+    const l = montarHazme(prep, { ...p, forma: miForma }, semilla); setLista(l)
     setAviso(l.length ? '' : 'No hemos podido montar la sesión del reto con tu material. Prueba en el gimnasio o añade material.')
   }, [reto, prep]) // eslint-disable-line react-hooks/exhaustive-deps
   async function guardarEnMias() {

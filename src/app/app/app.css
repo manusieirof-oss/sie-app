@@ -1803,3 +1803,29 @@ html:has(.capp),html:has(.capp) body{height:auto;min-height:100%}
 .capp-reto-info .cerrar{z-index:2}
 .capp-ini-retos{display:flex;align-items:center;gap:10px;margin:14px auto 0;max-width:340px;text-align:left;background:linear-gradient(135deg,#F2B33D,#E0892E);border-radius:16px;padding:10px 14px;color:#173B40;text-decoration:none;box-shadow:0 4px 0 rgba(14,52,57,.25)}
 .capp-ini-retos>span:first-child{font-size:24px}.capp-ini-retos b{display:block;font-size:16px}.capp-ini-retos small{display:block;font-size:11.5px;font-weight:600}.capp-ini-retos i{margin-left:auto;font-style:normal;font-size:20px;font-weight:800}
+/* ¿En qué forma estás? (22 dic) */
+.capp-forma-p .int{color:var(--gris);font-size:13.5px;margin:-12px 0 14px;line-height:1.4}
+.capp-forma-p .prev{background:var(--blanco);border-radius:16px;padding:10px 12px;margin-bottom:12px}.capp-forma-p .prev small{font-size:11.5px;color:var(--gris)}.capp-forma-p .prev>b{display:block;font-size:18px;color:var(--tinta)}
+.capp-forma-p .mini{display:grid;grid-template-columns:1fr 1fr;gap:2px 10px;margin-top:6px}.capp-forma-p .mini span{display:flex;justify-content:space-between;font-size:12px;color:var(--tinta)}.capp-forma-p .mini i,.capp-forma-p .res i{font-style:normal;color:#C4A444;letter-spacing:1px}
+.capp-forma-p .lista{list-style:none;margin:0;padding:0}.capp-forma-p .lista li{display:flex;gap:10px;align-items:center;padding:8px 2px;border-bottom:1px solid #E8ECEA}.capp-forma-p .lista .capp-ico{width:24px;height:24px}
+.capp-forma-p .lista b{display:block;font-size:14px;color:var(--tinta)}.capp-forma-p .lista small{font-size:12px;color:var(--gris)}
+.capp-forma-p .aviso{font-size:12px;color:#8A5A12;background:#FFF4D9;border-radius:10px;padding:8px 10px;margin-top:12px}
+.capp-forma-p .top{display:flex;justify-content:space-between;align-items:center;padding:12px 0 6px;font-size:13px;color:var(--gris);font-weight:700}.capp-forma-p .top button{border:0;background:none;font:700 13px inherit;font-family:inherit;color:var(--gris);cursor:pointer}
+.capp-forma-p .barra{height:6px;border-radius:99px;background:#E6EAE8;overflow:hidden;margin-bottom:14px}.capp-forma-p .barra i{display:block;height:100%;background:#3F8F95}
+.capp-forma-p .esc{background:var(--blanco);border-radius:20px;padding:14px;text-align:center}.capp-forma-p .esc .estr{font-size:22px;color:#C4A444;letter-spacing:2px}.capp-forma-p .esc small{display:block;font-size:12px;color:var(--gris);margin-top:2px}
+.capp-forma-p .esc h2{margin:6px 0 10px;font-size:21px;color:var(--tinta)}.capp-forma-p .esc img{width:100%;max-height:200px;object-fit:contain;border-radius:14px}
+.capp-forma-p .sinfoto{height:120px;display:flex;align-items:center;justify-content:center;background:#F4F8F7;border-radius:14px}.capp-forma-p .sinfoto .capp-ico{width:56px;height:56px;opacity:.6}
+.capp-forma-p .meta{margin:10px 0 0;font-size:14px;color:var(--tinta)}
+.capp-forma-p .anota{text-align:center;margin:14px 0}.capp-forma-p .anota small{font-size:13px;color:var(--gris)}
+.capp-forma-p .anota .c{display:flex;justify-content:center;align-items:center;gap:18px;margin-top:8px}.capp-forma-p .anota .c button{width:52px;height:52px;border-radius:99px;border:1px solid #DDE3E1;background:#fff;font-size:24px;cursor:pointer;color:var(--tinta)}
+.capp-forma-p .anota .c b{font-size:40px;min-width:70px;color:var(--tinta)}
+.capp-forma-p .capp-pie-fijo.dos{display:flex;flex-direction:column;gap:6px}.capp-forma-p .nopuedo{border:0;background:none;color:var(--gris);font:700 13px inherit;font-family:inherit;cursor:pointer;text-decoration:underline}
+.capp-forma-p h2{color:var(--tinta)}.capp-forma-p .opciones{display:flex;flex-direction:column;gap:6px}
+.capp-forma-p .opciones button{display:flex;align-items:center;gap:10px;border:1px solid #DDE3E1;background:#fff;border-radius:14px;padding:12px;font:700 14px inherit;font-family:inherit;color:var(--tinta);cursor:pointer;text-align:left}.capp-forma-p .opciones i{font-style:normal;color:#C4A444;font-size:13px}
+.capp-forma-p .res{background:var(--blanco);border-radius:16px;padding:8px 12px;margin-bottom:14px}.capp-forma-p .res div{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid #F0F2F1;font-size:14px;color:var(--tinta)}.capp-forma-p .res div:last-child{border:0}.capp-forma-p .res i{font-size:16px}
+.capp-forma-p h3{font-size:14px;color:var(--tinta);margin:16px 0 6px}
+.capp-forma-p .reto{display:block;background:var(--blanco);border-radius:12px;border-left:6px solid #3F8F95;padding:9px 12px;margin-bottom:6px;text-decoration:none}.capp-forma-p .reto b{display:block;font-size:14px;color:var(--tinta)}.capp-forma-p .reto small{font-size:12px;color:var(--gris)}.capp-forma-p .reto.aun{opacity:.75}
+.capp-ini-forma{display:flex;align-items:center;gap:10px;margin:8px auto 0;max-width:340px;text-align:left;background:#fff;border-radius:16px;padding:10px 14px;color:#173B40;text-decoration:none;box-shadow:0 4px 0 rgba(14,52,57,.18)}
+.capp-ini-forma .capp-ico{width:26px;height:26px}.capp-ini-forma b{display:block;font-size:15px}.capp-ini-forma small{display:block;font-size:11.5px;font-weight:600;color:var(--gris)}.capp-ini-forma i{margin-left:auto;font-style:normal;font-size:20px;font-weight:800}
+.capp-retos .tj .parati{position:absolute;right:10px;bottom:10px;background:#fff;color:#2C8C5A;border-radius:99px;padding:2px 8px;font-size:10.5px;font-weight:800}.capp-retos .tj .parati.no{color:#B03A2E;opacity:.9}
+.capp-reto-info .nec.ok{color:#2C8C5A;font-weight:700}.capp-reto-info .nec.no{color:#B03A2E}
