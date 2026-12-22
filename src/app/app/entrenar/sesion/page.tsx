@@ -21,6 +21,7 @@ function Editor() {
   const [lista, setLista] = useState<({ id: string, parte: Parte, uid?: string } & AjusteEj)[]>([])
   // Ajustar un ejercicio (22 dic): objetivo, lado y ejecución; las series y reps salen solas.
   const [ajEj, setAjEj] = useState<number | null>(null)
+  const [parteAj, setParteAj] = useState(false)
   const [forma, setForma] = useState({ verificar: false, descansos: false })
   const ponAj = (i: number, a: AjusteEj) => setLista(l => l.map((x, z) => z === i ? { ...x, ...a } : x))
   const [eligiendo, setEligiendo] = useState<Parte | false>(false)
@@ -123,7 +124,17 @@ function Editor() {
           bajar o quitar. (Estímulo, ejecución y estructura, más adelante.) */}
       {PARTES.map(([k, t]) => { const xs = lista.map((x, i) => ({ x, i })).filter(o => o.x.parte === k)
         return <section key={k} className="capp-parte2" data-parte={k}>
-          <div className="cab"><h3>{t}{xs.length ? <small>{xs.length}</small> : null}</h3><button type="button" onClick={() => setEligiendo(k)}>+ Añadir</button></div>
+          <div className="cab"><h3>{t}{xs.length ? <small>{xs.length}</small> : null}</h3>
+            <span>{k === 'principal' && xs.length > 1 && <button type="button" className={`todaparte ${parteAj ? 'on' : ''}`} onClick={() => setParteAj(a => !a)}>Toda la parte ⋯</button>}
+              <button type="button" onClick={() => setEligiendo(k)}>+ Añadir</button></span></div>
+          {/* A TODA LA PARTE (22 dic): lo que se toque aquí se pone en todos sus ejercicios. */}
+          {k === 'principal' && parteAj && xs.length > 1 && <div className="ops toda"><div className="facs">
+            {([['Tipo de fuerza', CAPS_ORDEN, 'cap', 'hiper'], ['Ejecución', EJES, 'eje', 'conc'], ['Lado', LADOS.map(l => [l, l] as [string, string]), 'lado', '']] as [string, [string, string][], keyof AjusteEj, string][]).map(([tt, ops, campo, def]) =>
+              <div key={tt} className="g"><small>{tt}</small><div>{ops.map(([val, nom]) => { const on = xs.every(o => ((o.x as any)[campo] || def) === val), c = COLORES[nom]
+                return <button key={val} type="button" className={on ? 'on' : ''} style={on ? { background: c, borderColor: c, color: letraSobre(c) } : { borderColor: c }}
+                  onClick={() => setLista(l => l.map(y => y.parte === k ? { ...y, [campo]: campo === 'lado' && on ? null : val } : y))}>{nom}</button> })}</div></div>)}
+            <small className="nota">Se pone en todos los ejercicios de la parte principal. Luego puedes cambiar uno suelto con su «⋯».</small>
+          </div></div>}
           {!xs.length ? <button type="button" className="vacia" onClick={() => setEligiendo(k)}>Aún sin ejercicios</button>
           : <ul>{xs.map(({ x, i }) => { const e = porId[x.id]; return (
               <li key={x.uid || x.id + k} data-uid={x.uid} className={fant?.uid === x.uid ? 'hueco' : ''}>
