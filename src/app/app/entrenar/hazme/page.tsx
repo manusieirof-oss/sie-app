@@ -1,6 +1,7 @@
 'use client'
 import { useEffect, useMemo, useState } from 'react'
 import { limpiaAjuste, type Ajuste } from '../../AjustesEntreno'
+import type { EstrCfg } from '../../Estructura'
 import { supabase } from '@/lib/supabase'
 import Entrenando, { type Estructura, type EjEntreno, type Resultado, type SerieHecha } from '../../Entrenando'
 import { animacionDe, resolverEtiquetas } from '@/lib/anim3d/asignar'
@@ -35,7 +36,7 @@ export default function Hazme() {
   const [ajOn, setAjOn] = useState<string | null>(null)
   useEffect(() => { supabase.rpc('app_mis_ajustes').then(({ data, error }) => { if (!error) setAjustes(((data as any[]) || []).map(limpiaAjuste)) }) }, [])
   function usarAjuste(a: Ajuste) {
-    setAjOn(a.id || null); setUsarMis(false); setMatNom(a.material || []); setForma({ verificar: a.verificar, descansos: a.descansos, estructura: a.estructura })
+    setAjOn(a.id || null); setUsarMis(false); setMatNom(a.material || []); setForma({ verificar: a.verificar, descansos: a.descansos, estructura: a.estructura, estr: a.estr })
     setPed(p => ({ ...p, donde: a.donde, sinEst: a.sinEst, minutos: a.minutos, estrellas: a.estrellas, intensidad: intensidadDe(a.estrellas), cardio: a.cardio, material: materialPedido(a.material), musculos: a.musculos, movs: a.movs }))
   }
   useEffect(() => { supabase.rpc('app_mi_casa').then(({ data }) => { const p = (data as any)?.prefs; if (p && ((p.material || []).length || p.minutos)) setMis({ material: p.material || [], minutos: p.minutos ?? null }) }) }, [])
@@ -59,7 +60,7 @@ export default function Hazme() {
   // Las dos casillas vienen del ajuste elegido; la tabla de cada estímulo, del centro (22 dic).
   const [tabla, setTabla] = useState<any>({})
   useEffect(() => { supabase.rpc('app_tabla_estimulos').then(({ data, error }) => { if (!error) setTabla(data || {}) }) }, [])
-  const [forma, setForma] = useState<{ verificar: boolean, descansos: boolean, estructura: Estructura } | null>(null)
+  const [forma, setForma] = useState<{ verificar: boolean, descansos: boolean, estructura: Estructura, estr: EstrCfg } | null>(null)
   const pref: PrefEst | null = useMemo(() => forma ? prefDe(forma, tabla) : null, [forma, tabla])
   const res = useMemo(() => resolverEtiquetas(datos?.etiquetas || []), [datos])
 
@@ -98,9 +99,11 @@ export default function Hazme() {
       let an = null; try { an = x.raw ? animacionDe(x.raw, res) : null } catch { an = null }
       // Con «Mi forma de entrenar»: las repes de su tabla, su estímulo y su descanso.
       const reps = x.cap && x.reps != null && pref ? dosisPref(x.cap, false, pref).reps : x.reps
-      return { id: x.id, nombre: x.nombre, imagen: x.imagen, anim: an, series: x.series, reps, segundos: x.segundos, peso: null, banda: null, prescripcion: null, cap: x.cap || null, descanso: x.cap ? pref?.tabla[x.cap]?.descanso : null, parte: x.parte }
+      // Circuito por tiempo: la principal, a segundos de trabajo en vez de repes.
+      const porT = forma?.estructura === 'circuito' && forma.estr?.tiempo && x.parte === 'principal'
+      return { id: x.id, nombre: x.nombre, imagen: x.imagen, anim: an, series: x.series, reps: porT ? null : reps, segundos: porT ? forma!.estr.trabajo : x.segundos, peso: null, banda: null, prescripcion: null, cap: x.cap || null, descanso: x.cap ? pref?.tabla[x.cap]?.descanso : null, parte: x.parte }
     })
-    return <Entrenando nombre="Tu sesión" ejercicios={ejs} ultimo={ultimo} pref={pref} estructura={forma?.estructura || 'uno'} onTerminar={guardarHecha} onSalir={() => { window.location.href = '/app/casa' }}/>
+    return <Entrenando nombre="Tu sesión" ejercicios={ejs} ultimo={ultimo} pref={pref} estructura={forma?.estructura || 'uno'} estr={forma?.estr} onTerminar={guardarHecha} onSalir={() => { window.location.href = '/app/casa' }}/>
   }
 
   if (lista) return (

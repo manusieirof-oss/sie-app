@@ -1769,3 +1769,14 @@ html:has(.capp),html:has(.capp) body{height:auto;min-height:100%}
 /* Más visible que se puede cambiar estímulo, ejecución y lado (22 dic) */
 .capp-elegidos .nom small.chipaj{display:inline-flex;align-items:center;gap:6px;background:#EAF3F1;border-radius:99px;padding:3px 9px;margin-top:3px;max-width:100%;white-space:normal}
 .capp-elegidos .nom small.chipaj i{font-style:normal;background:#3F8F95;color:#fff;border-radius:99px;padding:1px 7px;font-size:10.5px;white-space:nowrap}
+/* Estructura del entrenamiento (22 dic) */
+.capp-estrsel{background:var(--blanco);border:1px solid #E6EAE8;border-radius:12px;margin:8px 0;overflow:hidden}
+.capp-estrsel .cab{display:flex;align-items:center;gap:8px;width:100%;border:0;background:none;padding:10px 12px;text-align:left;font-family:inherit;cursor:pointer}
+.capp-estrsel .cab span{flex:1}.capp-estrsel .cab b{display:block;font-size:13.5px;color:var(--tinta)}.capp-estrsel .cab small{font-size:12px;color:#3F8F95;font-weight:700}.capp-estrsel .cab i{font-style:normal;color:var(--gris)}
+.capp-estrsel .cuerpo{border-top:1px solid #EEF1F0;padding:6px 10px 10px}
+.capp-estrsel .op{border-radius:10px;margin:4px 0}.capp-estrsel .op.on{background:#F4F8F7}
+.capp-estrsel .tit{display:flex;align-items:center;gap:9px;width:100%;border:0;background:none;padding:8px 6px;font:800 14px inherit;font-family:inherit;color:var(--tinta);cursor:pointer;text-align:left}
+.capp-estrsel .rad{width:18px;height:18px;border-radius:99px;border:2px solid #B8C4C1;flex:none}.capp-estrsel .op.on .rad{border:6px solid #3F8F95}
+.capp-estrsel .det{padding:0 8px 8px 33px}.capp-estrsel .det p{margin:0 0 6px;font-size:12.5px;line-height:1.35;color:var(--tinta)}
+.capp-estrsel .det>small{display:block;font-size:11.5px;font-weight:700;color:var(--gris);margin:8px 0 4px}
+.capp-estrsel .det .tipo{margin-top:8px;background:#FFF4D9;border-radius:9px;padding:6px 9px;font-weight:700}

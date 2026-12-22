@@ -43,8 +43,10 @@ function aviso() {
 }
 const mmss = (s: number) => `${Math.floor(s / 60)}:${String(Math.max(0, s) % 60).padStart(2, '0')}`
 
-export default function Entrenando({ nombre, ejercicios, ultimo, logo, onTerminar, onSalir, onLista, guardable, pref, estructura = 'uno' }: {
+export default function Entrenando({ nombre, ejercicios, ultimo, logo, onTerminar, onSalir, onLista, guardable, pref, estructura = 'uno', estr }: {
   estructura?: Estructura
+  /** Opciones de la estructura: ejercicios por grupo y descansos entre ejercicios y al acabar la vuelta. */
+  estr?: { n: number, descEntre: number, descFin: number } | null
   /** Mi forma de entrenar: si verifica el esfuerzo, «¿cuántas te quedaban?» tras cada ejercicio y un consejo al final. */
   pref?: PrefEst | null
   nombre: string, ejercicios: EjEntreno[], ultimo: Record<string, SerieHecha>, logo?: string | null
@@ -72,8 +74,10 @@ export default function Entrenando({ nombre, ejercicios, ultimo, logo, onTermina
     if (estructura === 'uno') return []
     const pri = ejercicios.map((x, k) => ({ x, k })).filter(o => o.x.parte === 'principal').map(o => o.k)
     if (pri.length < 2) return []
-    if (estructura === 'circuito') return [pri]
-    const g: number[][] = []; for (let a = 0; a < pri.length; a += 2) g.push(pri.slice(a, a + 2))
+    // De n en n (circuito de 3-5, superseries de 2-3); si sobra uno suelto, se une al último grupo.
+    const n = Math.max(2, estr?.n || (estructura === 'circuito' ? pri.length : 2))
+    const g: number[][] = []; for (let a = 0; a < pri.length; a += n) g.push(pri.slice(a, a + n))
+    if (g.length > 1 && g[g.length - 1].length === 1) g[g.length - 2].push(...g.pop()!)
     return g.filter(x => x.length > 1)
   })
   const grupoDe = (k: number) => grupos.find(g => g.includes(k)) || null
@@ -105,10 +109,12 @@ export default function Entrenando({ nombre, ejercicios, ultimo, logo, onTermina
   function cambiar(k: keyof SerieHecha, d: number) { setValor(v => ({ ...v, [k]: Math.max(0, Math.round(((v[k] || 0) + d) * 10) / 10) })) }
   function poner(nuevo: Resultado[]) { setRes(nuevo) }
   /** Pasar a otro ejercicio del grupo (con lo último que hizo en él) y, si toca, descansar antes. */
-  function cambiarA(m: number, descansar: boolean, r0: Resultado[]) {
+  function cambiarA(m: number, vuelta: boolean, r0: Resultado[]) {
     const ult = r0[m].series[r0[m].series.length - 1]
     setI(m); setValor(ult ? { ...ult } : inicial(ejercicios[m]))
-    if (descansar) { const dT = (pref?.descansos && ejercicios[m].descanso) || DESCANSO; setQuedan(dT); setDescT(dT); setFase('descanso') } else setFase('serie')
+    // Al cerrar la vuelta, el descanso de la vuelta; entre ejercicios, el suyo (o ninguno).
+    const dT = vuelta ? (estr?.descFin || (pref?.descansos && ejercicios[m].descanso) || DESCANSO) : (estr?.descEntre || 0)
+    if (dT > 0) { setQuedan(dT); setDescT(dT); setFase('descanso') } else setFase('serie')
   }
   function serieHecha() {
     const nuevo = res.map((x, k) => k === i ? { ...x, hecho: true, series: [...x.series, valor] } : x); poner(nuevo)

@@ -4,22 +4,19 @@ import { supabase } from '@/lib/supabase'
 import { Mandos3, minTxt } from './Mandos'
 import Ico from './Ico'
 import type { Estructura } from './Entrenando'
+import { ESTR_DEFECTO, EstructuraSel, limpiaEstr, resumenEstr, type EstrCfg } from './Estructura'
 import { Cuadros4, useOpciones } from './ElegirEntreno'
 
 /* AJUSTAR MI ENTRENAMIENTO (Manu, 21-22 dic): varios ajustes guardados con nombre («10 min
    sin material», «1 h 30 con cardio»). Los tres mandos de «Entrena ya» (tiempo, estrellas,
    cardio), el material y qué trabajar en desplegables con casillas. Datos: sql/app-74. */
-export type Ajuste = { id?: string, nombre: string, donde: 'casa' | 'gimnasio', minutos: number, estrellas: number, cardio: boolean, material: string[], musculos: string[], movs: string[], sinEst: string[], verificar: boolean, descansos: boolean, estructura: Estructura }
-export const ESTRUCTURAS: [Estructura, string, string][] = [
-  ['uno', 'Uno a uno', 'Todas las series de un ejercicio y luego el siguiente.'],
-  ['circuito', 'Circuito', 'Una serie de cada ejercicio seguido; descanso al acabar la vuelta.'],
-  ['superseries', 'Superseries', 'Ejercicios de dos en dos, alternando sin descanso; descanso tras cada pareja.'],
-]
-export const resumenAjuste = (a: Ajuste) => [a.donde === 'gimnasio' ? 'Gimnasio' : 'Casa', minTxt(a.minutos), a.estructura !== 'uno' ? ESTRUCTURAS.find(x => x[0] === a.estructura)?.[1].toLowerCase() : null, '★'.repeat(a.estrellas || 3), a.cardio ? 'con cardio' : null, a.donde === 'gimnasio' ? null : (a.material || []).length ? a.material.join(', ') : 'sin material'].filter(Boolean).join(' · ')
+export type Ajuste = { id?: string, nombre: string, donde: 'casa' | 'gimnasio', minutos: number, estrellas: number, cardio: boolean, material: string[], musculos: string[], movs: string[], sinEst: string[], verificar: boolean, descansos: boolean, estructura: Estructura, estr: EstrCfg }
+export const resumenAjuste = (a: Ajuste) => [a.donde === 'gimnasio' ? 'Gimnasio' : 'Casa', minTxt(a.minutos), a.estructura !== 'uno' ? resumenEstr(a.estructura, a.estr).toLowerCase() : null, '★'.repeat(a.estrellas || 3), a.cardio ? 'con cardio' : null, a.donde === 'gimnasio' ? null : (a.material || []).length ? a.material.join(', ') : 'sin material'].filter(Boolean).join(' · ')
 const nombreAuto = (a: Ajuste) => a.donde === 'gimnasio' ? `${minTxt(a.minutos)} en el gimnasio${a.cardio ? ' con cardio' : ''}`
   : `${minTxt(a.minutos)} en casa ${a.material.length ? 'con material' : 'sin material'}${a.cardio ? ' y cardio' : ''}`
-const NUEVO: Ajuste = { nombre: '', donde: 'casa', minutos: 30, estrellas: 3, cardio: false, material: [], musculos: [], movs: [], sinEst: [], verificar: false, descansos: false, estructura: 'uno' }
-export const limpiaAjuste = (a: any): Ajuste => ({ ...NUEVO, ...a, donde: a?.donde === 'gimnasio' ? 'gimnasio' : 'casa', material: a?.material || [], musculos: a?.musculos || [], movs: a?.movs || [], sinEst: a?.sinEst || [], verificar: !!a?.verificar, descansos: !!a?.descansos, estructura: ['circuito', 'superseries'].includes(a?.estructura) ? a.estructura : 'uno' })
+const NUEVO: Ajuste = { nombre: '', donde: 'casa', minutos: 30, estrellas: 3, cardio: false, material: [], musculos: [], movs: [], sinEst: [], verificar: false, descansos: false, estructura: 'uno', estr: ESTR_DEFECTO.uno }
+export const limpiaAjuste = (a: any): Ajuste => ({ ...NUEVO, ...a, donde: a?.donde === 'gimnasio' ? 'gimnasio' : 'casa', material: a?.material || [], musculos: a?.musculos || [], movs: a?.movs || [], sinEst: a?.sinEst || [], verificar: !!a?.verificar, descansos: !!a?.descansos, estructura: ['circuito', 'superseries'].includes(a?.estructura) ? a.estructura : 'uno',
+  estr: limpiaEstr(['circuito', 'superseries'].includes(a?.estructura) ? a.estructura : 'uno', a?.estr) })
 
 export default function AjustesEntreno() {
   const [lista, setLista] = useState<Ajuste[] | null>(null)
@@ -35,7 +32,8 @@ export default function AjustesEntreno() {
     let { data, error } = await supabase.rpc('app_guardar_ajuste2', { aid: ed.id || null, nom, don: ed.donde, mins: ed.minutos, est: ed.estrellas, card: ed.cardio, mat: ed.material, mus: ed.musculos, mov: ed.movs, sin: ed.sinEst })
     // Sin el SQL nuevo (app-75), como antes.
     if (error) ({ data, error } = await supabase.rpc('app_guardar_ajuste', { aid: ed.id || null, nom, mins: ed.minutos, est: ed.estrellas, card: ed.cardio, mat: ed.material, mus: ed.musculos, mov: ed.movs }))
-    if (data) { const r = await supabase.rpc('app_ajuste_forma2', { aid: data, ver: ed.verificar, des: ed.descansos, est: ed.estructura })
+    if (data) { let r = await supabase.rpc('app_ajuste_forma3', { aid: data, ver: ed.verificar, des: ed.descansos, est: ed.estructura, cfg: ed.estr })
+      if (r.error) r = await supabase.rpc('app_ajuste_forma2', { aid: data, ver: ed.verificar, des: ed.descansos, est: ed.estructura })
       if (r.error) await supabase.rpc('app_ajuste_forma', { aid: data, ver: ed.verificar, des: ed.descansos }) }
     // Lo último guardado queda también como «mi material y mi tiempo» (lo ve su entrenador).
     await supabase.rpc('app_guardar_prefs_casa', { material: ed.material, minutos: ed.minutos, veces: null })
@@ -46,10 +44,7 @@ export default function AjustesEntreno() {
     <input className="capp-campo" value={ed.nombre} onChange={e => setEd({ ...ed, nombre: e.target.value })} placeholder={nombreAuto(ed)} maxLength={60} aria-label="Nombre del ajuste"/>
     <div className="capp-mini-op">{([['casa', 'En casa'], ['gimnasio', 'En el gimnasio']] as const).map(([k, t]) => <button key={k} type="button" className={ed.donde === k ? 'on' : ''} onClick={() => setEd({ ...ed, donde: k })}>{t}</button>)}</div>
     <Mandos3 min={ed.minutos} est={ed.estrellas} cardio={ed.cardio} minimo={5} onMin={m => setEd({ ...ed, minutos: m })} onEst={n => setEd({ ...ed, estrellas: n })} onCardio={c => setEd({ ...ed, cardio: c })}/>
-    {/* ESTRUCTURA (22 dic): cómo se hace la parte principal. */}
-    <b className="capp-ajtit2">Estructura del entrenamiento</b>
-    <div className="capp-mini-op">{ESTRUCTURAS.map(([k, t]) => <button key={k} type="button" className={ed.estructura === k ? 'on' : ''} onClick={() => setEd({ ...ed, estructura: k })}>{t}</button>)}</div>
-    <small className="capp-ajnota">{ESTRUCTURAS.find(x => x[0] === ed.estructura)?.[2]}</small>
+    <EstructuraSel e={ed.estructura} cfg={ed.estr} onCambio={(e, c) => setEd({ ...ed, estructura: e, estr: c })}/>
     <FormaDos v={ed} onCambio={f => setEd({ ...ed, ...f })}/>
     <Cuadros4 op={op} val={ed} gimnasio={ed.donde === 'gimnasio'} onCambio={v => setEd({ ...ed, ...v })}/>
     <div className="capp-mini-op dos"><button type="button" onClick={() => setEd(null)}>Cancelar</button><button type="button" className="on" onClick={guardar}>Guardar ajuste</button></div>
