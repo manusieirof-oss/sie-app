@@ -22,6 +22,8 @@ export default function SesionInfo({ s, onCerrar }: { s: any, onCerrar: () => vo
       <p className="sub">Unos {Math.max(1, items.length * 2)} min · {items.length} ejercicios
         {(s.dias || []).length > 0 ? ` · ${(s.dias as number[]).map(x => DIAS[x - 1]).join(' ')}${s.hora ? ` a las ${s.hora}` : ''}` : ' · sin día puesto'}</p>
       {(s.verificar || s.descansos) && <p className="sub">{[s.verificar && 'Verifica el esfuerzo', s.descansos && 'Descansos según el estímulo'].filter(Boolean).join(' · ')}</p>}
+      <h4>Estructura</h4>
+      <p className="sub">Parte principal: uno a uno (todas las series de un ejercicio y luego el siguiente). Calentamiento y vuelta a la calma, siempre uno a uno.</p>
       {PARTES.map(([k, t]) => { const xs = items.filter((x: any) => x.parte === k); if (!xs.length) return null
         return <div key={k} className="parte"><h4>{t}</h4>{xs.map((x: any, i: number) => { const e = bib[x.id]
           return <div key={x.id + i} className="ej">{e?.imagen ? <img src={e.imagen} alt=""/> : <span className="img"/>}

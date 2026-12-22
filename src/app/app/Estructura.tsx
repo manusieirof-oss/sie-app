@@ -40,6 +40,7 @@ export function EstructuraSel({ e, cfg, onCambio }: { e: Estructura, cfg: EstrCf
   return <div className={`capp-estrsel ${abierto ? 'abierto' : ''}`}>
     <button type="button" className="cab" onClick={() => setAbierto(a => !a)}><span><b>Estructura del entrenamiento</b><small>{resumenEstr(e, cfg)}</small></span><i>{abierto ? '▴' : '▾'}</i></button>
     {abierto && <div className="cuerpo">
+      <p className="solo">Solo para la parte principal: el calentamiento y la vuelta a la calma van siempre uno a uno.</p>
       {(['uno', 'circuito', 'superseries'] as Estructura[]).map(k => <div key={k} className={`op ${e === k ? 'on' : ''}`}>
         <button type="button" className="tit" onClick={() => onCambio(k, limpiaEstr(k, k === e ? cfg : null))}><span className="rad"/>{INFO[k].t}</button>
         {e === k && <div className="det">

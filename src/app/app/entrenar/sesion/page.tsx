@@ -68,35 +68,29 @@ function Editor() {
       {/* VOLVER: antes no había forma de salir de aquí sin guardar. */}
       <button type="button" onClick={() => { if (!lista.length || confirm('¿Salir sin guardar los cambios?')) router.push('/app/casa') }}
         style={{ border: 0, background: 'transparent', color: 'var(--tinta)', fontWeight: 700, fontSize: 15, padding: '10px 0 0', cursor: 'pointer', fontFamily: 'inherit' }}>‹ Volver</button>
-      <header className="capp-hola"><small><Ico n="i_casa"/> En casa</small><h1>{id ? 'Tu sesión' : 'Tu sesión nueva'}</h1></header>
-      {/* Lo que le llevaría: unos 2 minutos por ejercicio (3 series con su descanso). */}
-      <div className="capp-casa-tiempo"><Ico n="i_cronometro"/> Te llevará unos <b>{Math.max(1, lista.length * 2)} min</b>{lista.length ? ` · ${lista.length} ${lista.length === 1 ? 'ejercicio' : 'ejercicios'}` : ''}</div>
+      <header className="capp-hola"><small>Mis sesiones</small><h1>{id ? 'Tu sesión' : 'Tu sesión nueva'}</h1></header>
       <input className="capp-campo" value={nombre} onChange={e => setNombre(e.target.value)} placeholder="Ponle nombre (p. ej. Piernas en casa)" maxLength={80}/>
 
-      <FormaDos v={forma} onCambio={f => setForma(x => ({ ...x, ...f }))}/>
-      {/* LAS TRES PARTES (21 dic): calentamiento, parte principal y vuelta a la calma. */}
+      {/* CREAR MI SESIÓN, NUEVO DISEÑO (Manu, 22 dic): solo los ejercicios en cada parte.
+          Cada parte con su «+ Añadir»; cada ejercicio, foto y nombre, y «⋯» para subir,
+          bajar o quitar. (Estímulo, ejecución y estructura, más adelante.) */}
       {PARTES.map(([k, t]) => { const xs = lista.map((x, i) => ({ x, i })).filter(o => o.x.parte === k)
-        return <section key={k} className="capp-sec capp-parte">
-          <h3>{t}<small>{xs.length ? ` · ${xs.length}` : ''}</small></h3>
-          {xs.length > 0 && <ul className="capp-elegidos">
-            {xs.map(({ x, i }) => { const e = porId[x.id]; return (
+        return <section key={k} className="capp-parte2">
+          <div className="cab"><h3>{t}{xs.length ? <small>{xs.length}</small> : null}</h3><button type="button" onClick={() => setEligiendo(k)}>+ Añadir</button></div>
+          {!xs.length ? <button type="button" className="vacia" onClick={() => setEligiendo(k)}>Aún sin ejercicios</button>
+          : <ul>{xs.map(({ x, i }) => { const e = porId[x.id]; return (
               <li key={x.id + k}>
-                <span className="img">{e?.imagen ? <img src={e.imagen} alt=""/> : null}</span>
-                {k === 'principal' ? <button type="button" className="nom" onClick={() => setAjEj(ajEj === i ? null : i)}>
-                  <b>{e?.nombre || '…'}</b><small className="chipaj">{textoAjuste(x, /tiempo/.test(e?.medida || ''))} <i>{ajEj === i ? '▴' : 'Cambiar ▾'}</i></small></button> : <b>{e?.nombre || '…'}</b>}
-                <span className="acc">
-                  <button type="button" aria-label="Subir" onClick={() => mover(i, -1)}>↑</button>
-                  <button type="button" aria-label="Bajar" onClick={() => mover(i, 1)}>↓</button>
-                  <button type="button" aria-label="Quitar" onClick={() => setLista(l => l.filter((_, z) => z !== i))}>✕</button>
-                </span>
-                {ajEj === i && k === 'principal' && <div className="capp-ajej">
-                  <Rueda titulo="Estímulo" opciones={CAPS_ORDEN} valor={x.cap || 'hiper'} onCambio={v => ponAj(i, { cap: v })}/>
-                  <Rueda titulo="Ejecución" opciones={EJES} valor={x.eje || 'conc'} onCambio={v => ponAj(i, { eje: v })}/>
-                  <Rueda titulo="Lado" opciones={[['', 'El suyo'], ...LADOS.map(l => [l, l] as [string, string])]} valor={x.lado || ''} onCambio={v => ponAj(i, { lado: v || null })}/>
+                <div className="fila">
+                  <span className="img">{e?.imagen ? <img src={e.imagen} alt=""/> : null}</span>
+                  <b>{e?.nombre || '…'}</b>
+                  <button type="button" className="mas" aria-label="Opciones" onClick={() => setAjEj(ajEj === i ? null : i)}>⋯</button>
+                </div>
+                {ajEj === i && <div className="ops">
+                  <button type="button" onClick={() => mover(i, -1)}>↑ Subir</button>
+                  <button type="button" onClick={() => mover(i, 1)}>↓ Bajar</button>
+                  <button type="button" className="quitar" onClick={() => { setLista(l => l.filter((_, z) => z !== i)); setAjEj(null) }}>Quitar</button>
                 </div>}
-              </li>) })}
-          </ul>}
-          <button type="button" className="capp-anadir" onClick={() => setEligiendo(k)}>+ Añadir a {t.toLowerCase()}</button>
+              </li>) })}</ul>}
         </section> })}
 
       <button type="button" className="capp-boton" disabled={guardando || !lista.length} onClick={guardar}>{guardando ? 'Guardando…' : 'Guardar sesión'}</button>

@@ -164,9 +164,9 @@ export default function EnCasa() {
                 <b>{s.nombre}</b>
                 <small>{[`${Math.max(1, (s.ejercicios || []).length * 2)} min`, `${(s.ejercicios || []).length} ejercicios`, (s.dias || []).length ? `${(s.dias as number[]).map(x => DIAS[x - 1]).join(' ')}${s.hora ? ` ${s.hora}` : ''}` : null].filter(Boolean).join(' · ')}</small>
                 <span className="bots">
-                  <button type="button" onClick={() => setInfoSes(s)}><Ico n="i_nota"/> Info</button>
-                  <button type="button" className={progSes === s.id ? 'on' : ''} onClick={() => setProgSes(progSes === s.id ? null : s.id)}><Ico n="i_calendario"/> Días</button>
-                  <Link href={`/app/entrenar/sesion?id=${s.id}`}>✎ Editar</Link>
+                  <button type="button" onClick={() => setInfoSes(s)} aria-label="Información"><Ico n="i_nota"/></button>
+                  <button type="button" className={progSes === s.id ? 'on' : ''} onClick={() => setProgSes(progSes === s.id ? null : s.id)} aria-label="Días"><Ico n="i_calendario"/></button>
+                  <Link href={`/app/entrenar/sesion?id=${s.id}`} aria-label="Editar" style={{ fontSize: '18px' }}>✎</Link>
                   <Link href={`/app/entrenar/hacer?de=${s.id}`} className="hacer">▶ Hacer</Link>
                 </span>
               </div>
