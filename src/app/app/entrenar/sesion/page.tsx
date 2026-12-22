@@ -1,6 +1,7 @@
 'use client'
 import { CAPS_ORDEN, EJES, LADOS, textoAjuste, type AjusteEj } from '@/lib/dosisCap'
 import Rueda from '../../Rueda'
+import { COLORES, letraSobre } from '@/lib/coloresEntreno'
 import { FormaDos } from '../../AjustesEntreno'
 import { Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
@@ -128,11 +129,20 @@ function Editor() {
               <li key={x.uid || x.id + k} data-uid={x.uid} className={fant?.uid === x.uid ? 'hueco' : ''}>
                 <div className="fila" onPointerDown={e => x.uid && empezar(x.uid, e)} onContextMenu={e => e.preventDefault()}>
                   <span className="img">{e?.imagen ? <img src={e.imagen} alt=""/> : null}</span>
-                  <b>{e?.nombre || '…'}</b>
+                  <span className="nom2"><b>{e?.nombre || '…'}</b>
+                    {/* Sus factores, cada uno con su color (los de las gráficas). */}
+                    {k === 'principal' && <span className="tags">{[CAPS_ORDEN.find(c => c[0] === (x.cap || 'hiper'))?.[1], EJES.find(c => c[0] === (x.eje || 'conc'))?.[1], x.lado].filter(Boolean).map(t =>
+                      <i key={t} style={{ background: COLORES[t!], color: letraSobre(COLORES[t!]) }}>{t}</i>)}</span>}</span>
                   <button type="button" className="mas" aria-label="Opciones" onPointerDown={e => e.stopPropagation()} onClick={() => setAjEj(ajEj === i ? null : i)}>⋯</button>
-                  <span className="asa" aria-label="Arrastrar" onPointerDown={e => { e.stopPropagation(); x.uid && empezar(x.uid, e, true) }}>≡</span>
                 </div>
                 {ajEj === i && <div className="ops">
+                  {/* ⋯ (22 dic): tipo de fuerza, ejecución y lado, cada uno con su color; y quitar. */}
+                  {k === 'principal' && <div className="facs">
+                    {([['Tipo de fuerza', CAPS_ORDEN, x.cap || 'hiper', 'cap'], ['Ejecución', EJES, x.eje || 'conc', 'eje'], ['Lado', LADOS.map(l => [l, l] as [string, string]), x.lado || '', 'lado']] as [string, [string, string][], string, keyof AjusteEj][]).map(([tt, ops, v, campo]) =>
+                      <div key={tt} className="g"><small>{tt}</small><div>{ops.map(([val, nom]) => { const on = v === val, c = COLORES[nom]
+                        return <button key={val} type="button" className={on ? 'on' : ''} style={on ? { background: c, borderColor: c, color: letraSobre(c) } : { borderColor: c }}
+                          onClick={() => ponAj(i, { [campo]: campo === 'lado' && on ? null : val } as AjusteEj)}>{nom}</button> })}</div></div>)}
+                  </div>}
                   <button type="button" className="quitar" onClick={() => { setLista(l => l.filter((_, z) => z !== i)); setAjEj(null) }}>Quitar</button>
                 </div>}
               </li>) })}</ul>}

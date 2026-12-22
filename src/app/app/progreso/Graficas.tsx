@@ -1,4 +1,5 @@
 'use client'
+import { COLORES } from '@/lib/coloresEntreno'
 import { useState } from 'react'
 
 /* GRÁFICAS VISTOSAS de «Lo que entrenas» (Tu plan). Encima de las barras con números:
@@ -35,13 +36,13 @@ export function RoscoGrande({ items, total }: { items: [string, number][], total
   const s = sel != null ? parts[sel] : parts[0]
   return <div className="pv-rosco">
     <svg viewBox="0 0 200 200" width="100%" style={{ maxWidth: 230 }}>
-      {parts.map(([n, v], i) => { const L = Math.max(0, (c * v) / sum - 2), el = <circle key={n} cx={100} cy={100} r={r} fill="none" stroke={COL[i % COL.length]}
+      {parts.map(([n, v], i) => { const L = Math.max(0, (c * v) / sum - 2), el = <circle key={n} cx={100} cy={100} r={r} fill="none" stroke={COLORES[n] || COL[i % COL.length]}
         strokeWidth={sel === i ? 34 : 26} strokeDasharray={`0 ${c}`} strokeDashoffset={-off} transform="rotate(-90 100 100)" style={{ cursor: 'pointer', transition: 'stroke-width .2s' }} onClick={() => setSel(sel === i ? null : i)}>
         <animate attributeName="stroke-dasharray" from={`0 ${c}`} to={`${L} ${c - L}`} begin={`${i * .08}s`} dur=".9s" fill="freeze"/></circle>; off += (c * v) / sum; return el })}
       <text x={100} y={92} textAnchor="middle" fill="#fff" fontSize={26} fontWeight={900}>{Math.round((100 * s[1]) / sum)}%</text>
       <text x={100} y={112} textAnchor="middle" fill="#F2D27A" fontSize={11} fontWeight={800}>{s[0].length > 22 ? s[0].slice(0, 21) + '…' : s[0]}</text>
       <text x={100} y={127} textAnchor="middle" fill="#d7ecee" fontSize={9.5}>{s[1]} de {total} series</text>
     </svg>
-    <div className="ley">{parts.map(([n], i) => <button key={n} type="button" className={sel === i ? 'on' : ''} onClick={() => setSel(sel === i ? null : i)}><i style={{ background: COL[i % COL.length] }}/>{n}</button>)}</div>
+    <div className="ley">{parts.map(([n], i) => <button key={n} type="button" className={sel === i ? 'on' : ''} onClick={() => setSel(sel === i ? null : i)}><i style={{ background: COLORES[n] || COL[i % COL.length] }}/>{n}</button>)}</div>
   </div>
 }

@@ -1,4 +1,5 @@
 'use client'
+import { COLORES } from '@/lib/coloresEntreno'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { rpc, guardado } from '../rapido'
 import Navegacion from '../Navegacion'
@@ -108,13 +109,13 @@ const COL_R = ['#F2C14E', '#FF8A65', '#8EC9FF', '#9BE7C4', '#C9B8FF']
 function Donut({ parts }: { parts: [string, number][] }) {
   const tot = parts.reduce((s, p) => s + p[1], 0) || 1, r = 34, c = 2 * Math.PI * r
   let off = 0
-  return <svg viewBox="0 0 92 92" width={88} height={88}>{parts.map(([n, v], i) => { const L = Math.max(0, (c * v) / tot - 2), el = v > 0 ? <circle key={n} cx={46} cy={46} r={r} fill="none" stroke={COL_R[i % COL_R.length]} strokeWidth={13} strokeDasharray={`0 ${c}`} strokeDashoffset={-off} transform="rotate(-90 46 46)"><animate attributeName="stroke-dasharray" from={`0 ${c}`} to={`${L} ${c - L}`} dur="1s" fill="freeze"/><title>{n}: {Math.round((100 * v) / tot)}%</title></circle> : null; off += (c * v) / tot; return el })}</svg>
+  return <svg viewBox="0 0 92 92" width={88} height={88}>{parts.map(([n, v], i) => { const L = Math.max(0, (c * v) / tot - 2), el = v > 0 ? <circle key={n} cx={46} cy={46} r={r} fill="none" stroke={COLORES[n] || COL_R[i % COL_R.length]} strokeWidth={13} strokeDasharray={`0 ${c}`} strokeDashoffset={-off} transform="rotate(-90 46 46)"><animate attributeName="stroke-dasharray" from={`0 ${c}`} to={`${L} ${c - L}`} dur="1s" fill="freeze"/><title>{n}: {Math.round((100 * v) / tot)}%</title></circle> : null; off += (c * v) / tot; return el })}</svg>
 }
 /** RESUMEN: qué está trabajando y para qué sirve. Solo lo que hace (aunque sea un 5 %). */
 function Resumen({ titulo, parts, txt }: { titulo: string, parts: [string, number][], txt: Record<string, string> }) {
   const tot = parts.reduce((s, p) => s + p[1], 0) || 1, ps = parts.filter(p => p[1] > 0).sort((a, b) => b[1] - a[1])
   return <div className="pv-rs"><Donut parts={ps}/><div><h3>{titulo}</h3>
-    {ps.map(([n, v], i) => <p key={n}><i style={{ background: COL_R[i % COL_R.length] }}/><b>{Math.max(1, Math.round((100 * v) / tot))} % {n.toLowerCase()}:</b> {txt[n] || ''}</p>)}
+    {ps.map(([n, v], i) => <p key={n}><i style={{ background: COLORES[n] || COL_R[i % COL_R.length] }}/><b>{Math.max(1, Math.round((100 * v) / tot))} % {n.toLowerCase()}:</b> {txt[n] || ''}</p>)}
   </div></div>
 }
 /** Lo que sale al tocar una gráfica: grande y con el dato de cada punto. */

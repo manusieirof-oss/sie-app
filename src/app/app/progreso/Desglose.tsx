@@ -26,14 +26,12 @@ export const ISO = /plancha|isom[eé]tric|aguant|sostenid|mantener/i
 export const capacidadPorSegundos = (seg: number, iso = true) => !(seg > 0) ? '' : !iso ? capacidadPorReps(Math.max(1, Math.round(seg / 3)))
   : seg <= 15 ? 'Fuerza' : seg <= 45 ? 'Fuerza-resistencia' : 'Resistencia'
 
+import { COLORES } from '@/lib/coloresEntreno'
 export const TIPOS = ['Fuerza máxima', 'Fuerza', 'Hipertrofia', 'Fuerza-resistencia', 'Resistencia', 'Aeróbico', 'Movilidad', 'Estiramientos', 'Masaje']
 const EJECS = ['Concéntrico', 'Excéntrico', 'Isométrico', 'Explosivo', 'Pliométrico']
 const LADOS = ['Bilateral', 'Unilateral', 'Alterno']
-export const COL: Record<string, string> = {
-  'Fuerza máxima': '#FF6B6B', Fuerza: '#FF8A65', Hipertrofia: '#F2C14E', 'Fuerza-resistencia': '#9BE7C4', Resistencia: '#8EC9FF', Aeróbico: '#7FD1D8', Movilidad: '#B8E986', Estiramientos: '#C9B8FF', Masaje: '#F7A1C4',
-  Concéntrico: '#F2C14E', Excéntrico: '#FF8A65', Isométrico: '#8EC9FF', Explosivo: '#FF6B6B', Pliométrico: '#C9B8FF',
-  Bilateral: '#F2C14E', Unilateral: '#8EC9FF', Alterno: '#9BE7C4', Otro: 'rgba(255,255,255,.35)',
-}
+// Un color para cada cosa, sin repetir, los mismos que en «Crear mi sesión» (lib/coloresEntreno).
+export const COL: Record<string, string> = { ...COLORES, Otro: 'rgba(255,255,255,.35)' }
 const PARA: Record<string, string> = {
   'Fuerza máxima': 'el máximo de fuerza', Fuerza: 'más fuerza y huesos más fuertes', Hipertrofia: 'ganar músculo', 'Fuerza-resistencia': 'aguantar la fuerza muchas veces',
   Resistencia: 'aguantar sin cansarte', Aeróbico: 'corazón y pulmones', Movilidad: 'moverte mejor y con más rango', Estiramientos: 'ganar rango de movimiento', Masaje: 'soltar tensión',

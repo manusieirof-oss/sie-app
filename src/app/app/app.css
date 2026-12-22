@@ -505,30 +505,30 @@
 .capp-ent-salir{margin-top:12px;border:0;background:none;color:var(--gris);font-size:15px;font-family:inherit;cursor:pointer;padding:8px}
 
 /* ---- Avisar desde la app: no puedo ir y me duele (sql/app-17) ---- */
-.capp-j-nopuedo{display:block;margin:10px auto 0;border:0;background:rgba(255,255,255,.92);color:#B5372D;font:700 13.5px inherit;font-family:inherit;border-radius:99px;padding:7px 14px;cursor:pointer;box-shadow:0 2px 0 rgba(14,52,57,.2)}
+.capp-j-nopuedo{display:block;margin:10px auto 0;border:0;background:rgba(255,255,255,.92);color:#B5372D;font-weight:700;font-size:13.5px;font-family:inherit;border-radius:99px;padding:7px 14px;cursor:pointer;box-shadow:0 2px 0 rgba(14,52,57,.2)}
 .capp-avisar h3{font-size:22px;margin:0 0 6px}.capp-avisar p{color:var(--gris);font-size:14.5px;margin:0 0 10px}
 .capp-avisar-op{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 10px}
-.capp-avisar-op button{border:0;background:var(--blanco);color:var(--tinta);border-radius:99px;padding:8px 13px;font:700 14px inherit;font-family:inherit;cursor:pointer}
+.capp-avisar-op button{border:0;background:var(--blanco);color:var(--tinta);border-radius:99px;padding:8px 13px;font-weight:700;font-size:14px;font-family:inherit;cursor:pointer}
 .capp-avisar-op button.on{background:var(--tinta);color:#fff}
 .capp-avisar-eva{display:grid;grid-template-columns:repeat(11,1fr);gap:3px;margin-bottom:8px}
-.capp-avisar-eva button{aspect-ratio:1;border:0;border-radius:8px;background:var(--blanco);font:700 13px inherit;font-family:inherit;color:var(--tinta);cursor:pointer;padding:0}
+.capp-avisar-eva button{aspect-ratio:1;border:0;border-radius:8px;background:var(--blanco);font-weight:700;font-size:13px;font-family:inherit;color:var(--tinta);cursor:pointer;padding:0}
 .capp-avisar-eva button.on{background:#E2574C;color:#fff}
 .capp-avisar textarea{width:100%;resize:none;margin-bottom:10px}
 .capp-aviso-ok{text-align:center;padding:10px 4px}.capp-aviso-ok b{font-size:22px;color:var(--verde)}.capp-aviso-ok p{color:var(--gris)}
 
 /* ---- Cuéntanos cómo estás y «¿seguro?» al no poder ir (sql/app-18) ---- */
 .capp-avisar-cel{display:block;width:100%;height:220px;border:0;border-radius:20px;background:radial-gradient(circle at 50% 40%,#fff,#EEF5F3 70%);margin-bottom:8px}
-.capp-avisar-voy{display:block;width:100%;margin-top:8px;border:0;background:#E2F4E9;color:#1E7A45;border-radius:14px;padding:12px;font:800 16px inherit;font-family:inherit;cursor:pointer}
+.capp-avisar-voy{display:block;width:100%;margin-top:8px;border:0;background:#E2F4E9;color:#1E7A45;border-radius:14px;padding:12px;font-weight:800;font-size:16px;font-family:inherit;cursor:pointer}
 .capp-estado-mol{background:var(--blanco);border-radius:18px;padding:14px;margin-bottom:10px}
 .capp-estado-mol b{display:block;font-size:17px}.capp-estado-mol small{color:var(--gris);font-size:13px}
 .capp-estado-mol .ok{color:var(--verde);font-weight:700;margin:8px 0 0}
-.capp-estado-nueva{display:block;width:100%;border:2px dashed var(--verde-2);background:transparent;color:var(--tinta);border-radius:16px;padding:16px;font:700 16px inherit;font-family:inherit;cursor:pointer}
+.capp-estado-nueva{display:block;width:100%;border:2px dashed var(--verde-2);background:transparent;color:var(--tinta);border-radius:16px;padding:16px;font-weight:700;font-size:16px;font-family:inherit;cursor:pointer}
 
 /* La zona elegida en el muñeco 3D y las de alrededor */
 .capp-zona-elegida{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:10px 0 4px}
 .capp-zona-elegida b{font-size:18px;color:var(--tinta)}
 .capp-zona-elegida span{font-size:13px;color:var(--gris);display:flex;flex-wrap:wrap;gap:5px;align-items:center}
-.capp-zona-elegida span button{border:1px solid var(--verde-2);background:#fff;border-radius:99px;padding:4px 10px;font:700 13px inherit;font-family:inherit;color:var(--tinta);cursor:pointer}
+.capp-zona-elegida span button{border:1px solid var(--verde-2);background:#fff;border-radius:99px;padding:4px 10px;font-weight:700;font-size:13px;font-family:inherit;color:var(--tinta);cursor:pointer}
 .capp-link{border:0;background:none;padding:0;color:var(--verde);font:inherit;text-decoration:underline;cursor:pointer}
 .capp-zonas-todas{margin:4px 0 8px}.capp-zonas-todas summary{font-size:13px;color:var(--gris);cursor:pointer}
 /* La célula del inicio un poco más ancha: las mancuernas no se cortan */
@@ -566,7 +566,7 @@
 .capp-cita-si{display:block;width:100%;margin-top:16px;border:0;border-radius:16px;padding:14px;background:linear-gradient(#7CD3C4,#3E8F86);color:#fff;font:800 18px var(--f-titulo);box-shadow:0 5px 0 #2D6E62;cursor:pointer}
 .capp-cita-si.hecho{background:linear-gradient(#FFD86B,#F2B33D);color:#5A3A06;box-shadow:0 5px 0 #B8862F}
 .capp-cita-ver{display:block;text-align:center;margin-top:18px;border-radius:16px;padding:13px;background:var(--blanco);color:var(--tinta);font-weight:800;text-decoration:none;box-shadow:0 4px 0 rgba(0,0,0,.15)}
-.capp-cita-no{display:block;margin:16px auto 0;border:0;background:none;color:#FFD0CB;font:700 15px inherit;font-family:inherit;cursor:pointer;text-decoration:underline}
+.capp-cita-no{display:block;margin:16px auto 0;border:0;background:none;color:#FFD0CB;font-weight:700;font-size:15px;font-family:inherit;cursor:pointer;text-decoration:underline}
 .capp-cita .capp-sec h3{color:#fff}
 /* Sesión: cada parte como tarjeta */
 .capp-ses .capp-parte{background:var(--blanco);border-radius:20px;padding:12px;box-shadow:0 4px 0 rgba(14,52,57,.08);margin-top:14px}
@@ -576,13 +576,13 @@
 
 /* ---- Decora tu álbum: tapas y sobres ganados en el circuito ---- */
 .capp-decorar{display:flex;gap:8px;overflow-x:auto;padding:4px 2px 6px;scrollbar-width:none}
-.capp-decorar button{flex:0 0 84px;border:0;background:var(--blanco);border-radius:14px;padding:8px 6px;font:700 12.5px inherit;font-family:inherit;color:var(--tinta);cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px}
+.capp-decorar button{flex:0 0 84px;border:0;background:var(--blanco);border-radius:14px;padding:8px 6px;font-weight:700;font-size:12.5px;font-family:inherit;color:var(--tinta);cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px}
 .capp-decorar button i{display:grid;place-items:center;width:52px;height:64px;border-radius:8px;box-shadow:inset 0 0 0 2px rgba(0,0,0,.08)}
 .capp-decorar button i.sob{width:46px;border-radius:6px 6px 10px 10px}
 .capp-decorar button i b{color:#3FF0D8;font-size:13px;text-shadow:0 0 6px #3FF0D8,0 0 12px #FF4FD8}
 .capp-decorar button small{font-size:10.5px;color:var(--gris);font-weight:700}
 .capp-decorar button.on{outline:3px solid var(--tinta)}.capp-decorar button[disabled]{opacity:.5;cursor:default}
-.capp-alb-decorar{position:absolute;right:20px;top:max(26px,calc(env(safe-area-inset-top) + 14px));border:0;background:rgba(255,255,255,.92);border-radius:12px;padding:7px 11px;font:800 13px inherit;font-family:inherit;color:var(--tinta);cursor:pointer;box-shadow:0 3px 0 rgba(14,52,57,.25)}
+.capp-alb-decorar{position:absolute;right:20px;top:max(26px,calc(env(safe-area-inset-top) + 14px));border:0;background:rgba(255,255,255,.92);border-radius:12px;padding:7px 11px;font-weight:800;font-size:13px;font-family:inherit;color:var(--tinta);cursor:pointer;box-shadow:0 3px 0 rgba(14,52,57,.25)}
 .capp-alb{position:relative}
 /* Tapas */
 body[data-tapa=tapa_madera] .capp:has(.capp-alb){background:repeating-linear-gradient(100deg,#8B5A2B 0 14px,#A0693A 14px 22px,#7A4E25 22px 30px) top/100% 230px no-repeat,var(--papel)}
@@ -640,7 +640,7 @@ main.capp-entra-izq{animation:capp-entra-izq .28s ease-out}
 .capp-cargando.juego{background:#173B40}
 /* ¿Qué tal estás?: mejor, igual, peor, ya estoy bien */
 .capp-como{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:10px 0}
-.capp-como button{border:0;border-radius:14px;padding:8px 2px;background:var(--papel);font:700 12px inherit;font-family:inherit;color:var(--tinta);cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px}
+.capp-como button{border:0;border-radius:14px;padding:8px 2px;background:var(--papel);font-weight:700;font-size:12px;font-family:inherit;color:var(--tinta);cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px}
 .capp-como button b{font-size:22px;line-height:1}
 .capp-como .c-mejor b{color:#27AE60}.capp-como .c-igual b{color:#5E6B69}.capp-como .c-peor b{color:#E67E22}.capp-como .c-curada b{color:#3E8F86}
 .capp-como .c-mejor.on{background:#27AE60;color:#fff}.capp-como .c-igual.on{background:#5E6B69;color:#fff}.capp-como .c-peor.on{background:#E67E22;color:#fff}.capp-como .c-curada.on{background:#3E8F86;color:#fff}
@@ -648,11 +648,11 @@ main.capp-entra-izq{animation:capp-entra-izq .28s ease-out}
 
 /* ---- En casa (sql/app-21) ---- */
 .capp-casa-semana{display:flex;gap:5px;margin:4px 0 14px}
-.capp-casa-semana button{flex:1;border:0;border-radius:12px;background:rgba(255,255,255,.18);color:#fff;padding:6px 0;font:800 11px inherit;font-family:inherit;cursor:pointer}
+.capp-casa-semana button{flex:1;border:0;border-radius:12px;background:rgba(255,255,255,.18);color:#fff;padding:6px 0;font-weight:800;font-size:11px;font-family:inherit;cursor:pointer}
 .capp-casa-semana button b{display:block;font-size:17px}.capp-casa-semana button i{display:block;font-style:normal;font-size:11px;min-height:14px}
 .capp-casa-semana button.on{background:#fff;color:var(--tinta)}
 .capp-casa-semana button.casa:not(.on){background:linear-gradient(#FFD86B,#F2B33D);color:#5A3A06}
-.capp-casa-tarj{display:flex;align-items:center;gap:8px;width:100%;border:0;background:var(--blanco);border-radius:18px;padding:14px;margin-bottom:10px;font:400 16px inherit;font-family:inherit;color:var(--tinta);text-align:left;cursor:pointer;box-shadow:0 4px 0 rgba(14,52,57,.08)}
+.capp-casa-tarj{display:flex;align-items:center;gap:8px;width:100%;border:0;background:var(--blanco);border-radius:18px;padding:14px;margin-bottom:10px;font-weight:400;font-size:16px;font-family:inherit;color:var(--tinta);text-align:left;cursor:pointer;box-shadow:0 4px 0 rgba(14,52,57,.08)}
 .capp-casa-tarj b{font-weight:800}.capp-casa-tarj span{margin-left:auto;font-weight:800;color:var(--verde);font-size:14px}
 .capp-casa-tarj.centro{cursor:default;background:#E8F1EF}
 .capp-casa-ej{padding:10px 0;border-top:1px solid var(--papel)}.capp-casa-ej:first-of-type{border-top:0}
@@ -662,14 +662,14 @@ main.capp-entra-izq{animation:capp-entra-izq .28s ease-out}
 .capp-casa-ej .cab .capp-ver3d{margin-left:auto}
 .capp-casa-ej .series{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 0 62px;align-items:center}
 .capp-casa-ej .series label{display:flex;align-items:center;gap:3px;background:var(--papel);border-radius:10px;padding:4px 8px}
-.capp-casa-ej .series input{width:38px;border:0;background:none;font:800 16px inherit;font-family:inherit;color:var(--tinta);text-align:center}
+.capp-casa-ej .series input{width:38px;border:0;background:none;font-weight:800;font-size:16px;font-family:inherit;color:var(--tinta);text-align:center}
 .capp-casa-ej .series small{color:var(--gris);font-size:11px}
-.capp-casa-ej .series .todo{border:0;background:none;color:var(--verde);font:700 12.5px inherit;font-family:inherit;cursor:pointer}
+.capp-casa-ej .series .todo{border:0;background:none;color:var(--verde);font-weight:700;font-size:12.5px;font-family:inherit;cursor:pointer}
 .capp-casa-ok{background:var(--blanco);border-radius:20px;margin-top:10px}
 
 /* En casa: sus días y el tiempo */
 .capp-casa-dias{display:flex;gap:5px;margin:8px 0}
-.capp-casa-dias button{flex:1;border:0;border-radius:10px;padding:7px 0;background:var(--papel);font:800 13px inherit;font-family:inherit;color:var(--gris);cursor:pointer}
+.capp-casa-dias button{flex:1;border:0;border-radius:10px;padding:7px 0;background:var(--papel);font-weight:800;font-size:13px;font-family:inherit;color:var(--gris);cursor:pointer}
 .capp-casa-dias button.on{background:var(--oro);color:#5A3A06}
 .capp-casa-tiempo{background:var(--oro-2);color:#6B4A10;border-radius:12px;padding:8px 12px;font-size:14px;margin:0 0 10px}
 .capp-casa-tarj .min{color:var(--gris);font-size:12.5px;margin-left:6px}
@@ -689,7 +689,7 @@ main.capp-entra-izq{animation:capp-entra-izq .28s ease-out}
 .capp-camino-pista{color:var(--gris);font-size:13px;margin:8px 0 0}
 .capp-camino-plus{border:2px solid var(--oro);background:#FFF8E7}.capp-camino-plus ul{margin:6px 0 0;padding-left:18px;font-size:14px}
 .capp-camino-donde{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px}
-.capp-camino-donde button{border:0;border-radius:14px;background:var(--papel);padding:10px 4px;font:800 13px inherit;font-family:inherit;color:var(--tinta);cursor:pointer}
+.capp-camino-donde button{border:0;border-radius:14px;background:var(--papel);padding:10px 4px;font-weight:800;font-size:13px;font-family:inherit;color:var(--tinta);cursor:pointer}
 .capp-camino-donde button i{display:block;font-style:normal;font-size:28px}.capp-camino-donde button.on{background:var(--tinta);color:#fff}
 
 /* ---- Bienvenida: logo del centro al abrir la app ---- */
@@ -794,7 +794,7 @@ button.capp-ini-mece{border:0;background:none;padding:0;cursor:pointer;font:inhe
 .capp-prog-res div{background:var(--blanco);border-radius:14px;padding:10px 4px;text-align:center}
 .capp-prog-res b{display:block;font:800 24px var(--f-titulo),system-ui;color:var(--tinta)}.capp-prog-res small{font-size:11.5px;color:var(--gris);font-weight:700}
 .capp-prog-velos{display:flex;gap:6px;overflow-x:auto;margin-bottom:12px;padding-bottom:2px}
-.capp-prog-velos button{flex:none;border:0;border-radius:99px;padding:8px 13px;font:800 13px inherit;font-family:inherit;background:var(--blanco);color:var(--gris);cursor:pointer}
+.capp-prog-velos button{flex:none;border:0;border-radius:99px;padding:8px 13px;font-weight:800;font-size:13px;font-family:inherit;background:var(--blanco);color:var(--gris);cursor:pointer}
 .capp-prog-velos button.on{background:var(--tinta);color:#fff}
 .capp-prog-tarj{background:var(--blanco);border-radius:18px;padding:14px}
 .capp-prog-tarj h3{margin-bottom:2px}.capp-prog-tarj .sub{color:var(--gris);font-size:12.5px;margin-bottom:10px}
@@ -868,13 +868,13 @@ button.capp-ini-mece{border:0;background:none;padding:0;cursor:pointer;font:inhe
 /* Álbum: solo el cromo; los detalles al tocarlo. Próximo sobre, discreto. */
 .capp-proximo2{display:inline-block;font-size:12px;font-weight:700;color:#DDF1EE;background:rgba(14,52,57,.35);border-radius:99px;padding:4px 10px;margin:2px 0 8px}
 .capp-cromo-solo{cursor:pointer}
-.capp-ver-det{display:block;margin:12px auto 0;border:0;background:none;color:var(--verde);font:800 14px inherit;font-family:inherit;text-decoration:underline;cursor:pointer}
+.capp-ver-det{display:block;margin:12px auto 0;border:0;background:none;color:var(--verde);font-weight:800;font-size:14px;font-family:inherit;text-decoration:underline;cursor:pointer}
 .capp-detalles{animation:capp-sube .3s ease-out}
 /* ¿Cómo estás?: más pequeño y en carpetas */
 .capp-estado2 .capp-hola h1{font-size:24px}
 .capp-estado2{font-size:15px}
 .capp-estado2 .carpetas{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;background:#E2ECEA;border-radius:14px;padding:4px;margin:0 0 14px}
-.capp-estado2 .carpetas button{border:0;background:none;border-radius:11px;padding:8px 2px;font:800 12.5px inherit;font-family:inherit;color:var(--gris);cursor:pointer}
+.capp-estado2 .carpetas button{border:0;background:none;border-radius:11px;padding:8px 2px;font-weight:800;font-size:12.5px;font-family:inherit;color:var(--gris);cursor:pointer}
 .capp-estado2 .carpetas button.on{background:var(--blanco);color:var(--tinta);box-shadow:0 1px 3px rgba(0,0,0,.08)}
 .capp-estado2 h3{font-size:15px;margin:14px 0 8px}
 .capp-estado2 .fila{background:var(--blanco);border-radius:12px;padding:9px 12px;margin-bottom:6px}
@@ -889,7 +889,7 @@ button.capp-ini-mece{border:0;background:none;padding:0;cursor:pointer;font:inhe
 .capp-estado2 .compartir .vale{font-size:12.5px;margin:6px 0 10px}
 .capp-estado2 .compartir .botones{display:flex;gap:8px;justify-content:center}
 .capp-estado2 .compartir .botones .capp-boton{flex:1;font-size:14px;padding:10px}
-.capp-estado2 .compartir .quitar{margin-top:12px;border:0;background:none;color:#B05A5A;font:700 13px inherit;font-family:inherit;text-decoration:underline;cursor:pointer}
+.capp-estado2 .compartir .quitar{margin-top:12px;border:0;background:none;color:#B05A5A;font-weight:700;font-size:13px;font-family:inherit;text-decoration:underline;cursor:pointer}
 /* Progreso: una gráfica cada vez (velo) y letra más pequeña */
 .capp-prog2 .capp-hola h1{font-size:24px}
 .capp-prog2 .res{display:flex;gap:12px;justify-content:center;font-size:12.5px;color:var(--gris);margin-bottom:10px}
@@ -956,7 +956,7 @@ button.capp-ini-mece{border:0;background:none;padding:0;cursor:pointer;font:inhe
 .capp-prog2 .patron .b i{display:block;height:100%;border-radius:9px;background:#3F8F95;animation:capp-crece .7s ease-out}
 .capp-prog2 .patron small{font-size:11px;color:var(--gris)}
 .capp-prog2 .modo{display:flex;gap:4px;background:#EEF5F3;border-radius:10px;padding:3px;margin-bottom:6px}
-.capp-prog2 .modo button{flex:1;border:0;background:none;border-radius:8px;padding:6px;font:800 12px inherit;font-family:inherit;color:var(--gris);cursor:pointer}
+.capp-prog2 .modo button{flex:1;border:0;background:none;border-radius:8px;padding:6px;font-weight:800;font-size:12px;font-family:inherit;color:var(--gris);cursor:pointer}
 .capp-prog2 .modo button.on{background:var(--blanco);color:var(--tinta)}
 .capp-prog2 button.pb{width:100%;border:0;background:none;padding:0;cursor:pointer;font-family:inherit;color:inherit;text-align:left}
 .capp-prog2 .pbx.abierta{background:#F6FAF9;border-radius:10px;padding:2px 6px;margin:0 -6px}
@@ -1007,11 +1007,11 @@ button.capp-ini-mece{border:0;background:none;padding:0;cursor:pointer;font:inhe
 .capp-estado2 .fila .mas p{margin-bottom:8px}
 .capp-estado2 .fila .mas .capp-boton{font-size:13px;padding:9px;width:100%;opacity:.6}
 .capp-estado2 .subcarpetas{display:flex;gap:6px;overflow-x:auto;margin-bottom:10px;padding-bottom:2px}
-.capp-estado2 .subcarpetas button{flex:none;border:0;border-radius:99px;padding:7px 12px;background:var(--blanco);color:var(--gris);font:800 12.5px inherit;font-family:inherit;cursor:pointer;display:flex;gap:5px;align-items:center}
+.capp-estado2 .subcarpetas button{flex:none;border:0;border-radius:99px;padding:7px 12px;background:var(--blanco);color:var(--gris);font-weight:800;font-size:12.5px;font-family:inherit;cursor:pointer;display:flex;gap:5px;align-items:center}
 .capp-estado2 .subcarpetas button em{font-style:normal;background:#EEF5F3;border-radius:99px;padding:0 6px;font-size:11px}
 .capp-estado2 .subcarpetas button.on{background:var(--tinta);color:#fff}.capp-estado2 .subcarpetas button.on em{background:rgba(255,255,255,.2)}
 .capp-estado2 .compartir .enlace{font-size:12px;word-break:break-all;background:#EEF5F3;border-radius:10px;padding:8px;color:var(--tinta);margin:4px 0}
-.capp-estado2 .compartir .verqr{margin-top:12px;border:0;background:none;color:var(--verde);font:700 13px inherit;font-family:inherit;text-decoration:underline;cursor:pointer;display:block;width:100%}
+.capp-estado2 .compartir .verqr{margin-top:12px;border:0;background:none;color:var(--verde);font-weight:700;font-size:13px;font-family:inherit;text-decoration:underline;cursor:pointer;display:block;width:100%}
 .capp-estado2 .compartir .qr{margin-top:12px}
 /* El sobre en pequeño (próximo sobre) y en el aviso del inicio */
 .capp-proximo2 .mini-sobre{display:inline-block;width:13px;height:18px;border-radius:3px;background:linear-gradient(160deg,#F2C14E,#D9952B);border:1px solid #fff;transform:none;margin:0}
@@ -1084,14 +1084,14 @@ html:has(.capp),html:has(.capp) body{height:auto;min-height:100%}
 .capp-estado2 .archivador{display:grid;gap:8px}
 .capp-estado2 .carpeta{background:var(--blanco);border-radius:14px;overflow:hidden;border-left:5px solid #A8CDD1}
 .capp-estado2 .carpeta.abierta{border-left-color:var(--tinta)}
-.capp-estado2 .carpeta .tapa{width:100%;display:flex;align-items:center;gap:8px;border:0;background:none;padding:12px 14px;font:800 14px inherit;font-family:inherit;color:var(--tinta);cursor:pointer;text-align:left}
+.capp-estado2 .carpeta .tapa{width:100%;display:flex;align-items:center;gap:8px;border:0;background:none;padding:12px 14px;font-weight:800;font-size:14px;font-family:inherit;color:var(--tinta);cursor:pointer;text-align:left}
 .capp-estado2 .carpeta .tapa span{flex:1}.capp-estado2 .carpeta .tapa em{font-style:normal;font-size:12px;background:#EEF5F3;border-radius:99px;padding:1px 8px;color:var(--gris)}
 .capp-estado2 .carpeta .tapa i{font-style:normal;color:var(--gris)}
 .capp-estado2 .carpeta .dentro{padding:0 12px 10px}
 .capp-estado2 .cosa{background:#F6FAF9;border-radius:10px;padding:8px 10px;margin-bottom:6px}
 .capp-estado2 .cosa.oculta{opacity:.5}
 .capp-estado2 .cosa .lin{display:flex;align-items:center;gap:8px}
-.capp-estado2 .cosa .nom{flex:1;border:0;background:none;padding:0;text-align:left;font:700 14px inherit;font-family:inherit;color:var(--tinta);cursor:pointer;display:flex;justify-content:space-between;gap:6px}
+.capp-estado2 .cosa .nom{flex:1;border:0;background:none;padding:0;text-align:left;font-weight:700;font-size:14px;font-family:inherit;color:var(--tinta);cursor:pointer;display:flex;justify-content:space-between;gap:6px}
 .capp-estado2 .cosa .nom i{font-style:normal;color:var(--gris)}
 .capp-estado2 .cosa .ojo{border:0;background:none;font-size:17px;cursor:pointer;padding:2px}
 .capp-estado2 .cosa ul{margin:6px 0 0 16px;font-size:13px;color:var(--gris)}
@@ -1360,7 +1360,7 @@ html:has(.capp),html:has(.capp) body{height:auto;min-height:100%}
 
 /* Entrenamiento en 4 carpetas (como «Cómo estás») */
 .capp-entreno2 .carpetas{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;background:#E2ECEA;border-radius:14px;padding:4px;margin:12px 0 14px}
-.capp-entreno2 .carpetas button{border:0;background:none;border-radius:11px;padding:9px 2px;font:800 13px inherit;font-family:inherit;color:var(--gris);cursor:pointer}
+.capp-entreno2 .carpetas button{border:0;background:none;border-radius:11px;padding:9px 2px;font-weight:800;font-size:13px;font-family:inherit;color:var(--gris);cursor:pointer}
 .capp-entreno2 .carpetas button.on{background:var(--blanco);color:var(--tinta);box-shadow:0 1px 3px rgba(0,0,0,.08)}
 .capp-entreno2 a.capp-casa-tarj{text-decoration:none;color:inherit}
 
@@ -1372,7 +1372,7 @@ html:has(.capp),html:has(.capp) body{height:auto;min-height:100%}
 .capp-hoy2 .estrellas{display:flex;gap:2px;flex:1}
 .capp-hoy2 .estrellas button{border:0;background:none;font-size:26px;line-height:1;color:#D9D6CC;cursor:pointer;padding:0 1px}
 .capp-hoy2 .estrellas button.on{color:#C4A444}
-.capp-hoy2 .cardio,.capp-hoy2 .otra{border:1px solid #DDD8CC;background:#fff;border-radius:99px;padding:7px 12px;font:800 13px inherit;font-family:inherit;cursor:pointer;color:var(--gris)}
+.capp-hoy2 .cardio,.capp-hoy2 .otra{border:1px solid #DDD8CC;background:#fff;border-radius:99px;padding:7px 12px;font-weight:800;font-size:13px;font-family:inherit;cursor:pointer;color:var(--gris)}
 .capp-hoy2 .cardio.on{background:#FBE9E7;border-color:#E8A79E;color:#B03A2E}
 .capp-hoy2 .otra{font-size:16px;padding:5px 11px}
 .capp-entreno2 .capp-ya{display:block;text-align:center;text-decoration:none;background:var(--tinta);color:#fff;border-radius:18px;padding:16px;font-weight:800;font-size:18px;margin:4px 0 14px}
@@ -1383,7 +1383,7 @@ html:has(.capp),html:has(.capp) body{height:auto;min-height:100%}
 .capp-agenda7{background:var(--blanco);border-radius:18px;padding:10px 10px 12px;margin:4px 0 14px;box-shadow:0 2px 10px rgba(0,0,0,.05)}
 .capp-agenda7 .cab{display:flex;align-items:center;gap:6px;margin-bottom:8px}
 .capp-agenda7 .cab b{flex:1;text-align:center;font-size:14px;text-transform:capitalize}
-.capp-agenda7 .cab button{border:0;background:#EEF5F3;border-radius:99px;min-width:30px;height:30px;font:800 16px inherit;font-family:inherit;color:var(--tinta);cursor:pointer}
+.capp-agenda7 .cab button{border:0;background:#EEF5F3;border-radius:99px;min-width:30px;height:30px;font-weight:800;font-size:16px;font-family:inherit;color:var(--tinta);cursor:pointer}
 .capp-agenda7 .cab .mes{font-size:12px;padding:0 10px}
 .capp-agenda7 .rej{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
 .capp-agenda7 .d{border:0;background:#F6F5F1;border-radius:12px;padding:5px 0 4px;display:flex;flex-direction:column;align-items:center;gap:1px;font-family:inherit;cursor:pointer;color:var(--tinta)}
@@ -1402,7 +1402,7 @@ html:has(.capp),html:has(.capp) body{height:auto;min-height:100%}
 .capp-agenda7 .libre{font-size:13px;color:var(--gris);padding:6px 2px}.capp-agenda7 .libre a{color:var(--tinta);font-weight:800}
 .capp-ent-blq{background:var(--blanco);border-radius:20px;padding:14px;margin-bottom:12px;box-shadow:0 2px 10px rgba(0,0,0,.05)}
 .capp-ent-blq h3{margin:0 0 2px;font-size:17px}.capp-ent-blq>p{margin:0 0 8px;font-size:12.5px;color:var(--gris)}
-.capp-ent-op{display:flex;align-items:center;gap:10px;width:100%;padding:11px 2px;border:0;border-top:1px solid #F0EEE8;background:none;font:700 14.5px inherit;font-family:inherit;color:var(--tinta);text-decoration:none;cursor:pointer;text-align:left}
+.capp-ent-op{display:flex;align-items:center;gap:10px;width:100%;padding:11px 2px;border:0;border-top:1px solid #F0EEE8;background:none;font-weight:700;font-size:14.5px;font-family:inherit;color:var(--tinta);text-decoration:none;cursor:pointer;text-align:left}
 .capp-ent-op i{font-style:normal;font-size:20px;width:28px;text-align:center}.capp-ent-op span{flex:1}.capp-ent-op small{color:var(--gris);font-weight:600}.capp-ent-op b{color:#AAA}
 .capp-ent-dentro{padding:4px 0 8px}
 .capp-ent-blq.pro{background:linear-gradient(135deg,#1F4A50,#3F8F95);color:#fff}.capp-ent-blq.pro>p{color:#d7ecee}
@@ -1447,7 +1447,7 @@ html:has(.capp),html:has(.capp) body{height:auto;min-height:100%}
 .capp-prog3.claro{background:#F7F6F2;color:var(--tinta)}
 .capp-prog3 .pv-cab{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .capp-prog3 .pv-cab h1{margin:0;font-size:22px;color:inherit;text-shadow:none}
-.capp-prog3 .pv-cab button{width:36px;height:36px;border-radius:99px;border:0;background:rgba(255,255,255,.18);color:inherit;font:800 18px inherit;font-family:inherit;cursor:pointer}
+.capp-prog3 .pv-cab button{width:36px;height:36px;border-radius:99px;border:0;background:rgba(255,255,255,.18);color:inherit;font-weight:800;font-size:18px;font-family:inherit;cursor:pointer}
 .capp-prog3.claro .pv-cab button{background:#E7E4DC}
 .capp-prog3 .pv-puntos{display:flex;justify-content:center;gap:6px;margin:10px 0 14px}
 .capp-prog3 .pv-puntos i{width:7px;height:7px;border-radius:99px;background:rgba(255,255,255,.35);cursor:pointer}.capp-prog3 .pv-puntos i.on{background:#fff;width:18px}
@@ -1457,7 +1457,7 @@ html:has(.capp),html:has(.capp) body{height:auto;min-height:100%}
 .capp-prog3 .pv-graf{display:block;margin:6px 0}
 .capp-prog3 .pv-exp{font-size:14px;line-height:1.45;color:#eaf5f6;margin:10px 0 0}
 .capp-prog3 .pv-chips{display:flex;gap:6px;overflow-x:auto;margin-bottom:8px;padding-bottom:2px}
-.capp-prog3 .pv-chips button{flex:none;border:0;border-radius:99px;padding:6px 11px;font:800 12.5px inherit;font-family:inherit;background:rgba(255,255,255,.16);color:#fff;cursor:pointer;max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.capp-prog3 .pv-chips button{flex:none;border:0;border-radius:99px;padding:6px 11px;font-weight:800;font-size:12.5px;font-family:inherit;background:rgba(255,255,255,.16);color:#fff;cursor:pointer;max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .capp-prog3 .pv-chips button.on{background:#fff;color:#1F4A50}
 .capp-prog3 .pv-bloq{filter:blur(3px);opacity:.7}
 .capp-prog3 .pv-link{display:inline-block;margin-top:12px;font-weight:800;color:#F2D27A;text-decoration:none;font-size:14px}
@@ -1468,10 +1468,10 @@ html:has(.capp),html:has(.capp) body{height:auto;min-height:100%}
 
 /* Progreso: buscador de ejercicios y detalle al tocar una gráfica */
 .capp-prog3 .pv-busca{position:relative;margin-bottom:6px}
-.capp-prog3 .pv-busca input{width:100%;box-sizing:border-box;border:0;border-radius:12px;padding:9px 12px;font:600 14px inherit;font-family:inherit;background:rgba(255,255,255,.16);color:#fff;outline:none}
+.capp-prog3 .pv-busca input{width:100%;box-sizing:border-box;border:0;border-radius:12px;padding:9px 12px;font-weight:600;font-size:14px;font-family:inherit;background:rgba(255,255,255,.16);color:#fff;outline:none}
 .capp-prog3 .pv-busca input::placeholder{color:#d7ecee}
 .capp-prog3 .pv-busca-r{position:absolute;z-index:5;left:0;right:0;top:44px;background:#fff;border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.25);padding:4px;max-height:280px;overflow:auto}
-.capp-prog3 .pv-busca-r button{display:block;width:100%;text-align:left;border:0;background:none;padding:10px;font:700 14px inherit;font-family:inherit;color:#1F4A50;border-radius:8px;cursor:pointer}
+.capp-prog3 .pv-busca-r button{display:block;width:100%;text-align:left;border:0;background:none;padding:10px;font-weight:700;font-size:14px;font-family:inherit;color:#1F4A50;border-radius:8px;cursor:pointer}
 .capp-prog3 .pv-busca-r button:hover{background:#EEF5F5}.capp-prog3 .pv-busca-r span{display:block;padding:10px;color:#777;font-size:13px}
 .capp-prog3 .pv-det{position:fixed;inset:0;z-index:60;background:rgba(10,30,32,.55);display:flex;align-items:flex-end}
 .capp-prog3 .pv-det-c{width:100%;max-height:88vh;overflow:auto;background:linear-gradient(170deg,#2E7A80,#3F8F95);color:#fff;border-radius:22px 22px 0 0;padding:16px 16px 28px;box-sizing:border-box}
@@ -1485,8 +1485,8 @@ html:has(.capp),html:has(.capp) body{height:auto;min-height:100%}
 .capp-prog3 .pv-anclas button span{display:block;font-size:11.5px;font-weight:700;color:#e4f2f3}.capp-prog3 .pv-anclas button b{display:block;font-size:16px;font-weight:900;margin-top:2px}
 .capp-prog3 .pv-anclas button.sin b{font-size:12px;color:#F2D27A}.capp-prog3 .pv-anclas button.on{background:#fff;color:#1F4A50}.capp-prog3 .pv-anclas button.on span{color:#1F4A50}
 
-.capp-prog3 .pv-otro{display:block;margin:14px auto 0;border:0;border-radius:99px;padding:8px 14px;background:rgba(255,255,255,.14);color:#fff;font:700 13px inherit;font-family:inherit;cursor:pointer}
-.capp-prog3 .pv-mini{border:0;background:none;color:#F2D27A;font:800 14px inherit;font-family:inherit;padding:0;cursor:pointer;text-decoration:underline}
+.capp-prog3 .pv-otro{display:block;margin:14px auto 0;border:0;border-radius:99px;padding:8px 14px;background:rgba(255,255,255,.14);color:#fff;font-weight:700;font-size:13px;font-family:inherit;cursor:pointer}
+.capp-prog3 .pv-mini{border:0;background:none;color:#F2D27A;font-weight:800;font-size:14px;font-family:inherit;padding:0;cursor:pointer;text-decoration:underline}
 .capp-prog3 .pv-cromos{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:6px}
 .capp-prog3 .pv-cm{cursor:pointer;text-align:center;border-radius:14px;padding:3px}.capp-prog3 .pv-cm .cromo{width:100%;pointer-events:none}
 .capp-prog3 .pv-cm small{display:block;font-size:10.5px;font-weight:700;color:#e4f2f3;margin-top:4px;line-height:1.2}
@@ -1496,10 +1496,10 @@ html:has(.capp),html:has(.capp) body{height:auto;min-height:100%}
 .capp-prog3 .pv-cm .cromo .num{display:none}
 .capp-prog3 .pv-ok{background:rgba(255,255,255,.16);border-radius:12px;padding:10px 12px;font-size:14px;font-weight:700}
 .capp-prog3 .pv-agenda{display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.16);border-radius:12px;padding:8px 10px;margin:6px 0;font-size:13.5px}
-.capp-prog3 .pv-agenda span{flex:1}.capp-prog3 .pv-agenda button{border:0;border-radius:99px;padding:6px 10px;background:#fff;color:#1F4A50;font:800 12.5px inherit;font-family:inherit;cursor:pointer}
+.capp-prog3 .pv-agenda span{flex:1}.capp-prog3 .pv-agenda button{border:0;border-radius:99px;padding:6px 10px;background:#fff;color:#1F4A50;font-weight:800;font-size:12.5px;font-family:inherit;cursor:pointer}
 .capp-prog3 .pv-pie2{display:flex;gap:8px;align-items:center}.capp-prog3 .pv-pie2 .capp-boton{flex:1}
 .capp-prog3 .pv-pie2 .capp-boton.sec{background:#fff;color:#1F4A50}
-.capp-prog3 .pv-pie2 input[type=date]{flex:1;border:0;border-radius:12px;padding:12px;font:700 15px inherit;font-family:inherit}
+.capp-prog3 .pv-pie2 input[type=date]{flex:1;border:0;border-radius:12px;padding:12px;font-weight:700;font-size:15px;font-family:inherit}
 .capp-prog3 .pv-x{border:0;background:rgba(255,255,255,.2);color:#fff;width:40px;height:40px;border-radius:99px;font-size:16px;cursor:pointer}
 .capp-auto .zonas a.zona-fz{background:var(--blanco);border-radius:14px;padding:12px 4px;display:flex;flex-direction:column;align-items:center;gap:3px;color:var(--tinta);text-decoration:none}
 .capp-prog3 .pv-fases{display:flex;gap:4px;margin:14px 0 4px}.capp-prog3 .pv-fases i{flex:1;height:10px;border-radius:99px;background:rgba(255,255,255,.25)}
@@ -1538,10 +1538,10 @@ html:has(.capp),html:has(.capp) body{height:auto;min-height:100%}
 .capp-prog3 .pv-hb>div{display:block;margin:9px 0}.capp-prog3 .pv-hb>div p{display:flex;justify-content:space-between;gap:10px;margin:0 0 4px;font-size:13px}
 .capp-prog3 .pv-hb>div p span{white-space:normal;font-weight:700}.capp-prog3 .pv-hb>div p b{flex:none;font-size:12.5px;color:#F2D27A}
 .capp-prog3 .pv-mini-cab{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:10px}.capp-prog3 .pv-mini-cab b{font-size:15px}
-.capp-prog3 .pv-mini-cab button{width:30px;height:30px;border-radius:99px;border:0;background:rgba(255,255,255,.18);color:#fff;font:800 16px inherit;font-family:inherit;cursor:pointer}
+.capp-prog3 .pv-mini-cab button{width:30px;height:30px;border-radius:99px;border:0;background:rgba(255,255,255,.18);color:#fff;font-weight:800;font-size:16px;font-family:inherit;cursor:pointer}
 .capp-prog3 .pv-bola{cursor:pointer}.capp-prog3 .pv-bola.on .b{outline:3px solid #F2C14E;outline-offset:2px}
 .capp-prog3 .pv-obj-op{background:rgba(255,255,255,.14);border-radius:14px;padding:12px;margin:8px 0}.capp-prog3 .pv-obj-op p{margin:4px 0;font-size:13.5px;color:#eaf5f6}
-.capp-prog3 .pv-obj-op .op{display:grid;grid-template-columns:repeat(2,1fr);gap:6px}.capp-prog3 .pv-obj-op .op button{border:0;border-radius:10px;padding:9px;background:rgba(255,255,255,.18);color:#fff;font:800 13px inherit;font-family:inherit;cursor:pointer}
+.capp-prog3 .pv-obj-op .op{display:grid;grid-template-columns:repeat(2,1fr);gap:6px}.capp-prog3 .pv-obj-op .op button{border:0;border-radius:10px;padding:9px;background:rgba(255,255,255,.18);color:#fff;font-weight:800;font-size:13px;font-family:inherit;cursor:pointer}
 .capp-prog3 .pv-obj-op .op button.on{background:#fff;color:#1F4A50}.capp-prog3 .pv-obj-op small{display:block;margin-top:6px;color:#d7ecee;font-size:11.5px}
 .capp-prog3 .pv-med{background:rgba(255,255,255,.1);border-radius:12px;padding:9px 11px;margin:7px 0}
 .capp-prog3 .pv-med>p{display:flex;justify-content:space-between;gap:8px;margin:0 0 5px;font-size:13.5px;font-weight:800}.capp-prog3 .pv-med>p small{font-weight:600;color:#d7ecee;font-size:11.5px;flex:none}
@@ -1555,7 +1555,7 @@ html:has(.capp),html:has(.capp) body{height:auto;min-height:100%}
 @keyframes pv-arana{from{transform:scale(0);opacity:0}to{transform:scale(1);opacity:1}}
 .capp-prog3 .pv-rosco{display:flex;flex-direction:column;align-items:center;margin:6px 0 10px}
 .capp-prog3 .pv-rosco .ley{display:flex;flex-wrap:wrap;justify-content:center;gap:5px;margin-top:4px}
-.capp-prog3 .pv-rosco .ley button{border:0;border-radius:99px;padding:4px 9px;background:rgba(255,255,255,.12);color:#fff;font:700 11.5px inherit;font-family:inherit;cursor:pointer}
+.capp-prog3 .pv-rosco .ley button{border:0;border-radius:99px;padding:4px 9px;background:rgba(255,255,255,.12);color:#fff;font-weight:700;font-size:11.5px;font-family:inherit;cursor:pointer}
 .capp-prog3 .pv-rosco .ley button.on{background:#fff;color:#1F4A50}.capp-prog3 .pv-rosco .ley i{display:inline-block;width:8px;height:8px;border-radius:99px;margin-right:5px}
 .capp-prog3 .pv-obj-op .op button:last-child{grid-column:1/-1}
 @keyframes pv-sube{from{transform:scaleY(0)}to{transform:scaleY(1)}}
@@ -1568,7 +1568,7 @@ html:has(.capp),html:has(.capp) body{height:auto;min-height:100%}
 .capp-prog3 .pv-mapa{display:grid;gap:3px;align-items:center;margin:4px 0 8px}
 .capp-prog3 .pv-mapa em{font-style:normal;font-size:9.5px;font-weight:800;text-align:center;line-height:1.1}
 .capp-prog3 .pv-mapa b{font-size:11.5px;font-weight:800;line-height:1.15}
-.capp-prog3 .pv-mapa button{height:30px;border:0;border-radius:6px;color:#1F4A50;font:900 12px inherit;font-family:inherit;cursor:pointer;animation:pv-pop .4s both}
+.capp-prog3 .pv-mapa button{height:30px;border:0;border-radius:6px;color:#1F4A50;font-weight:900;font-size:12px;font-family:inherit;cursor:pointer;animation:pv-pop .4s both}
 .capp-prog3 .pv-mapa button.on{outline:2px solid #fff;outline-offset:1px}
 .capp-prog3 .pv-indice{display:flex;align-items:center;gap:14px;margin:2px 0 6px}.capp-prog3 .pv-indice>div{display:flex;flex-direction:column}
 .capp-prog3 .pv-indice>div b{font-size:30px;font-weight:900;line-height:1}.capp-prog3 .pv-indice>div span{font-size:12.5px;color:#e4f2f3}
@@ -1587,7 +1587,7 @@ html:has(.capp),html:has(.capp) body{height:auto;min-height:100%}
 .capp-barra small{display:flex;justify-content:space-between;font-size:11px;color:var(--gris)}.capp-barra small i{font-style:normal}
 .capp-matsel{display:flex;align-items:center;gap:10px;width:100%;border:0;background:var(--blanco);border-radius:16px;padding:12px 14px;margin:6px 0 10px;box-shadow:0 2px 10px rgba(0,0,0,.05);font-family:inherit;cursor:pointer;text-align:left;color:var(--tinta)}
 .capp-matsel span{flex:1;min-width:0}.capp-matsel small{display:block;font-size:12px;color:var(--gris);font-weight:700}.capp-matsel b{display:block;font-size:14.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.capp-matsel>i{font-style:normal;font-size:18px}
-.capp-matlista{text-align:left}.capp-matlista h2{margin:0 0 4px}.capp-matlista>button:not(.cerrar):not(.capp-boton){display:flex;align-items:center;gap:12px;width:100%;border:0;border-bottom:1px solid #EEF1F0;background:none;padding:12px 4px;font:700 15px inherit;font-family:inherit;color:var(--tinta);cursor:pointer;text-align:left}
+.capp-matlista{text-align:left}.capp-matlista h2{margin:0 0 4px}.capp-matlista>button:not(.cerrar):not(.capp-boton){display:flex;align-items:center;gap:12px;width:100%;border:0;border-bottom:1px solid #EEF1F0;background:none;padding:12px 4px;font-weight:700;font-size:15px;font-family:inherit;color:var(--tinta);cursor:pointer;text-align:left}
 .capp-matlista>button i{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:7px;border:2px solid #C9D3D1;font-style:normal;font-size:14px;color:#fff}
 .capp-matlista>button.on i{background:#3F8F95;border-color:#3F8F95}.capp-matlista .capp-boton{margin-top:14px}
 /* El día elegido de la agenda: tarjeta blanca, que se lea bien (antes, texto claro sobre blanco). */
@@ -1607,7 +1607,7 @@ html:has(.capp),html:has(.capp) body{height:auto;min-height:100%}
 .capp-elige .cab{display:flex;align-items:center;gap:8px}.capp-elige .cab h2{flex:1;margin:0;font-size:20px}
 .capp-elige .cab button{width:38px;height:38px;border-radius:99px;border:0;background:#EEF4F2;color:var(--tinta);font-size:18px;cursor:pointer}.capp-elige .cab .lupa.on{background:var(--tinta);color:#fff}
 .capp-elige .zonas{display:flex;gap:6px;overflow-x:auto;padding:10px 0 8px;flex:none}
-.capp-elige .zonas button{flex:none;border:0;border-radius:99px;padding:7px 12px;background:#EEF4F2;color:var(--tinta);font:700 13px inherit;font-family:inherit;cursor:pointer}.capp-elige .zonas button.on{background:var(--tinta);color:#fff}
+.capp-elige .zonas button{flex:none;border:0;border-radius:99px;padding:7px 12px;background:#EEF4F2;color:var(--tinta);font-weight:700;font-size:13px;font-family:inherit;cursor:pointer}.capp-elige .zonas button.on{background:var(--tinta);color:#fff}
 .capp-elige .rej{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;overflow-y:auto;padding:4px 2px 8px;flex:1;min-height:0}
 .capp-elige .pv-cm{cursor:pointer;text-align:center}.capp-elige .pv-cm .cromo{width:100%;pointer-events:none}.capp-elige .pv-cm .cromo .num{display:none}
 .capp-elige .pv-cm small{display:block;font-size:10.5px;font-weight:800;color:#3F8F95;margin-top:3px}
@@ -1642,7 +1642,7 @@ html:has(.capp),html:has(.capp) body{height:auto;min-height:100%}
 .capp-ent-blq .capp-ent4>a,.capp-ent-blq .capp-ent4>button{padding:10px 6px}
 /* Material en rejilla de 5 (21 dic) */
 .capp-matrej{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;margin:4px 0 8px}
-.capp-matrej button{border:1px solid #DDE3E1;background:#fff;border-radius:10px;padding:8px 2px;font:700 10.5px inherit;font-family:inherit;color:var(--tinta);cursor:pointer;line-height:1.15;min-height:38px}
+.capp-matrej button{border:1px solid #DDE3E1;background:#fff;border-radius:10px;padding:8px 2px;font-weight:700;font-size:10.5px;font-family:inherit;color:var(--tinta);cursor:pointer;line-height:1.15;min-height:38px}
 .capp-matrej button.on{background:#173B40;border-color:#173B40;color:#fff}
 .capp-matrej small{grid-column:1/-1;font-size:11px;color:var(--gris)}
 /* Hazme una sesión, más pequeño (21 dic) */
@@ -1658,21 +1658,21 @@ html:has(.capp),html:has(.capp) body{height:auto;min-height:100%}
 .capp-elige .ej-mini.n-bronce .f{border:3px solid #C98A5B}.capp-elige .ej-mini.n-plata .f{border:3px solid #9DAAAD}
 .capp-elige .ej-mini.n-oro .f{border:3px solid #E8B24A}.capp-elige .ej-mini.n-diamante .f{border:3px solid #5FC9C0}
 .capp-parte{margin:10px 0}.capp-parte h3{font-size:14px;text-transform:uppercase;letter-spacing:.04em;color:#5d6b69;margin:0 0 6px}.capp-parte h3 small{font-weight:600}
-.capp-anadir{width:100%;border:1.5px dashed #C9D3D1;background:none;border-radius:12px;padding:9px;font:700 13px inherit;font-family:inherit;color:#3F8F95;cursor:pointer}
+.capp-anadir{width:100%;border:1.5px dashed #C9D3D1;background:none;border-radius:12px;padding:9px;font-weight:700;font-size:13px;font-family:inherit;color:#3F8F95;cursor:pointer}
 /* Ajustar mi entrenamiento (21 dic): estrecho y compacto */
 .capp-ajustes .fila{display:flex;align-items:center;gap:6px;padding:8px 2px;border-bottom:1px solid #EEF1F0}
 .capp-ajustes .fila span{flex:1;min-width:0}.capp-ajustes .fila b{display:block;font-size:14px;color:var(--tinta)}.capp-ajustes .fila small{display:block;font-size:11.5px;color:var(--gris);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .capp-ajustes .fila button{width:32px;height:32px;border-radius:99px;border:0;background:#EEF4F2;color:var(--tinta);cursor:pointer;flex:none}
-.capp-ajustes .nuevo{width:100%;margin-top:8px;border:1.5px dashed #C9D3D1;background:none;border-radius:12px;padding:9px;font:700 13px inherit;font-family:inherit;color:#3F8F95;cursor:pointer}
+.capp-ajustes .nuevo{width:100%;margin-top:8px;border:1.5px dashed #C9D3D1;background:none;border-radius:12px;padding:9px;font-weight:700;font-size:13px;font-family:inherit;color:#3F8F95;cursor:pointer}
 .capp-ajustes .vac{font-size:12.5px;color:var(--gris);margin:4px 0}.capp-ajustes .ok{font-size:13px;color:#2C8C5A;font-weight:700;margin:2px 0 6px}
 .capp-ajuste{padding:4px 0}.capp-ajuste>b{display:block;font-size:12.5px;color:var(--tinta);margin:8px 0 4px}
 .capp-ajuste .capp-campo{padding:9px 12px;font-size:14px;margin:0 0 6px}
 .capp-ajuste .capp-barra{padding:8px 10px;margin:6px 0;box-shadow:none;border:1px solid #E6EAE8}.capp-ajuste .capp-barra span{font-size:12.5px}.capp-ajuste .capp-barra span b{font-size:15px}.capp-ajuste .capp-barra input{height:22px;margin:3px 0 0}
-.capp-mini-op{display:flex;gap:5px}.capp-mini-op button{flex:1;border:1px solid #DDE3E1;background:#fff;border-radius:10px;padding:7px 4px;font:700 12.5px inherit;font-family:inherit;color:var(--tinta);cursor:pointer}
+.capp-mini-op{display:flex;gap:5px}.capp-mini-op button{flex:1;border:1px solid #DDE3E1;background:#fff;border-radius:10px;padding:7px 4px;font-weight:700;font-size:12.5px;font-family:inherit;color:var(--tinta);cursor:pointer}
 .capp-mini-op button.on{background:#173B40;border-color:#173B40;color:#fff}.capp-mini-op.dos{margin-top:10px}
 .capp-mia-prog .pie{display:flex;align-items:center;gap:8px;margin-top:8px}.capp-mia-prog .pie span{flex:1;font-size:12px;color:var(--gris)}
-.capp-mia-prog .pie button{border:0;background:#173B40;color:#fff;border-radius:99px;padding:7px 16px;font:700 13px inherit;font-family:inherit;cursor:pointer}
-.capp-ajchips{display:flex;flex-wrap:wrap;gap:6px}.capp-ajchips button{border:1px solid #DDE3E1;background:#fff;border-radius:99px;padding:6px 12px;font:700 12.5px inherit;font-family:inherit;color:var(--tinta);cursor:pointer}
+.capp-mia-prog .pie button{border:0;background:#173B40;color:#fff;border-radius:99px;padding:7px 16px;font-weight:700;font-size:13px;font-family:inherit;cursor:pointer}
+.capp-ajchips{display:flex;flex-wrap:wrap;gap:6px}.capp-ajchips button{border:1px solid #DDE3E1;background:#fff;border-radius:99px;padding:6px 12px;font-weight:700;font-size:12.5px;font-family:inherit;color:var(--tinta);cursor:pointer}
 .capp-ajchips button.on{background:#173B40;border-color:#173B40;color:#fff}
 /* Mis sesiones (22 dic): los tres botones a la derecha, en una columna y pequeños */
 .capp-mia{align-items:center}.capp-mia>span:first-child small{flex-wrap:wrap}
@@ -1684,7 +1684,7 @@ html:has(.capp),html:has(.capp) body{height:auto;min-height:100%}
 .capp-m3 .tiempo input{width:100%;margin:6px 0 2px;accent-color:#3F8F95}
 .capp-m3 .fila{display:flex;align-items:center;gap:8px;margin-top:4px}
 .capp-m3 .estrellas{display:flex;gap:2px;flex:1}.capp-m3 .estrellas button{border:0;background:none;font-size:24px;line-height:1;color:#D9D6CC;cursor:pointer;padding:0 1px}.capp-m3 .estrellas button.on{color:#C4A444}
-.capp-m3 .cardio{display:inline-flex;align-items:center;gap:4px;border:1px solid #DDD8CC;background:#fff;border-radius:99px;padding:6px 11px;font:800 12.5px inherit;font-family:inherit;cursor:pointer;color:var(--gris)}.capp-m3 .cardio .capp-ico{width:15px;height:15px}
+.capp-m3 .cardio{display:inline-flex;align-items:center;gap:4px;border:1px solid #DDD8CC;background:#fff;border-radius:99px;padding:6px 11px;font-weight:800;font-size:12.5px;font-family:inherit;cursor:pointer;color:var(--gris)}.capp-m3 .cardio .capp-ico{width:15px;height:15px}
 .capp-m3 .cardio.on{background:#FBE9E7;border-color:#E8A79E;color:#B03A2E}
 /* Desplegable con casillas */
 .capp-desp{background:var(--blanco);border:1px solid #E6EAE8;border-radius:12px;margin:6px 0;overflow:hidden}
@@ -1698,7 +1698,7 @@ html:has(.capp),html:has(.capp) body{height:auto;min-height:100%}
 .capp-desp label.grupo{font-weight:800}
 .capp-desp .vac{font-size:12.5px;color:var(--gris);padding:6px 12px;margin:0}
 .capp-desp .pie{position:sticky;bottom:0;display:flex;justify-content:flex-end;gap:6px;background:var(--blanco);padding:6px 8px;border-top:1px solid #EEF1F0}
-.capp-desp .pie button{border:1px solid #DDE3E1;background:#fff;border-radius:99px;padding:6px 14px;font:700 12.5px inherit;font-family:inherit;cursor:pointer;color:var(--tinta)}.capp-desp .pie .ok{background:#173B40;border-color:#173B40;color:#fff}
+.capp-desp .pie button{border:1px solid #DDE3E1;background:#fff;border-radius:99px;padding:6px 14px;font-weight:700;font-size:12.5px;font-family:inherit;cursor:pointer;color:var(--tinta)}.capp-desp .pie .ok{background:#173B40;border-color:#173B40;color:#fff}
 /* Los cuatro cuadrados (22 dic): material, músculos, movimientos, estímulo */
 .capp-4q{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:6px 0 10px}
 .capp-4q button{display:flex;flex-direction:column;align-items:center;gap:3px;border:1px solid #E6EAE8;background:var(--blanco);border-radius:14px;padding:9px 4px 8px;font-family:inherit;cursor:pointer;min-width:0}
@@ -1715,13 +1715,13 @@ html:has(.capp),html:has(.capp) body{height:auto;min-height:100%}
 .capp-velo-lista label.grupo{font-weight:800}
 .capp-velo-lista .cab-g{margin:8px 10px 2px;font-size:11.5px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;color:var(--gris)}
 .capp-velo-lista .vac{font-size:13px;color:var(--gris);padding:8px 12px;margin:0}
-.capp-velo-lista .ver{margin:8px 0 0;border:1.5px dashed #C9D3D1;background:none;border-radius:12px;padding:9px;font:700 13.5px inherit;font-family:inherit;color:#3F8F95;cursor:pointer}
-.capp-velo-lista .masmenos{display:flex;gap:6px;margin:8px 0 0}.capp-velo-lista .masmenos button{flex:1;border:1px solid #DDE3E1;background:#fff;border-radius:99px;padding:7px;font:700 12.5px inherit;font-family:inherit;color:var(--tinta);cursor:pointer}
+.capp-velo-lista .ver{margin:8px 0 0;border:1.5px dashed #C9D3D1;background:none;border-radius:12px;padding:9px;font-weight:700;font-size:13.5px;font-family:inherit;color:#3F8F95;cursor:pointer}
+.capp-velo-lista .masmenos{display:flex;gap:6px;margin:8px 0 0}.capp-velo-lista .masmenos button{flex:1;border:1px solid #DDE3E1;background:#fff;border-radius:99px;padding:7px;font-weight:700;font-size:12.5px;font-family:inherit;color:var(--tinta);cursor:pointer}
 .capp-velo-lista .capp-boton{margin-top:10px}
 /* Velo sin scroll (22 dic): todo a la vista en botones pequeños */
 .capp-velo-lista .rej{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
 .capp-velo-lista .rej.mini{grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
-.capp-velo-lista .rej button{border:1px solid #DDE3E1;background:#fff;border-radius:10px;padding:7px 4px;font:700 12px inherit;font-family:inherit;color:var(--tinta);cursor:pointer;line-height:1.15;min-height:34px;overflow:hidden;text-overflow:ellipsis}
+.capp-velo-lista .rej button{border:1px solid #DDE3E1;background:#fff;border-radius:10px;padding:7px 4px;font-weight:700;font-size:12px;font-family:inherit;color:var(--tinta);cursor:pointer;line-height:1.15;min-height:34px;overflow:hidden;text-overflow:ellipsis}
 .capp-velo-lista .rej.mini button{font-size:11px;padding:6px 3px;min-height:30px}
 .capp-velo-lista .rej button.on{background:#173B40;border-color:#173B40;color:#fff}
 .capp-velo-lista .rej .cab-g{grid-column:1/-1;margin:6px 2px 0}
@@ -1731,7 +1731,7 @@ html:has(.capp),html:has(.capp) body{height:auto;min-height:100%}
 .capp-elegidos li{flex-wrap:wrap}
 .capp-ajej{flex-basis:100%;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:6px}
 .capp-ajej label{display:flex;flex-direction:column;gap:2px;font-size:11px;font-weight:700;color:var(--gris)}
-.capp-ajej select{border:1px solid #DDE3E1;border-radius:9px;padding:6px 4px;font:600 12.5px inherit;font-family:inherit;background:#fff;color:var(--tinta);min-width:0}
+.capp-ajej select{border:1px solid #DDE3E1;border-radius:9px;padding:6px 4px;font-weight:600;font-size:12.5px;font-family:inherit;background:#fff;color:var(--tinta);min-width:0}
 /* ¿Llegaste al estímulo? (22 dic) */
 .capp-consejos{background:#fff;color:#262825;border-radius:16px;padding:10px 12px;margin:10px 0;text-align:left}
 .capp-consejos h4{margin:0 0 6px;font-size:15px}
@@ -1743,13 +1743,13 @@ html:has(.capp),html:has(.capp) body{height:auto;min-height:100%}
 .capp-forma .sw{display:flex;gap:10px;align-items:flex-start;padding:7px 2px;cursor:pointer}
 .capp-forma .sw input{width:20px;height:20px;accent-color:#3F8F95;flex:none;margin:2px 0 0}
 .capp-forma .sw b{display:block;font-size:13.5px;color:var(--tinta)}.capp-forma .sw small{display:block;font-size:11.5px;color:var(--gris);line-height:1.3}
-.capp-forma .ver{border:0;background:none;color:#3F8F95;font:700 12.5px inherit;font-family:inherit;padding:4px 2px;cursor:pointer}
+.capp-forma .ver{border:0;background:none;color:#3F8F95;font-weight:700;font-size:12.5px;font-family:inherit;padding:4px 2px;cursor:pointer}
 .capp-forma .tabla{background:#F7FAF9;border-radius:12px;padding:6px 8px;margin-top:4px}
 .capp-forma .f{display:grid;grid-template-columns:1.6fr .8fr 1.2fr 1fr;gap:5px;align-items:center;padding:4px 0;font-size:12px;color:var(--tinta)}
 .capp-forma .f.cab{font-size:10.5px;font-weight:800;color:var(--gris)}
-.capp-forma .f input{width:100%;min-width:0;border:1px solid #DDE3E1;border-radius:8px;padding:5px 4px;font:600 13px inherit;font-family:inherit;text-align:center;background:#fff}
+.capp-forma .f input{width:100%;min-width:0;border:1px solid #DDE3E1;border-radius:8px;padding:5px 4px;font-weight:600;font-size:13px;font-family:inherit;text-align:center;background:#fff}
 .capp-forma .f .dos{display:flex;align-items:center;gap:2px}
-.capp-forma .bot{display:flex;gap:6px;margin-top:6px}.capp-forma .bot button{flex:1;border:1px solid #DDE3E1;background:#fff;border-radius:99px;padding:7px;font:700 12px inherit;font-family:inherit;cursor:pointer;color:var(--tinta)}
+.capp-forma .bot{display:flex;gap:6px;margin-top:6px}.capp-forma .bot button{flex:1;border:1px solid #DDE3E1;background:#fff;border-radius:99px;padding:7px;font-weight:700;font-size:12px;font-family:inherit;cursor:pointer;color:var(--tinta)}
 .capp-forma .bot button.on{background:#173B40;border-color:#173B40;color:#fff}
 .capp-forma .ok{font-size:12.5px;color:#2C8C5A;font-weight:700;margin:4px 0 0}
 /* Rueda (22 dic) */
@@ -1758,7 +1758,7 @@ html:has(.capp),html:has(.capp) body{height:auto;min-height:100%}
 .capp-rueda .sel{position:absolute;left:4px;right:4px;top:30px;height:30px;border-radius:8px;background:#EAF3F1;pointer-events:none}
 .capp-rueda .rodillo{position:relative;height:90px;overflow-y:auto;scroll-snap-type:y mandatory;scrollbar-width:none;-webkit-mask-image:linear-gradient(transparent,#000 30%,#000 70%,transparent)}
 .capp-rueda .rodillo::-webkit-scrollbar{display:none}
-.capp-rueda .rodillo button{display:block;width:100%;height:30px;border:0;background:none;scroll-snap-align:center;font:600 12px inherit;font-family:inherit;color:#8A9391;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 3px}
+.capp-rueda .rodillo button{display:block;width:100%;height:30px;border:0;background:none;scroll-snap-align:center;font-weight:600;font-size:12px;font-family:inherit;color:#8A9391;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 3px}
 .capp-rueda .rodillo button.on{color:var(--tinta);font-weight:800;font-size:12.5px}
 /* Ajustes guardados como «Mis sesiones» (22 dic) */
 .capp-aj-casa{border-left-color:#3F8F95!important}.capp-aj-gimnasio{border-left-color:#7A5BA6!important}
@@ -1775,7 +1775,7 @@ html:has(.capp),html:has(.capp) body{height:auto;min-height:100%}
 .capp-estrsel .cab span{flex:1}.capp-estrsel .cab b{display:block;font-size:13.5px;color:var(--tinta)}.capp-estrsel .cab small{font-size:12px;color:#3F8F95;font-weight:700}.capp-estrsel .cab i{font-style:normal;color:var(--gris)}
 .capp-estrsel .cuerpo{border-top:1px solid #EEF1F0;padding:6px 10px 10px}
 .capp-estrsel .op{border-radius:10px;margin:4px 0}.capp-estrsel .op.on{background:#F4F8F7}
-.capp-estrsel .tit{display:flex;align-items:center;gap:9px;width:100%;border:0;background:none;padding:8px 6px;font:800 14px inherit;font-family:inherit;color:var(--tinta);cursor:pointer;text-align:left}
+.capp-estrsel .tit{display:flex;align-items:center;gap:9px;width:100%;border:0;background:none;padding:8px 6px;font-weight:800;font-size:14px;font-family:inherit;color:var(--tinta);cursor:pointer;text-align:left}
 .capp-estrsel .rad{width:18px;height:18px;border-radius:99px;border:2px solid #B8C4C1;flex:none}.capp-estrsel .op.on .rad{border:6px solid #3F8F95}
 .capp-estrsel .det{padding:0 8px 8px 33px}.capp-estrsel .det p{margin:0 0 6px;font-size:12.5px;line-height:1.35;color:var(--tinta)}
 .capp-estrsel .det>small{display:block;font-size:11.5px;font-weight:700;color:var(--gris);margin:8px 0 4px}
@@ -1787,12 +1787,12 @@ html:has(.capp),html:has(.capp) body{height:auto;min-height:100%}
 .capp-retos .tj .tx{position:absolute;left:124px;right:62px;top:14px}.capp-retos .tj .tx small{font-size:11px;opacity:.85;font-weight:700}
 .capp-retos .tj h3{margin:2px 0 3px;font-size:18px;line-height:1.1}.capp-retos .tj p{margin:0 0 8px;font-size:12px;opacity:.9;line-height:1.25}
 .capp-retos .ch{display:flex;flex-wrap:wrap;gap:4px}.capp-retos .ch span{background:rgba(255,255,255,.2);border-radius:99px;padding:2px 7px;font-size:10.5px;font-weight:700}
-.capp-retos .inf{position:absolute;right:12px;top:50%;transform:translateY(-50%);width:46px;height:46px;border-radius:99px;border:0;background:#fff;color:#173B40;font:800 12px inherit;font-family:inherit;cursor:pointer}
+.capp-retos .inf{position:absolute;right:12px;top:50%;transform:translateY(-50%);width:46px;height:46px;border-radius:99px;border:0;background:#fff;color:#173B40;font-weight:800;font-size:12px;font-family:inherit;cursor:pointer}
 .capp-retos .mio{background:var(--blanco);border-radius:18px;padding:12px 14px;margin:0 0 28px;box-shadow:0 2px 10px rgba(0,0,0,.06)}
 .capp-retos .mio>small{font-size:11px;font-weight:800;color:#3F8F95;text-transform:uppercase;letter-spacing:.05em}.capp-retos .mio>b{display:block;font-size:17px;color:var(--tinta)}
 .capp-retos .mio p{margin:2px 0 6px;font-size:12.5px;color:var(--gris)}.capp-retos .mio .barra{height:8px;border-radius:99px;background:#EEF1F0;overflow:hidden}.capp-retos .mio .barra i{display:block;height:100%;background:#F2B33D}
 .capp-retos .mio .cuenta{margin-top:5px}.capp-retos .mio .bot{display:flex;gap:8px;align-items:center;margin-top:6px}.capp-retos .mio .bot .capp-boton{flex:1;margin:0}
-.capp-retos .mio .dejar{border:0;background:none;color:var(--gris);font:700 12px inherit;font-family:inherit;cursor:pointer;text-decoration:underline}
+.capp-retos .mio .dejar{border:0;background:none;color:var(--gris);font-weight:700;font-size:12px;font-family:inherit;cursor:pointer;text-decoration:underline}
 .capp-reto-info{padding:0!important;text-align:left;overflow-x:hidden}
 .capp-reto-info .cab{position:relative;min-height:180px;border-radius:26px 26px 26px 26px;color:#fff;padding:18px 16px}.capp-reto-info .cab .fig{position:absolute;right:10px;bottom:-14px;width:120px;height:170px}
 .capp-reto-info .cab small{font-weight:700;opacity:.85;font-size:12px}.capp-reto-info .cab h2{margin:16px 0 4px;font-size:23px;max-width:62%;color:#fff}.capp-reto-info .cab p{margin:0;font-size:13px;opacity:.9;max-width:60%}
@@ -1810,7 +1810,7 @@ html:has(.capp),html:has(.capp) body{height:auto;min-height:100%}
 .capp-forma-p .lista{list-style:none;margin:0;padding:0}.capp-forma-p .lista li{display:flex;gap:10px;align-items:center;padding:8px 2px;border-bottom:1px solid #E8ECEA}.capp-forma-p .lista .capp-ico{width:24px;height:24px}
 .capp-forma-p .lista b{display:block;font-size:14px;color:var(--tinta)}.capp-forma-p .lista small{font-size:12px;color:var(--gris)}
 .capp-forma-p .aviso{font-size:12px;color:#8A5A12;background:#FFF4D9;border-radius:10px;padding:8px 10px;margin-top:12px}
-.capp-forma-p .top{display:flex;justify-content:space-between;align-items:center;padding:12px 0 6px;font-size:13px;color:var(--gris);font-weight:700}.capp-forma-p .top button{border:0;background:none;font:700 13px inherit;font-family:inherit;color:var(--gris);cursor:pointer}
+.capp-forma-p .top{display:flex;justify-content:space-between;align-items:center;padding:12px 0 6px;font-size:13px;color:var(--gris);font-weight:700}.capp-forma-p .top button{border:0;background:none;font-weight:700;font-size:13px;font-family:inherit;color:var(--gris);cursor:pointer}
 .capp-forma-p .barra{height:6px;border-radius:99px;background:#E6EAE8;overflow:hidden;margin-bottom:14px}.capp-forma-p .barra i{display:block;height:100%;background:#3F8F95}
 .capp-forma-p .esc{background:var(--blanco);border-radius:20px;padding:14px;text-align:center}.capp-forma-p .esc .estr{font-size:22px;color:#C4A444;letter-spacing:2px}.capp-forma-p .esc small{display:block;font-size:12px;color:var(--gris);margin-top:2px}
 .capp-forma-p .esc h2{margin:6px 0 10px;font-size:21px;color:var(--tinta)}.capp-forma-p .esc img{width:100%;max-height:200px;object-fit:contain;border-radius:14px}
@@ -1819,9 +1819,9 @@ html:has(.capp),html:has(.capp) body{height:auto;min-height:100%}
 .capp-forma-p .anota{text-align:center;margin:14px 0}.capp-forma-p .anota small{font-size:13px;color:var(--gris)}
 .capp-forma-p .anota .c{display:flex;justify-content:center;align-items:center;gap:18px;margin-top:8px}.capp-forma-p .anota .c button{width:52px;height:52px;border-radius:99px;border:1px solid #DDE3E1;background:#fff;font-size:24px;cursor:pointer;color:var(--tinta)}
 .capp-forma-p .anota .c b{font-size:40px;min-width:70px;color:var(--tinta)}
-.capp-forma-p .capp-pie-fijo.dos{display:flex;flex-direction:column;gap:6px}.capp-forma-p .nopuedo{border:0;background:none;color:var(--gris);font:700 13px inherit;font-family:inherit;cursor:pointer;text-decoration:underline}
+.capp-forma-p .capp-pie-fijo.dos{display:flex;flex-direction:column;gap:6px}.capp-forma-p .nopuedo{border:0;background:none;color:var(--gris);font-weight:700;font-size:13px;font-family:inherit;cursor:pointer;text-decoration:underline}
 .capp-forma-p h2{color:var(--tinta)}.capp-forma-p .opciones{display:flex;flex-direction:column;gap:6px}
-.capp-forma-p .opciones button{display:flex;align-items:center;gap:10px;border:1px solid #DDE3E1;background:#fff;border-radius:14px;padding:12px;font:700 14px inherit;font-family:inherit;color:var(--tinta);cursor:pointer;text-align:left}.capp-forma-p .opciones i{font-style:normal;color:#C4A444;font-size:13px}
+.capp-forma-p .opciones button{display:flex;align-items:center;gap:10px;border:1px solid #DDE3E1;background:#fff;border-radius:14px;padding:12px;font-weight:700;font-size:14px;font-family:inherit;color:var(--tinta);cursor:pointer;text-align:left}.capp-forma-p .opciones i{font-style:normal;color:#C4A444;font-size:13px}
 .capp-forma-p .res{background:var(--blanco);border-radius:16px;padding:8px 12px;margin-bottom:14px}.capp-forma-p .res div{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid #F0F2F1;font-size:14px;color:var(--tinta)}.capp-forma-p .res div:last-child{border:0}.capp-forma-p .res i{font-size:16px}
 .capp-forma-p h3{font-size:14px;color:var(--tinta);margin:16px 0 6px}
 .capp-forma-p .reto{display:block;background:var(--blanco);border-radius:12px;border-left:6px solid #3F8F95;padding:9px 12px;margin-bottom:6px;text-decoration:none}.capp-forma-p .reto b{display:block;font-size:14px;color:var(--tinta)}.capp-forma-p .reto small{font-size:12px;color:var(--gris)}.capp-forma-p .reto.aun{opacity:.75}
@@ -1857,14 +1857,14 @@ html:has(.capp),html:has(.capp) body{height:auto;min-height:100%}
 .capp-4q b,.capp-4q small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.capp-4q button>i{font-size:13px;margin-left:2px;flex:none}.capp-4q button{gap:6px!important;padding:9px 8px!important}.capp-4q .capp-ico{width:20px!important;height:20px!important;flex:none}
 .capp-hazme2 .pv-cab{display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--blanco);border-radius:16px;padding:6px}
 .capp-hazme2 .pv-cab h2{margin:0;font-size:17px;color:var(--tinta)}
-.capp-hazme2 .pv-cab button{width:34px;height:34px;border-radius:99px;border:0;background:#EEF1F0;color:var(--tinta);font:800 18px inherit;font-family:inherit;cursor:pointer}
+.capp-hazme2 .pv-cab button{width:34px;height:34px;border-radius:99px;border:0;background:#EEF1F0;color:var(--tinta);font-weight:800;font-size:18px;font-family:inherit;cursor:pointer}
 .capp-hazme2 .pv-puntos{display:flex;justify-content:center;gap:6px;margin:8px 0 12px}.capp-hazme2 .pv-puntos i{width:7px;height:7px;border-radius:99px;background:#D9D5CA;cursor:pointer}.capp-hazme2 .pv-puntos i.on{background:var(--tinta);width:18px}
 /* Mis sesiones en tres filas (22 dic) */
 .capp-mia3{display:block!important;padding:9px 10px 8px 12px!important}
 .capp-mia3>b{display:block;font-size:15px;color:var(--tinta);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .capp-mia3>small{display:block!important;font-size:12px;color:var(--gris);margin:1px 0 7px}
 .capp-mia3 .bots{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
-.capp-mia3 .bots button,.capp-mia3 .bots a{display:flex!important;align-items:center;justify-content:center;gap:4px;height:30px!important;width:auto!important;border-radius:9px!important;border:0;background:#EEF4F2!important;color:var(--tinta)!important;font:700 12px inherit;font-family:inherit;text-decoration:none;cursor:pointer;white-space:nowrap}
+.capp-mia3 .bots button,.capp-mia3 .bots a{display:flex!important;align-items:center;justify-content:center;gap:4px;height:30px!important;width:auto!important;border-radius:9px!important;border:0;background:#EEF4F2!important;color:var(--tinta)!important;font-weight:700;font-size:12px;font-family:inherit;text-decoration:none;cursor:pointer;white-space:nowrap}
 .capp-mia3 .bots .capp-ico{width:14px;height:14px}.capp-mia3 .bots .on{box-shadow:inset 0 0 0 2px #3F8F95}
 .capp-mia3 .bots .hacer{background:#3F8F95!important;color:#fff!important}
 .capp-mia3 .bots a{font-size:12px!important}
@@ -1873,8 +1873,8 @@ html:has(.capp),html:has(.capp) body{height:auto;min-height:100%}
 .capp-parte2 .cab{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
 .capp-parte2 h3{margin:0;font-size:13px;text-transform:uppercase;letter-spacing:.05em;color:#5d6b69;display:flex;align-items:center;gap:6px}
 .capp-parte2 h3 small{background:#E6EAE8;color:var(--tinta);border-radius:99px;padding:1px 7px;font-size:11px;letter-spacing:0}
-.capp-parte2 .cab button{border:0;background:none;color:#3F8F95;font:800 13px inherit;font-family:inherit;cursor:pointer;padding:4px 2px}
-.capp-parte2 .vacia{width:100%;border:1.5px dashed #D3DBD9;background:none;border-radius:12px;padding:12px;font:600 13px inherit;font-family:inherit;color:#9AA4A2;cursor:pointer}
+.capp-parte2 .cab button{border:0;background:none;color:#3F8F95;font-weight:800;font-size:13px;font-family:inherit;cursor:pointer;padding:4px 2px}
+.capp-parte2 .vacia{width:100%;border:1.5px dashed #D3DBD9;background:none;border-radius:12px;padding:12px;font-weight:600;font-size:13px;font-family:inherit;color:#9AA4A2;cursor:pointer}
 .capp-parte2 ul{list-style:none;margin:0;padding:0;background:var(--blanco);border-radius:14px;overflow:hidden}
 .capp-parte2 li{border-bottom:1px solid #EEF1F0}.capp-parte2 li:last-child{border-bottom:0}
 .capp-parte2 .fila{display:flex;align-items:center;gap:10px;padding:7px 8px}
@@ -1882,7 +1882,7 @@ html:has(.capp),html:has(.capp) body{height:auto;min-height:100%}
 .capp-parte2 .fila b{flex:1;min-width:0;font-size:14px;font-weight:700;color:var(--tinta);line-height:1.2;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .capp-parte2 .mas{width:34px;height:34px;border:0;background:none;color:#8A9391;font-size:20px;font-weight:800;cursor:pointer;flex:none;border-radius:99px}
 .capp-parte2 .ops{display:flex;gap:6px;padding:0 8px 8px 62px}
-.capp-parte2 .ops button{flex:1;border:1px solid #DDE3E1;background:#fff;border-radius:99px;padding:6px;font:700 12px inherit;font-family:inherit;color:var(--tinta);cursor:pointer}.capp-parte2 .ops .quitar{color:#B03A2E}
+.capp-parte2 .ops button{flex:1;border:1px solid #DDE3E1;background:#fff;border-radius:99px;padding:6px;font-weight:700;font-size:12px;font-family:inherit;color:var(--tinta);cursor:pointer}.capp-parte2 .ops .quitar{color:#B03A2E}
 /* Mis sesiones: Info, Días y Editar solo icono y sin fondo (22 dic) */
 .capp-mia3 .bots button:not(.hacer),.capp-mia3 .bots a:not(.hacer){background:none!important}
 .capp-mia3 .bots .capp-ico{width:20px!important;height:20px!important}
@@ -1897,3 +1897,12 @@ html:has(.capp),html:has(.capp) body{height:auto;min-height:100%}
 .capp-fantasma{position:fixed;z-index:60;display:flex;align-items:center;gap:10px;padding:7px 8px;background:#fff;border-radius:14px;box-shadow:0 12px 28px rgba(0,0,0,.22);transform:scale(1.03);pointer-events:none}
 .capp-fantasma .img{width:44px;height:44px;border-radius:10px;overflow:hidden;background:#EEF1F0;flex:none}.capp-fantasma .img img{width:100%;height:100%;object-fit:cover}
 .capp-fantasma b{flex:1;font-size:14px;color:var(--tinta)}.capp-fantasma .asa{color:#3F8F95;font-size:20px;width:30px;text-align:center}
+/* Factores de cada ejercicio con su color (22 dic) */
+.capp-parte2 .nom2{flex:1;min-width:0}.capp-parte2 .nom2 b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:14px;font-weight:700;color:var(--tinta);line-height:1.2}
+.capp-parte2 .tags{display:flex;flex-wrap:wrap;gap:3px;margin-top:3px}.capp-parte2 .tags i{font-style:normal;font-size:10px;font-weight:800;color:#173B40;border-radius:99px;padding:1px 6px}
+.capp-parte2 .ops{flex-direction:column;padding:2px 10px 10px!important}
+.capp-parte2 .facs .g{margin-bottom:6px}.capp-parte2 .facs small{display:block;font-size:11px;font-weight:800;color:var(--gris);margin-bottom:3px}
+.capp-parte2 .facs .g>div{display:flex;flex-wrap:wrap;gap:4px}
+.capp-parte2 .facs button{flex:none!important;border:1.5px solid;background:#fff;border-radius:99px;padding:4px 9px!important;font-weight:700;font-size:11.5px;font-family:inherit;color:var(--tinta);cursor:pointer}
+.capp-parte2 .facs button.on{color:#173B40}
+.capp-parte2 .ops .quitar{align-self:flex-end;flex:none!important;padding:5px 14px!important}
