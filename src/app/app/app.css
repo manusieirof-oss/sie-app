@@ -1764,3 +1764,5 @@ html:has(.capp),html:has(.capp) body{height:auto;min-height:100%}
 .capp-aj-casa{border-left-color:#3F8F95!important}.capp-aj-gimnasio{border-left-color:#7A5BA6!important}
 .capp-ajustes .capp-mia>.capp-ico{width:26px;height:26px;flex:none}
 .capp-ajustes .capp-mia small{display:block;white-space:normal;line-height:1.3}
+.capp-estr{display:inline-block;background:#F2B33D;color:#173B40;border-radius:99px;padding:1px 8px;font-size:11px;font-weight:800;margin-right:6px}
+.capp-ajtit2{display:block;font-size:12.5px;color:var(--tinta);margin:10px 0 4px}.capp-ajnota{display:block;font-size:11.5px;color:var(--gris);margin:4px 2px 2px}

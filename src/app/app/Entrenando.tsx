@@ -23,7 +23,11 @@ export type EjEntreno = {
   prescripcion?: { lado?: string | null, regimen?: string | null, agarre?: string | null } | null
   /** Su estímulo (fuerza, hiper…) y su descanso en segundos (Mi forma de entrenar, 22 dic). */
   cap?: string | null, descanso?: number | null
+  /** Su parte (calentar, principal, calma): el circuito y las superseries son de la principal. */
+  parte?: string
 }
+/** ESTRUCTURA (Manu, 22 dic): ejercicio a ejercicio, en circuito o en superseries. */
+export type Estructura = 'uno' | 'circuito' | 'superseries'
 export type SerieHecha = { reps?: number, peso?: number, segundos?: number }
 export type Resultado = { id: string, hecho: boolean, series: SerieHecha[], rir: number | null }
 const DESCANSO = 60
@@ -39,7 +43,8 @@ function aviso() {
 }
 const mmss = (s: number) => `${Math.floor(s / 60)}:${String(Math.max(0, s) % 60).padStart(2, '0')}`
 
-export default function Entrenando({ nombre, ejercicios, ultimo, logo, onTerminar, onSalir, onLista, guardable, pref }: {
+export default function Entrenando({ nombre, ejercicios, ultimo, logo, onTerminar, onSalir, onLista, guardable, pref, estructura = 'uno' }: {
+  estructura?: Estructura
   /** Mi forma de entrenar: si verifica el esfuerzo, «¿cuántas te quedaban?» tras cada ejercicio y un consejo al final. */
   pref?: PrefEst | null
   nombre: string, ejercicios: EjEntreno[], ultimo: Record<string, SerieHecha>, logo?: string | null
@@ -62,6 +67,17 @@ export default function Entrenando({ nombre, ejercicios, ultimo, logo, onTermina
   const [quedan, setQuedan] = useState(DESCANSO)
   const [descT, setDescT] = useState(DESCANSO)
   const verifica = !!pref?.verificar
+  // Los grupos de la parte principal: todos juntos (circuito) o de dos en dos (superseries).
+  const [grupos] = useState<number[][]>(() => {
+    if (estructura === 'uno') return []
+    const pri = ejercicios.map((x, k) => ({ x, k })).filter(o => o.x.parte === 'principal').map(o => o.k)
+    if (pri.length < 2) return []
+    if (estructura === 'circuito') return [pri]
+    const g: number[][] = []; for (let a = 0; a < pri.length; a += 2) g.push(pri.slice(a, a + 2))
+    return g.filter(x => x.length > 1)
+  })
+  const grupoDe = (k: number) => grupos.find(g => g.includes(k)) || null
+  const [pend, setPend] = useState<null | (() => void)>(null)
   const [eid, setEid] = useState<string | null>(null)
   const [error, setError] = useState('')
   /* RÉCORDS Y META (sql/app-45): lo mejor que había hecho en cada ejercicio (antes de
@@ -88,8 +104,29 @@ export default function Entrenando({ nombre, ejercicios, ultimo, logo, onTermina
 
   function cambiar(k: keyof SerieHecha, d: number) { setValor(v => ({ ...v, [k]: Math.max(0, Math.round(((v[k] || 0) + d) * 10) / 10) })) }
   function poner(nuevo: Resultado[]) { setRes(nuevo) }
+  /** Pasar a otro ejercicio del grupo (con lo último que hizo en él) y, si toca, descansar antes. */
+  function cambiarA(m: number, descansar: boolean, r0: Resultado[]) {
+    const ult = r0[m].series[r0[m].series.length - 1]
+    setI(m); setValor(ult ? { ...ult } : inicial(ejercicios[m]))
+    if (descansar) { const dT = (pref?.descansos && ejercicios[m].descanso) || DESCANSO; setQuedan(dT); setDescT(dT); setFase('descanso') } else setFase('serie')
+  }
   function serieHecha() {
     const nuevo = res.map((x, k) => k === i ? { ...x, hecho: true, series: [...x.series, valor] } : x); poner(nuevo)
+    const G = grupoDe(i)
+    if (G) {
+      // CIRCUITO / SUPERSERIES: una serie de cada uno seguido; al cerrar la vuelta, descanso.
+      const queda = (m: number) => nuevo[m].series.length < Math.max(1, ejercicios[m].series || 1)
+      const pos = G.indexOf(i)
+      let dest: number | null = null, vuelta = false
+      for (let d = 1; d <= G.length; d++) { const m = G[(pos + d) % G.length]; if (queda(m)) { dest = m; vuelta = pos + d >= G.length; break } }
+      const ir = () => {
+        if (dest != null) return cambiarA(dest, vuelta, nuevo)
+        const j = Math.max(...G) + 1
+        if (j < ejercicios.length) { setI(j); setValor(inicial(ejercicios[j])); setFase('serie') } else terminar(nuevo)
+      }
+      if (!queda(i) && verifica && e.cap) { setPend(() => ir); setFase('rir') } else ir()
+      return
+    }
     const dT = (pref?.descansos && e.descanso) || DESCANSO
     if (hechas + 1 < total) { setQuedan(dT); setDescT(dT); setFase('descanso') }
     // Sin «¿cuánto te costó?» al acabar cada ejercicio: saturaba (Manu, 19 dic). Solo si
@@ -218,12 +255,12 @@ export default function Entrenando({ nombre, ejercicios, ultimo, logo, onTermina
         {e.anim ? <Animacion3D anim={e.anim} alto={240} limpio prescripcion={e.prescripcion} logoUrl={logo ?? null}/>
           : e.imagen ? <img src={e.imagen} alt=""/> : <span className="sin">{e.nombre}</span>}
       </div>
-      <div className="nom"><h2>{e.nombre}</h2><p>{nombre} · {pauta}</p></div>
+      <div className="nom"><h2>{e.nombre}</h2><p>{grupoDe(i) ? <b className="capp-estr">{estructura === 'circuito' ? 'Circuito' : 'Superserie'} {grupoDe(i)!.indexOf(i) + 1}/{grupoDe(i)!.length}</b> : null}{nombre} · {pauta}</p></div>
 
       {fase === 'rir' ? <div className="rir">
         <RirElegir max={7} valor={r.rir} onCambio={v => poner(res.map((x, k) => k === i ? { ...x, rir: v } : x))}/>
         {error && <p className="error">{error}</p>}
-        <button type="button" className="capp-boton" onClick={() => siguiente()}>{i + 1 < ejercicios.length ? 'Siguiente ejercicio ›' : 'Terminar la sesión'}</button>
+        <button type="button" className="capp-boton" onClick={() => { if (pend) { const f = pend; setPend(null); f() } else siguiente() }}>{pend || i + 1 < ejercicios.length ? 'Siguiente ejercicio ›' : 'Terminar la sesión'}</button>
       </div> : <>
         <div className="series">
           {Array.from({ length: total }, (_, k) => {
