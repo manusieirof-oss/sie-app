@@ -41,7 +41,8 @@ export default function CobrosPage() {
 
   const hoy = new Date()
   const [mes, setMes] = useState(hoy.getMonth()+1)
-  const [anio] = useState(hoy.getFullYear())
+  // El año también se elige (22 dic: en diciembre ya se pagan cuotas de enero).
+  const [anio, setAnio] = useState(hoy.getFullYear())
 
   const [pacientes, setPacientes] = useState<any[]>([])
   const [bonos, setBonos] = useState<any[]>([])
@@ -102,7 +103,7 @@ export default function CobrosPage() {
   const [ultima, setUltima] = useState<string|null>(null)
 
   useEffect(() => { verificar() }, [])
-  useEffect(() => { if (autorizado) cargar() }, [autorizado, mes])
+  useEffect(() => { if (autorizado) cargar() }, [autorizado, mes, anio])
 
   /**
    * COBRAR NO ES VER EL DINERO DE LA CLÍNICA.
@@ -629,8 +630,9 @@ export default function CobrosPage() {
   return (
     <div>
       <div style={{display:'flex',alignItems:'center',gap:10,marginBottom:14,flexWrap:'wrap'}}>
-        <select className="input" style={{width:'auto',padding:'6px 10px'}} value={mes} onChange={e=>setMes(Number(e.target.value))}>
-          {MESES.map((m,i)=><option key={m} value={i+1}>{m} {anio}</option>)}
+        <select className="input" style={{width:'auto',padding:'6px 10px'}} value={`${anio}-${mes}`} onChange={e=>{ const [a, m] = e.target.value.split('-').map(Number); setAnio(a); setMes(m) }}>
+          {[hoy.getFullYear()-1, hoy.getFullYear(), hoy.getFullYear()+1].map(a => <optgroup key={a} label={String(a)}>
+            {MESES.map((m,i)=><option key={m} value={`${a}-${i+1}`}>{m} {a}</option>)}</optgroup>)}
         </select>
         <input className="input" style={{width:200}} placeholder="Buscar paciente..." value={busca} onChange={e=>setBusca(e.target.value)}/>
         <div style={{display:'flex',gap:2,background:'var(--bl)',border:'1px solid var(--bd)',borderRadius:'var(--r)',padding:3}}>
