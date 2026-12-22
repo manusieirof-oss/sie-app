@@ -2,7 +2,7 @@
 import { CAPS_ORDEN, EJES, LADOS, textoAjuste, type AjusteEj } from '@/lib/dosisCap'
 import Rueda from '../../Rueda'
 import { FormaDos } from '../../AjustesEntreno'
-import { Suspense, useEffect, useMemo, useState } from 'react'
+import { Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { supabase } from '@/lib/supabase'
 import { EjBib } from '../comun'
@@ -17,7 +17,7 @@ function Editor() {
   const [bib, setBib] = useState<EjBib[]>([])
   const [nombre, setNombre] = useState('')
   // Cada ejercicio con su parte: calentamiento, principal o vuelta a la calma (sql/app-73).
-  const [lista, setLista] = useState<({ id: string, parte: Parte } & AjusteEj)[]>([])
+  const [lista, setLista] = useState<({ id: string, parte: Parte, uid?: string } & AjusteEj)[]>([])
   // Ajustar un ejercicio (22 dic): objetivo, lado y ejecución; las series y reps salen solas.
   const [ajEj, setAjEj] = useState<number | null>(null)
   const [forma, setForma] = useState({ verificar: false, descansos: false })
@@ -34,7 +34,7 @@ function Editor() {
     supabase.rpc('app_biblioteca').then(({ data }) => setBib(data || []))
     if (id) supabase.rpc('app_mis_sesiones').then(({ data }) => {
       const s = (data || []).find((x: any) => x.id === id)
-      if (s) { setForma({ verificar: !!s.verificar, descansos: !!s.descansos }); setNombre(s.nombre); setLista((s.ejercicios || []).map((e: string, k: number) => ({ id: e, parte: (s.partes || [])[k] || 'principal', ...((s.ajustes || [])[k] || {}) }))) }
+      if (s) { setForma({ verificar: !!s.verificar, descansos: !!s.descansos }); setNombre(s.nombre); setLista((s.ejercicios || []).map((e: string, k: number) => ({ id: e, parte: (s.partes || [])[k] || 'principal', ...((s.ajustes || [])[k] || {}), uid: nuevoUid() }))) }
     })
   }, [id])
 
@@ -44,6 +44,52 @@ function Editor() {
   const hayMus = bib.some((e: any) => Array.isArray((e as any).mus))
   const zonas = Array.from(new Set(visibles.map(e => e.zona)))
   // Subir o bajar dentro de su parte.
+  /* ARRASTRAR (Manu, 22 dic): mantener el dedo sobre un ejercicio (o tocar su asa ≡) y
+     llevarlo donde quieras, también a otra parte; el ejercicio va pegado al dedo y los demás
+     se apartan. Si la lista es larga, la pantalla baja o sube sola. */
+  const drag = useRef<{ uid: string, sx: number, sy: number, dy: number, activo: boolean, timer?: any, y: number } | null>(null)
+  const [fant, setFant] = useState<{ uid: string, top: number, left: number, w: number } | null>(null)
+  function colocar(uid: string, y: number) {
+    const secs = Array.from(document.querySelectorAll<HTMLElement>('section[data-parte]'))
+    if (!secs.length) return
+    const dist = (r: DOMRect) => y < r.top ? r.top - y : y > r.bottom ? y - r.bottom : 0
+    const sec = secs.reduce((a, b) => dist(b.getBoundingClientRect()) < dist(a.getBoundingClientRect()) ? b : a)
+    const parte = sec.dataset.parte as Parte
+    const filas = Array.from(sec.querySelectorAll<HTMLElement>('li[data-uid]')).filter(f => f.dataset.uid !== uid)
+    const pos = filas.filter(f => { const r = f.getBoundingClientRect(); return r.top + r.height / 2 < y }).length
+    setLista(l => {
+      const it = l.find(x => x.uid === uid); if (!it) return l
+      const resto = l.filter(x => x !== it), deP = resto.filter(x => x.parte === parte)
+      const yaEsta = it.parte === parte && l.filter(x => x.parte === parte).indexOf(it) === pos
+      if (yaEsta) return l
+      const nuevo = { ...it, parte }
+      if (pos < deP.length) { const g = resto.indexOf(deP[pos]); resto.splice(g, 0, nuevo) } else resto.push(nuevo)
+      return resto
+    })
+  }
+  function empezar(uid: string, e: React.PointerEvent, yaActivo = false) {
+    if (e.button > 0) return
+    const li = (e.currentTarget as HTMLElement).closest('li') as HTMLElement; const r = li.getBoundingClientRect()
+    const d: { uid: string, sx: number, sy: number, dy: number, activo: boolean, timer?: any, y: number } = { uid, sx: e.clientX, sy: e.clientY, dy: e.clientY - r.top, activo: false, y: e.clientY }
+    drag.current = d
+    const activar = () => { d.activo = true; setAjEj(null); setFant({ uid, top: r.top, left: r.left, w: r.width }); try { navigator.vibrate?.(15) } catch {} }
+    if (yaActivo) activar(); else d.timer = setTimeout(activar, 280)
+  }
+  useEffect(() => {
+    const mov = (e: PointerEvent) => {
+      const d = drag.current; if (!d) return
+      if (!d.activo) { if (Math.abs(e.clientY - d.sy) > 8 || Math.abs(e.clientX - d.sx) > 8) { clearTimeout(d.timer); drag.current = null } return }
+      d.y = e.clientY; setFant(f => f ? { ...f, top: e.clientY - d.dy } : f); colocar(d.uid, e.clientY)
+    }
+    const fin = () => { const d = drag.current; if (!d) return; clearTimeout(d.timer); drag.current = null; setFant(null) }
+    const tm = (e: TouchEvent) => { if (drag.current?.activo) e.preventDefault() }
+    // Bajar o subir sola si se lleva cerca del borde.
+    const t = setInterval(() => { const d = drag.current; if (!d?.activo) return
+      const v = d.y < 90 ? -10 : d.y > window.innerHeight - 110 ? 10 : 0; if (v) { window.scrollBy(0, v); colocar(d.uid, d.y) } }, 30)
+    window.addEventListener('pointermove', mov); window.addEventListener('pointerup', fin); window.addEventListener('pointercancel', fin)
+    document.addEventListener('touchmove', tm, { passive: false })
+    return () => { window.removeEventListener('pointermove', mov); window.removeEventListener('pointerup', fin); window.removeEventListener('pointercancel', fin); document.removeEventListener('touchmove', tm); clearInterval(t) }
+  }, [])
   const mover = (i: number, d: number) => setLista(l => { const n = [...l]; let j = i + d; while (j >= 0 && j < n.length && n[j].parte !== n[i].parte) j += d; if (j < 0 || j >= n.length) return l; [n[i], n[j]] = [n[j], n[i]]; return n })
   const ordenada = (l: typeof lista) => PARTES.flatMap(([k]) => l.filter(x => x.parte === k))
 
@@ -75,24 +121,27 @@ function Editor() {
           Cada parte con su «+ Añadir»; cada ejercicio, foto y nombre, y «⋯» para subir,
           bajar o quitar. (Estímulo, ejecución y estructura, más adelante.) */}
       {PARTES.map(([k, t]) => { const xs = lista.map((x, i) => ({ x, i })).filter(o => o.x.parte === k)
-        return <section key={k} className="capp-parte2">
+        return <section key={k} className="capp-parte2" data-parte={k}>
           <div className="cab"><h3>{t}{xs.length ? <small>{xs.length}</small> : null}</h3><button type="button" onClick={() => setEligiendo(k)}>+ Añadir</button></div>
           {!xs.length ? <button type="button" className="vacia" onClick={() => setEligiendo(k)}>Aún sin ejercicios</button>
           : <ul>{xs.map(({ x, i }) => { const e = porId[x.id]; return (
-              <li key={x.id + k}>
-                <div className="fila">
+              <li key={x.uid || x.id + k} data-uid={x.uid} className={fant?.uid === x.uid ? 'hueco' : ''}>
+                <div className="fila" onPointerDown={e => x.uid && empezar(x.uid, e)} onContextMenu={e => e.preventDefault()}>
                   <span className="img">{e?.imagen ? <img src={e.imagen} alt=""/> : null}</span>
                   <b>{e?.nombre || '…'}</b>
-                  <button type="button" className="mas" aria-label="Opciones" onClick={() => setAjEj(ajEj === i ? null : i)}>⋯</button>
+                  <button type="button" className="mas" aria-label="Opciones" onPointerDown={e => e.stopPropagation()} onClick={() => setAjEj(ajEj === i ? null : i)}>⋯</button>
+                  <span className="asa" aria-label="Arrastrar" onPointerDown={e => { e.stopPropagation(); x.uid && empezar(x.uid, e, true) }}>≡</span>
                 </div>
                 {ajEj === i && <div className="ops">
-                  <button type="button" onClick={() => mover(i, -1)}>↑ Subir</button>
-                  <button type="button" onClick={() => mover(i, 1)}>↓ Bajar</button>
                   <button type="button" className="quitar" onClick={() => { setLista(l => l.filter((_, z) => z !== i)); setAjEj(null) }}>Quitar</button>
                 </div>}
               </li>) })}</ul>}
         </section> })}
 
+      {/* El ejercicio que se arrastra, pegado al dedo. */}
+      {fant && (() => { const x = lista.find(y => y.uid === fant.uid), e = x ? porId[x.id] : null
+        return <div className="capp-fantasma" style={{ top: fant.top, left: fant.left, width: fant.w }}>
+          <span className="img">{e?.imagen ? <img src={e.imagen} alt=""/> : null}</span><b>{e?.nombre || '…'}</b><span className="asa">≡</span></div> })()}
       <button type="button" className="capp-boton" disabled={guardando || !lista.length} onClick={guardar}>{guardando ? 'Guardando…' : 'Guardar sesión'}</button>
       {id && <button type="button" className="capp-sobre-saltar" style={{ color: 'var(--mora)', width: '100%', marginTop: 8 }} onClick={borrar}>Borrar esta sesión</button>}
 
@@ -114,7 +163,7 @@ function Editor() {
             {bib.length === 0 && <p className="sub">El centro todavía no ha verificado ejercicios para la app.</p>}
             {/* Pequeños (4-5 por fila): solo la imagen y el nombre; si ya lo ha hecho, el borde del color de su cromo. */}
             <div className="rej">{visibles.map(e => { const c = alb.mapa[e.id], nv = c && c.vistas > 0 ? nivelDe(c.vistas) : null
-              return <button key={e.id} type="button" className={`ej-mini ${nv ? 'n-' + nv.clase : ''}`} onClick={() => eligiendo && setLista(l => [...l, { id: e.id, parte: eligiendo }])}>
+              return <button key={e.id} type="button" className={`ej-mini ${nv ? 'n-' + nv.clase : ''}`} onClick={() => eligiendo && setLista(l => [...l, { id: e.id, parte: eligiendo, uid: nuevoUid() }])}>
                 <span className="f">{e.imagen ? <img src={e.imagen} alt="" loading="lazy"/> : null}</span><span className="t">{e.nombre}</span></button> })}</div>
             <button type="button" className="capp-boton listo" onClick={() => setEligiendo(false)}>Listo{(() => { const n = lista.filter(x => x.parte === eligiendo).length; return n ? ` · ${n} ${n === 1 ? 'ejercicio' : 'ejercicios'}` : '' })()}</button>
           </div>
@@ -123,6 +172,7 @@ function Editor() {
     </main>
   )
 }
+const nuevoUid = () => Math.random().toString(36).slice(2, 10)
 type Parte = 'calentar' | 'principal' | 'calma'
 const PARTES: [Parte, string][] = [['calentar', 'Calentamiento'], ['principal', 'Parte principal'], ['calma', 'Vuelta a la calma']]
 /** Grupos musculares para buscar (por el nombre de sus músculos). */
