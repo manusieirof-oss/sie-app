@@ -71,7 +71,7 @@ export default function AjustesEntreno() {
 function Plegable({ t, si, onSi, como, para }: { t: string, si: boolean, onSi: (v: boolean) => void, como: string, para: string }) {
   const [abierto, setAbierto] = useState(false)
   return <div className={`capp-estrsel ${abierto ? 'abierto' : ''}`}>
-    <button type="button" className="cab" onClick={() => setAbierto(a => !a)}><span><b>{t}</b><small className={si ? '' : 'no'}>{si ? 'Sí' : 'No'}</small></span><i>{abierto ? '▴' : '▾'}</i></button>
+    <button type="button" className="cab" onClick={() => setAbierto(a => !a)}><span><b className="una">{t}</b><small>{si ? 'Sí' : 'No'}</small></span><i>{abierto ? '▴' : '▾'}</i></button>
     {abierto && <div className="cuerpo"><div className="det" style={{ paddingLeft: 8 }}>
       <p><b>Qué hace:</b> {como}</p><p><b>Para qué sirve:</b> {para}</p>
       <div className="capp-mini-op"><button type="button" className={!si ? 'on' : ''} onClick={() => onSi(false)}>No</button><button type="button" className={si ? 'on' : ''} onClick={() => onSi(true)}>Sí</button></div>
@@ -80,11 +80,11 @@ function Plegable({ t, si, onSi, como, para }: { t: string, si: boolean, onSi: (
 }
 export function FormaDos({ v, onCambio }: { v: { verificar: boolean, descansos: boolean }, onCambio: (f: { verificar?: boolean, descansos?: boolean }) => void }) {
   return <>
-    <Plegable t="Verificar el esfuerzo por estímulo" si={v.verificar} onSi={x => onCambio({ verificar: x })}
+    <Plegable t="Verificar esfuerzo por estímulo" si={v.verificar} onSi={x => onCambio({ verificar: x })}
       como="Al acabar cada ejercicio te pregunta cuántas repeticiones te quedaban en la recámara. Al final del entreno te dice, ejercicio a ejercicio, si llegaste al estímulo que buscabas (fuerza, hipertrofia…) y qué hacer: subir peso, bajarlo o mantenerlo."
       para="Para que el entreno sirva de verdad: si buscas hipertrofia y te quedaban 6 repes, el estímulo no llega. Así te vas corrigiendo tú solo."/>
-    <Plegable t="Descansos según el estímulo" si={v.descansos} onSi={x => onCambio({ descansos: x })}
-      como="Entre series te sale la cuenta atrás con el descanso que pide cada estímulo: más largo en fuerza máxima, más corto en resistencia. Si no, siempre 1 minuto."
+    <Plegable t="Descansos por estímulo" si={v.descansos} onSi={x => onCambio({ descansos: x })}
+      como="Al marcar cada serie como hecha te sale la cuenta atrás del descanso. Uno a uno, el que pide el estímulo de ese ejercicio (más largo en fuerza máxima, más corto en resistencia); en circuito o superseries, el que elegiste en su estructura. Si no lo activas, no hay cuenta atrás: pasas directamente a lo siguiente."
       para="Descansar lo justo: ni tan poco que no rindas, ni tanto que se pierda el estímulo."/>
   </>
 }

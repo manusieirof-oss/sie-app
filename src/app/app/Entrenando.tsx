@@ -113,7 +113,8 @@ export default function Entrenando({ nombre, ejercicios, ultimo, logo, onTermina
     const ult = r0[m].series[r0[m].series.length - 1]
     setI(m); setValor(ult ? { ...ult } : inicial(ejercicios[m]))
     // Al cerrar la vuelta, el descanso de la vuelta; entre ejercicios, el suyo (o ninguno).
-    const dT = vuelta ? (estr?.descFin || (pref?.descansos && ejercicios[m].descanso) || DESCANSO) : (estr?.descEntre || 0)
+    // Sin «Descansos por estímulo» (en Hazme y Mis sesiones), sin cuenta atrás (22 dic).
+    const dT = pref && !pref.descansos ? 0 : vuelta ? (estr?.descFin || (pref?.descansos && ejercicios[m].descanso) || DESCANSO) : (estr?.descEntre || 0)
     if (dT > 0) { setQuedan(dT); setDescT(dT); setFase('descanso') } else setFase('serie')
   }
   function serieHecha() {
@@ -134,7 +135,7 @@ export default function Entrenando({ nombre, ejercicios, ultimo, logo, onTermina
       return
     }
     const dT = (pref?.descansos && e.descanso) || DESCANSO
-    if (hechas + 1 < total) { setQuedan(dT); setDescT(dT); setFase('descanso') }
+    if (hechas + 1 < total) { if (pref && !pref.descansos) setFase('serie'); else { setQuedan(dT); setDescT(dT); setFase('descanso') } }
     // Sin «¿cuánto te costó?» al acabar cada ejercicio: saturaba (Manu, 19 dic). Solo si
     // ha activado «Verificar el esfuerzo» y el ejercicio tiene estímulo (22 dic).
     else if (verifica && e.cap) setFase('rir')

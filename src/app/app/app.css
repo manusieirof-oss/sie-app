@@ -1853,3 +1853,5 @@ html:has(.capp),html:has(.capp) body{height:auto;min-height:100%}
 .capp-hazme2 .capp-mia .radio{width:20px;height:20px;border-radius:99px;border:2px solid #B8C4C1;flex:none}.capp-hazme2 .capp-mia.sel{box-shadow:0 0 0 2px #3F8F95}.capp-hazme2 .capp-mia.sel .radio{border:6px solid #3F8F95}
 .capp-hazme2 .editar{display:inline-block;margin:8px 2px;font-size:13px;font-weight:700;color:#3F8F95;text-decoration:none}
 .capp-hazme2 .vacio{background:var(--blanco);border-radius:18px;padding:16px;text-align:center}.capp-hazme2 .vacio b{display:block;font-size:16px;color:var(--tinta)}.capp-hazme2 .vacio p{font-size:13px;color:var(--gris);margin:6px 0 12px}
+.capp-estrsel .cab b.una{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px}.capp-estrsel .cab span{min-width:0}
+.capp-4q b,.capp-4q small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.capp-4q button>i{font-size:13px;margin-left:2px;flex:none}.capp-4q button{gap:6px!important;padding:9px 8px!important}.capp-4q .capp-ico{width:20px!important;height:20px!important;flex:none}
