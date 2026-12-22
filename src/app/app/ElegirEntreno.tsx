@@ -52,15 +52,16 @@ export function Cuadros4({ op, val, onCambio, gimnasio = false, onGuardarMateria
   const [abre, setAbre] = useState<Cual | null>(null)
   const nEst = TODOS_EST.length - val.sinEst.filter(x => TODOS_EST.includes(x)).length
   const res = (l: string[], vacio: string) => !l.length ? vacio : l.length === 1 ? '1 elegido' : `${l.length} elegidos`
+  // 2 y 2 (22 dic): arriba músculos y movimientos; abajo material y estímulo.
   const cuadros: [Cual, string, string, string][] = [
-    ['material', 'Material', 'i_material', gimnasio ? 'Todo el gimnasio' : res(val.material, 'Sin material')],
     ['musculos', 'Músculos', 'i_fuerza', res(val.musculos, 'Todos')],
     ['movs', 'Movimientos', 'i_persona', res(val.movs, 'Todos')],
+    ['material', 'Material', 'i_material', gimnasio ? 'Todo el gimnasio' : res(val.material, 'Sin material')],
     ['est', 'Estímulo', 'i_rayo', nEst === TODOS_EST.length ? 'Todos' : `${nEst} de ${TODOS_EST.length}`],
   ]
   return <>
     <div className="capp-4q">{cuadros.map(([k, t, ic, r]) => <button key={k} type="button" disabled={k === 'material' && gimnasio} onClick={() => setAbre(k)}>
-      <Ico n={ic}/><b>{t}</b><small>{r}</small></button>)}</div>
+      <Ico n={ic}/><span><b>{t}</b><small>{r}</small></span><i>›</i></button>)}</div>
     {abre === 'material' && <Velo titulo="¿Qué material tienes?" nota="Pared, silla, toalla y suelo ya cuentan siempre." opciones={op.material} sel={val.material} guardar="Guardar mi material"
       onGuardar={l => { onCambio({ material: l }); onGuardarMaterial?.(l); setAbre(null) }} onCerrar={() => setAbre(null)}/>}
     {abre === 'musculos' && <Velo titulo="Músculos" nota="Sin marcar ninguno, todo el cuerpo." opciones={op.musculos} sel={val.musculos} onGuardar={l => { onCambio({ musculos: l }); setAbre(null) }} onCerrar={() => setAbre(null)}/>}

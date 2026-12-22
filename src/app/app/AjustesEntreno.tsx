@@ -66,12 +66,25 @@ export default function AjustesEntreno() {
 }
 
 /* LAS DOS CASILLAS (Manu, 22 dic), en cada ajuste y en cada sesión suya, apagadas por
-   defecto. La tabla de cada estímulo la pone el centro (Ajustes › Entrenador). */
-export function FormaDos({ v, onCambio }: { v: { verificar: boolean, descansos: boolean }, onCambio: (f: { verificar?: boolean, descansos?: boolean }) => void }) {
-  return <div className="capp-forma">
-    <label className="sw"><input type="checkbox" checked={v.verificar} onChange={e => onCambio({ verificar: e.target.checked })}/>
-      <span><b>Verificar el esfuerzo por estímulo</b><small>Tras cada ejercicio, cuántas repes te quedaban; al final, si llegaste al estímulo.</small></span></label>
-    <label className="sw"><input type="checkbox" checked={v.descansos} onChange={e => onCambio({ descansos: e.target.checked })}/>
-      <span><b>Descansos según el estímulo</b><small>Si no, 1 minuto entre series.</small></span></label>
+   defecto. Plegadas como «Estructura del entrenamiento»: al abrir, qué es y para qué sirve,
+   y elegir sí o no. La tabla de cada estímulo la pone el centro (Ajustes › Entrenador). */
+function Plegable({ t, si, onSi, como, para }: { t: string, si: boolean, onSi: (v: boolean) => void, como: string, para: string }) {
+  const [abierto, setAbierto] = useState(false)
+  return <div className={`capp-estrsel ${abierto ? 'abierto' : ''}`}>
+    <button type="button" className="cab" onClick={() => setAbierto(a => !a)}><span><b>{t}</b><small className={si ? '' : 'no'}>{si ? 'Sí' : 'No'}</small></span><i>{abierto ? '▴' : '▾'}</i></button>
+    {abierto && <div className="cuerpo"><div className="det" style={{ paddingLeft: 8 }}>
+      <p><b>Qué hace:</b> {como}</p><p><b>Para qué sirve:</b> {para}</p>
+      <div className="capp-mini-op"><button type="button" className={!si ? 'on' : ''} onClick={() => onSi(false)}>No</button><button type="button" className={si ? 'on' : ''} onClick={() => onSi(true)}>Sí</button></div>
+    </div></div>}
   </div>
+}
+export function FormaDos({ v, onCambio }: { v: { verificar: boolean, descansos: boolean }, onCambio: (f: { verificar?: boolean, descansos?: boolean }) => void }) {
+  return <>
+    <Plegable t="Verificar el esfuerzo por estímulo" si={v.verificar} onSi={x => onCambio({ verificar: x })}
+      como="Al acabar cada ejercicio te pregunta cuántas repeticiones te quedaban en la recámara. Al final del entreno te dice, ejercicio a ejercicio, si llegaste al estímulo que buscabas (fuerza, hipertrofia…) y qué hacer: subir peso, bajarlo o mantenerlo."
+      para="Para que el entreno sirva de verdad: si buscas hipertrofia y te quedaban 6 repes, el estímulo no llega. Así te vas corrigiendo tú solo."/>
+    <Plegable t="Descansos según el estímulo" si={v.descansos} onSi={x => onCambio({ descansos: x })}
+      como="Entre series te sale la cuenta atrás con el descanso que pide cada estímulo: más largo en fuerza máxima, más corto en resistencia. Si no, siempre 1 minuto."
+      para="Descansar lo justo: ni tan poco que no rindas, ni tanto que se pierda el estímulo."/>
+  </>
 }

@@ -1830,3 +1830,19 @@ html:has(.capp),html:has(.capp) body{height:auto;min-height:100%}
 .capp-retos .tj .parati{position:absolute;right:10px;bottom:10px;background:#fff;color:#2C8C5A;border-radius:99px;padding:2px 8px;font-size:10.5px;font-weight:800}.capp-retos .tj .parati.no{color:#B03A2E;opacity:.9}
 .capp-reto-info .nec.ok{color:#2C8C5A;font-weight:700}.capp-reto-info .nec.no{color:#B03A2E}
 .capp-ini-retos.pronto{filter:grayscale(.7);opacity:.6;cursor:default}
+/* Cuatro cuadrados en 2 y 2 (22 dic) */
+.capp-4q{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:6px!important}
+.capp-4q button{flex-direction:row!important;align-items:center!important;gap:8px!important;padding:9px 10px!important;text-align:left}
+.capp-4q button>span{flex:1;min-width:0}.capp-4q b{display:block;font-size:13px!important}.capp-4q small{display:block;text-align:left!important;font-size:11px!important}
+.capp-4q button>i{font-style:normal;color:var(--gris);font-weight:800}
+.capp-estrsel .cab small.no{color:var(--gris)}
+/* Mis sesiones: botones en fila y su info (22 dic) */
+.capp-mia .acc.fila{flex-direction:row!important;gap:4px}
+.capp-mia .acc.fila .prog{font:800 13px Georgia,serif;font-style:italic;color:var(--tinta)}
+.capp-ses-info{text-align:left;padding:20px 16px calc(18px + env(safe-area-inset-bottom))}
+.capp-ses-info h3{margin:0 40px 2px 2px;font-size:19px;color:var(--tinta)}.capp-ses-info .sub{margin:2px 2px;font-size:12.5px;color:var(--gris)}
+.capp-ses-info h4{margin:14px 2px 6px;font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:#5d6b69}
+.capp-ses-info .ej{display:flex;align-items:center;gap:10px;background:#fff;border-radius:12px;padding:6px 8px;margin-bottom:4px}
+.capp-ses-info .ej img,.capp-ses-info .ej .img{width:42px;height:42px;border-radius:9px;object-fit:cover;background:#EEF1F0;flex:none}
+.capp-ses-info .ej b{display:block;font-size:13.5px;color:var(--tinta)}.capp-ses-info .ej small{font-size:11.5px;color:#3F8F95;font-weight:700}
+.capp-ses-info .hist div{display:flex;justify-content:space-between;gap:8px;background:#fff;border-radius:10px;padding:7px 10px;margin-bottom:4px;font-size:12.5px;color:var(--tinta)}.capp-ses-info .hist span{color:var(--gris)}

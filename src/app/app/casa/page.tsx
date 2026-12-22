@@ -1,4 +1,5 @@
 'use client'
+import SesionInfo from '../SesionInfo'
 import { RETOS_ABIERTOS, tocaReto, type MiReto } from '../retos/datos'
 import Entrenando, { type EjEntreno, type Resultado, type SerieHecha } from '../Entrenando'
 import { useEffect, useMemo, useState } from 'react'
@@ -35,6 +36,7 @@ export default function EnCasa() {
   const [prefs, setPrefs] = useState(false)
   const [mias, setMias] = useState<any[]>([])
   const [progSes, setProgSes] = useState<string | null>(null)
+  const [infoSes, setInfoSes] = useState<any | null>(null)
   // Se guarda solo al tocar; avisamos con «✓ Guardado» para que se vea.
   const [progOk, setProgOk] = useState<string | null>(null)
   async function programar(s: any, dias: number[], hora: string | null) {
@@ -158,7 +160,9 @@ export default function EnCasa() {
               <div className="capp-mia" style={{ borderLeftColor: ['#F2B33D', '#8FC5A6', '#E0894A', '#A9B6D8', '#C792C8'][k % 5] }}>
                 <span><b>{s.nombre}</b><small><Ico n="i_cronometro"/> unos {Math.max(1, (s.ejercicios || []).length * 2)} min · {(s.ejercicios || []).length} ejercicios
                   {(s.dias || []).length > 0 && <> · <Ico n="i_calendario"/> {(s.dias as number[]).map(x => DIAS[x - 1]).join(' ')}{s.hora ? ` ${s.hora}` : ''}</>}</small></span>
-                <span className="acc">
+                {/* Botones en fila (22 dic): la tarjeta ocupa menos de alto; ⓘ abre su info e historial. */}
+                <span className="acc fila">
+                <button type="button" className="prog" aria-label="Información" onClick={() => setInfoSes(s)}>i</button>
                 <button type="button" className={`prog ${progSes === s.id ? "on" : ""}`} aria-label="Ponerla en tu calendario" onClick={() => setProgSes(progSes === s.id ? null : s.id)}><Ico n="i_calendario"/></button>
                 <Link href={`/app/entrenar/sesion?id=${s.id}`} className="cambiar" aria-label="Cambiar">✎</Link>
                 <Link href={`/app/entrenar/hacer?de=${s.id}`} className="hacer" aria-label="Hacerla ahora">▶</Link>
@@ -173,6 +177,7 @@ export default function EnCasa() {
                 <div className="pie"><span>{progOk || 'Se guarda solo. Puedes poner varias sesiones el mismo día.'}</span><button type="button" onClick={() => setProgSes(null)}>Listo</button></div>
               </div>}
               </div>))}
+            {infoSes && <SesionInfo s={infoSes} onCerrar={() => setInfoSes(null)}/>}
             {!mias.length && <div className="capp-vacio">Aún no has creado ninguna. Prueba «Hazme una sesión» o crea la tuya.</div>}
           </div>}
           {abre === 'ajustes' && <div className="capp-ent-dentro"><AjustesEntreno/></div>}
