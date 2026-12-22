@@ -31,7 +31,7 @@ const MAQ_CARDIO = /cinta|bicicleta est[aá]tica|bicicleta de aire|el[ií]ptic|r
 const esCardio = (n: string) => CARDIO.test(n) && !/abdominal|crunch/i.test(n)
 /** Estrellas → intensidad (para la dosis y lo que se elige). */
 export const intensidadDe = (e: number): Intensidad => e <= 2 ? 'suave' : e === 3 ? 'media' : 'intensa'
-export interface EjHazme { id: string, nombre: string, imagen: string | null, raw: any, parte: 'calentar' | 'principal' | 'calma', series: number, reps: number | null, segundos: number | null, clave: string }
+export interface EjHazme { id: string, nombre: string, imagen: string | null, raw: any, parte: 'calentar' | 'principal' | 'calma', series: number, reps: number | null, segundos: number | null, clave: string, cap?: string }
 
 export const ZONAS_HAZME: [string, string][] = [['todo', 'Todo el cuerpo'], ['pierna', 'Pierna'], ['gluteo', 'Glúteo'], ['core', 'Core'], ['espalda', 'Espalda'], ['pectoral', 'Pecho'], ['brazo', 'Brazos y hombro']]
 export const MATERIAL_CASA: [string, string, RegExp][] = [
@@ -199,6 +199,8 @@ function aEj(p: Preparado, c: EjCat, parte: EjHazme['parte'], ped: Pedido): EjHa
   const s = parte === 'principal' ? d.s : 2
   if (MAQ_CARDIO.test(c.nombre) && esCardio(c.nombre)) return { id: c.id, nombre: c.nombre, imagen: c.imagen_url || null, raw: p.raw[c.id], parte, series: 1, reps: null, segundos: 300, clave: parte + '-' + c.id }
   return {
+    // Su estímulo (para verificar el esfuerzo): el elegido o el de la intensidad.
+    cap: parte === 'principal' ? cap || (ped.intensidad === 'suave' ? 'fres' : ped.intensidad === 'intensa' ? 'fuerza' : 'hiper') : undefined,
     id: c.id, nombre: c.nombre, imagen: c.imagen_url || null, raw: p.raw[c.id], parte, series: parte === 'calma' ? 1 : s,
     reps: t ? null : parte === 'principal' ? d.r : 10, segundos: t ? (parte === 'principal' ? d.t : 30) : null,
     clave: parte + '-' + c.id,

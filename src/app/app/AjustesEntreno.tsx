@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import { supabase } from '@/lib/supabase'
 import { Mandos3, minTxt } from './Mandos'
 import { Cuadros4, useOpciones } from './ElegirEntreno'
+import { CAPS_ORDEN, PREF_DEFECTO, limpiaPref, type PrefEst } from '@/lib/dosisCap'
 
 /* AJUSTAR MI ENTRENAMIENTO (Manu, 21-22 dic): varios ajustes guardados con nombre («10 min
    sin material», «1 h 30 con cardio»). Los tres mandos de «Entrena ya» (tiempo, estrellas,
@@ -41,6 +42,8 @@ export default function AjustesEntreno() {
     <div className="capp-mini-op dos"><button type="button" onClick={() => setEd(null)}>Cancelar</button><button type="button" className="on" onClick={guardar}>Guardar ajuste</button></div>
   </div>
   return <div className="capp-ajustes">
+    <FormaEntrenar/>
+    <h5 className="capp-ajtit">Mis ajustes guardados</h5>
     {msg && <p className="ok">{msg}</p>}
     {lista.map(a => <div key={a.id} className="fila">
       <span><b>{a.nombre}</b><small>{resumenAjuste(a)}</small></span>
@@ -49,5 +52,39 @@ export default function AjustesEntreno() {
     </div>)}
     {!lista.length && <p className="vac">Guarda tus formas de entrenar (por ejemplo, «10 min sin material» o «1 h con cardio») y elígelas al pedir una sesión.</p>}
     <button type="button" className="nuevo" onClick={() => setEd({ ...NUEVO })}>+ Nuevo ajuste</button>
+  </div>
+}
+
+/* MI FORMA DE ENTRENAR (22 dic): verificar el esfuerzo y los descansos según el estímulo,
+   apagados por defecto, y la tabla de cada estímulo, que se puede cambiar. Entrena ya no lo usa. */
+function FormaEntrenar() {
+  const [p, setP] = useState<PrefEst | null>(null)
+  const [tabla, setTabla] = useState(false)
+  const [ok, setOk] = useState('')
+  useEffect(() => { supabase.rpc('app_mi_pref_estimulo').then(({ data, error }) => setP(error ? null : limpiaPref(data))) }, [])
+  if (!p) return null
+  const guarda = async (n: PrefEst) => {
+    setP(n); const { data, error } = await supabase.rpc('app_guardar_pref_estimulo', { ver: n.verificar, des: n.descansos, tab: n.tabla })
+    setOk(error || !data ? 'No se ha podido guardar.' : '✓ Guardado'); setTimeout(() => setOk(''), 1800)
+  }
+  const fila = (k: string, c: keyof PrefEst['tabla'][string], v: number) => setP({ ...p, tabla: { ...p.tabla, [k]: { ...p.tabla[k], [c]: Math.max(0, v) } } })
+  return <div className="capp-forma">
+    <h5 className="capp-ajtit">Mi forma de entrenar <small>(para Hazme y Mis sesiones)</small></h5>
+    <label className="sw"><input type="checkbox" checked={p.verificar} onChange={e => guarda({ ...p, verificar: e.target.checked })}/>
+      <span><b>Verificar el esfuerzo por estímulo</b><small>Tras cada ejercicio, cuántas repes te quedaban; al final, si llegaste al estímulo.</small></span></label>
+    <label className="sw"><input type="checkbox" checked={p.descansos} onChange={e => guarda({ ...p, descansos: e.target.checked })}/>
+      <span><b>Descansos según el estímulo</b><small>Si no, 1 minuto entre series.</small></span></label>
+    <button type="button" className="ver" onClick={() => setTabla(t => !t)}>{tabla ? 'Ocultar los valores' : 'Ver y cambiar los valores'}</button>
+    {tabla && <div className="tabla">
+      <div className="f cab"><span>Estímulo</span><span>Repes</span><span>Te quedan</span><span>Descanso (s)</span></div>
+      {CAPS_ORDEN.map(([k, t]) => { const f = p.tabla[k]; return <div key={k} className="f">
+        <span>{t}</span>
+        <input type="number" inputMode="numeric" value={f.reps} onChange={e => fila(k, 'reps', +e.target.value)} aria-label={`Repes de ${t}`}/>
+        <span className="dos"><input type="number" inputMode="numeric" value={f.rirMin} onChange={e => fila(k, 'rirMin', +e.target.value)} aria-label={`Mínimo que te quedan en ${t}`}/>–<input type="number" inputMode="numeric" value={f.rirMax} onChange={e => fila(k, 'rirMax', +e.target.value)} aria-label={`Máximo que te quedan en ${t}`}/></span>
+        <input type="number" inputMode="numeric" step={15} value={f.descanso} onChange={e => fila(k, 'descanso', +e.target.value)} aria-label={`Descanso de ${t}`}/>
+      </div> })}
+      <div className="bot"><button type="button" onClick={() => guarda({ ...p, tabla: PREF_DEFECTO.tabla })}>Volver a los de siempre</button><button type="button" className="on" onClick={() => guarda(p)}>Guardar valores</button></div>
+    </div>}
+    {ok && <p className="ok">{ok}</p>}
   </div>
 }

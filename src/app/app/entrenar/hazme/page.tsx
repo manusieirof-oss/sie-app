@@ -7,6 +7,7 @@ import { animacionDe, resolverEtiquetas } from '@/lib/anim3d/asignar'
 import { prepararCatalogo, montarHazme, cambiarUno, intensidadDe, materialPedido, type Pedido, type EjHazme, type Preparado } from '@/lib/hazmeSesion'
 import Ico from '../../Ico'
 import { Mandos3, minTxt } from '../../Mandos'
+import { dosisPref, limpiaPref, type PrefEst } from '@/lib/dosisCap'
 import { Cuadros4, useOpciones } from '../../ElegirEntreno'
 
 // «HAZME UNA SESIÓN»: elige dónde, cuánto tiempo, qué trabajar, su material y cómo de
@@ -55,6 +56,8 @@ export default function Hazme() {
   }, [])
   const prep: Preparado | null = useMemo(() => datos ? prepararCatalogo(datos) : null, [datos])
   const op = useOpciones(datos?.etiquetas)
+  const [pref, setPref] = useState<PrefEst | null>(null)
+  useEffect(() => { supabase.rpc('app_mi_pref_estimulo').then(({ data, error }) => setPref(error ? null : limpiaPref(data))) }, [])
   const res = useMemo(() => resolverEtiquetas(datos?.etiquetas || []), [datos])
 
   const alterna = (k: 'zonas' | 'material', v: string) => setPed(p => {
@@ -87,9 +90,11 @@ export default function Hazme() {
   if (entrenando && lista?.length) {
     const ejs: EjEntreno[] = lista.map(x => {
       let an = null; try { an = x.raw ? animacionDe(x.raw, res) : null } catch { an = null }
-      return { id: x.id, nombre: x.nombre, imagen: x.imagen, anim: an, series: x.series, reps: x.reps, segundos: x.segundos, peso: null, banda: null, prescripcion: null }
+      // Con «Mi forma de entrenar»: las repes de su tabla, su estímulo y su descanso.
+      const reps = x.cap && x.reps != null && pref ? dosisPref(x.cap, false, pref).reps : x.reps
+      return { id: x.id, nombre: x.nombre, imagen: x.imagen, anim: an, series: x.series, reps, segundos: x.segundos, peso: null, banda: null, prescripcion: null, cap: x.cap || null, descanso: x.cap ? pref?.tabla[x.cap]?.descanso : null }
     })
-    return <Entrenando nombre="Tu sesión" ejercicios={ejs} ultimo={ultimo} onTerminar={guardarHecha} onSalir={() => { window.location.href = '/app/casa' }}/>
+    return <Entrenando nombre="Tu sesión" ejercicios={ejs} ultimo={ultimo} pref={pref} onTerminar={guardarHecha} onSalir={() => { window.location.href = '/app/casa' }}/>
   }
 
   if (lista) return (

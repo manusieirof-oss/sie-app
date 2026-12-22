@@ -1,5 +1,5 @@
 'use client'
-import { EJES, dosisCap, textoAjuste } from '@/lib/dosisCap'
+import { CAP_DEFECTO, EJES, dosisPref, limpiaPref, textoAjuste, type PrefEst } from '@/lib/dosisCap'
 import { RirElegir, EsfuerzoElegir } from '../../Feedback'
 import { Suspense, useEffect, useMemo, useState } from 'react'
 import Entrenando, { type EjEntreno, type Resultado, type SerieHecha } from '../../Entrenando'
@@ -13,7 +13,7 @@ import Ico from '../../Ico'
 // es la del centro), sus series para anotar y «Hecho». Al acabar, «Sesión hecha»: antes
 // le pide anotar lo de los que marcó hechos. Se guarda con app_guardar_entreno.
 
-interface Item { id: string, nombre: string, imagen: string | null, medida: string, pauta?: string, hecho: boolean, series: Record<string, string>[], rir?: number | null
+interface Item { cap?: string, id: string, nombre: string, imagen: string | null, medida: string, pauta?: string, hecho: boolean, series: Record<string, string>[], rir?: number | null
   /** Lo que le puso el centro (si es la del centro): para el modo Entrenando. */
   plan?: { series?: any, reps?: any, tiempo?: any, peso?: any, banda?: any, lado?: any, regimen?: any, agarre?: any } }
 const ll = (x: any) => x !== '' && x != null
@@ -21,6 +21,7 @@ const ll = (x: any) => x !== '' && x != null
 function Hacer() {
   const q = useSearchParams(), de = q.get('de') || '', ejsHoy = q.get('ejs') || ''
   const [items, setItems] = useState<Item[] | null>(null)
+  const [pref, setPref] = useState<PrefEst | null>(null)
   const [nombre, setNombre] = useState('')
   const [falta, setFalta] = useState<string[]>([])
   const [hecho, setHecho] = useState(false)
@@ -47,16 +48,17 @@ function Hacer() {
         setNombre('Tu sesión de hoy')
         setItems(ejsHoy.split(',').filter(id => porId[id]).map(id => ({ id, nombre: porId[id].nombre, imagen: porId[id].imagen, medida: porId[id].medida, hecho: false, series: [{}] })))
       } else {
+        const { data: pr } = await supabase.rpc('app_mi_pref_estimulo'); const pf = limpiaPref(pr); setPref(pf)
         const { data } = await supabase.rpc('app_mis_sesiones')
         const s = (data || []).find((x: any) => x.id === de)
         setNombre(s?.nombre || 'Mi sesión')
         // Con su objetivo, lado y ejecución (Crear mi sesión): las series y reps salen de ahí.
         setItems((s?.ejercicios || []).map((id: string, k: number) => ({ id, k })).filter(({ id }: any) => porId[id]).map(({ id, k }: any) => {
-          const a = (s?.ajustes || [])[k] || {}, pt = /tiempo/.test(porId[id].medida || ''), d = dosisCap(a.cap, pt), ej = EJES.find(e => e[0] === a.eje)?.[1]
+          const a = (s?.ajustes || [])[k] || {}, pt = /tiempo/.test(porId[id].medida || ''), d = dosisPref(a.cap, pt, pf), ej = EJES.find(e => e[0] === a.eje)?.[1]
           // Siempre con objetivo: si no lo eligió, hipertrofia; en calentamiento y calma, lo suyo.
           const pri = ((s?.partes || [])[k] || 'principal') === 'principal'
           return { id, nombre: porId[id].nombre, imagen: porId[id].imagen, medida: porId[id].medida, hecho: false, series: [{}],
-            ...(pri ? { pauta: textoAjuste(a, pt), plan: { series: d.series, reps: d.reps, tiempo: d.segundos, lado: a.lado || undefined, regimen: ej || 'Concéntrico' } } : {}) }
+            ...(pri ? { cap: a.cap || CAP_DEFECTO, pauta: textoAjuste(a, pt), plan: { series: d.series, reps: d.reps, tiempo: d.segundos, lado: a.lado || undefined, regimen: ej || 'Concéntrico' } } : {}) }
         }))
       }
     })()
@@ -136,9 +138,10 @@ function Hacer() {
         segundos: porTiempo(x) ? Number(x.plan?.tiempo) || 30 : null,
         peso: ll(x.plan?.peso) ? Number(x.plan!.peso) : null, banda: x.plan?.banda || null,
         prescripcion: x.plan ? { lado: x.plan.lado, regimen: x.plan.regimen, agarre: x.plan.agarre } : null,
+        cap: x.cap || null, descanso: x.cap ? pref?.tabla[x.cap]?.descanso : null,
       }
     })
-    return <Entrenando nombre={nombre} ejercicios={ejs} ultimo={ultimo} onTerminar={guardarEntrenando} onSalir={() => { window.location.href = volver }} onLista={() => setLista(true)}/>
+    return <Entrenando nombre={nombre} ejercicios={ejs} ultimo={ultimo} pref={pref} onTerminar={guardarEntrenando} onSalir={() => { window.location.href = volver }} onLista={() => setLista(true)}/>
   }
   return (
     <main className="capp-col" style={{ paddingBottom: 120 }}>

@@ -7,10 +7,10 @@ import { supabase } from '@/lib/supabase'
 // Lo ve su entrenador en Novedades, dentro del entreno.
 
 /** Repes en la recámara: 0, 1, 2, 3, 4 o 5+ (opcional; se quita tocando otra vez). */
-export function RirElegir({ valor, onCambio }: { valor?: number | null, onCambio: (v: number | null) => void }) {
+export function RirElegir({ valor, onCambio, max = 5 }: { valor?: number | null, onCambio: (v: number | null) => void, max?: number }) {
   return <div className="capp-rir">
     <small>¿Cuántas repes te quedaban?</small>
-    <div>{[0, 1, 2, 3, 4, 5].map(n => <button key={n} type="button" className={valor === n ? 'on' : ''} onClick={() => onCambio(valor === n ? null : n)}>{n === 5 ? '5+' : n}</button>)}</div>
+    <div>{Array.from({ length: max + 1 }, (_, n) => n).map(n => <button key={n} type="button" className={valor === n ? 'on' : ''} onClick={() => onCambio(valor === n ? null : n)}>{n === max ? `${max}+` : n}</button>)}</div>
   </div>
 }
 

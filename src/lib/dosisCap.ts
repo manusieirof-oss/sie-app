@@ -19,3 +19,35 @@ export const textoAjuste = (a: AjusteEj, porTiempo: boolean) => {
   const d = dosisCap(a.cap, porTiempo)
   return [`${d.series} × ${d.reps ?? d.segundos + ' s'}`, CAPS.find(c => c[0] === (a.cap || CAP_DEFECTO))?.[1], a.lado, EJES.find(e => e[0] === (a.eje || 'conc'))?.[1]].filter(Boolean).join(' · ')
 }
+
+/* MI FORMA DE ENTRENAR (Manu, 22 dic): en «Ajustar mi entrenamiento», dos casillas apagadas
+   por defecto y la tabla de cada estímulo, que el cliente puede cambiar:
+   · Verificar el esfuerzo: tras cada ejercicio, «¿cuántas repes te quedaban?», y al final
+     un consejo por ejercicio (sube peso, baja peso, bien).
+   · Descansos según el estímulo.
+   Vale para Hazme y Mis sesiones; «Entrena ya» sigue como está. Datos: sql/app-77. */
+export type FilaEst = { reps: number, rirMin: number, rirMax: number, descanso: number }
+export type PrefEst = { verificar: boolean, descansos: boolean, tabla: Record<string, FilaEst> }
+// Orden de menos a más intenso (la rueda de «Crear mi sesión»).
+export const CAPS_ORDEN: [string, string][] = [['res', 'Resistencia'], ['fres', 'Fuerza-resistencia'], ['hiper', 'Hipertrofia'], ['expl', 'Potencia'], ['fuerza', 'Fuerza máxima']]
+export const TABLA_DEFECTO: Record<string, FilaEst> = {
+  res: { reps: 20, rirMin: 3, rirMax: 5, descanso: 30 }, fres: { reps: 15, rirMin: 2, rirMax: 4, descanso: 60 },
+  hiper: { reps: 10, rirMin: 0, rirMax: 3, descanso: 90 }, expl: { reps: 5, rirMin: 3, rirMax: 5, descanso: 150 },
+  fuerza: { reps: 4, rirMin: 1, rirMax: 3, descanso: 180 },
+}
+export const PREF_DEFECTO: PrefEst = { verificar: false, descansos: false, tabla: TABLA_DEFECTO }
+export const limpiaPref = (p: any): PrefEst => ({ verificar: !!p?.verificar, descansos: !!p?.descansos,
+  tabla: Object.fromEntries(Object.keys(TABLA_DEFECTO).map(k => [k, { ...TABLA_DEFECTO[k], ...(p?.tabla?.[k] || {}) }])) })
+/** Series y reps de un estímulo con la tabla del cliente (si la tiene). */
+export function dosisPref(cap: string | null | undefined, porTiempo: boolean, pref?: PrefEst | null) {
+  const d = dosisCap(cap, porTiempo), f = pref?.tabla?.[cap || CAP_DEFECTO]
+  return f && !porTiempo ? { ...d, reps: f.reps } : d
+}
+/** El consejo al acabar: ¿llegó al estímulo? `rir` = repes que le quedaban (7 = 7 o más). */
+export function consejo(cap: string | null | undefined, rir: number | null | undefined, pref: PrefEst): { ok: boolean | null, t: string } {
+  const k = cap || CAP_DEFECTO, f = pref.tabla[k] || TABLA_DEFECTO[k], nom = (CAPS.find(c => c[0] === k)?.[1] || '').toLowerCase()
+  if (rir == null) return { ok: null, t: 'Sin dato de las repes que te quedaban.' }
+  if (rir > f.rirMax) return { ok: false, t: `Para ${nom} te quedaban demasiadas: sube el peso o haz más repes (busca quedarte con ${f.rirMin}–${f.rirMax}).` }
+  if (rir < f.rirMin) return { ok: false, t: k === 'fuerza' || k === 'expl' ? `Llegaste muy al límite: baja un poco el peso (en ${nom}, que te queden ${f.rirMin}–${f.rirMax}).` : `Muy al límite: baja un poco el peso o haz alguna repe menos (que te queden ${f.rirMin}–${f.rirMax}).` }
+  return { ok: true, t: `Llegaste al estímulo de ${nom}. ¡Así!` }
+}

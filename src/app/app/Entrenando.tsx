@@ -6,6 +6,7 @@ import { RirElegir, EsfuerzoElegir } from './Feedback'
 import { supabase } from '@/lib/supabase'
 import { mejorDe } from './series'
 import Ico from './Ico'
+import { CAPS, consejo, type PrefEst } from '@/lib/dosisCap'
 
 const Animacion3D = dynamic(() => import('@/components/Animacion3D'), { ssr: false })
 
@@ -20,6 +21,8 @@ export type EjEntreno = {
   id: string, nombre: string, imagen?: string | null, anim?: AnimEjercicio | null
   series: number, reps?: number | null, segundos?: number | null, peso?: number | null, banda?: string | null
   prescripcion?: { lado?: string | null, regimen?: string | null, agarre?: string | null } | null
+  /** Su estímulo (fuerza, hiper…) y su descanso en segundos (Mi forma de entrenar, 22 dic). */
+  cap?: string | null, descanso?: number | null
 }
 export type SerieHecha = { reps?: number, peso?: number, segundos?: number }
 export type Resultado = { id: string, hecho: boolean, series: SerieHecha[], rir: number | null }
@@ -36,7 +39,9 @@ function aviso() {
 }
 const mmss = (s: number) => `${Math.floor(s / 60)}:${String(Math.max(0, s) % 60).padStart(2, '0')}`
 
-export default function Entrenando({ nombre, ejercicios, ultimo, logo, onTerminar, onSalir, onLista, guardable }: {
+export default function Entrenando({ nombre, ejercicios, ultimo, logo, onTerminar, onSalir, onLista, guardable, pref }: {
+  /** Mi forma de entrenar: si verifica el esfuerzo, «¿cuántas te quedaban?» tras cada ejercicio y un consejo al final. */
+  pref?: PrefEst | null
   nombre: string, ejercicios: EjEntreno[], ultimo: Record<string, SerieHecha>, logo?: string | null
   onTerminar: (r: Resultado[]) => Promise<string | null>, onSalir: () => void
   /** «¿Te ha gustado? Guárdala»: al acabar, guardarla en «Mis sesiones» (Entrena ya). */
@@ -55,6 +60,8 @@ export default function Entrenando({ nombre, ejercicios, ultimo, logo, onTermina
   const [valor, setValor] = useState<SerieHecha>(() => ejercicios[0] ? inicial(ejercicios[0]) : {})
   const [fase, setFase] = useState<'serie' | 'descanso' | 'rir' | 'repaso' | 'revisar' | 'guardando' | 'fin'>('serie')
   const [quedan, setQuedan] = useState(DESCANSO)
+  const [descT, setDescT] = useState(DESCANSO)
+  const verifica = !!pref?.verificar
   const [eid, setEid] = useState<string | null>(null)
   const [error, setError] = useState('')
   /* RÉCORDS Y META (sql/app-45): lo mejor que había hecho en cada ejercicio (antes de
@@ -83,9 +90,11 @@ export default function Entrenando({ nombre, ejercicios, ultimo, logo, onTermina
   function poner(nuevo: Resultado[]) { setRes(nuevo) }
   function serieHecha() {
     const nuevo = res.map((x, k) => k === i ? { ...x, hecho: true, series: [...x.series, valor] } : x); poner(nuevo)
-    if (hechas + 1 < total) { setQuedan(DESCANSO); setFase('descanso') }
-    // Sin «¿cuánto te costó?» al acabar cada ejercicio: saturaba (Manu, 19 dic). Serie,
-    // descanso y al siguiente.
+    const dT = (pref?.descansos && e.descanso) || DESCANSO
+    if (hechas + 1 < total) { setQuedan(dT); setDescT(dT); setFase('descanso') }
+    // Sin «¿cuánto te costó?» al acabar cada ejercicio: saturaba (Manu, 19 dic). Solo si
+    // ha activado «Verificar el esfuerzo» y el ejercicio tiene estímulo (22 dic).
+    else if (verifica && e.cap) setFase('rir')
     else siguiente(nuevo)
   }
   function siguiente(r0 = res) {
@@ -141,6 +150,7 @@ export default function Entrenando({ nombre, ejercicios, ultimo, logo, onTermina
         {fase === 'fin' && semana?.meta && <div className="semana-fin">{(semana.esta || 0) >= semana.meta
           ? <><Ico n="i_hecho"/> <b>Meta de la semana cumplida</b> · {semana.esta} de {semana.meta} días{semana.racha > 0 ? <><br/><span style={{ color: '#C0601A' }}><Ico n="i_racha"/> {semana.racha} {semana.racha === 1 ? 'semana' : 'semanas'} seguidas</span></> : null}</>
           : <>Llevas <b>{semana.esta} de {semana.meta}</b> días esta semana. ¡Te {semana.meta - semana.esta === 1 ? 'queda 1' : `quedan ${semana.meta - semana.esta}`}!</>}</div>}
+        {fase === 'fin' && verifica && <Consejos ejercicios={ejercicios} res={res} pref={pref!}/>}
         {fase === 'fin' && <EsfuerzoElegir entrenoId={eid}/>}
         {fase === 'fin' && guardable && <GuardarSesion ids={ejercicios.map(e => e.id)}/>}
         {fase === 'fin' && <button type="button" className="capp-boton secundario revisa" onClick={() => setFase('revisar')}><Ico n="i_nota"/> Revisa tu entreno</button>}
@@ -186,7 +196,7 @@ export default function Entrenando({ nombre, ejercicios, ultimo, logo, onTermina
   if (fase === 'descanso') return (
     <div className="capp-entr descanso">
       <p>Descansa</p>
-      <div className="reloj" style={{ background: `conic-gradient(#F2B33D ${(quedan / DESCANSO) * 360}deg, rgba(255,255,255,.14) 0)` }}><span>{mmss(quedan)}</span></div>
+      <div className="reloj" style={{ background: `conic-gradient(#F2B33D ${Math.min(1, quedan / descT) * 360}deg, rgba(255,255,255,.14) 0)` }}><span>{mmss(quedan)}</span></div>
       <p className="suave">Bebe agua y respira 🙂</p>
       <div className="dos">
         <button type="button" onClick={() => setQuedan(q => q + 15)}>+15 s</button>
@@ -211,7 +221,7 @@ export default function Entrenando({ nombre, ejercicios, ultimo, logo, onTermina
       <div className="nom"><h2>{e.nombre}</h2><p>{nombre} · {pauta}</p></div>
 
       {fase === 'rir' ? <div className="rir">
-        <RirElegir valor={r.rir} onCambio={v => poner(res.map((x, k) => k === i ? { ...x, rir: v } : x))}/>
+        <RirElegir max={7} valor={r.rir} onCambio={v => poner(res.map((x, k) => k === i ? { ...x, rir: v } : x))}/>
         {error && <p className="error">{error}</p>}
         <button type="button" className="capp-boton" onClick={() => siguiente()}>{i + 1 < ejercicios.length ? 'Siguiente ejercicio ›' : 'Terminar la sesión'}</button>
       </div> : <>
@@ -248,4 +258,14 @@ function GuardarSesion({ ids }: { ids: string[] }) {
   if (!abierto) return <button type="button" className="capp-boton dorado" onClick={() => setAbierto(true)}><Ico n="i_corazon"/> ¿Te ha gustado? Guarda esta sesión</button>
   return <div className="capp-guardar-ses"><input className="capp-campo" value={nom} onChange={e => setNom(e.target.value)} maxLength={80} aria-label="Nombre de la sesión"/>
     <button type="button" className="capp-boton" onClick={guardar}>Guardar en mis sesiones</button>{ok === false && <small>No se ha podido guardar. Prueba otra vez.</small>}</div>
+}
+
+/** ¿LLEGASTE AL ESTÍMULO? (22 dic): un consejo por ejercicio con las repes que le quedaban. */
+function Consejos({ ejercicios, res, pref }: { ejercicios: EjEntreno[], res: Resultado[], pref: PrefEst }) {
+  const l = ejercicios.map((e, k) => ({ e, r: res[k] })).filter(x => x.r?.hecho && x.e.cap)
+  if (!l.length) return null
+  return <div className="capp-consejos"><h4>¿Llegaste al estímulo?</h4>
+    {l.map(({ e, r }) => { const c = consejo(e.cap, r.rir, pref); return <div key={e.id} className={c.ok === true ? 'ok' : c.ok === false ? 'no' : ''}>
+      <b>{e.nombre}</b><small>{CAPS.find(x => x[0] === e.cap)?.[1]}{r.rir != null ? ` · te quedaban ${r.rir >= 7 ? '7 o más' : r.rir}` : ''}</small><p>{c.t}</p></div> })}
+  </div>
 }
