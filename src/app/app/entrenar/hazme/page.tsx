@@ -1,6 +1,6 @@
 'use client'
 import { useEffect, useMemo, useState } from 'react'
-import { limpiaAjuste, type Ajuste } from '../../AjustesEntreno'
+import { limpiaAjuste, resumenAjuste, type Ajuste } from '../../AjustesEntreno'
 import { ESTR_DEFECTO, type EstrCfg } from '../../Estructura'
 import { faseDe, semanaDe, type MiReto } from '../../retos/datos'
 import type { Forma } from '@/lib/forma'
@@ -160,30 +160,30 @@ export default function Hazme() {
     </main>
   )
 
-  const chip = (on: boolean, t: string, f: () => void) => <button key={t} type="button" className={on ? 'on' : ''} onClick={f}>{t}</button>
+  /* HAZME UNA SESIÓN = ELEGIR UNO DE TUS AJUSTES (Manu, 22 dic): sin volver a preguntar
+     dónde, material ni nada; para cambiar algo, a «Ajustar mi entrenamiento». Si no hay
+     ajustes, se invita a crearlos. Más adelante, también «por objetivos». */
+  const elegido = ajustes.find(a => a.id === ajOn) || null
   return (
-    <main className="capp-col capp-hazme" style={{ paddingBottom: 120 }}>
+    <main className="capp-col capp-hazme capp-hazme2" style={{ paddingBottom: 120 }}>
       <a href="/app/casa" className="capp-volver">‹ Volver</a>
       <header className="capp-hola"><small>Entrenar</small><h1>Hazme una sesión</h1></header>
-      {ajustes.length > 0 && <><h4>Mis ajustes</h4><div className="capp-ajchips">{ajustes.map(a => <button key={a.id} type="button" className={ajOn === a.id ? 'on' : ''} onClick={() => usarAjuste(a)}>{a.nombre}</button>)}</div></>}
-      {mis && !ajustes.length && <label className="capp-mis"><input type="checkbox" checked={usarMis} onChange={e => setUsarMis(e.target.checked)}/>
-        <span><b>Usar mis medidas</b><small>{[mis.minutos ? minTxt(mis.minutos) : null, mis.material.length ? mis.material.join(', ') : 'sin material'].filter(Boolean).join(' · ')}</small></span></label>}
-      {/* EN ORDEN (21 dic): dónde → si es en casa, su material justo debajo → tiempo →
-          qué trabajar → intensidad. Todo más pequeño y sin emojis. */}
-      <h4>¿Dónde vas a entrenar?</h4>
-      <div className="grande">
-        {chip(ped.donde === 'casa', 'En casa', () => setPed(p => ({ ...p, donde: 'casa' })))}
-        {chip(ped.donde === 'gimnasio', 'En el gimnasio', () => setPed(p => ({ ...p, donde: 'gimnasio' })))}
-      </div>
-      {/* LOS TRES MANDOS DE «ENTRENA YA» (22 dic): tiempo, estrellas y cardio en un bloque. */}
-      <Mandos3 min={ped.minutos} est={ped.estrellas || 3} cardio={!!ped.cardio} onMin={m => { setUsarMis(false); setAjOn(null); setPed(p => ({ ...p, minutos: m })) }}
-        onEst={n => { setAjOn(null); setPed(p => ({ ...p, estrellas: n, intensidad: intensidadDe(n) })) }} onCardio={c => { setAjOn(null); setPed(p => ({ ...p, cardio: c })) }}/>
-      {/* LOS CUATRO CUADRADOS (22 dic): material, músculos, movimientos y estímulo. */}
-      <Cuadros4 op={op} gimnasio={ped.donde === 'gimnasio'} val={{ material: matNom, musculos: ped.musculos || [], movs: ped.movs || [], sinEst: ped.sinEst || [] }}
-        onCambio={v => { setAjOn(null); if (v.material) { setUsarMis(false); setMatNom(v.material) } setPed(p => ({ ...p, ...v, material: v.material ? materialPedido(v.material) : p.material })) }}
-        onGuardarMaterial={l => { supabase.rpc('app_guardar_prefs_casa', { material: l, minutos: ped.minutos, veces: null }) }}/>
+      <div className="modos"><span className="on">Por mis ajustes</span><span className="pronto">Por objetivos · pronto</span></div>
+      {!ajustes.length ? <div className="vacio">
+        <b>Crea tus ajustes para entrenar a tu medida</b>
+        <p>Guarda tus formas de entrenar (por ejemplo, «30 min en casa sin material» o «1 h en el gimnasio con cardio») y aquí solo tendrás que elegir una.</p>
+        <a href="/app/casa?abre=ajustes" className="capp-boton">Crear mis ajustes</a>
+      </div> : <>
+        <p className="int">Elige uno de tus ajustes y te montamos la sesión.</p>
+        <div className="capp-ajustes">{ajustes.map(a => <button key={a.id} type="button" className={`capp-mia capp-aj-${a.donde} ${ajOn === a.id ? 'sel' : ''}`} onClick={() => usarAjuste(a)}>
+          <Ico n={a.donde === 'gimnasio' ? 'i_centro' : 'i_casa'}/>
+          <span><b>{a.nombre}</b><small>{resumenAjuste(a)}</small></span>
+          <i className="radio" aria-hidden/>
+        </button>)}</div>
+        <a href="/app/casa?abre=ajustes" className="editar">Cambiar o crear ajustes ›</a>
+      </>}
       {aviso && <p className="aviso">{aviso}</p>}
-      <div className="capp-pie-fijo"><button type="button" className="capp-boton" onClick={() => hacer()}><Ico n="i_brillo"/> Hazme la sesión</button></div>
+      {ajustes.length > 0 && <div className="capp-pie-fijo"><button type="button" className="capp-boton" disabled={!elegido} onClick={() => hacer()}><Ico n="i_brillo"/> {elegido ? 'Hazme la sesión' : 'Elige un ajuste'}</button></div>}
     </main>
   )
 }

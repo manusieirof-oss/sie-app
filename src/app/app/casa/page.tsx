@@ -48,6 +48,8 @@ export default function EnCasa() {
      casa» ni «A distancia». Arriba lo de hoy, una vez; debajo Sesiones, Meta, Servicios y
      Ajustes. ?v=meta (o servicios, ajustes) abre directamente esa. */
   const [abre, setAbre] = useState<string | null>(null)
+  // ?abre=ajustes (desde «Hazme una sesión»): abre «Ajustar mi entrenamiento».
+  useEffect(() => { const m = window.location.search.match(/[?&]abre=(\w+)/); if (m) setAbre(m[1]) }, [])
   type Pest = 'sesiones' | 'meta' | 'servicios' | 'ajustes'
   const [pest, setPest] = useState<Pest>(() => { try { const v = new URLSearchParams(window.location.search).get('v'); return (['meta', 'servicios', 'ajustes'].includes(v || '') ? v : 'sesiones') as Pest } catch { return 'sesiones' } })
   const cargar = () => rpc('app_mi_casa').then(({ data }) => setD(data ?? null))
