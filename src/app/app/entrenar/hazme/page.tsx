@@ -1,5 +1,5 @@
 'use client'
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { limpiaAjuste, resumenAjuste, type Ajuste } from '../../AjustesEntreno'
 import { ESTR_DEFECTO, type EstrCfg } from '../../Estructura'
 import { faseDe, semanaDe, type MiReto } from '../../retos/datos'
@@ -36,6 +36,8 @@ export default function Hazme() {
   // Mis ajustes guardados (Ajustar mi entrenamiento): se elige uno y lo rellena todo.
   const [ajustes, setAjustes] = useState<Ajuste[]>([])
   const [ajOn, setAjOn] = useState<string | null>(null)
+  const [modo, setModo] = useState(0)
+  const x0 = useRef<number | null>(null)
   useEffect(() => { supabase.rpc('app_mis_ajustes').then(({ data, error }) => { if (!error) setAjustes(((data as any[]) || []).map(limpiaAjuste)) }) }, [])
   function usarAjuste(a: Ajuste) {
     setAjOn(a.id || null); setUsarMis(false); setMatNom(a.material || []); setForma({ verificar: a.verificar, descansos: a.descansos, estructura: a.estructura, estr: a.estr })
@@ -164,12 +166,18 @@ export default function Hazme() {
      dónde, material ni nada; para cambiar algo, a «Ajustar mi entrenamiento». Si no hay
      ajustes, se invita a crearlos. Más adelante, también «por objetivos». */
   const elegido = ajustes.find(a => a.id === ajOn) || null
+  // Como en Progreso (22 dic): «Por mis ajustes» y «Por objetivos», pasando con flechas, puntos o deslizando.
+  const MODOS = ['Por mis ajustes', 'Por objetivos']
+  const pasa = (k: number) => setModo(m => (m + k + MODOS.length) % MODOS.length)
   return (
     <main className="capp-col capp-hazme capp-hazme2" style={{ paddingBottom: 120 }}>
       <a href="/app/casa" className="capp-volver">‹ Volver</a>
-      <header className="capp-hola"><small>Entrenar</small><h1>Hazme una sesión</h1></header>
-      <div className="modos"><span className="on">Por mis ajustes</span><span className="pronto">Por objetivos · pronto</span></div>
-      {!ajustes.length ? <div className="vacio">
+      <header className="capp-hola" style={{ paddingBottom: 8 }}><small>Entrenar</small><h1>Hazme una sesión</h1></header>
+      <div className="pv-cab" onTouchStart={e => { x0.current = e.touches[0].clientX }} onTouchEnd={e => { if (x0.current == null) return; const dx = e.changedTouches[0].clientX - x0.current; x0.current = null; if (Math.abs(dx) > 50) pasa(dx < 0 ? 1 : -1) }}>
+        <button type="button" onClick={() => pasa(-1)} aria-label="Anterior">‹</button><h2>{MODOS[modo]}</h2><button type="button" onClick={() => pasa(1)} aria-label="Siguiente">›</button></div>
+      <div className="pv-puntos">{MODOS.map((_, k) => <i key={k} className={k === modo ? 'on' : ''} onClick={() => setModo(k)}/>)}</div>
+      {modo === 1 ? <div className="vacio"><b>Próximamente</b><p>La app te propondrá sesiones según tus objetivos y tu nivel de «¿En qué forma estás?».</p></div>
+      : !ajustes.length ? <div className="vacio">
         <b>Crea tus ajustes para entrenar a tu medida</b>
         <p>Guarda tus formas de entrenar (por ejemplo, «30 min en casa sin material» o «1 h en el gimnasio con cardio») y aquí solo tendrás que elegir una.</p>
         <a href="/app/casa?abre=ajustes" className="capp-boton">Crear mis ajustes</a>
@@ -183,7 +191,7 @@ export default function Hazme() {
         <a href="/app/casa?abre=ajustes" className="editar">Cambiar o crear ajustes ›</a>
       </>}
       {aviso && <p className="aviso">{aviso}</p>}
-      {ajustes.length > 0 && <div className="capp-pie-fijo"><button type="button" className="capp-boton" disabled={!elegido} onClick={() => hacer()}><Ico n="i_brillo"/> {elegido ? 'Hazme la sesión' : 'Elige un ajuste'}</button></div>}
+      {modo === 0 && ajustes.length > 0 && <div className="capp-pie-fijo"><button type="button" className="capp-boton" disabled={!elegido} onClick={() => hacer()}><Ico n="i_brillo"/> {elegido ? 'Hazme la sesión' : 'Elige un ajuste'}</button></div>}
     </main>
   )
 }

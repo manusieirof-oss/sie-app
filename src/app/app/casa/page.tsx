@@ -159,15 +159,15 @@ export default function EnCasa() {
             {/* MIS SESIONES, más compactas y cada una con su color (21 dic). */}
             {mias.map((s: any, k: number) => (
               <div key={s.id}>
-              <div className="capp-mia" style={{ borderLeftColor: ['#F2B33D', '#8FC5A6', '#E0894A', '#A9B6D8', '#C792C8'][k % 5] }}>
-                <span><b>{s.nombre}</b><small><Ico n="i_cronometro"/> unos {Math.max(1, (s.ejercicios || []).length * 2)} min · {(s.ejercicios || []).length} ejercicios
-                  {(s.dias || []).length > 0 && <> · <Ico n="i_calendario"/> {(s.dias as number[]).map(x => DIAS[x - 1]).join(' ')}{s.hora ? ` ${s.hora}` : ''}</>}</small></span>
-                {/* Botones en fila (22 dic): la tarjeta ocupa menos de alto; ⓘ abre su info e historial. */}
-                <span className="acc fila">
-                <button type="button" className="prog" aria-label="Información" onClick={() => setInfoSes(s)}>i</button>
-                <button type="button" className={`prog ${progSes === s.id ? "on" : ""}`} aria-label="Ponerla en tu calendario" onClick={() => setProgSes(progSes === s.id ? null : s.id)}><Ico n="i_calendario"/></button>
-                <Link href={`/app/entrenar/sesion?id=${s.id}`} className="cambiar" aria-label="Cambiar">✎</Link>
-                <Link href={`/app/entrenar/hacer?de=${s.id}`} className="hacer" aria-label="Hacerla ahora">▶</Link>
+              {/* MIS SESIONES (22 dic): el nombre; debajo lo justo (min · ejercicios · días); y los botones en fila abajo. */}
+              <div className="capp-mia capp-mia3" style={{ borderLeftColor: ['#F2B33D', '#8FC5A6', '#E0894A', '#A9B6D8', '#C792C8'][k % 5] }}>
+                <b>{s.nombre}</b>
+                <small>{[`${Math.max(1, (s.ejercicios || []).length * 2)} min`, `${(s.ejercicios || []).length} ejercicios`, (s.dias || []).length ? `${(s.dias as number[]).map(x => DIAS[x - 1]).join(' ')}${s.hora ? ` ${s.hora}` : ''}` : null].filter(Boolean).join(' · ')}</small>
+                <span className="bots">
+                  <button type="button" onClick={() => setInfoSes(s)}><Ico n="i_nota"/> Info</button>
+                  <button type="button" className={progSes === s.id ? 'on' : ''} onClick={() => setProgSes(progSes === s.id ? null : s.id)}><Ico n="i_calendario"/> Días</button>
+                  <Link href={`/app/entrenar/sesion?id=${s.id}`}>✎ Editar</Link>
+                  <Link href={`/app/entrenar/hacer?de=${s.id}`} className="hacer">▶ Hacer</Link>
                 </span>
               </div>
               {/* PROGRAMARLA (21 dic): qué días y a qué hora; sale en tu agenda de arriba. */}
