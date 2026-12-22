@@ -1,6 +1,7 @@
 'use client'
 import { CAPS_ORDEN, EJES, LADOS, textoAjuste, type AjusteEj } from '@/lib/dosisCap'
 import Rueda from '../../Rueda'
+import { FormaDos } from '../../AjustesEntreno'
 import { Suspense, useEffect, useMemo, useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { supabase } from '@/lib/supabase'
@@ -19,6 +20,7 @@ function Editor() {
   const [lista, setLista] = useState<({ id: string, parte: Parte } & AjusteEj)[]>([])
   // Ajustar un ejercicio (22 dic): objetivo, lado y ejecución; las series y reps salen solas.
   const [ajEj, setAjEj] = useState<number | null>(null)
+  const [forma, setForma] = useState({ verificar: false, descansos: false })
   const ponAj = (i: number, a: AjusteEj) => setLista(l => l.map((x, z) => z === i ? { ...x, ...a } : x))
   const [eligiendo, setEligiendo] = useState<Parte | false>(false)
   const [buscar, setBuscar] = useState('')
@@ -32,7 +34,7 @@ function Editor() {
     supabase.rpc('app_biblioteca').then(({ data }) => setBib(data || []))
     if (id) supabase.rpc('app_mis_sesiones').then(({ data }) => {
       const s = (data || []).find((x: any) => x.id === id)
-      if (s) { setNombre(s.nombre); setLista((s.ejercicios || []).map((e: string, k: number) => ({ id: e, parte: (s.partes || [])[k] || 'principal', ...((s.ajustes || [])[k] || {}) }))) }
+      if (s) { setForma({ verificar: !!s.verificar, descansos: !!s.descansos }); setNombre(s.nombre); setLista((s.ejercicios || []).map((e: string, k: number) => ({ id: e, parte: (s.partes || [])[k] || 'principal', ...((s.ajustes || [])[k] || {}) }))) }
     })
   }, [id])
 
@@ -53,6 +55,7 @@ function Editor() {
     // Sin el SQL de las partes (app-73), como antes: solo la lista.
     if (error) ({ data } = await supabase.rpc('app_guardar_sesion', { sid: id, nom: nombre, ejs: items.map(x => x.id) }))
     setGuardando(false)
+    if (data) await supabase.rpc('app_sesion_forma', { sid: data, ver: forma.verificar, des: forma.descansos })
     if (data) router.push('/app/casa')
   }
   async function borrar() {
@@ -70,6 +73,7 @@ function Editor() {
       <div className="capp-casa-tiempo"><Ico n="i_cronometro"/> Te llevará unos <b>{Math.max(1, lista.length * 2)} min</b>{lista.length ? ` · ${lista.length} ${lista.length === 1 ? 'ejercicio' : 'ejercicios'}` : ''}</div>
       <input className="capp-campo" value={nombre} onChange={e => setNombre(e.target.value)} placeholder="Ponle nombre (p. ej. Piernas en casa)" maxLength={80}/>
 
+      <FormaDos v={forma} onCambio={f => setForma(x => ({ ...x, ...f }))}/>
       {/* LAS TRES PARTES (21 dic): calentamiento, parte principal y vuelta a la calma. */}
       {PARTES.map(([k, t]) => { const xs = lista.map((x, i) => ({ x, i })).filter(o => o.x.parte === k)
         return <section key={k} className="capp-sec capp-parte">

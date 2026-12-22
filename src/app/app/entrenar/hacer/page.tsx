@@ -1,5 +1,5 @@
 'use client'
-import { CAP_DEFECTO, EJES, dosisPref, limpiaPref, textoAjuste, type PrefEst } from '@/lib/dosisCap'
+import { CAP_DEFECTO, EJES, dosisPref, prefDe, textoAjuste, type PrefEst } from '@/lib/dosisCap'
 import { RirElegir, EsfuerzoElegir } from '../../Feedback'
 import { Suspense, useEffect, useMemo, useState } from 'react'
 import Entrenando, { type EjEntreno, type Resultado, type SerieHecha } from '../../Entrenando'
@@ -48,9 +48,11 @@ function Hacer() {
         setNombre('Tu sesión de hoy')
         setItems(ejsHoy.split(',').filter(id => porId[id]).map(id => ({ id, nombre: porId[id].nombre, imagen: porId[id].imagen, medida: porId[id].medida, hecho: false, series: [{}] })))
       } else {
-        const { data: pr } = await supabase.rpc('app_mi_pref_estimulo'); const pf = limpiaPref(pr); setPref(pf)
+        // Las dos casillas son de la sesión; la tabla de cada estímulo, del centro (22 dic).
+        const { data: tb } = await supabase.rpc('app_tabla_estimulos')
         const { data } = await supabase.rpc('app_mis_sesiones')
         const s = (data || []).find((x: any) => x.id === de)
+        const pf = prefDe(s, tb); setPref(pf)
         setNombre(s?.nombre || 'Mi sesión')
         // Con su objetivo, lado y ejecución (Crear mi sesión): las series y reps salen de ahí.
         setItems((s?.ejercicios || []).map((id: string, k: number) => ({ id, k })).filter(({ id }: any) => porId[id]).map(({ id, k }: any) => {

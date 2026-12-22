@@ -180,13 +180,16 @@ export function montarHazme(p: Preparado, ped: Pedido, semilla: number): EjHazme
   const trabajadas = new Set(out.flatMap(e => p.cat.find(c => c.id === e.id)?.zonas || []))
   const cal = base.filter(c => c.int.some(i => CALENTAR.includes(i)) && esf(c) <= 3)
   const calZ = cal.filter(c => c.zonas.some(z => trabajadas.has(z)))
+  // Si eligió músculos o movimientos (22 dic), primero los que preparan justo eso.
+  const calS = sel.length ? cal.filter(c => sel.some(i => tiene(c, i))) : []
   const calentar: EjHazme[] = []
-  for (let k = 0; k < nCal; k++) { const e = coger(calZ.length ? calZ : cal, 'calentar') || coger(cal, 'calentar'); if (e) calentar.push(e) }
+  for (let k = 0; k < nCal; k++) { const e = coger(calS, 'calentar') || coger(calZ.length ? calZ : cal, 'calentar') || coger(cal, 'calentar'); if (e) calentar.push(e) }
   // VUELTA A LA CALMA: estirar lo trabajado.
   const est = base.filter(c => c.int.includes('est'))
   const estZ = est.filter(c => c.zonas.some(z => trabajadas.has(z)))
+  const estS = sel.length ? est.filter(c => sel.some(i => tiene(c, i))) : []
   const calma: EjHazme[] = []
-  for (let k = 0; k < nCalma; k++) { const e = coger(estZ.length ? estZ : est, 'calma') || coger(est, 'calma'); if (e) calma.push(e) }
+  for (let k = 0; k < nCalma; k++) { const e = coger(estS, 'calma') || coger(estZ.length ? estZ : est, 'calma') || coger(est, 'calma'); if (e) calma.push(e) }
   return [...calentar, ...out, ...calma]
 }
 

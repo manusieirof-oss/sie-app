@@ -1760,3 +1760,7 @@ html:has(.capp),html:has(.capp) body{height:auto;min-height:100%}
 .capp-rueda .rodillo::-webkit-scrollbar{display:none}
 .capp-rueda .rodillo button{display:block;width:100%;height:30px;border:0;background:none;scroll-snap-align:center;font:600 12px inherit;font-family:inherit;color:#8A9391;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 3px}
 .capp-rueda .rodillo button.on{color:var(--tinta);font-weight:800;font-size:12.5px}
+/* Ajustes guardados como «Mis sesiones» (22 dic) */
+.capp-aj-casa{border-left-color:#3F8F95!important}.capp-aj-gimnasio{border-left-color:#7A5BA6!important}
+.capp-ajustes .capp-mia>.capp-ico{width:26px;height:26px;flex:none}
+.capp-ajustes .capp-mia small{display:block;white-space:normal;line-height:1.3}

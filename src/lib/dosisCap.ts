@@ -36,6 +36,10 @@ export const TABLA_DEFECTO: Record<string, FilaEst> = {
   fuerza: { reps: 4, rirMin: 1, rirMax: 3, descanso: 180 },
 }
 export const PREF_DEFECTO: PrefEst = { verificar: false, descansos: false, tabla: TABLA_DEFECTO }
+/** La tabla del centro (Ajustes › Entrenador, clave 'app_estimulos') sobre la de siempre. */
+export const tablaDe = (t: any): Record<string, FilaEst> => Object.fromEntries(Object.keys(TABLA_DEFECTO).map(k => [k, { ...TABLA_DEFECTO[k], ...(t?.[k] || {}) }]))
+/** Lo de un ajuste o una sesión (las dos casillas) con la tabla del centro. */
+export const prefDe = (f: { verificar?: boolean, descansos?: boolean } | null | undefined, tabla: any): PrefEst => ({ verificar: !!f?.verificar, descansos: !!f?.descansos, tabla: tablaDe(tabla) })
 export const limpiaPref = (p: any): PrefEst => ({ verificar: !!p?.verificar, descansos: !!p?.descansos,
   tabla: Object.fromEntries(Object.keys(TABLA_DEFECTO).map(k => [k, { ...TABLA_DEFECTO[k], ...(p?.tabla?.[k] || {}) }])) })
 /** Series y reps de un estímulo con la tabla del cliente (si la tiene). */

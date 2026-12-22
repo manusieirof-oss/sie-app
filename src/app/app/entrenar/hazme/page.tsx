@@ -7,7 +7,7 @@ import { animacionDe, resolverEtiquetas } from '@/lib/anim3d/asignar'
 import { prepararCatalogo, montarHazme, cambiarUno, intensidadDe, materialPedido, type Pedido, type EjHazme, type Preparado } from '@/lib/hazmeSesion'
 import Ico from '../../Ico'
 import { Mandos3, minTxt } from '../../Mandos'
-import { dosisPref, limpiaPref, type PrefEst } from '@/lib/dosisCap'
+import { dosisPref, prefDe, type PrefEst } from '@/lib/dosisCap'
 import { Cuadros4, useOpciones } from '../../ElegirEntreno'
 
 // «HAZME UNA SESIÓN»: elige dónde, cuánto tiempo, qué trabajar, su material y cómo de
@@ -35,7 +35,7 @@ export default function Hazme() {
   const [ajOn, setAjOn] = useState<string | null>(null)
   useEffect(() => { supabase.rpc('app_mis_ajustes').then(({ data, error }) => { if (!error) setAjustes(((data as any[]) || []).map(limpiaAjuste)) }) }, [])
   function usarAjuste(a: Ajuste) {
-    setAjOn(a.id || null); setUsarMis(false); setMatNom(a.material || [])
+    setAjOn(a.id || null); setUsarMis(false); setMatNom(a.material || []); setForma({ verificar: a.verificar, descansos: a.descansos })
     setPed(p => ({ ...p, donde: a.donde, sinEst: a.sinEst, minutos: a.minutos, estrellas: a.estrellas, intensidad: intensidadDe(a.estrellas), cardio: a.cardio, material: materialPedido(a.material), musculos: a.musculos, movs: a.movs }))
   }
   useEffect(() => { supabase.rpc('app_mi_casa').then(({ data }) => { const p = (data as any)?.prefs; if (p && ((p.material || []).length || p.minutos)) setMis({ material: p.material || [], minutos: p.minutos ?? null }) }) }, [])
@@ -56,8 +56,11 @@ export default function Hazme() {
   }, [])
   const prep: Preparado | null = useMemo(() => datos ? prepararCatalogo(datos) : null, [datos])
   const op = useOpciones(datos?.etiquetas)
-  const [pref, setPref] = useState<PrefEst | null>(null)
-  useEffect(() => { supabase.rpc('app_mi_pref_estimulo').then(({ data, error }) => setPref(error ? null : limpiaPref(data))) }, [])
+  // Las dos casillas vienen del ajuste elegido; la tabla de cada estímulo, del centro (22 dic).
+  const [tabla, setTabla] = useState<any>({})
+  useEffect(() => { supabase.rpc('app_tabla_estimulos').then(({ data, error }) => { if (!error) setTabla(data || {}) }) }, [])
+  const [forma, setForma] = useState<{ verificar: boolean, descansos: boolean } | null>(null)
+  const pref: PrefEst | null = useMemo(() => forma ? prefDe(forma, tabla) : null, [forma, tabla])
   const res = useMemo(() => resolverEtiquetas(datos?.etiquetas || []), [datos])
 
   const alterna = (k: 'zonas' | 'material', v: string) => setPed(p => {
@@ -68,7 +71,10 @@ export default function Hazme() {
   function hacer(s = semilla) {
     if (!prep) return
     const l = montarHazme(prep, ped, s)
-    setLista(l); setAviso(l.length ? '' : 'Con lo que has elegido no encontramos ejercicios. Prueba con más material o más zonas.')
+    // Solo de lo elegido: si hay pocos, la sesión sale más corta y se avisa (no se rellena con otros).
+    const nPri = l.filter(x => x.parte === 'principal').length, pide = Math.max(2, Math.round(ped.minutos * 0.7 / 4))
+    setLista(l); setAviso(!l.length ? 'Con lo que has elegido no encontramos ejercicios. Prueba con más material o más zonas.'
+      : nPri < pide && ((ped.musculos || []).length || (ped.movs || []).length) ? `Con lo que has elegido solo hay ${nPri} ${nPri === 1 ? 'ejercicio' : 'ejercicios'} para la parte principal: la sesión sale más corta. Añade más músculos, movimientos o material si quieres más.` : '')
   }
   async function guardarEnMias() {
     if (!lista?.length) return

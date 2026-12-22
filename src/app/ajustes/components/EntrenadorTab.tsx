@@ -1,4 +1,5 @@
 'use client'
+import EstimulosApp from './EstimulosApp'
 import { useState } from 'react'
 import { Ic } from '@/lib/icons'
 import { ESTILO_DEFECTO } from '@/lib/estiloEntreno'
@@ -34,6 +35,7 @@ export default function EntrenadorTab({ ajustes, set }: { ajustes: Record<string
   return (
     <div style={{ display: 'grid', gap: 14 }}>
       <MetodosCard ajustes={ajustes} set={set}/>
+      <EstimulosApp ajustes={ajustes} set={set}/>
       <div className="card">
         <div className="card-title" style={{ justifyContent: 'space-between' }}>
           <span className="ct-l"><Ic name="fuerza"/> Intensidades</span>
