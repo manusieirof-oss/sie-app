@@ -85,9 +85,9 @@ function Editor() {
                   <button type="button" aria-label="Quitar" onClick={() => setLista(l => l.filter((_, z) => z !== i))}>✕</button>
                 </span>
                 {ajEj === i && k === 'principal' && <div className="capp-ajej">
-                  <label>Objetivo<select value={x.cap || ''} onChange={ev => ponAj(i, { cap: ev.target.value || null })}><option value="">Normal</option>{CAPS.map(([v, t]) => <option key={v} value={v}>{t}</option>)}</select></label>
+                  <label>Objetivo<select value={x.cap || 'hiper'} onChange={ev => ponAj(i, { cap: ev.target.value })}>{CAPS.map(([v, t]) => <option key={v} value={v}>{t}</option>)}</select></label>
                   <label>Lado<select value={x.lado || ''} onChange={ev => ponAj(i, { lado: ev.target.value || null })}><option value="">Como sea</option>{LADOS.map(v => <option key={v} value={v}>{v}</option>)}</select></label>
-                  <label>Ejecución<select value={x.eje || ''} onChange={ev => ponAj(i, { eje: ev.target.value || null })}><option value="">Normal</option>{EJES.map(([v, t]) => <option key={v} value={v}>{t}</option>)}</select></label>
+                  <label>Ejecución<select value={x.eje || 'conc'} onChange={ev => ponAj(i, { eje: ev.target.value })}>{EJES.map(([v, t]) => <option key={v} value={v}>{t}</option>)}</select></label>
                 </div>}
               </li>) })}
           </ul>}

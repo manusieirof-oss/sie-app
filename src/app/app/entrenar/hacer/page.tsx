@@ -53,9 +53,10 @@ function Hacer() {
         // Con su objetivo, lado y ejecución (Crear mi sesión): las series y reps salen de ahí.
         setItems((s?.ejercicios || []).map((id: string, k: number) => ({ id, k })).filter(({ id }: any) => porId[id]).map(({ id, k }: any) => {
           const a = (s?.ajustes || [])[k] || {}, pt = /tiempo/.test(porId[id].medida || ''), d = dosisCap(a.cap, pt), ej = EJES.find(e => e[0] === a.eje)?.[1]
-          const hay = a.cap || a.lado || a.eje
+          // Siempre con objetivo: si no lo eligió, hipertrofia; en calentamiento y calma, lo suyo.
+          const pri = ((s?.partes || [])[k] || 'principal') === 'principal'
           return { id, nombre: porId[id].nombre, imagen: porId[id].imagen, medida: porId[id].medida, hecho: false, series: [{}],
-            ...(hay ? { pauta: textoAjuste(a, pt), plan: { series: d.series, reps: d.reps, tiempo: d.segundos, lado: a.lado || undefined, regimen: ej } } : {}) }
+            ...(pri ? { pauta: textoAjuste(a, pt), plan: { series: d.series, reps: d.reps, tiempo: d.segundos, lado: a.lado || undefined, regimen: ej || 'Concéntrico' } } : {}) }
         }))
       }
     })()
