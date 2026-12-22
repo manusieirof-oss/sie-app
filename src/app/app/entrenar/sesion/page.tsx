@@ -83,7 +83,7 @@ function Editor() {
               <li key={x.id + k}>
                 <span className="img">{e?.imagen ? <img src={e.imagen} alt=""/> : null}</span>
                 {k === 'principal' ? <button type="button" className="nom" onClick={() => setAjEj(ajEj === i ? null : i)}>
-                  <b>{e?.nombre || '…'}</b><small>{textoAjuste(x, /tiempo/.test(e?.medida || ''))} ✎</small></button> : <b>{e?.nombre || '…'}</b>}
+                  <b>{e?.nombre || '…'}</b><small className="chipaj">{textoAjuste(x, /tiempo/.test(e?.medida || ''))} <i>{ajEj === i ? '▴' : 'Cambiar ▾'}</i></small></button> : <b>{e?.nombre || '…'}</b>}
                 <span className="acc">
                   <button type="button" aria-label="Subir" onClick={() => mover(i, -1)}>↑</button>
                   <button type="button" aria-label="Bajar" onClick={() => mover(i, 1)}>↓</button>
