@@ -165,6 +165,8 @@ export default function InicioApp() {
           {(opc?.solo_app || prox || casaSig) && <p className="toca">{opc?.solo_app && !prox && !casaSig ? 'Toca la entrada para empezar' : 'Toca la entrada para ver lo siguiente'}</p>}
           {/* TU ENTRENO DE HOY, desde el inicio: entrar en la app y un toque (Manu y Blanca, 19 dic). */}
           <Link href="/app/entrenar/hoy" className="capp-ini-ya"><Ico n="i_rayo"/> Entrena ya</Link>
+          {/* RETOS (22 dic): planes de varias semanas de los entrenadores. */}
+          <Link href="/app/retos" className="capp-ini-retos"><span aria-hidden>🏁</span><span><b>Retos</b><small>Planes de varias semanas de tus entrenadores</small></span><i>›</i></Link>
         </div>
 
         {abajo.length > 0 && <div className="capp-ini-abajo" style={{ gridTemplateColumns: `repeat(${abajo.length}, minmax(0, 1fr))` }}>{abajo}</div>}

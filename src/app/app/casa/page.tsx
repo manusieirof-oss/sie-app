@@ -1,4 +1,5 @@
 'use client'
+import { tocaReto, type MiReto } from '../retos/datos'
 import Entrenando, { type EjEntreno, type Resultado, type SerieHecha } from '../Entrenando'
 import { useEffect, useMemo, useState } from 'react'
 import { supabase } from '@/lib/supabase'
@@ -192,6 +193,8 @@ function AgendaSemana({ d, mias = [], logo, onEmpezar }: { d: any, mias?: any[],
   const [hechos, setHechos] = useState<{ fecha: string, donde: string }[]>([])
   const [off, setOff] = useState(0)
   const [mes, setMes] = useState(false)
+  // Su reto (sql/app-84): sus días, dentro de sus semanas.
+  const [reto, setReto] = useState<MiReto | null>(null)
   const hoyD = new Date(); hoyD.setHours(12, 0, 0, 0)
   const [sel, setSel] = useState(iso(hoyD))
   useEffect(() => {
@@ -201,6 +204,7 @@ function AgendaSemana({ d, mias = [], logo, onEmpezar }: { d: any, mias?: any[],
       else rpc('app_mi_agenda').then(({ data: d2, error: e2 }) => { if (!e2) setAgenda((d2 as any[]) || []) })
     })
     supabase.rpc('app_mi_semana').then(({ data, error }) => { if (!error) setHechos(((data as any)?.dias || [])) })
+    supabase.rpc('app_mi_reto').then(({ data, error }) => { if (!error) setReto((data as any) || null) })
   }, [])
   const diaSem = (f: Date) => ((f.getDay() + 6) % 7) + 1
   const lunes = new Date(hoyD); lunes.setDate(lunes.getDate() - (diaSem(hoyD) - 1) + off * 7)
@@ -211,11 +215,12 @@ function AgendaSemana({ d, mias = [], logo, onEmpezar }: { d: any, mias?: any[],
     const casa = OCULTAR_SESIONES || ag.some((a: any) => a.tipo === 'casa') || x < hoyD ? [] : (d.sesiones || []).filter((s: any) => (s.dias || []).includes(diaSem(x)))
     // Y las suyas que ha puesto en su calendario (Mis sesiones › 📅).
     const propias = x < hoyD ? [] : mias.filter((s: any) => (s.dias || []).includes(diaSem(x))).sort((a: any, b: any) => (a.hora || '99').localeCompare(b.hora || '99'))
-    return { centro: ag.filter((a: any) => a.tipo === 'centro'), casaAg: ag.filter((a: any) => a.tipo === 'casa'), casa, propias, hecho: hechos.some(h => h.fecha === f) }
+    const conReto = x >= hoyD && tocaReto(reto, x)
+    return { centro: ag.filter((a: any) => a.tipo === 'centro'), casaAg: ag.filter((a: any) => a.tipo === 'casa'), casa, propias, conReto, hecho: hechos.some(h => h.fecha === f) }
   }
   const Marca = () => logo ? <img src={logo} alt="" className="logo"/> : <span className="logo txt">SIE</span>
   const celda = (x: Date, peq = false) => {
-    const k = deDia(x), f = iso(x), hay = k.centro.length || k.casaAg.length || k.casa.length || k.propias.length
+    const k = deDia(x), f = iso(x), hay = k.centro.length || k.casaAg.length || k.casa.length || k.propias.length || k.conReto
     return <button key={f} type="button" className={`d ${f === sel ? 'sel' : ''} ${f === iso(hoyD) ? 'hoy' : ''} ${x < hoyD ? 'pasado' : ''}`} onClick={() => { setSel(f); setMes(false) }}>
       {!peq && <small>{['L', 'M', 'X', 'J', 'V', 'S', 'D'][diaSem(x) - 1]}</small>}<b>{x.getDate()}</b>
       <span className="ico">{k.hecho ? <em>✓</em> : hay ? <Marca/> : null}</span></button>
@@ -243,8 +248,10 @@ function AgendaSemana({ d, mias = [], logo, onEmpezar }: { d: any, mias?: any[],
             {sel === iso(hoyD) && s.partes && <button type="button" onClick={() => onEmpezar(s)}>▶</button>}</div>))}
         {kSel.propias.map((s: any) => <div key={'p' + s.id} className="it"><Ico n="i_lista"/><span><b>{s.nombre}</b><small>Tu sesión{s.hora ? ` · ${s.hora}` : ''}</small></span>
           {sel === iso(hoyD) && <Link href={`/app/entrenar/hacer?de=${s.id}`} className="ir">▶</Link>}</div>)}
+        {kSel.conReto && reto && <div className="it"><span aria-hidden style={{ fontSize: 20 }}>🏁</span><span><b>Reto · {reto.reto.titulo}</b><small>{reto.reto.minutos} min{reto.hora ? ` · ${reto.hora}` : ''}</small></span>
+          {sel === iso(hoyD) && <Link href="/app/entrenar/hazme?reto=1" className="ir">▶</Link>}</div>}
         {kSel.hecho && <div className="it"><em className="ok">✓</em><span><b>Entrenaste este día</b></span></div>}
-        {!kSel.centro.length && !kSel.casaAg.length && !kSel.casa.length && !kSel.propias.length && !kSel.hecho && <div className="libre">Día libre{sel >= iso(hoyD) ? <> · <Link href="/app/entrenar/hoy"><Ico n="i_rayo"/> Entrena ya</Link></> : null}</div>}
+        {!kSel.centro.length && !kSel.casaAg.length && !kSel.casa.length && !kSel.propias.length && !kSel.conReto && !kSel.hecho && <div className="libre">Día libre{sel >= iso(hoyD) ? <> · <Link href="/app/entrenar/hoy"><Ico n="i_rayo"/> Entrena ya</Link></> : null}</div>}
       </div>
     </section>
   )

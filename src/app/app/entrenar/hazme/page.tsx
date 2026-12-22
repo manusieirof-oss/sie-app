@@ -1,7 +1,8 @@
 'use client'
 import { useEffect, useMemo, useState } from 'react'
 import { limpiaAjuste, type Ajuste } from '../../AjustesEntreno'
-import type { EstrCfg } from '../../Estructura'
+import { ESTR_DEFECTO, type EstrCfg } from '../../Estructura'
+import { faseDe, semanaDe, type MiReto } from '../../retos/datos'
 import { supabase } from '@/lib/supabase'
 import Entrenando, { type Estructura, type EjEntreno, type Resultado, type SerieHecha } from '../../Entrenando'
 import { animacionDe, resolverEtiquetas } from '@/lib/anim3d/asignar'
@@ -77,6 +78,25 @@ export default function Hazme() {
     setLista(l); setAviso(!l.length ? 'Con lo que has elegido no encontramos ejercicios. Prueba con más material o más zonas.'
       : nPri < pide && ((ped.musculos || []).length || (ped.movs || []).length) ? `Con lo que has elegido solo hay ${nPri} ${nPri === 1 ? 'ejercicio' : 'ejercicios'} para la parte principal: la sesión sale más corta. Añade más músculos, movimientos o material si quieres más.` : '')
   }
+  /* SESIÓN DEL RETO (?reto=1, sql/app-84): se monta sola con lo que dice la fase de esta
+     semana (estímulo, zonas, estructura) y se guarda como «Reto · …» para contarla. */
+  const [reto, setReto] = useState<MiReto | null>(null)
+  useEffect(() => {
+    if (!/[?&]reto=/.test(window.location.search)) return
+    supabase.rpc('app_mi_reto').then(({ data }) => { if (data) setReto(data as any) })
+  }, [])
+  useEffect(() => {
+    if (!reto || !prep || lista) return
+    const r = reto.reto, f = faseDe(r, semanaDe(reto.inicio)), cap = f?.cap || 'hiper'
+    const p: Pedido = { donde: reto.donde, minutos: r.minutos, zonas: r.zonas?.length ? r.zonas : ['todo'],
+      material: reto.donde === 'casa' ? materialPedido(mis?.material?.length ? mis.material : ['esterilla']) : [],
+      intensidad: cap === 'fuerza' || cap === 'expl' ? 'intensa' : cap === 'hiper' ? 'media' : 'suave', cardio: r.cardio,
+      sinEst: ['fuerza', 'hiper', 'fres', 'res', 'expl'].filter(k => k !== cap).map(k => 'c:' + k), capsPri: f?.caps, musculos: [], movs: [] }
+    setPed(p)
+    if (r.estructura !== 'uno') setForma({ verificar: false, descansos: false, estructura: r.estructura as Estructura, estr: { ...ESTR_DEFECTO[r.estructura as Estructura], ...(r.estr || {}) } })
+    const l = montarHazme(prep, p, semilla); setLista(l)
+    setAviso(l.length ? '' : 'No hemos podido montar la sesión del reto con tu material. Prueba en el gimnasio o añade material.')
+  }, [reto, prep]) // eslint-disable-line react-hooks/exhaustive-deps
   async function guardarEnMias() {
     if (!lista?.length) return
     const nom = `Mi sesión · ${new Date().toLocaleDateString('es-ES', { day: 'numeric', month: 'short' })}`
@@ -84,7 +104,7 @@ export default function Hazme() {
     setAviso(data ? '✓ Guardada en tus sesiones.' : 'No se ha podido guardar.')
   }
   async function guardarHecha(r: Resultado[]): Promise<string | null> {
-    const { data } = await supabase.rpc('app_guardar_hazme', { nom: 'Hazme una sesión', items: r.map(x => ({ ejercicio_id: x.id, hecho: x.hecho, series: x.hecho ? x.series : [] })) })
+    const { data } = await supabase.rpc('app_guardar_hazme', { nom: reto ? `Reto · ${reto.reto.titulo}` : 'Hazme una sesión', items: r.map(x => ({ ejercicio_id: x.id, hecho: x.hecho, series: x.hecho ? x.series : [] })) })
     if (!data) return null
     const rirs = Object.fromEntries(r.filter(x => x.hecho && x.rir != null).map(x => [x.id, x.rir]))
     if (Object.keys(rirs).length) await supabase.rpc('app_entreno_feedback', { eid: data, esf: null, rirs })
@@ -108,7 +128,7 @@ export default function Hazme() {
 
   if (lista) return (
     <main className="capp-col capp-hazme" style={{ paddingBottom: 150 }}>
-      <header className="capp-hola"><small>Hazme una sesión · {ped.donde === 'casa' ? 'casa' : 'gimnasio'} · {ped.minutos} min</small><h1>Tu sesión</h1></header>
+      <header className="capp-hola"><small>{reto ? `Reto · semana ${semanaDe(reto.inicio)}` : 'Hazme una sesión'} · {ped.donde === 'casa' ? 'casa' : 'gimnasio'} · {ped.minutos} min</small><h1>{reto ? reto.reto.titulo : 'Tu sesión'}</h1></header>
       <p className="nota">Hecha con lo que te gusta y sin lo que tu entrenador te ha dicho que evites ni lo que te molesta.</p>
       {aviso && <p className="aviso">{aviso}</p>}
       {PARTES.map(([k, t]) => {

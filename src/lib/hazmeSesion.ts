@@ -21,7 +21,9 @@ export interface Pedido { donde: Donde, minutos: number, zonas: string[], materi
   /** Lo que quiere trabajar (22 dic): ids de etiquetas de músculos y de movimientos (patrones). */
   musculos?: string[], movs?: string[],
   /** Estímulos que NO quiere (lado: Bilateral/Unilateral/Alterno; ejecución: conc, exc, iso, expl, plio). */
-  sinEst?: string[] }
+  sinEst?: string[]
+  /** Retos (22 dic): las capacidades de la parte principal (p. ej. ['mov'] en movilidad, ['ctrl'] en control). */
+  capsPri?: string[] }
 /** Material para el pedido: las claves de siempre y los nombres de la lista completa (n:…). */
 export const materialPedido = (nombres: string[]) => ['nada', ...MATERIAL_CASA.filter(m => m[0] !== 'nada' && nombres.some(x => m[2].test(x) || x === m[1])).map(m => m[0]), ...nombres.map(n => 'n:' + n)]
 /** Cardio: saltos, comba, burpees, escaladores… (por el nombre). */
@@ -159,8 +161,9 @@ export function montarHazme(p: Preparado, ped: Pedido, semilla: number): EjHazme
   const CAPS5 = ['fuerza', 'hiper', 'fres', 'res', 'expl']
   const capOk = (c: EjCat) => !c.int.some(i => CAPS5.includes(i)) || c.int.some(i => CAPS5.includes(i) && !sinE.includes('c:' + i))
   const estOk = (c: EjCat) => capOk(c) && !sinE.includes(c.lado) && (!(c.eje || []).some(x => FZA.includes(x)) || (c.eje || []).some(x => FZA.includes(x) && !sinE.includes(x)))
-  const pri = base.filter(c => estOk(c) && (!c.int.length || c.int.some(i => PRINCIPAL[ped.intensidad].includes(i))) && !c.int.every(i => CALENTAR.includes(i) || i === 'est') && esf(c) <= tope && enZona(c))
-  const priAmplio = pri.length >= nPri ? pri : base.filter(c => estOk(c) && !c.int.every(i => CALENTAR.includes(i) || i === 'est') && enZona(c))
+  const cp = ped.capsPri?.length ? ped.capsPri : null
+  const pri = cp ? base.filter(c => c.int.some(i => cp.includes(i)) && esf(c) <= Math.max(tope, 2) && enZona(c)) : base.filter(c => estOk(c) && (!c.int.length || c.int.some(i => PRINCIPAL[ped.intensidad].includes(i))) && !c.int.every(i => CALENTAR.includes(i) || i === 'est') && esf(c) <= tope && enZona(c))
+  const priAmplio = pri.length >= nPri ? pri : cp ? base.filter(c => c.int.some(i => cp.includes(i)) && enZona(c)) : base.filter(c => estOk(c) && !c.int.every(i => CALENTAR.includes(i) || i === 'est') && enZona(c))
   // CARDIO: uno de cada tres de la principal (intercalado), si lo pide.
   const nCardio = ped.cardio ? Math.max(1, Math.round(nPri / 3)) : 0
   const cardio = ped.cardio ? base.filter(c => esCardio(c.nombre) && esf(c) <= Math.max(tope, 2)) : []
