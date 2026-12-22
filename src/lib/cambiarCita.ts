@@ -1,5 +1,5 @@
 import { supabase } from './supabase'
-import { registrarCambio } from './cambioSesion'
+import { registrarCambio, nombreMotivo } from './cambioSesion'
 
 // ---------------------------------------------------------------------------
 // CAMBIAR LA SESIÓN DE UNA CITA YA PROGRAMADA (agenda y ficha → Programación).
@@ -24,12 +24,12 @@ async function escribir(citaId: string, sesionId: string | null) {
   return null
 }
 
-export async function ponerEnCita(pacienteId: string, cita: CitaProg, nueva: { id: string, nombre: string }, m: Motivo) {
+export async function ponerEnCita(pacienteId: string, cita: CitaProg, nueva: { id: string, nombre: string }, m: Motivo, evento = true) {
   if (nueva.id === cita.sesion_id) return { ok: true as const }
   const e = await escribir(cita.id, nueva.id)
   if (e) return { ok: false as const, error: e }
   const r = await registrarCambio({ citaId: cita.id, pacienteId, fecha: cita.fecha,
-    antesId: cita.sesion_id, antesNombre: cita.sesNombre || null, despuesId: nueva.id, despuesNombre: nueva.nombre, motivo: m.motivo, nota: m.nota })
+    antesId: cita.sesion_id, antesNombre: cita.sesNombre || null, despuesId: nueva.id, despuesNombre: nueva.nombre, motivo: m.motivo, nota: m.nota, evento })
   return { ok: true as const, aviso: r.ok ? undefined : r.error }
 }
 
@@ -59,10 +59,20 @@ export async function intercambiarCitas(pacienteId: string, a: CitaProg, b: Cita
  */
 export async function recolocarCitas(pacienteId: string, cambios: { cita: CitaProg, nueva: { id: string, nombre: string } }[], m: Motivo) {
   const avisos: string[] = []
+  // Cada cita queda en la tabla de cambios, pero en el historial (y en Novedades) una sola vez.
+  let hechas = 0
   for (const { cita, nueva } of cambios) {
-    const r = await ponerEnCita(pacienteId, cita, nueva, m)
+    const r = await ponerEnCita(pacienteId, cita, nueva, m, false)
     if (!r.ok) return { ok: false as const, error: r.error }
     if (r.aviso) avisos.push(r.aviso)
+    if (nueva.id !== cita.sesion_id) hechas++
+  }
+  if (hechas) {
+    const prim = cambios.map(c => c.cita.fecha).filter(Boolean).sort()[0]
+    await supabase.from('eventos_paciente').insert({ paciente_id: pacienteId, tipo: 'sesion',
+      titulo: m.motivo === 'nota' ? 'Sesión cambiada en clase' : `Sesión cambiada en clase · ${nombreMotivo(m.motivo)}`,
+      descripcion: `${hechas} ${hechas === 1 ? 'cita recolocada' : 'citas recolocadas'}${prim ? ` desde el ${prim.split('-').reverse().join('/')}` : ''}.` + ((m.nota || '').trim() ? ` ${m.nota!.trim()}` : ''),
+      fecha: prim || undefined })
   }
   return { ok: true as const, aviso: avisos[0] }
 }

@@ -84,6 +84,9 @@ export async function registrarCambio(c: {
   despuesNombre?: string | null
   motivo: string
   nota?: string | null
+  /** false: solo la tabla, sin apunte en el historial (al recolocar varias citas de golpe
+      se apunta una vez para todas; antes salía 30 veces en Novedades, 22 dic). */
+  evento?: boolean
 }) {
   if (!c.citaId || !c.pacienteId) return { ok: false as const, error: 'Falta la cita o el paciente' }
   if (!c.motivo) return { ok: false as const, error: 'Falta el motivo' }
@@ -102,6 +105,7 @@ export async function registrarCambio(c: {
   })
   if (error) return { ok: false as const, error: error.message }
 
+  if (c.evento === false) return { ok: true as const }
   const antes = c.antesNombre || 'la que tenía'
   const despues = c.despuesNombre || 'ninguna'
   await supabase.from('eventos_paciente').insert({
