@@ -63,14 +63,21 @@ export async function colocarFuerza(pid: string): Promise<ResultadoFuerza> {
     const dias = diasDe((bonos || []) as any[], m)
     if (!dias) { sinBono.push(m); continue }
     const delMes = citas.filter(c => mes(c.fecha) === m)
-    for (const v of vivas) for (const pos of ((v.programa || {})[String(dias)] || []) as number[]) {
+    for (const v of vivas) {
+      // YA HECHA ESTE MES (Carles, 23 dic): no se le vuelve a poner.
+      // (También si la hizo con otra versión de la misma: misma programación.)
+      const igual = (id: string | null) => !!id && (id === v.id || JSON.stringify(todas.find(t => t.id === id)?.programa || null) === JSON.stringify(v.programa))
+      const hecha = delMes.some(c => c.estado === 'realizada' && igual(c.sesion_id))
+      if (hecha) continue
+      for (const pos of ((v.programa || {})[String(dias)] || []) as number[]) {
       const c = delMes[pos - 1]
-      if (c && c.estado === 'programada' && c.fecha >= hoy && !destino.has(c.id)) destino.set(c.id, v.id)
-    }
+      if (c && c.estado === 'programada' && c.fecha > hoy && !destino.has(c.id)) destino.set(c.id, v.id)
+    } }
   }
 
   // 2. Las demás corren detrás, en el orden en que iban. Las de candado no se tocan.
-  const futuras = citas.filter(c => c.estado === 'programada' && c.fecha >= hoy)
+  // LA CLASE DE HOY NO SE TOCA: puede estar en marcha en el taller (lo de Carles, 23 dic).
+  const futuras = citas.filter(c => c.estado === 'programada' && c.fecha > hoy)
   const quedan = futuras.filter(c => !(c.sesion_id && fijasOtras.has(c.sesion_id)))
   const seq = quedan.filter(c => c.sesion_id && !deFuerza.has(c.sesion_id)).map(c => ({ sesion_id: c.sesion_id as string, ajustes: c.ajustes ?? null }))
   // Solo las citas que ya llevaban sesión: las vacías se quedan vacías.
