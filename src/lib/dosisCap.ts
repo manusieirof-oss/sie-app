@@ -1,11 +1,11 @@
 /* OBJETIVO DE CADA EJERCICIO (Manu, 22 dic): en «Crear mi sesión» y en «Hazme» se elige si
    es fuerza máxima, hipertrofia…, el lado y la ejecución; las series y repeticiones salen
    solas de eso, como en el entreno del centro. */
-export const CAPS: [string, string][] = [['fuerza', 'Fuerza máxima'], ['hiper', 'Hipertrofia'], ['fres', 'Fuerza-resistencia'], ['res', 'Resistencia'], ['expl', 'Potencia']]
+export const CAPS: [string, string][] = [['fmax', 'Fuerza máxima'], ['fuerza', 'Fuerza'], ['hiper', 'Hipertrofia'], ['fres', 'Fuerza-resistencia'], ['res', 'Resistencia'], ['expl', 'Explosiva']]
 export const LADOS: string[] = ['Bilateral', 'Unilateral', 'Alterno']
 export const EJES: [string, string][] = [['conc', 'Concéntrico'], ['exc', 'Excéntrico'], ['iso', 'Isométrico'], ['expl', 'Explosivo'], ['plio', 'Pliométrico']]
 const D: Record<string, { s: number, r: number, t: number }> = {
-  fuerza: { s: 4, r: 5, t: 20 }, hiper: { s: 4, r: 10, t: 40 }, fres: { s: 3, r: 15, t: 45 }, res: { s: 2, r: 20, t: 60 }, expl: { s: 4, r: 6, t: 15 },
+  fmax: { s: 5, r: 3, t: 10 }, fuerza: { s: 4, r: 5, t: 20 }, hiper: { s: 4, r: 10, t: 40 }, fres: { s: 3, r: 15, t: 45 }, res: { s: 2, r: 20, t: 60 }, expl: { s: 4, r: 6, t: 15 },
 }
 /** Series, reps (o segundos) de un objetivo. Siempre hay objetivo (Manu, 22 dic: sin
     objetivo las series no tienen sentido); si no se eligió, hipertrofia. */
@@ -29,11 +29,13 @@ export const textoAjuste = (a: AjusteEj, porTiempo: boolean) => {
 export type FilaEst = { reps: number, rirMin: number, rirMax: number, descanso: number }
 export type PrefEst = { verificar: boolean, descansos: boolean, tabla: Record<string, FilaEst> }
 // Orden de menos a más intenso (la rueda de «Crear mi sesión»).
-export const CAPS_ORDEN: [string, string][] = [['res', 'Resistencia'], ['fres', 'Fuerza-resistencia'], ['hiper', 'Hipertrofia'], ['expl', 'Potencia'], ['fuerza', 'Fuerza máxima']]
+// Los seis del programa (Ajustes › Entrenador), de menos a más intenso.
+export const CAPS_ORDEN: [string, string][] = [['res', 'Resistencia'], ['fres', 'Fuerza-resistencia'], ['hiper', 'Hipertrofia'], ['expl', 'Explosiva'], ['fuerza', 'Fuerza'], ['fmax', 'Fuerza máxima']]
+// Repes y descansos como en el programa (Ajustes › Entrenador · Intensidades).
 export const TABLA_DEFECTO: Record<string, FilaEst> = {
-  res: { reps: 20, rirMin: 3, rirMax: 5, descanso: 30 }, fres: { reps: 15, rirMin: 2, rirMax: 4, descanso: 60 },
-  hiper: { reps: 10, rirMin: 0, rirMax: 3, descanso: 90 }, expl: { reps: 5, rirMin: 3, rirMax: 5, descanso: 150 },
-  fuerza: { reps: 4, rirMin: 1, rirMax: 3, descanso: 180 },
+  res: { reps: 25, rirMin: 3, rirMax: 5, descanso: 30 }, fres: { reps: 15, rirMin: 2, rirMax: 4, descanso: 60 },
+  hiper: { reps: 10, rirMin: 0, rirMax: 3, descanso: 90 }, expl: { reps: 5, rirMin: 3, rirMax: 5, descanso: 180 },
+  fuerza: { reps: 5, rirMin: 1, rirMax: 3, descanso: 180 }, fmax: { reps: 3, rirMin: 1, rirMax: 2, descanso: 240 },
 }
 export const PREF_DEFECTO: PrefEst = { verificar: false, descansos: false, tabla: TABLA_DEFECTO }
 /** La tabla del centro (Ajustes › Entrenador, clave 'app_estimulos') sobre la de siempre. */
@@ -52,7 +54,7 @@ export function consejo(cap: string | null | undefined, rir: number | null | und
   const k = cap || CAP_DEFECTO, f = pref.tabla[k] || TABLA_DEFECTO[k], nom = (CAPS.find(c => c[0] === k)?.[1] || '').toLowerCase()
   if (rir == null) return { ok: null, t: 'Sin dato de las repes que te quedaban.' }
   if (rir > f.rirMax) return { ok: false, t: `Para ${nom} te quedaban demasiadas: sube el peso o haz más repes (busca quedarte con ${f.rirMin}–${f.rirMax}).` }
-  if (rir < f.rirMin) return { ok: false, t: k === 'fuerza' || k === 'expl' ? `Llegaste muy al límite: baja un poco el peso (en ${nom}, que te queden ${f.rirMin}–${f.rirMax}).` : `Muy al límite: baja un poco el peso o haz alguna repe menos (que te queden ${f.rirMin}–${f.rirMax}).` }
+  if (rir < f.rirMin) return { ok: false, t: k === 'fuerza' || k === 'fmax' || k === 'expl' ? `Llegaste muy al límite: baja un poco el peso (en ${nom}, que te queden ${f.rirMin}–${f.rirMax}).` : `Muy al límite: baja un poco el peso o haz alguna repe menos (que te queden ${f.rirMin}–${f.rirMax}).` }
   return { ok: true, t: `Llegaste al estímulo de ${nom}. ¡Así!` }
 }
 
@@ -74,7 +76,9 @@ export const FACTORES: Record<string, Factor[]> = {
     { t: 'Ejecución', campo: 'eje', def: 'conc', ops: EJES },
     { t: 'Lado', campo: 'lado', def: '', ops: LADO_OPS }],
   calma: [
-    { t: 'Método', campo: 'eje', def: 'eest', ops: [['eest', 'Estático'], ['edin', 'Dinámico'], ['efnp', 'Isométrico (FNP)'], ['ebal', 'Balístico']] },
+    // Los del programa para el final de la sesión.
+    { t: 'Estímulo', campo: 'cap', def: 'est', ops: [['est', 'Estiramiento'], ['mov', 'Movilidad'], ['resp', 'Respiración'], ['lib', 'Liberación / masaje']] },
+    { t: 'Método de estiramiento', campo: 'eje', def: 'eest', ops: [['eest', 'Estático'], ['edin', 'Dinámico'], ['efnp', 'Isométrico (FNP)'], ['ebal', 'Balístico']] },
     { t: 'Lado', campo: 'lado', def: '', ops: LADO_OPS }],
 }
 /** Los nombres de los factores elegidos de un ejercicio (para sus etiquetas de color). */

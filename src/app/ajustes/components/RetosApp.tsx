@@ -6,7 +6,7 @@ import { supabase } from '@/lib/supabase'
 /* RETOS DE LA APP (Manu, 22 dic): cada entrenador prepara los suyos. Lo que se pone aquí es
    lo que el cliente ve en el tarjetón y en su «Info»; las sesiones las monta la app con la
    fase de cada semana (estímulo y zonas). Se guarda al momento (no con «Guardar cambios»). */
-const CAPS: [string, string][] = [['res', 'Resistencia'], ['fres', 'Fuerza-resistencia'], ['hiper', 'Hipertrofia'], ['expl', 'Potencia'], ['fuerza', 'Fuerza máxima']]
+const CAPS: [string, string][] = [['res', 'Resistencia'], ['fres', 'Fuerza-resistencia'], ['hiper', 'Hipertrofia'], ['expl', 'Explosiva'], ['fuerza', 'Fuerza'], ['fmax', 'Fuerza máxima']]
 const FIGS: [string, string][] = [['fuerza', 'Fuerza (barra)'], ['espalda', 'Core / espalda'], ['reto', 'Carrera / activo'], ['movilidad', 'Movilidad']]
 const ZONAS: [string, string][] = [['todo', 'Todo el cuerpo'], ['pierna', 'Pierna'], ['gluteo', 'Glúteo'], ['core', 'Core'], ['espalda', 'Espalda'], ['pectoral', 'Pecho'], ['brazo', 'Brazos y hombro']]
 const NUEVO = { titulo: 'Nuevo reto', subtitulo: '', entrenador: '', tipo: '', color1: '#173B40', color2: '#2E6E73', figura: 'fuerza', semanas: 4, duracion: '', por_semana: 3, minutos: 30,

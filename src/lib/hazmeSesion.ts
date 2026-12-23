@@ -51,7 +51,7 @@ export const MATERIAL_CASA: [string, string, RegExp][] = [
 // El stick vale con un palo de escoba y el deslizador con un trapo o un calcetín.
 const DE_CASA = /pared|silla|toalla|suelo|escal[oó]n|sof[aá]|cama|mesa|peso corporal|sin material|stick|pica|palo|bast[oó]n|deslizador/i
 
-const PRINCIPAL: Record<Intensidad, string[]> = { suave: ['fres', 'res', 'ctrl'], media: ['hiper', 'fres', 'fuerza'], intensa: ['fuerza', 'hiper', 'expl'] }
+const PRINCIPAL: Record<Intensidad, string[]> = { suave: ['fres', 'res', 'ctrl'], media: ['hiper', 'fres', 'fuerza'], intensa: ['fmax', 'fuerza', 'hiper', 'expl'] }
 const CALENTAR = ['mov', 'ctrl', 'equi', 'resp']
 const DOSIS: Record<Intensidad, { s: number, r: number, t: number }> = { suave: { s: 2, r: 15, t: 30 }, media: { s: 3, r: 12, t: 40 }, intensa: { s: 4, r: 8, t: 45 } }
 
@@ -161,7 +161,7 @@ export function montarHazme(p: Preparado, ped: Pedido, semilla: number): EjHazme
   // Estímulo (22 dic): fuera los de un lado que no quiere y los que solo se hacen con ejecuciones quitadas.
   const sinE = ped.sinEst || []
   const FZA = ['conc', 'exc', 'iso', 'expl', 'plio']
-  const CAPS5 = ['fuerza', 'hiper', 'fres', 'res', 'expl']
+  const CAPS5 = ['fmax', 'fuerza', 'hiper', 'fres', 'res', 'expl']
   const capOk = (c: EjCat) => !c.int.some(i => CAPS5.includes(i)) || c.int.some(i => CAPS5.includes(i) && !sinE.includes('c:' + i))
   const estOk = (c: EjCat) => capOk(c) && !sinE.includes(c.lado) && (!(c.eje || []).some(x => FZA.includes(x)) || (c.eje || []).some(x => FZA.includes(x) && !sinE.includes(x)))
   const cp = ped.capsPri?.length ? ped.capsPri : null
@@ -202,7 +202,7 @@ export function montarHazme(p: Preparado, ped: Pedido, semilla: number): EjHazme
 function aEj(p: Preparado, c: EjCat, parte: EjHazme['parte'], ped: Pedido): EjHazme {
   // Si ha quitado objetivos en Estímulo, la dosis del primero que le quede (fuerza máxima, hipertrofia…).
   const sinE = ped.sinEst || []
-  const cap = sinE.some(x => x.startsWith('c:')) ? ['fuerza', 'hiper', 'fres', 'res', 'expl'].find(k => !sinE.includes('c:' + k) && c.int.includes(k)) : undefined
+  const cap = sinE.some(x => x.startsWith('c:')) ? ['fmax', 'fuerza', 'hiper', 'fres', 'res', 'expl'].find(k => !sinE.includes('c:' + k) && c.int.includes(k)) : undefined
   const dc = cap ? dosisCap(cap, false) : null
   const d = dc ? { s: dc.series, r: dc.reps || 12, t: dosisCap(cap, true).segundos || 40 } : DOSIS[ped.intensidad], t = porTiempo(c)
   const s = parte === 'principal' ? d.s : 2

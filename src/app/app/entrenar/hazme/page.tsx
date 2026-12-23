@@ -96,8 +96,8 @@ export default function Hazme() {
     const r = reto.reto, f = faseDe(r, semanaDe(reto.inicio)), cap = f?.cap || 'hiper'
     const p: Pedido = { donde: reto.donde, minutos: r.minutos, zonas: r.zonas?.length ? r.zonas : ['todo'],
       material: reto.donde === 'casa' ? materialPedido(mis?.material?.length ? mis.material : ['esterilla']) : [],
-      intensidad: cap === 'fuerza' || cap === 'expl' ? 'intensa' : cap === 'hiper' ? 'media' : 'suave', cardio: r.cardio,
-      sinEst: ['fuerza', 'hiper', 'fres', 'res', 'expl'].filter(k => k !== cap).map(k => 'c:' + k), capsPri: f?.caps, musculos: [], movs: [] }
+      intensidad: cap === 'fuerza' || cap === 'fmax' || cap === 'expl' ? 'intensa' : cap === 'hiper' ? 'media' : 'suave', cardio: r.cardio,
+      sinEst: ['fmax', 'fuerza', 'hiper', 'fres', 'res', 'expl'].filter(k => k !== cap).map(k => 'c:' + k), capsPri: f?.caps, musculos: [], movs: [] }
     setPed(p)
     if (r.estructura !== 'uno') setForma({ verificar: false, descansos: false, estructura: r.estructura as Estructura, estr: { ...ESTR_DEFECTO[r.estructura as Estructura], ...(r.estr || {}) } })
     const l = montarHazme(prep, { ...p, forma: miForma }, semilla); setLista(l)

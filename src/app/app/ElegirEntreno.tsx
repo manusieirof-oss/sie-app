@@ -28,7 +28,7 @@ export function opcionesDe(ets: any[], categoria: string, porNombre = false, sol
 }
 // Estímulos: lado y tipo de ejecución (ids de trabajo.ts). Por defecto, todos.
 export const ESTIMULOS: { g: string, l: [string, string][] }[] = [
-  { g: 'Objetivo', l: [['c:fuerza', 'Fuerza máxima'], ['c:hiper', 'Hipertrofia'], ['c:fres', 'Fuerza-resistencia'], ['c:res', 'Resistencia'], ['c:expl', 'Potencia']] },
+  { g: 'Objetivo', l: [['c:fmax', 'Fuerza máxima'], ['c:fuerza', 'Fuerza'], ['c:hiper', 'Hipertrofia'], ['c:fres', 'Fuerza-resistencia'], ['c:res', 'Resistencia'], ['c:expl', 'Explosiva']] },
   { g: 'Lado', l: [['Bilateral', 'Bilateral'], ['Unilateral', 'Unilateral'], ['Alterno', 'Alterno']] },
   { g: 'Ejecución', l: [['conc', 'Concéntrico'], ['exc', 'Excéntrico'], ['iso', 'Isométrico'], ['expl', 'Explosivo'], ['plio', 'Pliométrico']] },
 ]
