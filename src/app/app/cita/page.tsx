@@ -37,7 +37,7 @@ export default function Cita() {
   return (
     <>
       <main className="capp-col capp-con-nav capp-cita">
-        <header className="capp-hola"><small>Tu clase</small><h1>Tu próxima clase</h1></header>
+        <header className="capp-hola"><small>Tu clase</small><h1>{prox && prox.fecha === new Date().toLocaleDateString('sv-SE') ? 'Tu clase de hoy' : 'Tu próxima clase'}</h1></header>
         {citas === null ? null : !prox ? <div className="capp-vacio">No tienes clases próximas. Pídela en el centro.</div> : <>
           <div className="capp-billete2">
             <div className="arriba"><span><Ico n="i_ticket"/> SIE · ENTRADA</span><small>Nº {numero(prox.id)}</small></div>
@@ -51,7 +51,7 @@ export default function Cita() {
             <div className="pie"><span className="cod" aria-hidden/><b>{corta(prox.fecha)}</b></div>
           </div>
           {!OCULTAR_SESIONES && prox.sesion && <Link href="/app/sesion" className="capp-cita-ver"><Ico n="i_lista"/> Ver lo que me toca</Link>}
-          {opc?.faltar && <button type="button" className="capp-cita-no" onClick={() => setNopuedo(true)}>No puedo ir</button>}
+          {opc?.faltar && <button type="button" className="capp-cita-no" onClick={() => setNopuedo(true)}>No puedo ir a esta clase</button>}
         </>}
         {lista.length > 1 && (
           <section className="capp-sec">

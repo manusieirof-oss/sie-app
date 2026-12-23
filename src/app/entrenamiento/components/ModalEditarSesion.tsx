@@ -17,6 +17,7 @@ import { cargarReglas } from '@/lib/reglasClinicas'
 import { contiene } from '@/lib/texto'
 import { aplicarAjustes, calcularAjustes, sinAjustes } from '@/lib/ajustesCita'
 import { colocarFuerza, hayPrograma, textoPrograma } from '@/lib/fuerzaMes'
+import BotonRotar, { type Rotar } from '@/app/taller/BotonRotar'
 import SelectorObjetivos from './SelectorObjetivos'
 import HojaLibre from '@/components/HojaLibre'
 import { traerTodo } from '@/lib/paginar'
@@ -252,7 +253,7 @@ export default function ModalEditarSesion({ sesion, ejercicios, etiquetas = [], 
     // Va siempre con `fija` puesto: así todo lo del candado le vale igual.
     estrella: !!sesion.estrella,
     // ROTAR VARIANTES (lib/rotarVariantes): entre cuántas variantes va rotando cada vez que vuelve (0 = no).
-    rotar: Number(sesion.rotar?.n) || 0,
+    rotar: (Number(sesion.rotar?.n) >= 2 ? sesion.rotar : null) as Rotar | null,
     // Si en esta sesión se trabaja con pulsómetro: el taller lo avisa al llegar.
     pulsometro: !!sesion.pulsometro,
     // RECURRENTE (lib/fuerzaMes): en qué cita del mes va según los días del bono. {"2":[2],"3":[3]}
@@ -714,7 +715,7 @@ export default function ModalEditarSesion({ sesion, ejercicios, etiquetas = [], 
     // Solo se manda si cambia: sin la columna (falta el SQL) el resto se guarda igual.
     if (formSesion.fija !== !!sesion.fija) campos.fija = formSesion.fija
     if (formSesion.estrella !== !!sesion.estrella) campos.estrella = formSesion.estrella
-    if (formSesion.rotar !== (Number(sesion.rotar?.n) || 0)) campos.rotar = formSesion.rotar ? { ...(sesion.rotar || {}), n: formSesion.rotar } : null
+    if (JSON.stringify(formSesion.rotar || null) !== JSON.stringify(Number(sesion.rotar?.n) >= 2 ? sesion.rotar : null)) campos.rotar = formSesion.rotar || null
     if (formSesion.pulsometro !== !!sesion.pulsometro) campos.pulsometro = formSesion.pulsometro
     const progCambia = JSON.stringify(hayPrograma(formSesion.programa) ? formSesion.programa : null) !== JSON.stringify(hayPrograma(sesion.programa) ? sesion.programa : null)
     if (progCambia) {
@@ -946,11 +947,7 @@ export default function ModalEditarSesion({ sesion, ejercicios, etiquetas = [], 
               )}
               {/* ROTAR VARIANTES: cada vez que vuelve, la siguiente variante de cada ejercicio (2, 3 o 4). */}
               {!modoCita && (
-                <button type="button" onClick={()=>setFormSesion(p=>({...p,rotar:p.rotar>=4?0:p.rotar<2?2:p.rotar+1}))} style={{...redondo(!!formSesion.rotar, 'var(--gd)'), position:'relative'}}
-                  title={formSesion.rotar ? `Rota entre ${formSesion.rotar} variantes: cada vez que vuelve, el taller propone la siguiente. Pulsa para cambiar (2, 3, 4 o no)` : 'Pulsa para rotar variantes: cada vez que vuelve esta sesión, el taller propone otra variante de cada ejercicio'}>
-                  <Ic name="cambio" size={16}/>
-                  {!!formSesion.rotar && <b style={{position:'absolute',right:-2,top:-2,fontSize:10,background:'#fff',color:'var(--gd)',borderRadius:99,padding:'0 4px',border:'1px solid var(--gd)'}}>{formSesion.rotar}</b>}
-                </button>
+                <BotonRotar local={{ valor: formSesion.rotar, partes: formSesion.partes, onCambio: r => setFormSesion((p: any) => ({ ...p, rotar: r })) }}/>
               )}
               {/* RECURRENTE: va en una cita fija del mes según los días del bono (lib/fuerzaMes). */}
               {!modoCita && (

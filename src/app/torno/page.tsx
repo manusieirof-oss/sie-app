@@ -240,21 +240,32 @@ export default function TornoPage() {
        la historia de la clínica (miles, en tandas de mil) solo para saber desde cuándo viene
        cada uno. Ahora lo necesario va a la vez y la lista sale ya; el «viene desde hace…»
        se rellena después, sin hacer esperar. */
-    const [pacs, { filas: ses }, { filas: citas }] = await Promise.all([
+    // RÁPIDO (paso 96): la base de datos cuenta sesiones y citas de cada uno y lo devuelve
+    // en una fila por paciente. Antes se traían todas las citas (miles) para contarlas aquí.
+    const [pacs, { data: res, error: eRes }] = await Promise.all([
       pacientesAgendables('id,nombre,apellidos,nombre_clinica'),
-      // Paginado a mano: con mil filas de tope, un select se corta en silencio y
-      // la cuenta sale mal justo en los que mas citas tienen.
-      traerTodo<any>((d, h) => supabase.from('sesiones').select('id,paciente_id').not('paciente_id', 'is', null).order('id').range(d, h)),
-      traerTodo<any>((d, h) => supabase.from('citas').select('id,paciente_id,sesion_id').gte('fecha', hoy).neq('estado', 'cancelada').order('id').range(d, h)),
+      supabase.rpc('torno_resumen'),
     ])
-    const nSes: Record<string, number> = {}
-    ses.forEach((s: any) => { nSes[s.paciente_id] = (nSes[s.paciente_id] || 0) + 1 })
-    const nCitas: Record<string, number> = {}
-    const nSin: Record<string, number> = {}
-    citas.forEach((c: any) => {
-      nCitas[c.paciente_id] = (nCitas[c.paciente_id] || 0) + 1
-      if (c.sesion_id == null) nSin[c.paciente_id] = (nSin[c.paciente_id] || 0) + 1
-    })
+    const r: Record<string, any> = {}
+    if (!eRes) (res as any[] || []).forEach(x => { r[x.paciente_id] = x })
+    const nSes: Record<string, number> = {}, nCitas: Record<string, number> = {}, nSin: Record<string, number> = {}
+    if (eRes) {
+      // Sin el SQL del paso 96: como antes.
+      const [{ filas: ses }, { filas: citas }] = await Promise.all([
+        traerTodo<any>((d, h) => supabase.from('sesiones').select('id,paciente_id').not('paciente_id', 'is', null).order('id').range(d, h)),
+        traerTodo<any>((d, h) => supabase.from('citas').select('id,paciente_id,sesion_id').gte('fecha', hoy).neq('estado', 'cancelada').order('id').range(d, h)),
+      ])
+      ses.forEach((s: any) => { nSes[s.paciente_id] = (nSes[s.paciente_id] || 0) + 1 })
+      citas.forEach((c: any) => {
+        nCitas[c.paciente_id] = (nCitas[c.paciente_id] || 0) + 1
+        if (c.sesion_id == null) nSin[c.paciente_id] = (nSin[c.paciente_id] || 0) + 1
+      })
+    } else Object.values(r).forEach((x: any) => { nSes[x.paciente_id] = x.sesiones; nCitas[x.paciente_id] = x.citas; nSin[x.paciente_id] = x.sin_sesion })
+    const desde = (id: string) => {
+      const f0 = r[id]?.primera
+      const dias = f0 ? Math.floor((Date.now() - new Date(f0 + 'T12:00:00').getTime()) / 86400000) : null
+      return { desdeQue: dias, reciente: dias != null && dias <= DIAS_NUEVO }
+    }
     setFilas((pacs || []).map((p: any) => ({
       id: p.id,
       nombre: (p.nombre_clinica || `${p.nombre || ''} ${p.apellidos || ''}`).trim(),
@@ -264,10 +275,10 @@ export default function TornoPage() {
       sesiones: nSes[p.id] || 0,
       citas: nCitas[p.id] || 0,
       sinSesion: nSin[p.id] || 0,
-      desdeQue: null,
-      reciente: false,
+      ...(eRes ? { desdeQue: null, reciente: false } : desde(p.id)),
     })))
     setCargando(false)
+    if (!eRes) return
 
     // La primera cita de cada uno: dice desde cuándo viene (no hay campo que lo guarde).
     const { filas: todas } = await traerTodo<any>((d, h) =>

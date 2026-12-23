@@ -12,20 +12,25 @@ import { clave } from '@/lib/ajustesCita'
  * Se guarda en SU SESIÓN (`sesiones.rotar`). Si aún no se ha apuntado nada de hoy, se aplica
  * ya en esta clase; si ya se apuntó, desde la próxima vez.
  */
-type Rotar = { n: number, modo?: 'todos' | 'cantidad' | 'elegidos', cantidad?: Record<number, number>, elegidos?: string[] }
-export default function BotonRotar({ sesionId, pacienteId, citaId, apuntado, apuntados = [], onRecargar }: {
-  sesionId: string, pacienteId: string, citaId?: string | null, apuntado: boolean, apuntados?: string[], onRecargar: () => void
+export type Rotar = { n: number, modo?: 'todos' | 'cantidad' | 'elegidos', cantidad?: Record<number, number>, elegidos?: string[] }
+/* EL MISMO BOTÓN EN EL EDITOR DE LA SESIÓN (Manu, 23 dic): con `local` no lee ni guarda nada:
+   trabaja sobre lo que hay en el editor y lo devuelve; se guarda con la sesión. */
+export default function BotonRotar({ sesionId, pacienteId, citaId, apuntado = false, apuntados = [], onRecargar, local }: {
+  sesionId?: string, pacienteId?: string, citaId?: string | null, apuntado?: boolean, apuntados?: string[], onRecargar?: () => void
+  local?: { valor: Rotar | null, partes: any[], onCambio: (r: Rotar | null) => void }
 }) {
   const [ses, setSes] = useState<any>(undefined)
   const [abierto, setAbierto] = useState(false)
   const [r, setR] = useState<Rotar>({ n: 0 })
   const [ocupado, setOcupado] = useState(false)
   useEffect(() => {
+    if (local) { setSes({ partes: local.partes, rotar: local.valor }); setR({ modo: 'cantidad', ...(local.valor || {}), n: Number(local.valor?.n) || 4 }); return }
+    if (!sesionId) return
     let vivo = true
     supabase.from('sesiones').select('*').eq('id', sesionId).maybeSingle()
       .then(({ data }) => { if (!vivo) return; setSes(data || null); setR({ modo: 'cantidad', ...((data as any)?.rotar || {}), n: Number((data as any)?.rotar?.n) || 4 }) })
     return () => { vivo = false }
-  }, [sesionId])
+  }, [sesionId, local?.valor, local?.partes]) // eslint-disable-line react-hooks/exhaustive-deps
   if (ses === undefined) return null
   const n = Number(ses?.rotar?.n) || 0
 
@@ -37,6 +42,7 @@ export default function BotonRotar({ sesionId, pacienteId, citaId, apuntado, apu
     setOcupado(true)
     try {
       const nuevo = r.n >= 2 ? { ...r, modo: r.modo || 'cantidad' } : null
+      if (local) { local.onCambio(nuevo); setSes({ ...ses, rotar: nuevo }); setAbierto(false); return }
       const { error } = await supabase.from('sesiones').update({ rotar: nuevo }).eq('id', sesionId)
       if (error) { alert('No se ha podido guardar: ' + error.message); return }
       const s2 = { ...ses, rotar: nuevo }; setSes(s2); setAbierto(false)
@@ -54,12 +60,12 @@ export default function BotonRotar({ sesionId, pacienteId, citaId, apuntado, apu
       aj.ejercicios = ejs
       delete aj.rotado
       if (nuevo) {
-        const res: any = await rotarVariantes(s2, pacienteId, citaId, aj, { forzar: true, noTocar: apuntados })
+        const res: any = await rotarVariantes(s2, pacienteId!, citaId, aj, { forzar: true, noTocar: apuntados })
         const cambiados = Object.values(res?.ejercicios || {}).filter((x: any) => x?.sustituto?.rotada).length
         if (!cambiados) alert('No he encontrado ejercicios parecidos para cambiar (misma intensidad y sin lo que no debe hacer). Prueba con otros o con más por parte.')
         else if (apuntado) alert(`Cambiados ${cambiados}. Los que ya tenían algo apuntado hoy se quedan como estaban.`)
       } else { aj.rotado = 0; await supabase.from('citas').update({ ajustes: aj }).eq('id', citaId) }
-      onRecargar()
+      onRecargar?.()
     } finally { setOcupado(false) }
   }
 
@@ -76,7 +82,7 @@ export default function BotonRotar({ sesionId, pacienteId, citaId, apuntado, apu
     {abierto && <div className="modal-bg" style={{ zIndex: 170 }} onClick={e => { if (e.target === e.currentTarget) setAbierto(false) }}>
       <div className="modal" style={{ width: 'min(560px, 96vw)', maxHeight: '90vh', overflowY: 'auto' }}>
         <div className="modal-title">Variar ejercicios</div>
-        <p style={{ fontSize: 12.5, color: 'var(--gr)', margin: '0 0 12px' }}>Cambia ejercicios por otros parecidos (de su familia o, si no tiene, los más parecidos de la biblioteca; misma intensidad y sin lo que no debe hacer). Cada vez que vuelve la sesión, otros distintos; cada cuatro veces, el original. La sesión no se toca: va en la cita del día.</p>
+        <p style={{ fontSize: 12.5, color: 'var(--gr)', margin: '0 0 12px' }}>Cambia ejercicios por otros parecidos (de su familia o, si no tiene, los más parecidos de la biblioteca; misma intensidad y sin lo que no debe hacer). Cada vez que vuelve la sesión, otros distintos; cada cuatro veces, el original. Se guarda en la sesión: vale para todas las veces que vuelva. «Cambiar ahora» cambia además los de hoy.</p>
         {/* PRIMERO CUÁNTOS DE CADA PARTE (23 dic): p. ej. 1 del calentamiento, 2 de la principal y 3 de los estiramientos. */}
         <>
           <div style={{ fontSize: 12, fontWeight: 700, marginBottom: 6 }}>¿Qué ejercicios cambian?</div>
@@ -106,9 +112,9 @@ export default function BotonRotar({ sesionId, pacienteId, citaId, apuntado, apu
         <div style={{ marginTop: 14 }}/>
 
         <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end', marginTop: 14, flexWrap: 'wrap' }}>
-          {n > 0 && <button className="btn btn-t" style={{ marginRight: 'auto', color: '#B03A2E' }} disabled={ocupado} onClick={() => guardarCon({ ...r, n: 0 }, !!citaId)}>Dejar de variar</button>}
+          {n > 0 && <button className="btn btn-t" style={{ marginRight: 'auto', color: '#B03A2E' }} disabled={ocupado} onClick={() => guardarCon({ ...r, n: 0 }, !!citaId && !local)}>Dejar de variar</button>}
           <button className="btn btn-t" onClick={() => setAbierto(false)}>Cancelar</button>
-          <button className="btn btn-s" disabled={ocupado} onClick={() => guardar(false)}>Guardar para la próxima vez</button>
+          <button className={citaId ? 'btn btn-s' : 'btn btn-p'} disabled={ocupado} onClick={() => guardar(false)}>{local ? 'Listo' : 'Guardar para la próxima vez'}</button>
           {citaId && <button className="btn btn-p" disabled={ocupado} onClick={() => guardar(true)}>{ocupado ? 'Cambiando…' : r.n >= 2 ? 'Cambiar ahora' : 'Quitar ahora'}</button>}
         </div>
       </div>

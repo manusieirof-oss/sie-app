@@ -751,7 +751,7 @@ export default function CitasTorno({ params }: { params: { id: string } }) {
               ultimaVez={ultimaVez} diasConCitas={diasConCitas} hoy={hoy} onCita={c => { const x = citas.find(y => y.id === c.id); if (!x) return; if (rep.modo === 'mano') { if (!pincel) { alert('Toca primero arriba la sesión que quieres poner.'); return } tocarCita(x) } else ciclarCita(x) }}
               pincel={pincel} onElegir={elegirMano}
               onLimpiar={limpiar} onPoner={confirmar}
-              onQuitarDesde={editaPlan && !encargo ? () => setModal('quitar') : undefined} onFuerza={editaPlan && !encargo ? () => setModal('fuerza') : undefined} guardando={guardando} hayCambios={cambios.length + cambiosEval.length > 0}
+              onQuitarDesde={editaPlan && !encargo ? () => setModal('quitar') : undefined} guardando={guardando} hayCambios={cambios.length + cambiosEval.length > 0}
               planTexto={
           (planGuardado || ultimoReparto) ? (() => {
             const pl = ultimoReparto || planGuardado
@@ -873,8 +873,8 @@ export default function CitasTorno({ params }: { params: { id: string } }) {
                                   <span title="La puso su plan. Si la cambias tú, se queda como la pongas." style={{ marginLeft: 3, fontSize: 9, opacity: .9 }}>⟳</span>
                                 )}
                                 {sid && fijas.has(sid) && (
-                                  <span title="Con candado: repartir no la mueve. A mano sí se puede cambiar." style={{ marginLeft: 3 }}>
-                                    <Ic name="candado" size={9}/></span>
+                                  <span title={estrellas.has(sid) ? 'Estrella: repartir no la mueve; si falta, pasa a la siguiente clase (nunca al mes siguiente).' : 'Con candado: repartir no la mueve. A mano sí se puede cambiar.'} style={{ marginLeft: 3 }}>
+                                    <Ic name={estrellas.has(sid) ? 'estrella' : 'candado'} size={9}/></span>
                                 )}
                                 {evs.length > 0 && (
                                   <span className="tc-ev" title={evs.map(e => `${e.momento === 'inicial' ? 'Al empezar' : 'Al salir'} · ${e.faseNombre}`).join('\n')}

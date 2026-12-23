@@ -9,6 +9,11 @@ import Ico from './Ico'
 // cancelada, como si llamara) y cómo se encuentra (molestias: llegan a su ficha).
 
 const fechaLarga = (f: string) => new Date(f + 'T12:00:00').toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' })
+/** «de hoy (martes 23 de diciembre)», «de mañana (…)» o «del martes 23 de diciembre»: que no haya duda de qué clase es. */
+const queClase = (f: string) => {
+  const d = new Date(); const hoy = d.toLocaleDateString('sv-SE'); d.setDate(d.getDate() + 1); const man = d.toLocaleDateString('sv-SE')
+  return f === hoy ? `de hoy (${fechaLarga(f)})` : f === man ? `de mañana (${fechaLarga(f)})` : `del ${fechaLarga(f)}`
+}
 
 /** «NO PUEDO IR»: primero, ¿seguro? (la célula llorando y el demonio al oído); luego avisa. */
 export function NoPuedoIr({ cita, horas, onHecho, onCerrar }: { cita: { id: string, fecha: string, hora: string }, horas: number, onHecho: () => void, onCerrar: () => void }) {
@@ -24,12 +29,12 @@ export function NoPuedoIr({ cita, horas, onHecho, onCerrar }: { cita: { id: stri
     if (error || data !== 'ok') { setError(error ? 'No se ha podido avisar. Inténtalo otra vez.' : String(data)); setEstado(''); return }
     setEstado('ok'); onHecho()
   }
-  if (estado === 'ok') return <section className="capp-aviso-ok"><b>✓ Avisado</b><p>Tu clase del {fechaLarga(cita.fecha)} a las {cita.hora} queda cancelada. ¡Te esperamos en la siguiente!</p></section>
+  if (estado === 'ok') return <section className="capp-aviso-ok"><b>✓ Avisado</b><p>Cancelada tu clase {queClase(cita.fecha)} a las {cita.hora}. Solo esa: tus demás clases siguen igual.</p></section>
   return (
     <section className="capp-avisar">
       <iframe ref={marco} className="capp-avisar-cel" title="Tu célula" src="/app-avatar/celula.html?modo=app&mini=1&escena=1&pena=1&pct=60"/>
       <h3>¿Seguro que no puedes venir?</h3>
-      <p>Tu clase del <b>{fechaLarga(cita.fecha)} a las {cita.hora}</b> quedará cancelada con aviso, como si llamaras al centro.{horas > 0 ? ` Se puede avisar hasta ${horas} h antes.` : ''}</p>
+      <p>Se cancelará solo tu clase <b>{queClase(cita.fecha)} a las {cita.hora}</b>, con aviso, como si llamaras al centro.{horas > 0 ? ` Se puede avisar hasta ${horas} h antes.` : ''}</p>
       <textarea className="capp-campo" rows={2} value={texto} onChange={e => setTexto(e.target.value)} placeholder="Si quieres, déjanos una nota…"/>
       {error && <p style={{ color: 'var(--mora)' }}>{error}</p>}
       <button type="button" className="capp-boton" disabled={estado === 'enviando'} onClick={avisar}>{estado === 'enviando' ? 'Avisando…' : 'Sí, no puedo ir'}</button>
