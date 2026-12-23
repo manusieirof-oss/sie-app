@@ -1,5 +1,5 @@
 'use client'
-import { CAPS_ORDEN, EJES, LADOS, textoAjuste, type AjusteEj } from '@/lib/dosisCap'
+import { CAPS_ORDEN, EJES, FACTORES, LADOS, factoresDe, textoAjuste, type AjusteEj } from '@/lib/dosisCap'
 import Rueda from '../../Rueda'
 import { COLORES, letraSobre } from '@/lib/coloresEntreno'
 import { FormaDos } from '../../AjustesEntreno'
@@ -21,7 +21,7 @@ function Editor() {
   const [lista, setLista] = useState<({ id: string, parte: Parte, uid?: string } & AjusteEj)[]>([])
   // Ajustar un ejercicio (22 dic): objetivo, lado y ejecución; las series y reps salen solas.
   const [ajEj, setAjEj] = useState<number | null>(null)
-  const [parteAj, setParteAj] = useState(false)
+  const [parteAj, setParteAj] = useState<Parte | null>(null)
   const [forma, setForma] = useState({ verificar: false, descansos: false })
   const ponAj = (i: number, a: AjusteEj) => setLista(l => l.map((x, z) => z === i ? { ...x, ...a } : x))
   const [eligiendo, setEligiendo] = useState<Parte | false>(false)
@@ -125,15 +125,14 @@ function Editor() {
       {PARTES.map(([k, t]) => { const xs = lista.map((x, i) => ({ x, i })).filter(o => o.x.parte === k)
         return <section key={k} className="capp-parte2" data-parte={k}>
           <div className="cab"><h3>{t}{xs.length ? <small>{xs.length}</small> : null}</h3>
-            <span>{k === 'principal' && xs.length > 1 && <button type="button" className={`todaparte ${parteAj ? 'on' : ''}`} onClick={() => setParteAj(a => !a)}>Toda la parte ⋯</button>}
+            <span>{xs.length > 1 && <button type="button" className={`todaparte ${parteAj === k ? 'on' : ''}`} onClick={() => setParteAj(a => a === k ? null : k)}>Toda la parte ⋯</button>}
               <button type="button" onClick={() => setEligiendo(k)}>+ Añadir</button></span></div>
           {/* A TODA LA PARTE (22 dic): lo que se toque aquí se pone en todos sus ejercicios. */}
-          {k === 'principal' && parteAj && xs.length > 1 && <div className="ops toda"><div className="facs">
-            {([['Tipo de fuerza', CAPS_ORDEN, 'cap', 'hiper'], ['Ejecución', EJES, 'eje', 'conc'], ['Lado', LADOS.map(l => [l, l] as [string, string]), 'lado', '']] as [string, [string, string][], keyof AjusteEj, string][]).map(([tt, ops, campo, def]) =>
-              <div key={tt} className="g"><small>{tt}</small><div>{ops.map(([val, nom]) => { const on = xs.every(o => ((o.x as any)[campo] || def) === val), c = COLORES[nom]
-                return <button key={val} type="button" className={on ? 'on' : ''} style={on ? { background: c, borderColor: c, color: letraSobre(c) } : { borderColor: c }}
-                  onClick={() => setLista(l => l.map(y => y.parte === k ? { ...y, [campo]: campo === 'lado' && on ? null : val } : y))}>{nom}</button> })}</div></div>)}
-            <small className="nota">Se pone en todos los ejercicios de la parte principal. Luego puedes cambiar uno suelto con su «⋯».</small>
+          {parteAj === k && xs.length > 1 && <div className="ops toda"><div className="facs">
+            {FACTORES[k].map(f => <div key={f.t} className="g"><small>{f.t}</small><div>{f.ops.map(([val, nom]) => { const on = xs.every(o => ((o.x as any)[f.campo] || f.def) === val), c = COLORES[nom]
+              return <button key={val} type="button" className={on ? 'on' : ''} style={on ? { background: c, borderColor: c, color: letraSobre(c) } : { borderColor: c }}
+                onClick={() => setLista(l => l.map(y => y.parte === k ? { ...y, [f.campo]: on && !f.def ? null : val } : y))}>{nom}</button> })}</div></div>)}
+            <small className="nota">Se pone en todos los ejercicios de esta parte. Luego puedes cambiar uno suelto con su «⋯».</small>
           </div></div>}
           {!xs.length ? <button type="button" className="vacia" onClick={() => setEligiendo(k)}>Aún sin ejercicios</button>
           : <ul>{xs.map(({ x, i }) => { const e = porId[x.id]; return (
@@ -142,18 +141,16 @@ function Editor() {
                   <span className="img">{e?.imagen ? <img src={e.imagen} alt=""/> : null}</span>
                   <span className="nom2"><b>{e?.nombre || '…'}</b>
                     {/* Sus factores, cada uno con su color (los de las gráficas). */}
-                    {k === 'principal' && <span className="tags">{[CAPS_ORDEN.find(c => c[0] === (x.cap || 'hiper'))?.[1], EJES.find(c => c[0] === (x.eje || 'conc'))?.[1], x.lado].filter(Boolean).map(t =>
-                      <i key={t} style={{ background: COLORES[t!], color: letraSobre(COLORES[t!]) }}>{t}</i>)}</span>}</span>
+                    <span className="tags">{factoresDe(k, x).map(t => <i key={t} style={{ background: COLORES[t], color: letraSobre(COLORES[t]) }}>{t}</i>)}</span></span>
                   <button type="button" className="mas" aria-label="Opciones" onPointerDown={e => e.stopPropagation()} onClick={() => setAjEj(ajEj === i ? null : i)}>⋯</button>
                 </div>
                 {ajEj === i && <div className="ops">
                   {/* ⋯ (22 dic): tipo de fuerza, ejecución y lado, cada uno con su color; y quitar. */}
-                  {k === 'principal' && <div className="facs">
-                    {([['Tipo de fuerza', CAPS_ORDEN, x.cap || 'hiper', 'cap'], ['Ejecución', EJES, x.eje || 'conc', 'eje'], ['Lado', LADOS.map(l => [l, l] as [string, string]), x.lado || '', 'lado']] as [string, [string, string][], string, keyof AjusteEj][]).map(([tt, ops, v, campo]) =>
-                      <div key={tt} className="g"><small>{tt}</small><div>{ops.map(([val, nom]) => { const on = v === val, c = COLORES[nom]
-                        return <button key={val} type="button" className={on ? 'on' : ''} style={on ? { background: c, borderColor: c, color: letraSobre(c) } : { borderColor: c }}
-                          onClick={() => ponAj(i, { [campo]: campo === 'lado' && on ? null : val } as AjusteEj)}>{nom}</button> })}</div></div>)}
-                  </div>}
+                  <div className="facs">
+                    {FACTORES[k].map(f => <div key={f.t} className="g"><small>{f.t}</small><div>{f.ops.map(([val, nom]) => { const v = (x as any)[f.campo] || f.def, on = v === val, c = COLORES[nom]
+                      return <button key={val} type="button" className={on ? 'on' : ''} style={on ? { background: c, borderColor: c, color: letraSobre(c) } : { borderColor: c }}
+                        onClick={() => ponAj(i, { [f.campo]: on && !f.def ? null : val } as AjusteEj)}>{nom}</button> })}</div></div>)}
+                  </div>
                   <button type="button" className="quitar" onClick={() => { setLista(l => l.filter((_, z) => z !== i)); setAjEj(null) }}>Quitar</button>
                 </div>}
               </li>) })}</ul>}

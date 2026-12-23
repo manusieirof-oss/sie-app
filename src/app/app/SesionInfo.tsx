@@ -1,7 +1,7 @@
 'use client'
 import { useEffect, useState } from 'react'
 import { supabase } from '@/lib/supabase'
-import { textoAjuste } from '@/lib/dosisCap'
+import { factoresDe, textoAjuste } from '@/lib/dosisCap'
 
 /* INFO DE UNA SESIÓN SUYA (Manu, 22 dic): qué tipo de entreno es (sus partes, cada ejercicio
    con su estímulo), cuándo la tiene puesta y su HISTORIAL (cuándo la hizo). sql/app-86. */
@@ -27,7 +27,7 @@ export default function SesionInfo({ s, onCerrar }: { s: any, onCerrar: () => vo
       {PARTES.map(([k, t]) => { const xs = items.filter((x: any) => x.parte === k); if (!xs.length) return null
         return <div key={k} className="parte"><h4>{t}</h4>{xs.map((x: any, i: number) => { const e = bib[x.id]
           return <div key={x.id + i} className="ej">{e?.imagen ? <img src={e.imagen} alt=""/> : <span className="img"/>}
-            <span><b>{e?.nombre || '…'}</b>{k === 'principal' && <small>{textoAjuste(x.aj, /tiempo/.test(e?.medida || ''))}</small>}</span></div> })}</div> })}
+            <span><b>{e?.nombre || '…'}</b><small>{k === 'principal' ? textoAjuste(x.aj, /tiempo/.test(e?.medida || '')) : factoresDe(k, x.aj).join(' · ')}</small></span></div> })}</div> })}
       <h4>Historial</h4>
       {hist === null ? <p className="sub">Cargando…</p> : !hist.length ? <p className="sub">Aún no la has hecho.</p>
         : <div className="hist">{hist.map((h, k) => <div key={k}><b>{new Date(h.fecha + 'T12:00:00').toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric', month: 'short' })}</b>

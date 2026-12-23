@@ -55,3 +55,26 @@ export function consejo(cap: string | null | undefined, rir: number | null | und
   if (rir < f.rirMin) return { ok: false, t: k === 'fuerza' || k === 'expl' ? `Llegaste muy al límite: baja un poco el peso (en ${nom}, que te queden ${f.rirMin}–${f.rirMax}).` : `Muy al límite: baja un poco el peso o haz alguna repe menos (que te queden ${f.rirMin}–${f.rirMax}).` }
   return { ok: true, t: `Llegaste al estímulo de ${nom}. ¡Así!` }
 }
+
+/* FACTORES DE CADA PARTE (Manu, 22-23 dic): en «Crear mi sesión», cada ejercicio (o toda la
+   parte) lleva lo suyo, cada valor con su color (lib/coloresEntreno):
+   · Calentamiento: estímulo (movilidad, activación…), ejecución y lado.
+   · Parte principal: tipo de fuerza, ejecución y lado.
+   · Vuelta a la calma: método de estiramiento y lado. */
+export type Factor = { t: string, campo: 'cap' | 'eje' | 'lado', ops: [string, string][], def: string }
+const LADO_OPS: [string, string][] = LADOS.map(l => [l, l])
+export const FACTORES: Record<string, Factor[]> = {
+  calentar: [
+    { t: 'Estímulo', campo: 'cap', def: 'mov', ops: [['mov', 'Movilidad'], ['act', 'Activación'], ['ctrl', 'Control y estabilidad'], ['aer', 'Cardio suave']] },
+    { t: 'Ejecución', campo: 'eje', def: '', ops: [['conc', 'Concéntrico'], ['exc', 'Excéntrico'], ['iso', 'Isométrico']] },
+    { t: 'Lado', campo: 'lado', def: '', ops: LADO_OPS }],
+  principal: [
+    { t: 'Tipo de fuerza', campo: 'cap', def: 'hiper', ops: CAPS_ORDEN },
+    { t: 'Ejecución', campo: 'eje', def: 'conc', ops: EJES },
+    { t: 'Lado', campo: 'lado', def: '', ops: LADO_OPS }],
+  calma: [
+    { t: 'Método', campo: 'eje', def: 'eest', ops: [['eest', 'Estático'], ['edin', 'Dinámico'], ['efnp', 'Isométrico (FNP)'], ['ebal', 'Balístico']] },
+    { t: 'Lado', campo: 'lado', def: '', ops: LADO_OPS }],
+}
+/** Los nombres de los factores elegidos de un ejercicio (para sus etiquetas de color). */
+export const factoresDe = (parte: string, a: AjusteEj) => (FACTORES[parte] || []).map(f => f.ops.find(o => o[0] === ((a as any)[f.campo] || f.def))?.[1]).filter(Boolean) as string[]

@@ -1,14 +1,18 @@
 /* UN COLOR PARA CADA COSA, SIN REPETIR (Manu, 22 dic): estímulo, ejecución y lado. Los
    mismos en «Crear mi sesión» y en las gráficas de Progreso. */
 export const COLORES: Record<string, string> = {
-  // Estímulo (tipo de fuerza)
-  'Fuerza máxima': '#FF4D4F', Potencia: '#FF922B', Hipertrofia: '#FCC419', 'Fuerza-resistencia': '#51CF66', Resistencia: '#339AF0',
-  // Otras capacidades de las gráficas
-  Fuerza: '#E64980', Aeróbico: '#0CA678', Movilidad: '#C0EB75', Estiramientos: '#D0BFFF', Masaje: '#FCC2D7',
+  // Tipo de fuerza (parte principal)
+  'Fuerza máxima': '#BE0032', Potencia: '#F38400', Hipertrofia: '#F3C300', 'Fuerza-resistencia': '#008856', Resistencia: '#0067A5',
+  // Estímulo del calentamiento
+  Movilidad: '#8DB600', Activación: '#F99379', 'Control y estabilidad': '#B3446C', 'Cardio suave': '#2E8B8B',
+  // Método de estiramiento (vuelta a la calma)
+  Estático: '#654522', Dinámico: '#DCD300', 'Isométrico (FNP)': '#5F9EA0', Balístico: '#F6A600',
   // Ejecución
-  Concéntrico: '#F783AC', Excéntrico: '#845EF7', Isométrico: '#22B8CF', Explosivo: '#A9E34B', Pliométrico: '#C08457',
+  Concéntrico: '#E68FAC', Excéntrico: '#875692', Isométrico: '#A1CAF1', Explosivo: '#E25822', Pliométrico: '#882D17',
   // Lado
-  Bilateral: '#ADB5BD', Unilateral: '#FFD8A8', Alterno: '#BAC8FF',
+  Bilateral: '#848482', Unilateral: '#C2B280', Alterno: '#604E97',
+  // Otras de las gráficas
+  Fuerza: '#FF6F61', Aeróbico: '#20B2AA', Estiramientos: '#C8A2C8', Masaje: '#F4C2C2',
 }
 /** Letra blanca sobre los colores oscuros, oscura sobre los claros. */
 export function letraSobre(c: string) {
