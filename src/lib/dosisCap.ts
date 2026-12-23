@@ -1,23 +1,33 @@
+import { CLAVE_AJUSTE, CONFIG_DEFECTO, leerConfigTrabajo, type ConfigTrabajo } from './trabajo'
 /* OBJETIVO DE CADA EJERCICIO (Manu, 22 dic): en «Crear mi sesión» y en «Hazme» se elige si
    es fuerza máxima, hipertrofia…, el lado y la ejecución; las series y repeticiones salen
    solas de eso, como en el entreno del centro. */
 export const CAPS: [string, string][] = [['fmax', 'Fuerza máxima'], ['fuerza', 'Fuerza'], ['hiper', 'Hipertrofia'], ['fres', 'Fuerza-resistencia'], ['res', 'Resistencia'], ['expl', 'Explosiva']]
 export const LADOS: string[] = ['Bilateral', 'Unilateral', 'Alterno']
 export const EJES: [string, string][] = [['conc', 'Concéntrico'], ['exc', 'Excéntrico'], ['iso', 'Isométrico'], ['expl', 'Explosivo'], ['plio', 'Pliométrico']]
-const D: Record<string, { s: number, r: number, t: number }> = {
-  fmax: { s: 5, r: 3, t: 10 }, fuerza: { s: 4, r: 5, t: 20 }, hiper: { s: 4, r: 10, t: 40 }, fres: { s: 3, r: 15, t: 45 }, res: { s: 2, r: 20, t: 60 }, expl: { s: 4, r: 6, t: 15 },
+/* UNA SOLA FUENTE (Manu, 23 dic): las REPES y el DESCANSO de cada estímulo salen de las
+   Intensidades del programa (Ajustes › Entrenador); aquí solo las series y los segundos de
+   los ejercicios por tiempo, que el programa no tiene. */
+const D: Record<string, { s: number, t: number }> = {
+  fmax: { s: 5, t: 10 }, fuerza: { s: 4, t: 20 }, hiper: { s: 4, t: 40 }, fres: { s: 3, t: 45 }, res: { s: 2, t: 60 }, expl: { s: 4, t: 15 },
 }
+const intDe = (cap: string, cfg?: ConfigTrabajo | null) => (cfg || CONFIG_DEFECTO).intensidades.find(i => i.id === cap) || CONFIG_DEFECTO.intensidades.find(i => i.id === cap)
+/** Las repes que se ponen: el máximo del tramo del programa (o el mínimo si no tiene tope). */
+export const repsDe = (cap: string, cfg?: ConfigTrabajo | null) => { const x = intDe(cap, cfg); return x?.repsMax ?? x?.repsMin ?? 12 }
+/** El tramo como texto: «1-3», «21+». */
+export const tramoDe = (cap: string, cfg?: ConfigTrabajo | null) => { const x = intDe(cap, cfg); return x?.repsMin != null && x?.repsMax != null ? `${x.repsMin}-${x.repsMax}` : x?.repsMin != null ? `${x.repsMin}+` : String(repsDe(cap, cfg)) }
+export const descansoDe = (cap: string, cfg?: ConfigTrabajo | null) => intDe(cap, cfg)?.descanso ?? 60
 /** Series, reps (o segundos) de un objetivo. Siempre hay objetivo (Manu, 22 dic: sin
     objetivo las series no tienen sentido); si no se eligió, hipertrofia. */
 export const CAP_DEFECTO = 'hiper'
-export function dosisCap(cap: string | null | undefined, porTiempo: boolean) {
-  const d = D[cap || CAP_DEFECTO] || D[CAP_DEFECTO]
-  return { series: d.s, reps: porTiempo ? null : d.r, segundos: porTiempo ? d.t : null }
+export function dosisCap(cap: string | null | undefined, porTiempo: boolean, cfg?: ConfigTrabajo | null) {
+  const k = cap && D[cap] ? cap : CAP_DEFECTO, d = D[k]
+  return { series: d.s, reps: porTiempo ? null : repsDe(k, cfg), segundos: porTiempo ? d.t : null }
 }
 export type AjusteEj = { cap?: string | null, lado?: string | null, eje?: string | null }
 export const textoAjuste = (a: AjusteEj, porTiempo: boolean) => {
   const d = dosisCap(a.cap, porTiempo)
-  return [`${d.series} × ${d.reps ?? d.segundos + ' s'}`, CAPS.find(c => c[0] === (a.cap || CAP_DEFECTO))?.[1], a.lado, EJES.find(e => e[0] === (a.eje || 'conc'))?.[1]].filter(Boolean).join(' · ')
+  return [`${d.series} × ${d.reps != null ? tramoDe(a.cap && D[a.cap] ? a.cap : CAP_DEFECTO) : d.segundos + ' s'}`, CAPS.find(c => c[0] === (a.cap || CAP_DEFECTO))?.[1], a.lado, EJES.find(e => e[0] === (a.eje || 'conc'))?.[1]].filter(Boolean).join(' · ')
 }
 
 /* MI FORMA DE ENTRENAR (Manu, 22 dic): en «Ajustar mi entrenamiento», dos casillas apagadas
@@ -31,15 +41,18 @@ export type PrefEst = { verificar: boolean, descansos: boolean, tabla: Record<st
 // Orden de menos a más intenso (la rueda de «Crear mi sesión»).
 // Los seis del programa (Ajustes › Entrenador), de menos a más intenso.
 export const CAPS_ORDEN: [string, string][] = [['res', 'Resistencia'], ['fres', 'Fuerza-resistencia'], ['hiper', 'Hipertrofia'], ['expl', 'Explosiva'], ['fuerza', 'Fuerza'], ['fmax', 'Fuerza máxima']]
-// Repes y descansos como en el programa (Ajustes › Entrenador · Intensidades).
-export const TABLA_DEFECTO: Record<string, FilaEst> = {
-  res: { reps: 25, rirMin: 3, rirMax: 5, descanso: 30 }, fres: { reps: 15, rirMin: 2, rirMax: 4, descanso: 60 },
-  hiper: { reps: 10, rirMin: 0, rirMax: 3, descanso: 90 }, expl: { reps: 5, rirMin: 3, rirMax: 5, descanso: 180 },
-  fuerza: { reps: 5, rirMin: 1, rirMax: 3, descanso: 180 }, fmax: { reps: 3, rirMin: 1, rirMax: 2, descanso: 240 },
-}
+// Las repes y el descanso, del programa; la recámara buena (lo que deben quedar), de la app.
+const RIR: Record<string, [number, number]> = { res: [3, 5], fres: [2, 4], hiper: [0, 3], expl: [3, 5], fuerza: [1, 3], fmax: [1, 2] }
+export const TABLA_DEFECTO: Record<string, FilaEst> = Object.fromEntries(Object.keys(RIR).map(k => [k, { reps: repsDe(k), rirMin: RIR[k][0], rirMax: RIR[k][1], descanso: descansoDe(k) }]))
 export const PREF_DEFECTO: PrefEst = { verificar: false, descansos: false, tabla: TABLA_DEFECTO }
 /** La tabla del centro (Ajustes › Entrenador, clave 'app_estimulos') sobre la de siempre. */
-export const tablaDe = (t: any): Record<string, FilaEst> => Object.fromEntries(Object.keys(TABLA_DEFECTO).map(k => [k, { ...TABLA_DEFECTO[k], ...(t?.[k] || {}) }]))
+export function tablaDe(t: any, cfg0?: ConfigTrabajo | null): Record<string, FilaEst> {
+  // Lo que llega a la app: { rir: {...}, trabajo: {config del programa} } (sql/app-89); antes, solo la tabla.
+  const cfg = cfg0 || (t?.trabajo ? leerConfigTrabajo({ [CLAVE_AJUSTE]: JSON.stringify(t.trabajo) }) : null)
+  const rir = t?.rir || t || {}
+  return Object.fromEntries(Object.keys(RIR).map(k => [k, { reps: repsDe(k, cfg), descanso: descansoDe(k, cfg),
+    rirMin: rir?.[k]?.rirMin ?? RIR[k][0], rirMax: rir?.[k]?.rirMax ?? RIR[k][1] }]))
+}
 /** Lo de un ajuste o una sesión (las dos casillas) con la tabla del centro. */
 export const prefDe = (f: { verificar?: boolean, descansos?: boolean } | null | undefined, tabla: any): PrefEst => ({ verificar: !!f?.verificar, descansos: !!f?.descansos, tabla: tablaDe(tabla) })
 export const limpiaPref = (p: any): PrefEst => ({ verificar: !!p?.verificar, descansos: !!p?.descansos,
