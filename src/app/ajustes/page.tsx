@@ -11,7 +11,6 @@ import RondasTab from './components/RondasTab'
 import UsuariosTab from './components/UsuariosTab'
 import CuentaTab from './components/CuentaTab'
 import HorariosTab from './components/HorariosTab'
-import MedidasTab from './components/MedidasTab'
 import EntrenadorTab from './components/EntrenadorTab'
 import { Ic } from '@/lib/icons'
 
@@ -99,7 +98,7 @@ export default function AjustesPage() {
     <div>
       <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',marginBottom:12}}>
         <div style={{display:'flex',gap:2,background:'var(--bl)',border:'1px solid var(--bd)',borderRadius:'var(--r)',padding:3}}>
-          {(!perfilActual ? [] : !esDireccion ? [['cuenta','candado','Mi cuenta']] as const : [['clinica','clinica','Clínica'],['valoracion','valoracion','Valoración'],['bonos','etiqueta','Servicios'],['tarifas','euro','Descuentos'],['recuperaciones','recuperar','Recuperaciones'],['rondas','checkbox','Rondas'],['sala','fuerza','Sala'],['entrenador','regla','Entrenador'],['horarios','calendario','Horarios'],['cuenta','candado','Mi cuenta'],['usuarios','pacientes','Equipo']] as const).map(([k,ic,l])=>(
+          {(!perfilActual ? [] : !esDireccion ? [['cuenta','candado','Mi cuenta']] as const : [['clinica','clinica','Clínica'],['valoracion','valoracion','Valoración'],['bonos','etiqueta','Servicios'],['tarifas','euro','Descuentos'],['recuperaciones','recuperar','Recuperaciones'],['rondas','checkbox','Rondas'],['entrenador','regla','Entrenador'],['horarios','calendario','Horarios'],['cuenta','candado','Mi cuenta'],['usuarios','pacientes','Equipo']] as const).map(([k,ic,l])=>(
             <button key={k} onClick={()=>setTab(k as any)}
               style={{fontSize:11,padding:'7px 10px',borderRadius:6,border:'none',cursor:'pointer',fontFamily:'system-ui',background:vista===k?'var(--w)':'transparent',color:vista===k?'var(--n)':'var(--grl)',fontWeight:vista===k?500:400,boxShadow:vista===k?'0 1px 3px rgba(0,0,0,.08)':'none',display:'flex',alignItems:'center',gap:5}}>
               <Ic name={ic} size={13}/> {l}
@@ -118,7 +117,6 @@ export default function AjustesPage() {
       {vista==='recuperaciones'&&<RecuperacionesTab ajustes={ajustes} set={set}/>}
       {vista==='usuarios'&&<UsuariosTab perfilActual={perfilActual}/>}
       {vista==='rondas'&&<RondasTab/>}
-      {vista==='sala'&&<MedidasTab ajustes={ajustes} set={set}/>}
       {vista==='entrenador'&&<EntrenadorTab ajustes={ajustes} set={set}/>}
       {vista==='horarios'&&<HorariosTab/>}
       {vista==='cuenta'&&<CuentaTab perfilActual={perfilActual}/>}

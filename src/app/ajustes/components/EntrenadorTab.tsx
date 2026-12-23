@@ -9,6 +9,7 @@ import {
   type ConfigTrabajo, type Intensidad, type Ejecucion, ORDEN_DEFECTO, PESADAS,
 } from '@/lib/trabajo'
 import MetodosCard from './MetodosCard'
+import MedidasTab from './MedidasTab'
 import { MODOS_PARTE } from '@/lib/sesiones'
 
 // ---------------------------------------------------------------------------
@@ -23,7 +24,37 @@ import { MODOS_PARTE } from '@/lib/sesiones'
 const num = (v: string) => (v.trim() === '' ? null : Number(v.replace(',', '.')))
 const nuevoId = () => Math.random().toString(36).slice(2, 9)
 
+type Sub = 'metodos' | 'intensidades' | 'recamara' | 'ejecuciones' | 'tiempo' | 'orden' | 'sala' | 'retos'
+const SUBS: [Sub, string, string][] = [
+  ['metodos', 'reloj', 'Métodos'], ['intensidades', 'fuerza', 'Intensidades'], ['recamara', 'corazon', 'Recámara por estímulo'],
+  ['ejecuciones', 'regla', 'Ejecuciones'], ['tiempo', 'reloj', 'Tiempo de trabajo'], ['orden', 'lista', 'Orden y montaje'],
+  ['sala', 'taller', 'Sala'], ['retos', 'trofeo', 'Retos'],
+]
+/** A qué afecta cada pestaña. */
+const ALCANCE: Record<Sub, { donde: ('programa' | 'app' | 'sala')[], txt: string }> = {
+  metodos: { donde: ['programa', 'app'], txt: 'Los valores, en el editor y el taller; la descripción la ve el cliente en la app.' },
+  intensidades: { donde: ['programa', 'app'], txt: 'Repeticiones y tiempo de cada intensidad: el editor, el mapa de calor y la app (Hazme, Entrena ya).' },
+  recamara: { donde: ['app'], txt: 'Cuántas repeticiones en la recámara pide la app a cada estímulo.' },
+  ejecuciones: { donde: ['programa'], txt: 'Segundos por repetición de cada ejecución: el tiempo de trabajo y el mapa de calor.' },
+  tiempo: { donde: ['programa'], txt: 'Lo que se supone cuando no está apuntado.' },
+  orden: { donde: ['programa'], txt: 'Cómo se montan solas las sesiones (mapa de calor y sesiones automáticas).' },
+  sala: { donde: ['sala'], txt: 'Las gomas y el esfuerzo que se pregunta en el taller.' },
+  retos: { donde: ['app'], txt: 'Los retos de la app de clientes (ahora ocultos, «Próximamente»).' },
+}
+const ETQ: Record<string, [string, string]> = { programa: ['Todo el programa', '#5A969E'], app: ['App de clientes', '#B0708C'], sala: ['Sala / taller', '#C9A84C'] }
+function Alcance({ k }: { k: Sub }) {
+  const a = ALCANCE[k]
+  return (
+    <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 6, fontSize: 12, color: 'var(--gr)', marginBottom: 12 }}>
+      <span>Afecta a:</span>
+      {a.donde.map(d => <span key={d} style={{ fontSize: 11, fontWeight: 600, padding: '2px 9px', borderRadius: 99, background: ETQ[d][1] + '22', color: ETQ[d][1] }}>{ETQ[d][0]}</span>)}
+      <span>{a.txt}</span>
+    </div>
+  )
+}
+
 export default function EntrenadorTab({ ajustes, set }: { ajustes: Record<string, string>, set: (k: string, v: string) => void }) {
+  const [sub, setSub] = useState<Sub>('metodos')
   const cfg = leerConfigTrabajo(ajustes)
   const poner = (c: ConfigTrabajo) => set(CLAVE_AJUSTE, JSON.stringify(c))
   const updInt = (i: number, p: Partial<Intensidad>) => poner({ ...cfg, intensidades: cfg.intensidades.map((x, j) => j === i ? { ...x, ...p } : x) })
@@ -34,10 +65,19 @@ export default function EntrenadorTab({ ajustes, set }: { ajustes: Record<string
   const etq: React.CSSProperties = { fontSize: 10.5, color: 'var(--grl)', display: 'block', marginBottom: 2 }
 
   return (
-    <div style={{ display: 'grid', gap: 14 }}>
-      <MetodosCard ajustes={ajustes} set={set}/>
-      <EstimulosApp ajustes={ajustes} set={set}/>
-      <RetosApp/>
+    <div>
+      {/* PESTAÑAS DEL ENTRENADOR (Manu, 24 dic): todo junto quedaba apretujado. Cada una dice
+          a qué afecta: a todo el programa, a la app de clientes o a la sala. */}
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 12 }}>
+        {SUBS.map(([k, ic, t]) => (
+          <button key={k} type="button" className={`chip-sel ${sub === k ? 'on' : ''}`} onClick={() => setSub(k)} style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+            <Ic name={ic} size={12}/> {t}</button>
+        ))}
+      </div>
+      <Alcance k={sub}/>
+      <div style={{ display: 'grid', gap: 14 }}>
+      {sub === 'metodos' && <MetodosCard ajustes={ajustes} set={set}/>}
+      {sub === 'intensidades' && <>
       <div className="card">
         <div className="card-title" style={{ justifyContent: 'space-between' }}>
           <span className="ct-l"><Ic name="fuerza"/> Intensidades</span>
@@ -83,7 +123,9 @@ export default function EntrenadorTab({ ajustes, set }: { ajustes: Record<string
             onClick={() => poner({ ...cfg, intensidades: [...cfg.intensidades, { id: nuevoId(), nombre: 'Nueva intensidad', familia: 'fuerza', carga: true, color: '#888888' }] })}>+ Añadir intensidad</button>
         </div>
       </div>
-
+      </>}
+      {sub === 'recamara' && <EstimulosApp ajustes={ajustes} set={set}/>}
+      {sub === 'ejecuciones' && <>
       <div className="card">
         <div className="card-title" style={{ justifyContent: 'space-between' }}>
           <span className="ct-l"><Ic name="regla"/> Ejecuciones</span>
@@ -121,7 +163,8 @@ export default function EntrenadorTab({ ajustes, set }: { ajustes: Record<string
           ))}
         </div>
       </div>
-
+      </>}
+      {sub === 'tiempo' && <>
       <div className="card">
         <div className="card-title"><span className="ct-l"><Ic name="reloj"/> Tiempo de trabajo</span></div>
         <div style={{ fontSize: 12, color: 'var(--gr)', marginBottom: 10 }}>
@@ -137,7 +180,8 @@ export default function EntrenadorTab({ ajustes, set }: { ajustes: Record<string
         </div>
         <Ejemplo cfg={cfg}/>
       </div>
-
+      </>}
+      {sub === 'orden' && <>
       {/* EL ORDEN DE UNA SESIÓN MONTADA SOLA (mapa de calor): qué va al principio, en el
           centro y al final. Ver lib/trabajo (OrdenSesion) y lib/montarCalor. */}
       <div className="card">
@@ -170,7 +214,6 @@ export default function EntrenadorTab({ ajustes, set }: { ajustes: Record<string
           </>
         })()}
       </div>
-
       {/* CÓMO MONTA EL CENTRO: lo estándar. Cada paciente puede tener lo suyo en su ficha
           (Cómo le gusta entrenar). Ver lib/estiloEntreno. */}
       <div className="card">
@@ -193,6 +236,10 @@ export default function EntrenadorTab({ ajustes, set }: { ajustes: Record<string
             {seg('org', 'Organización de la parte principal', [['ejercicio', 'Ejercicio a ejercicio'], ['superserie', 'Superserie'], ['circuito', 'Circuito']])}
           </>
         })()}
+      </div>
+      </>}
+      {sub === 'sala' && <MedidasTab ajustes={ajustes} set={set}/>}
+      {sub === 'retos' && <RetosApp/>}
       </div>
     </div>
   )

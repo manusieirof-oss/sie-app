@@ -22,7 +22,7 @@ export default function EstimulosApp({ ajustes, set }: { ajustes: Record<string,
   return (
     <div className="card">
       <div className="card-title" style={{ justifyContent: 'space-between' }}>
-        <span className="ct-l"><Ic name="fuerza"/> App de clientes · Recámara por estímulo</span>
+        <span className="ct-l"><Ic name="fuerza"/> Recámara por estímulo</span>
         <button className="btn btn-t btn-sm" onClick={() => { if (confirm('¿Volver a los valores de partida?')) set(CLAVE_APP_ESTIMULOS, JSON.stringify(Object.fromEntries(Object.entries(TABLA_DEFECTO).map(([x, f]) => [x, { rirMin: f.rirMin, rirMax: f.rirMax }])))) }}>Restaurar</button>
       </div>
       <div style={{ fontSize: 12, color: 'var(--gr)', marginBottom: 10 }}>

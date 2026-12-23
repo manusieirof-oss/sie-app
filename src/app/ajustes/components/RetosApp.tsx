@@ -36,7 +36,7 @@ export default function RetosApp() {
   return (
     <div className="card">
       <div className="card-title" style={{ justifyContent: 'space-between' }}>
-        <span className="ct-l"><Ic name="fuerza"/> App de clientes · Retos</span>
+        <span className="ct-l"><Ic name="fuerza"/> Retos</span>
         {!ed && <button className="btn btn-t btn-sm" onClick={() => setEd({ ...NUEVO })}>+ Nuevo reto</button>}
       </div>
       <div style={{ fontSize: 12, color: 'var(--gr)', marginBottom: 10 }}>Planes de varias semanas que el cliente activa desde la app. Cada entrenador prepara los suyos. Lo apagado no se ve en la app.</div>
