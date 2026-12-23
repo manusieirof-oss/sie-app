@@ -16,7 +16,7 @@ import {
  * serie o vuelta). Todo se guarda con el botón general de Ajustes.
  */
 
-const COLOR: Record<string, string> = { ejercicio: '#5A969E', circuito: '#C9A84C', superserie: '#B0708C', tiempo: '#6E8FC7' }
+const COLOR: Record<string, string> = { ejercicio: '#5A969E', circuito: '#C9A84C', superserie: '#B0708C', tiempo: '#6E8FC7', aerobico: '#d6336c' }
 
 /** El dibujo de cada método: bloques de colores en el orden en que se hacen. */
 function Dibujo({ base, color }: { base: string, color: string }) {
@@ -38,6 +38,7 @@ function Dibujo({ base, color }: { base: string, color: string }) {
         <path d="M32 21 L32 11 A10 10 0 0 1 41 17 Z" fill={color}/>
         <rect x={29} y={4} width={6} height={3} rx={1} fill={color}/>
       </>}
+      {base === 'aerobico' && <path d="M6 22 H20 L24 12 L30 32 L36 8 L41 26 L45 22 H58" fill="none" stroke={color} strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round"/>}
       {base === 'propio' && <><circle cx={32} cy={20} r={12} fill={color}/><path d="M32 14v12M26 20h12" stroke="#fff" strokeWidth={2.5} strokeLinecap="round"/></>}
     </svg>
   )

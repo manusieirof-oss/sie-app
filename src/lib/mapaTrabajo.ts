@@ -74,7 +74,7 @@ export interface Filtros { int: string[], eje: string[], combinada: boolean
   medida?: 'reps' | 'tiempo' }
 
 /** Registro de la sala tal como se lee (registros_ejercicio). */
-export interface Registro { fecha: string, ejercicio_id: string | null, series: any[] | null, regimen?: string | null, sesion_id?: string | null
+export interface Registro { fecha: string, ejercicio_id: string | null, series: any[] | null, regimen?: string | null, sesion_id?: string | null, capacidad?: string | null
   /** Bilateral / Unilateral / Alterno (sin dato, bilateral). */
   lado?: string | null }
 
@@ -152,7 +152,8 @@ export function calcularMapa(regs: Registro[], ejercicios: Record<string, any>, 
       if (f.medida === 'tiempo' && reps) continue
       const { seg, estimado } = segundosSerie(cfg, { reps, segundos: segs, ejecuciones: ejes, aguanta: !reps && !segs && porTiempo })
       if (seg <= 0) continue
-      const intId = intensidadSerie(cfg, t.int, reps, segs, ejes)
+      // Hecho en una parte AERÓBICA: cuenta como aeróbico, sea el ejercicio que sea.
+      const intId = r.capacidad === 'aer' && cfg.intensidades.some(i => i.id === 'aer') ? 'aer' : intensidadSerie(cfg, t.int, reps, segs, ejes)
       if (f.int.length && !f.int.includes(intId)) continue
       if (f.eje.length && !ejes.some(e => f.eje.includes(e))) continue
       const intCfg = cfg.intensidades.find(i => i.id === intId)

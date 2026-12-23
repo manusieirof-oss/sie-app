@@ -103,7 +103,7 @@ export default function SesionesCalorPage({ params }: { params: { id: string } }
         // suyos (los «de sus tests» y otros), y hay que saber qué ejercicios los trabajan.
         supabase.from('objetivos').select('id,nombre,articulacion_id,etiquetas,movimientos,busca').eq('activo', true),
         // Sus clases de los 3 últimos meses, para su ritmo.
-        traerTodo((d, h) => supabase.from('registros_ejercicio').select('fecha,ejercicio_id,series,regimen,sesion_id').eq('paciente_id', pid)
+        traerTodo((d, h) => supabase.from('registros_ejercicio').select('fecha,ejercicio_id,series,regimen,sesion_id,capacidad').eq('paciente_id', pid)
           .gte('fecha', new Date(Date.now() - 91 * 864e5).toISOString().slice(0, 10)).order('id').range(d, h)),
         // Sus sesiones activas: al crear las nuevas se pregunta qué hacer con ellas.
         supabase.from('sesiones').select('*').eq('paciente_id', pid).is('finalizada_en', null),

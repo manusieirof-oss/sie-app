@@ -15,10 +15,10 @@
  */
 
 export type FamiliaIntensidad =
-  | 'fuerza' | 'potencia' | 'movilidad' | 'estiramiento' | 'equilibrio' | 'control' | 'respiracion' | 'liberacion'
+  | 'fuerza' | 'potencia' | 'cardio' | 'movilidad' | 'estiramiento' | 'equilibrio' | 'control' | 'respiracion' | 'liberacion'
 
 export const FAMILIAS: [FamiliaIntensidad, string][] = [
-  ['fuerza', 'Fuerza'], ['potencia', 'Potencia'], ['movilidad', 'Movilidad'], ['estiramiento', 'Estiramiento'],
+  ['fuerza', 'Fuerza'], ['potencia', 'Potencia'], ['cardio', 'Aeróbico'], ['movilidad', 'Movilidad'], ['estiramiento', 'Estiramiento'],
   ['equilibrio', 'Equilibrio'], ['control', 'Control motor'], ['respiracion', 'Respiración'], ['liberacion', 'Liberación'],
 ]
 
@@ -92,6 +92,8 @@ export const CONFIG_DEFECTO: ConfigTrabajo = {
     { id: 'expl', nombre: 'Potencia', familia: 'potencia', repsMin: 3, repsMax: 6, descanso: 180, carga: true, color: '#8e3fa8' },
     { id: 'vel', nombre: 'Velocidad', familia: 'potencia', repsMin: 1, repsMax: 5, segMax: 10, descanso: 180, carga: true, color: '#b05cc9' },
     { id: 'plio', nombre: 'Pliometría', familia: 'potencia', repsMin: 5, repsMax: 10, descanso: 120, carga: true, color: '#6a2c8a' },
+    // AERÓBICO (Manu, 24 dic): cinta, bici, comba, burpees, boxeo… Va por tiempo y no cuenta como fuerza.
+    { id: 'aer', nombre: 'Aeróbico', familia: 'cardio', segMin: 300, segMax: 1800, descanso: 60, carga: true, color: '#d6336c' },
     { id: 'mov', nombre: 'Movilidad', familia: 'movilidad', repsMin: 8, repsMax: 15, segMin: 30, segMax: 60, descanso: 30, carga: true, color: '#2f8f83' },
     { id: 'est', nombre: 'Estiramiento', familia: 'estiramiento', segMin: 20, segMax: 60, descanso: 15, carga: true, color: '#4fae6a' },
     { id: 'equi', nombre: 'Equilibrio / propiocepción', familia: 'equilibrio', segMin: 20, segMax: 45, descanso: 30, carga: true, color: '#3a78b2' },

@@ -109,7 +109,8 @@ export async function guardarBorradorEjercicio(pid: string, ej: any, sesionId: s
        de uno de movilidad del mismo ejercicio, y solo compara lo comparable. La
        capacidad es la de la sesión; si no la lleva y va por repes, la de sus repes. */
     medida: volumenDe(ej, seriesLlenas),
-    capacidad: ej.plan?.capacidad || (volumenDe(ej, seriesLlenas) === 'reps' ? capacidadPorReps(seriesLlenas[0]?.reps || ej.plan?.reps || '') || null : null),
+    // En una parte AERÓBICA todo cuenta como aeróbico (lib/sesiones, MODOS_PARTE).
+    capacidad: ej.parteObj?.modo === 'aerobico' ? 'aer' : ej.plan?.capacidad || (volumenDe(ej, seriesLlenas) === 'reps' ? capacidadPorReps(seriesLlenas[0]?.reps || ej.plan?.reps || '') || null : null),
     // EL MATERIAL DE ESE DÍA (sql/material-dia.sql): otra carga u otro material que el de la biblioteca.
     carga: ej.carga || null, material: ej.material || null,
     // EL AGARRE DE ESE DÍA (sql/agarre-dia.sql): prono, supino… de los que admite el ejercicio.

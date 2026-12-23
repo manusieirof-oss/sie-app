@@ -45,7 +45,7 @@ export async function datosMontaje(pacienteId: string, cfg: ConfigTrabajo): Prom
     supabase.from('pacientes').select('fecha_nacimiento,sexo').eq('id', pacienteId).maybeSingle(),
     supabase.from('ajustes').select('clave,valor').in('clave', ['clinica_duracion_clase', 'calor_trabajo_medio']),
     supabase.from('etiquetas').select('id,nombre,categoria,padre_id'),
-    traerTodo((d, h) => supabase.from('registros_ejercicio').select('fecha,ejercicio_id,series,regimen,sesion_id').eq('paciente_id', pacienteId).gte('fecha', desde).order('id').range(d, h)),
+    traerTodo((d, h) => supabase.from('registros_ejercicio').select('fecha,ejercicio_id,series,regimen,sesion_id,capacidad').eq('paciente_id', pacienteId).gte('fecha', desde).order('id').range(d, h)),
     supabase.from('sesiones').select('partes').eq('paciente_id', pacienteId).is('finalizada_en', null),
   ])
   const a = Object.fromEntries((aj.data || []).map((x: any) => [x.clave, x.valor]))

@@ -32,6 +32,10 @@ export const MODOS_PARTE = [
     ayuda: 'Una serie de cada ejercicio del grupo, seguidas, y el descanso al acabarlas.' },
   { id: 'tiempo', nombre: 'Por tiempo', icono: 'reloj',
     ayuda: 'Manda el reloj: EMOM, AMRAP o intervalos fijos.' },
+  // AERÓBICO (Manu, 24 dic): se recorre como «ejercicio a ejercicio», pero todo lo que se hace
+  // aquí cuenta como trabajo aeróbico (registros con capacidad 'aer'), no como fuerza.
+  { id: 'aerobico', nombre: 'Aeróbico', icono: 'corazon',
+    ayuda: 'Cardio continuo o por bloques: todo cuenta como trabajo aeróbico, no como fuerza.' },
 ] as const
 
 export type ModoParte = typeof MODOS_PARTE[number]['id']

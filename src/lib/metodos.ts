@@ -26,6 +26,7 @@ export const METODOS_DEFECTO: Record<string, ValoresMetodo> = {
   circuito: { vueltas: '3', transicion: '15', descanso: '120' },
   superserie: { series: '3', transicion: '0', descanso: '90' },
   tiempo: { tipo_tiempo: 'emom', minutos: '12', trabajo: '40', pausa: '20', rondas: '8' },
+  aerobico: { series: '1', descanso: '60' },
 }
 
 /** Los campos que tiene cada modo, con lo que significan en ESE modo. */
@@ -43,6 +44,10 @@ export const CAMPOS_METODO: Record<string, { k: keyof ValoresMetodo, nombre: str
     { k: 'series', nombre: 'Series', paso: 1 },
     { k: 'transicion', nombre: 'Entre ejercicios', seg: true, paso: 5 },
     { k: 'descanso', nombre: 'Tras cada vuelta del grupo', seg: true, paso: 15 },
+  ],
+  aerobico: [
+    { k: 'series', nombre: 'Bloques', paso: 1 },
+    { k: 'descanso', nombre: 'Entre bloques', seg: true, paso: 15 },
   ],
   tiempo: [
     { k: 'minutos', nombre: 'Minutos', paso: 1 },
@@ -107,6 +112,8 @@ export const INFO_DEFECTO: Record<string, InfoMetodo> = {
     para: 'Para fuerza-resistencia, resistencia y quemar más en menos tiempo. Pulsaciones arriba todo el rato.' },
   superserie: { como: 'Ejercicios de 2 en 2 (o de 3 en 3) seguidos, sin descanso entre ellos; descanso al acabar el grupo.',
     para: 'Para hipertrofia y ahorrar tiempo: junta músculos opuestos (empuje y tracción) o dos del mismo para más estímulo.' },
+  aerobico: { como: 'Trabajo cardiovascular: cinta, bici, remo, comba, burpees, boxeo… continuo o por bloques de varios minutos. Cada ejercicio lleva su tiempo.',
+    para: 'Capacidad aeróbica, corazón y pulmones, y gasto calórico. Todo lo que se hace aquí cuenta como trabajo aeróbico, no como fuerza.' },
   tiempo: { como: 'Manda el reloj, no las repeticiones. EMOM: un bloque al arrancar cada minuto y descansas lo que sobre. AMRAP: todas las vueltas que puedas en el tiempo total. Intervalos: trabajo y pausa fijos que se repiten.',
     para: 'Trabajo largo y poco descanso (40 s o más, pausas de 15 s o menos): más aeróbico, para resistencia. Esfuerzos cortos e intensos con descanso (30 s o menos, pausa de la mitad o más): más anaeróbico, tipo HIIT.' },
 }

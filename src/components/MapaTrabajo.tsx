@@ -114,10 +114,10 @@ export default function MapaTrabajo({ pacienteId, programado = false, lente = 't
       const [{ filas }, et] = await Promise.all([
         // Ahora: lo hecho con sus sesiones actuales. Sin sesiones puestas, sus últimas 4 semanas.
         ahora ? (sesIds.length
-            ? traerTodo((d, h) => supabase.from('registros_ejercicio').select('fecha,ejercicio_id,series,regimen,sesion_id').eq('paciente_id', pacienteId).in('sesion_id', sesIds).order('id').range(d, h))
-            : traerTodo((d, h) => supabase.from('registros_ejercicio').select('fecha,ejercicio_id,series,regimen,sesion_id').eq('paciente_id', pacienteId).gte('fecha', new Date(Date.now() - 28 * 864e5).toISOString().slice(0, 10)).order('id').range(d, h)))
+            ? traerTodo((d, h) => supabase.from('registros_ejercicio').select('fecha,ejercicio_id,series,regimen,sesion_id,capacidad').eq('paciente_id', pacienteId).in('sesion_id', sesIds).order('id').range(d, h))
+            : traerTodo((d, h) => supabase.from('registros_ejercicio').select('fecha,ejercicio_id,series,regimen,sesion_id,capacidad').eq('paciente_id', pacienteId).gte('fecha', new Date(Date.now() - 28 * 864e5).toISOString().slice(0, 10)).order('id').range(d, h)))
         : programado ? registrosProgramados(pacienteId).then(filas => ({ filas }))
-          : traerTodo((d, h) => supabase.from('registros_ejercicio').select('fecha,ejercicio_id,series,regimen,sesion_id').eq('paciente_id', pacienteId).order('id').range(d, h)),
+          : traerTodo((d, h) => supabase.from('registros_ejercicio').select('fecha,ejercicio_id,series,regimen,sesion_id,capacidad').eq('paciente_id', pacienteId).order('id').range(d, h)),
         supabase.from('etiquetas').select('id,nombre,categoria,padre_id'),
       ])
       const ids = Array.from(new Set((filas || []).map((r: any) => r.ejercicio_id).filter(Boolean)))

@@ -110,7 +110,7 @@ export default function CalorPage({ params }: { params: { id: string } }) {
         supabase.from('pacientes_objetivos').select('logrado,nombre,objetivos(nombre)').eq('paciente_id', pid),
         supabase.from('objetivos').select('nombre').order('nombre').limit(300),
         supabase.from('etiquetas').select('id,nombre,categoria,padre_id'),
-        traerTodo((d, h) => supabase.from('registros_ejercicio').select('fecha,ejercicio_id,series,regimen,sesion_id').eq('paciente_id', pid).gte('fecha', desde).order('id').range(d, h)),
+        traerTodo((d, h) => supabase.from('registros_ejercicio').select('fecha,ejercicio_id,series,regimen,sesion_id,capacidad').eq('paciente_id', pid).gte('fecha', desde).order('id').range(d, h)),
         supabase.from('planes_calor').select('id,datos').eq('paciente_id', pid).order('actualizado', { ascending: false }).limit(1),
       ])
       if (!vivo) return
@@ -160,7 +160,7 @@ export default function CalorPage({ params }: { params: { id: string } }) {
     tmViejo.current = false
     ;(async () => {
       const desde = new Date(Date.now() - 91 * 864e5).toISOString().slice(0, 10)
-      const { filas } = await traerTodo((d, h) => supabase.from('registros_ejercicio').select('paciente_id,fecha,ejercicio_id,series,regimen,sesion_id').gte('fecha', desde).order('id').range(d, h))
+      const { filas } = await traerTodo((d, h) => supabase.from('registros_ejercicio').select('paciente_id,fecha,ejercicio_id,series,regimen,sesion_id,capacidad').gte('fecha', desde).order('id').range(d, h))
       const ids = Array.from(new Set((filas || []).map((r: any) => r.ejercicio_id).filter(Boolean))) as string[]
       const pids = Array.from(new Set((filas || []).map((r: any) => r.paciente_id).filter(Boolean))) as string[]
       const ej: Record<string, any> = {}, pa: Record<string, any> = {}

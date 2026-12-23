@@ -29,6 +29,7 @@ const nuevoId = () => Math.random().toString(36).slice(2, 9)
 const GRUPOS_INT: { t: string, ayuda: string, fams: FamiliaIntensidad[] }[] = [
   { t: 'Fuerza', ayuda: 'Por repeticiones: de la fuerza máxima a la resistencia.', fams: ['fuerza'] },
   { t: 'Potencia', ayuda: 'Velocidad y explosividad.', fams: ['potencia'] },
+  { t: 'Aeróbico', ayuda: 'Cardio: cinta, bici, comba, burpees… Va por tiempo y no cuenta como fuerza.', fams: ['cardio'] },
   { t: 'Movilidad y estiramiento', ayuda: 'Rango de movimiento.', fams: ['movilidad', 'estiramiento'] },
   { t: 'Equilibrio y control motor', ayuda: 'Estabilidad, propiocepción y activación.', fams: ['equilibrio', 'control'] },
   { t: 'Respiración y liberación', ayuda: 'Calma, respiración y masaje.', fams: ['respiracion', 'liberacion'] },

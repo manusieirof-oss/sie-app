@@ -23,7 +23,7 @@ export default function MapaCalorMini({ pacienteId }: { pacienteId: string }) {
     ;(async () => {
       const desde = new Date(Date.now() - 91 * 864e5).toISOString().slice(0, 10)
       const [{ filas }, et] = await Promise.all([
-        traerTodo((d, h) => supabase.from('registros_ejercicio').select('fecha,ejercicio_id,series,regimen,sesion_id').eq('paciente_id', pacienteId).gte('fecha', desde).order('id').range(d, h)),
+        traerTodo((d, h) => supabase.from('registros_ejercicio').select('fecha,ejercicio_id,series,regimen,sesion_id,capacidad').eq('paciente_id', pacienteId).gte('fecha', desde).order('id').range(d, h)),
         supabase.from('etiquetas').select('id,nombre,categoria,padre_id'),
       ])
       const ids = Array.from(new Set((filas || []).map((r: any) => r.ejercicio_id).filter(Boolean)))
