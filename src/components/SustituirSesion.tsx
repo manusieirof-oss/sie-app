@@ -312,9 +312,13 @@ export function VeloPasarCambios({ plantilla, onCerrar, onHecho }: { plantilla: 
   const [nuevos, setNuevos] = useState<any[]>([])
   const [buscando, setBuscando] = useState(false)
   const [todosPac, setTodosPac] = useState<any[] | null>(null)
+  const [recur, setRecur] = useState<Record<string, string[]>>({})
   useEffect(() => {
     if (!buscando || todosPac) return
     supabase.from('pacientes').select('id,nombre,apellidos,nombre_clinica,telefono').order('nombre').then(({ data }) => setTodosPac(data || []))
+    // Quién tiene ya OTRA sesión recurrente: se ve en la lista del buscador antes de elegir.
+    supabase.from('sesiones').select('paciente_id,nombre,programa').not('paciente_id', 'is', null).is('finalizada_en', null).not('programa', 'is', null)
+      .then(({ data }) => { const m: Record<string, string[]> = {}; ((data || []) as any[]).filter(x => x.programa && Object.values(x.programa).some((v: any) => Array.isArray(v) && v.length)).forEach(x => { (m[x.paciente_id] ||= []).push(x.nombre) }); setRecur(m) })
   }, [buscando]) // eslint-disable-line react-hooks/exhaustive-deps
   const yaTienen = new Set((copias || []).map(c => c.paciente_id))
   /* AVISO (Manu, 24 dic): si quien se añade ya tiene OTRA sesión recurrente (p. ej. la Fuerza I
@@ -397,6 +401,9 @@ export function VeloPasarCambios({ plantilla, onCerrar, onHecho }: { plantilla: 
             </>}
           </div>
           <div className="ss-caja">
+            <div style={{ fontSize: 12, color: 'var(--gr)', marginBottom: 6 }}>
+              {citasTxt(plantilla.programa) ? <>Esta sesión es <b>recurrente</b> ({citasTxt(plantilla.programa)}): a quien la añadas se le coloca sola en sus citas.</> : 'Esta sesión no es recurrente: a quien la añadas le queda en sus sesiones para repartirla.'}
+            </div>
             <div style={{ display: 'flex', alignItems: 'center', marginBottom: 4 }}>
               <div className="ss-lbl" style={{ margin: 0, flex: 1 }}>{nuevos.length ? `Se la das a ${plural(nuevos.length, 'paciente')} más` : 'Dársela a alguien más'}</div>
               {/* Cada persona nueva recibe su copia enlazada (como las de la lista): sale en «De pacientes», no en «Plantillas». */}
@@ -419,7 +426,8 @@ export function VeloPasarCambios({ plantilla, onCerrar, onHecho }: { plantilla: 
             {/* El mismo buscador de toda la app (nombre, nombre de clínica o teléfono). */}
             {buscando && (todosPac === null ? <div className="ss-nada">Cargando…</div> :
               <BuscadorPacientes autoFocus pacientes={(todosPac || []).filter(p => !yaTienen.has(p.id) && !nuevos.some(n => n.id === p.id))}
-                valor="" onElegir={p => elegirNuevo(p)} onLimpiar={() => {}}/>)}
+                valor="" onElegir={p => elegirNuevo(p)} onLimpiar={() => {}}
+                etiqueta={p => recur[p.id]?.length ? `⚠️ ya tiene otra recurrente: ${recur[p.id][0].replace(/\s*\(.*$/, '')}` : null}/>)}
           </div>
           <div className="ss-res">
             <div><i>✎</i><span>A cada marcado se le pone la sesión como está ahora en la biblioteca. <b>No se cierra nada y sus citas no cambian.</b></span></div>
