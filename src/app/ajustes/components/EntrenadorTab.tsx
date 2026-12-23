@@ -2,12 +2,12 @@
 import { CLAVE_APP_ESTIMULOS } from './EstimulosApp'
 import { tablaDe } from '@/lib/dosisCap'
 import RetosApp from './RetosApp'
-import { useState } from 'react'
+import { Fragment, useState } from 'react'
 import { Ic } from '@/lib/icons'
 import { ESTILO_DEFECTO } from '@/lib/estiloEntreno'
 import {
   CLAVE_AJUSTE, CONFIG_DEFECTO, FAMILIAS, leerConfigTrabajo, segundosSerie, segundosPorRep, textoSegundos,
-  type ConfigTrabajo, type Intensidad, type FamiliaIntensidad, type Ejecucion, ORDEN_DEFECTO, PESADAS,
+  type ConfigTrabajo, type Intensidad, type FamiliaIntensidad, DESC_INTENSIDAD, type Ejecucion, ORDEN_DEFECTO, PESADAS,
 } from '@/lib/trabajo'
 import MetodosCard from './MetodosCard'
 import MedidasTab from './MedidasTab'
@@ -28,7 +28,7 @@ const nuevoId = () => Math.random().toString(36).slice(2, 9)
 /** Los bloques de Intensidades: el «tipo» ya no se elige, va por el bloque. */
 const GRUPOS_INT: { t: string, ayuda: string, fams: FamiliaIntensidad[] }[] = [
   { t: 'Fuerza', ayuda: 'Por repeticiones: de la fuerza máxima a la resistencia.', fams: ['fuerza'] },
-  { t: 'Potencia', ayuda: 'Velocidad y explosividad.', fams: ['potencia'] },
+  { t: 'Potencia', ayuda: 'Se distinguen por el tipo de ejercicio, no por las repeticiones: con carga a máxima velocidad (potencia), sprints sin carga (velocidad) o saltos y rebotes (pliometría).', fams: ['potencia'] },
   { t: 'Aeróbico', ayuda: 'Cardio: cinta, bici, comba, burpees… Va por tiempo y no cuenta como fuerza.', fams: ['cardio'] },
   { t: 'Movilidad y estiramiento', ayuda: 'Rango de movimiento.', fams: ['movilidad', 'estiramiento'] },
   { t: 'Equilibrio y control motor', ayuda: 'Estabilidad, propiocepción y activación.', fams: ['equilibrio', 'control'] },
@@ -66,6 +66,7 @@ function Alcance({ k }: { k: Sub }) {
 
 export default function EntrenadorTab({ ajustes, set }: { ajustes: Record<string, string>, set: (k: string, v: string) => void }) {
   const [sub, setSub] = useState<Sub>('metodos')
+  const [descAbierta, setDescAbierta] = useState<string | null>(null)
   // LA RECÁMARA va con cada intensidad de fuerza (antes en su pestaña: Manu, 24 dic).
   let rawRir: any = {}; try { rawRir = JSON.parse(ajustes[CLAVE_APP_ESTIMULOS] || '{}') } catch { rawRir = {} }
   const tRir = tablaDe(rawRir?.rir ? rawRir : { rir: rawRir }, leerConfigTrabajo(ajustes))
@@ -110,50 +111,67 @@ export default function EntrenadorTab({ ajustes, set }: { ajustes: Record<string
         </div>
         {GRUPOS_INT.map(gr => {
           const filas = cfg.intensidades.map((x, i) => ({ x, i })).filter(({ x }) => gr.fams.includes(x.familia))
+          // COLUMNAS FIJAS (Manu, 24 dic): todas las filas alineadas; la cabecera una vez por bloque.
+          const cols = '6px minmax(170px,240px) 150px 150px 96px 140px 58px 44px 30px'
+          const cab: React.CSSProperties = { fontSize: 10.5, color: 'var(--grl)', lineHeight: 1.2 }
           return (
-            <div key={gr.t} style={{ marginBottom: 14 }}>
-              <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, marginBottom: 6 }}>
-                <b style={{ fontSize: 13.5 }}>{gr.t}</b><span style={{ fontSize: 11.5, color: 'var(--gr)' }}>{gr.ayuda}</span>
+            <div key={gr.t} style={{ marginBottom: 16 }}>
+              <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, marginBottom: 4, flexWrap: 'wrap' }}>
+                <b style={{ fontSize: 14 }}>{gr.t}</b><span style={{ fontSize: 11.5, color: 'var(--gr)' }}>{gr.ayuda}</span>
               </div>
-              <div style={{ display: 'grid', gap: 6 }}>
+              <div style={{ overflowX: 'auto' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: cols, gap: '4px 10px', alignItems: 'center', minWidth: 900 }}>
+                <span/><span style={cab}>Intensidad</span><span style={cab}>Repeticiones por serie</span><span style={cab}>Tiempo por serie (s)</span>
+                <span style={cab}>Descanso entre series (s)</span><span style={cab}>Recámara (reps que deben quedar)</span><span style={cab}>Suma carga</span><span style={cab}>Color</span><span/>
                 {filas.map(({ x, i }) => {
                   const rec = CAPS_IDS.includes(x.id)
-                  return (
-                  <div key={x.id} style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'flex-end', gap: 8, padding: '8px 10px', borderRadius: 10,
-                    background: '#fff', boxShadow: '0 1px 5px rgba(38,40,37,.08)', borderLeft: `4px solid ${x.color}` }}>
-                    <label style={{ flex: '1 1 170px' }}><span style={etq}>Nombre</span>
-                      <input className="input" style={inp} value={x.nombre} onChange={e => updInt(i, { nombre: e.target.value })}/></label>
-                    <label><span style={etq}>Reps</span>
-                      <span style={{ display: 'flex', gap: 3, alignItems: 'center' }}>
-                        <input className="input" style={corto} value={x.repsMin ?? ''} placeholder="–" onChange={e => updInt(i, { repsMin: num(e.target.value) })}/>
-                        <span style={{ fontSize: 11, color: 'var(--grl)' }}>a</span>
-                        <input className="input" style={corto} value={x.repsMax ?? ''} placeholder={x.repsMin != null ? '∞' : '–'} onChange={e => updInt(i, { repsMax: num(e.target.value) })}/>
-                      </span></label>
-                    <label><span style={etq}>Tiempo (s)</span>
-                      <span style={{ display: 'flex', gap: 3, alignItems: 'center' }}>
-                        <input className="input" style={corto} value={x.segMin ?? ''} placeholder="–" onChange={e => updInt(i, { segMin: num(e.target.value) })}/>
-                        <span style={{ fontSize: 11, color: 'var(--grl)' }}>a</span>
-                        <input className="input" style={corto} value={x.segMax ?? ''} placeholder="–" onChange={e => updInt(i, { segMax: num(e.target.value) })}/>
-                      </span></label>
-                    <label><span style={etq}>Descanso (s)</span>
-                      <input className="input" style={corto} value={x.descanso ?? ''} placeholder="–" onChange={e => updInt(i, { descanso: num(e.target.value) })}/></label>
-                    {rec && <label title="Repeticiones que deben quedar al acabar la serie"><span style={etq}>Recámara</span>
-                      <span style={{ display: 'flex', gap: 3, alignItems: 'center' }}>
+                  const usaR = x.mide?.reps ?? (x.repsMin != null || x.repsMax != null)
+                  const usaS = x.mide?.seg ?? (x.segMin != null || x.segMax != null)
+                  const gris = (on: boolean): React.CSSProperties => on ? corto : { ...corto, background: '#EEEDE8', color: 'var(--grl)', borderColor: 'transparent' }
+                  const par = (on: boolean, a: any, b: any, pa: (v: string) => void, pb: (v: string) => void, inf = false, toggle?: () => void) => (
+                    <span style={{ display: 'flex', gap: 3, alignItems: 'center' }} title={on ? undefined : 'No lo lleva. Toca para añadirlo.'} onClick={!on ? toggle : undefined}>
+                      <input className="input" style={gris(on)} readOnly={!on} value={on ? a ?? '' : ''} placeholder="–" onChange={e => pa(e.target.value)}/>
+                      <span style={{ fontSize: 11, color: 'var(--grl)' }}>a</span>
+                      <input className="input" style={gris(on)} readOnly={!on} value={on ? b ?? '' : ''} placeholder={on && inf ? '∞' : '–'} onChange={e => pb(e.target.value)}/>
+                    </span>)
+                  const desc = x.desc ?? DESC_INTENSIDAD[x.id] ?? ''
+                  return (<Fragment key={x.id}>
+                    <span style={{ alignSelf: 'stretch', background: x.color, borderRadius: 3 }}/>
+                    <div style={{ minWidth: 0, padding: '6px 0' }}>
+                      <input className="input" style={{ fontSize: 14, fontWeight: 600, padding: '4px 6px', border: '1px solid transparent', background: 'transparent', width: '100%' }}
+                        value={x.nombre} onChange={e => updInt(i, { nombre: e.target.value })} title="Toca para cambiar el nombre"/>
+                      <button type="button" onClick={() => setDescAbierta(d => d === x.id ? null : x.id)}
+                        style={{ display: 'block', textAlign: 'left', border: 0, background: 'none', padding: '0 6px', cursor: 'pointer', fontFamily: 'inherit', fontSize: 11.5, color: desc ? 'var(--gr)' : 'var(--gd)', lineHeight: 1.35 }}>
+                        {descAbierta === x.id ? '▴ cerrar' : desc ? (desc.length > 70 ? desc.slice(0, 70) + '… ▾' : desc + ' ▾') : '+ Añadir descripción'}</button>
+                    </div>
+                    {par(usaR, x.repsMin, x.repsMax, v => updInt(i, { repsMin: num(v) }), v => updInt(i, { repsMax: num(v) }), x.repsMin != null, () => updInt(i, { mide: { ...(x.mide || {}), reps: true, seg: usaS } }))}
+                    {par(usaS, x.segMin, x.segMax, v => updInt(i, { segMin: num(v) }), v => updInt(i, { segMax: num(v) }), false, () => updInt(i, { mide: { ...(x.mide || {}), seg: true, reps: usaR } }))}
+                    <input className="input" style={corto} value={x.descanso ?? ''} placeholder="–" onChange={e => updInt(i, { descanso: num(e.target.value) })}/>
+                    {rec ? <span style={{ display: 'flex', gap: 3, alignItems: 'center' }}>
                         <input className="input" style={corto} value={tRir[x.id]?.rirMin ?? ''} onChange={e => ponRir(x.id, 'rirMin', e.target.value)}/>
                         <span style={{ fontSize: 11, color: 'var(--grl)' }}>a</span>
                         <input className="input" style={corto} value={tRir[x.id]?.rirMax ?? ''} onChange={e => ponRir(x.id, 'rirMax', e.target.value)}/>
-                      </span></label>}
-                    <label style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }} title="Cuenta como carga en el mapa de calor y en las sesiones automáticas"><span style={etq}>Suma carga</span>
-                      <input type="checkbox" checked={x.carga} onChange={e => updInt(i, { carga: e.target.checked })} style={{ width: 18, height: 18, margin: '5px 0' }}/></label>
-                    <label><span style={etq}>Color</span>
-                      <input type="color" value={x.color} onChange={e => updInt(i, { color: e.target.value })} style={{ width: 34, height: 28, border: 'none', background: 'none', padding: 0 }}/></label>
-                    <button className="btn btn-t btn-sm" title="Quitar" style={{ padding: '4px 8px' }}
+                      </span>
+                      : <span style={{ display: 'flex', gap: 3 }} title="La app solo pregunta la recámara en fuerza, hipertrofia, resistencia y potencia"><input className="input" style={gris(false)} disabled placeholder="–"/><span style={{ fontSize: 11, color: 'var(--grl)' }}>a</span><input className="input" style={gris(false)} disabled placeholder="–"/></span>}
+                    <input type="checkbox" checked={x.carga} onChange={e => updInt(i, { carga: e.target.checked })} style={{ width: 18, height: 18, justifySelf: 'center' }}/>
+                    <input type="color" value={x.color} onChange={e => updInt(i, { color: e.target.value })} style={{ width: 34, height: 28, border: 'none', background: 'none', padding: 0 }}/>
+                    <button className="btn btn-t btn-sm" title="Quitar" style={{ padding: '4px 7px' }}
                       onClick={() => { if (confirm(`¿Quitar «${x.nombre}»?`)) poner({ ...cfg, intensidades: cfg.intensidades.filter((_, j) => j !== i) }) }}><Ic name="cerrar" size={11}/></button>
-                  </div>)
+                    {descAbierta === x.id && <div style={{ gridColumn: '2 / -1', display: 'grid', gap: 6, padding: '4px 0 10px' }}>
+                      <textarea className="input" rows={3} style={{ fontSize: 12.5, lineHeight: 1.45 }} value={desc} onChange={e => updInt(i, { desc: e.target.value })} placeholder="Qué es, cómo se reconoce, ejemplos…"/>
+                      <div style={{ display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap', fontSize: 12 }}>
+                        <span style={{ color: 'var(--gr)' }}>Lleva:</span>
+                        <button type="button" className={`chip-sel ${usaR ? 'on' : ''}`} onClick={() => updInt(i, { mide: { reps: !usaR, seg: usaS }, ...(usaR ? { repsMin: null, repsMax: null } : {}) })}>Repeticiones</button>
+                        <button type="button" className={`chip-sel ${usaS ? 'on' : ''}`} onClick={() => updInt(i, { mide: { reps: usaR, seg: !usaS }, ...(usaS ? { segMin: null, segMax: null } : {}) })}>Tiempo</button>
+                        {DESC_INTENSIDAD[x.id] && <button type="button" className="btn btn-t btn-sm" style={{ marginLeft: 'auto' }} onClick={() => updInt(i, { desc: undefined })}>Texto de partida</button>}
+                      </div>
+                    </div>}
+                  </Fragment>)
                 })}
-                <button className="btn btn-t btn-sm" style={{ justifySelf: 'start' }}
-                  onClick={() => poner({ ...cfg, intensidades: [...cfg.intensidades, { id: nuevoId(), nombre: 'Nueva', familia: gr.fams[0], carga: gr.fams[0] === 'fuerza' || gr.fams[0] === 'potencia', color: '#888888' }] })}>+ Añadir en {gr.t.toLowerCase()}</button>
               </div>
+              </div>
+              <button className="btn btn-t btn-sm" style={{ marginTop: 6 }}
+                onClick={() => { const id = nuevoId(); poner({ ...cfg, intensidades: [...cfg.intensidades, { id, nombre: 'Nueva', familia: gr.fams[0], carga: gr.fams[0] === 'fuerza' || gr.fams[0] === 'potencia' || gr.fams[0] === 'cardio', color: '#888888', mide: { reps: gr.fams[0] === 'fuerza' || gr.fams[0] === 'potencia', seg: !(gr.fams[0] === 'fuerza') } }] }); setDescAbierta(id) }}>+ Añadir en {gr.t.toLowerCase()}</button>
             </div>
           )
         })}

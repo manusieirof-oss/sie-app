@@ -32,6 +32,10 @@ export interface Intensidad {
   segMax?: number | null
   descanso?: number | null         // segundos sugeridos entre series
   carga: boolean                   // si suma como carga en el mapa (un masaje pinta la zona, pero no es carga)
+  /** Qué es y cómo se reconoce (Ajustes › Entrenador; Manu, 24 dic). */
+  desc?: string
+  /** Qué casillas lleva: por repeticiones, por tiempo. Sin poner, se deduce de lo que tenga. */
+  mide?: { reps?: boolean, seg?: boolean }
   color: string
 }
 
@@ -210,3 +214,22 @@ export function segundosDeEjecucion(cfg: ConfigTrabajo | null | undefined, regim
  */
 export const COLOR_EJECUCION: Record<string, string> = { conc: '#5A969E', exc: '#B5527A', iso: '#4C7CB5', expl: '#D9663A', plio: '#C9A227', eest: '#6E9F5A', efnp: '#9A7B4F', ebal: '#B07A3B', edin: '#2F8F83' }
 export const colorEjecucion = (id?: string | null) => (id && COLOR_EJECUCION[id]) || '#6E716C'
+
+/** Las descripciones de partida de cada intensidad (si no tiene la suya). */
+export const DESC_INTENSIDAD: Record<string, string> = {
+  fmax: 'Cargas muy altas (85-100 % de tu máximo), pocas repeticiones y descansos largos. Mejora sobre todo el sistema nervioso: mover el máximo peso.',
+  fuerza: 'Cargas altas (80-85 %). Fuerza con algo de ganancia de masa muscular.',
+  hiper: 'Cargas moderadas (65-80 %) llevadas cerca del fallo. Lo mejor para ganar masa muscular.',
+  fres: 'Cargas ligeras-moderadas (50-65 %). Aguantar esfuerzos repetidos sin perder técnica.',
+  res: 'Cargas ligeras (menos del 50 %) y muchas repeticiones. Resistencia del músculo trabajado.',
+  expl: 'POTENCIA: carga media (30-60 %) movida lo más rápido posible. Cuenta la velocidad de cada repetición, no el cansancio: se para antes de que se vuelva lenta. Ej.: cargadas, lanzamientos con balón medicinal, sentadilla con salto con peso.',
+  vel: 'VELOCIDAD: sin carga o casi. Esfuerzos máximos muy cortos (hasta 10 s): sprints, salidas, cambios de dirección, skipping a tope. Descanso completo para que cada uno salga al máximo.',
+  plio: 'PLIOMETRÍA: saltos, rebotes y bote: aterrizar y despegar lo más rápido posible (el músculo se estira y se contrae al momento). Se cuentan saltos o contactos con el suelo.',
+  aer: 'Trabajo cardiovascular continuo o por bloques de varios minutos (cinta, bici, comba, burpees, boxeo). Mejora el corazón y los pulmones. Va por tiempo y no cuenta como fuerza.',
+  mov: 'Mover la articulación por todo su recorrido, de forma activa y controlada, para ganar o mantener rango.',
+  est: 'Mantener el músculo estirado un tiempo para ganar flexibilidad.',
+  equi: 'Mantener el equilibrio y reaccionar a los desequilibrios (propiocepción).',
+  ctrl: 'Aprender o activar un movimiento con control: la calidad manda sobre la carga.',
+  resp: 'Respiración: controlar el ritmo y la profundidad para calmar o activar.',
+  lib: 'Masaje y liberación: pinta la zona trabajada pero no suma carga.',
+}
