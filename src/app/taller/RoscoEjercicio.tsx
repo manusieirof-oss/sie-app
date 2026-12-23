@@ -91,7 +91,8 @@ export default function RoscoEjercicio(p: {
             })}
           </svg>
           {/* EN EL CENTRO, EL EJERCICIO: tocarlo abre su cromo (cómo se hace, su animación). */}
-          <button type="button" className="re-centro" onClick={p.onVer} title="Ver el ejercicio">
+          {/* Ya no abre el cromo (Manu, 23 dic): al tocar cerca de «No lo hizo» salía el cromo. */}
+          <button type="button" className="re-centro" onClick={e => e.stopPropagation()} title={ej.nombre}>
             <ImagenEjercicio insignias={false} relleno radio={0} src={ej.imagen_url} ejercicioId={ej.ejercicio_id} icono={40} alt={ej.nombre}/>
             <b>{ej.nombre}{ej.variante ? <small>{ej.variante}</small> : null}</b>
           </button>

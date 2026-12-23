@@ -31,6 +31,7 @@ import { Ic } from '@/lib/icons'
 import { hoyISO } from '@/lib/fechas'
 import { aplicarAjustes, sinAjustes } from '@/lib/ajustesCita'
 import { rotarVariantes } from '@/lib/rotarVariantes'
+import { sinMaterialDelCentro } from '@/lib/montarCalor'
 import { avisarGuia } from '@/lib/guiaEventos'
 import { testsPorDia, pendientesHoy, moverTestDeEvaluacion, fijarDiaDeTest, ORIGENES, type EvaluacionPendiente } from '@/lib/evaluaciones'
 import { testsPorConfirmar, confirmarAMano } from '@/lib/mantenimiento'
@@ -885,7 +886,7 @@ export default function ModoClase({ solo }: { solo?: SoloTaller } = {}) {
     if (catalogoEj.length > 0 || cargandoCat.current) return
     cargandoCat.current = true
     const r = await traerTodo((d, h) => supabase.from('ejercicios').select('*').order('nombre').order('id').range(d, h))
-    setCatalogoEj(r.filas)
+    setCatalogoEj(sinMaterialDelCentro(r.filas, etiquetas || []))  // sin máquinas ni poleas que no hay (23 dic)
     cargandoCat.current = false
   }
 
@@ -1120,7 +1121,7 @@ export default function ModoClase({ solo }: { solo?: SoloTaller } = {}) {
     setSustituyendo({ pid, i })
     if (catalogoEj.length === 0) {
       const r = await traerTodo((d, h) => supabase.from('ejercicios').select('*').order('nombre').order('id').range(d, h))
-      setCatalogoEj(r.filas)
+      setCatalogoEj(sinMaterialDelCentro(r.filas, etiquetas || []))  // sin máquinas ni poleas que no hay (23 dic)
     }
   }
 

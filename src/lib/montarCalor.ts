@@ -143,7 +143,8 @@ function ladoDe(e: any, nombreTag: Record<string, string>): Lado {
  * los ejercicios de gimnasio para la app. Montando solo NO se proponen (dominada asistida,
  * prensa…): no hay esas máquinas y la sesión no se podría hacer. A mano se pueden poner igual.
  */
-export const MATERIAL_NO_CENTRO = ['Máquina']
+// Lo que no hay en el centro: máquinas (con el multipower) y poleas (Manu, 23 dic).
+export const MATERIAL_NO_CENTRO = ['Máquina', 'Polea']
 export function sinMaterialDelCentro(ejs: any[], ets: any[]): any[] {
   const no = new Set<string>()
   const raiz = ets.filter(e => e.categoria === 'material' && !e.padre_id && MATERIAL_NO_CENTRO.includes(e.nombre)).map(e => e.id)
