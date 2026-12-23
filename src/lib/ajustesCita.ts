@@ -112,6 +112,7 @@ export function aplicarAjustes(sesion: any, ajustes?: AjustesCita | null): any {
         copia.sustituye = ej.nombre || ''
         // Y su foto, para enseñar en miniatura de qué se cambió (Manu, 23 dic).
         copia.sustituyeImg = ej.imagen_url || ''
+        copia.sustituyeId = ej.ejercicio_id || ''
         if (a.sustituto.rotada) copia.varianteHoy = true
       }
       return copia

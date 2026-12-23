@@ -328,8 +328,13 @@ export default function RejillaParte({ pacienteId, ejercicios, mutarSerie, desma
                 <div style={{ display: 'flex', alignItems: 'center', gap: 6, justifyContent: 'center', marginTop: 4, padding: '3px 6px', borderRadius: 8, background: '#FFF6DF', border: '1px solid #F0D9A0' }}>
                   {ej.sustituyeImg ? <img src={ej.sustituyeImg} alt="" style={{ width: 26, height: 26, borderRadius: 5, objectFit: 'cover', opacity: .8, flexShrink: 0 }}/> : null}
                   <span style={{ fontSize: 10.5, color: '#8A6410', lineHeight: 1.2, textAlign: 'left' }}>{ej.varianteHoy ? '↻ Variante de hoy' : 'Cambiado hoy'}<br/>antes: <b>{ej.sustituye}</b></span>
-                  {onVolver && <button type="button" title={`Volver a ${ej.sustituye}`} onClick={e => { e.stopPropagation(); onVolver(ei) }}
-                    style={{ border: '1px solid #C99A2E', background: '#fff', color: '#7A5800', borderRadius: 99, fontSize: 11, fontWeight: 700, padding: '2px 8px', cursor: 'pointer', fontFamily: 'inherit', flexShrink: 0 }}>↺</button>}
+                  {/* ↺: otra parecida (si no te gusta) o volver al de antes (23 dic). */}
+                  {(onVolver || onSustituir) && <span style={{ display: 'flex', flexDirection: 'column', gap: 3, flexShrink: 0 }}>
+                    {onSustituir && <button type="button" title="Otro parecido" onClick={e => { e.stopPropagation(); onSustituir(ei) }}
+                      style={{ border: '1px solid #C99A2E', background: '#fff', color: '#7A5800', borderRadius: 99, fontSize: 10.5, fontWeight: 700, padding: '2px 8px', cursor: 'pointer', fontFamily: 'inherit' }}>Otro</button>}
+                    {onVolver && <button type="button" title={`Volver a ${ej.sustituye}`} onClick={e => { e.stopPropagation(); onVolver(ei) }}
+                      style={{ border: '1px solid #C99A2E', background: '#fff', color: '#7A5800', borderRadius: 99, fontSize: 10.5, fontWeight: 700, padding: '2px 8px', cursor: 'pointer', fontFamily: 'inherit' }}>↺ Volver</button>}
+                  </span>}
                 </div>
               )}
               {/* LA VARIANTE SE LEE. En 8px y gris claro pasaba por una etiqueta
