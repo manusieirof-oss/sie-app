@@ -444,8 +444,8 @@ export default function SesionesTab({ sesiones, pacientes, ejercicios, etiquetas
                 <div onMouseLeave={()=>setMenuMas(false)} style={{position:'absolute',top:40,right:40,zIndex:5,background:'var(--w)',borderRadius:14,boxShadow:'0 10px 30px rgba(38,40,37,.18)',padding:6,width:240}}>
                   {([
                     ...(esPlantilla(sesionVista) && !encargo ? [
-                      ['pacientes','Programar a un grupo',()=>{const s=sesionVista;setSesionVista(null);setGrupo(s)}],
-                      ['copiar','Pasar los cambios a sus pacientes',()=>setPasando(sesionVista)],
+                      // «Programar a un grupo» retirado (Manu, 24 dic): lo hacen ya «Recurrente» (editor) y añadir pacientes aquí abajo.
+                      ['pacientes','Sus pacientes: pasar cambios y añadir más',()=>setPasando(sesionVista)],
                       ['recuperar','Cambiar por otra sesión en sus pacientes',()=>setSustituyendo(sesionVista)],
                     ] : []),
                     ['copiar','Duplicar',()=>duplicarPara(sesionVista)],
