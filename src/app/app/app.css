@@ -1914,3 +1914,4 @@ html:has(.capp),html:has(.capp) body{height:auto;min-height:100%}
 .capp-parte2 .aviso-parte button{display:inline-block;margin:3px 0 0 0;border:1px solid #C99A2E;background:#fff;color:#7A5800;border-radius:99px;padding:2px 9px;font-weight:700;font-size:11px;font-family:inherit;cursor:pointer}
 .capp-parte2 .facs button.noreco:not(.on){opacity:.45;border-style:dashed!important}
 .capp-parte2 .facs .expl{margin:4px 0 2px;font-size:12px;line-height:1.35;color:var(--tinta);background:#F4F8F7;border-radius:8px;padding:6px 8px}
+.capp-parte2 .aviso-parte .bots{display:flex;flex-wrap:wrap;gap:4px;margin-top:3px}.capp-parte2 .aviso-parte .bots button{margin:0}

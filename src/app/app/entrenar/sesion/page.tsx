@@ -94,6 +94,8 @@ function Editor() {
     return () => { window.removeEventListener('pointermove', mov); window.removeEventListener('pointerup', fin); window.removeEventListener('pointercancel', fin); document.removeEventListener('touchmove', tm); clearInterval(t) }
   }, [])
   const mover = (i: number, d: number) => setLista(l => { const n = [...l]; let j = i + d; while (j >= 0 && j < n.length && n[j].parte !== n[i].parte) j += d; if (j < 0 || j >= n.length) return l; [n[i], n[j]] = [n[j], n[i]]; return n })
+  // ¿Toda la principal es de estiramientos o movilidad? Entonces es una clase así y no se avisa.
+  const principalSuave = (() => { const ps = lista.filter(x => x.parte === 'principal'); return ps.length > 0 && ps.every(x => tipoDe('principal', porId[x.id]?.int, porId[x.id]?.nombre) !== 'principal') })()
   const ordenada = (l: typeof lista) => PARTES.flatMap(([k]) => l.filter(x => x.parte === k))
 
   async function guardar() {
@@ -144,8 +146,9 @@ function Editor() {
                     {/* Sus factores, cada uno con su color (los de las gráficas). */}
                     <span className="tags">{factoresDe(k, x, e?.int, e?.nombre).map(t => <i key={t} style={{ background: COLORES[t], color: letraSobre(COLORES[t]) }}>{t}</i>)}</span>
                     {/* ¿En su sitio? Si no pega con la parte, se avisa y se ofrece moverlo (23 dic). */}
-                    {(() => { const av = avisoDe(k, e?.int, e?.nombre); return av ? <span className="aviso-parte">⚠ {av.t}
-                      <button type="button" onPointerDown={ev => ev.stopPropagation()} onClick={() => setLista(l => l.map((y, z) => z === i ? { ...y, parte: av.a as Parte } : y))}>Moverlo a {av.a === 'principal' ? 'la principal' : av.a === 'calma' ? 'la calma' : 'el calentamiento'}</button></span> : null })()}</span>
+                    {(() => { const av = avisoDe(k, e?.int, e?.nombre, x, principalSuave); return av ? <span className="aviso-parte">⚠ {av.t}
+                      <span className="bots">{av.acciones.map(ac => <button key={ac.txt} type="button" onPointerDown={ev => ev.stopPropagation()}
+                        onClick={() => setLista(l => l.map((y, z) => z === i ? { ...y, ...(ac.parte ? { parte: ac.parte as Parte } : {}), ...(ac.cap ? { cap: ac.cap } : {}) } : y))}>{ac.txt}</button>)}</span></span> : null })()}</span>
                   <button type="button" className="mas" aria-label="Opciones" onPointerDown={e => e.stopPropagation()} onClick={() => setAjEj(ajEj === i ? null : i)}>⋯</button>
                 </div>
                 {ajEj === i && <div className="ops">

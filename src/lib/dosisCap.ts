@@ -128,21 +128,36 @@ export function visibles(t: string, a: AjusteEj, int?: string[] | null) {
   return fs.filter(f => !(f.campo === 'eje' && cap !== 'est'))
 }
 
-/* ¿ESTÁ EN SU SITIO? (Manu, 23 dic): si lo que es el ejercicio no pega con la parte, se
-   avisa y se propone moverlo (o cambiar el estímulo). */
-export function avisoDe(parte: string, int0?: string[] | null, nombre?: string | null): { t: string, a: string } | null {
-  const i = natDe(int0, nombre); if (!i.length) return null
-  const f = i.some(x => F_IDS.includes(x)), e = i.some(x => E_IDS.includes(x)), c = i.some(x => C_IDS.includes(x))
-  if (parte === 'calma' && f && !e && !i.includes('mov') && !i.includes('resp')) return { t: 'Es un ejercicio de fuerza: va mejor en la parte principal (o hazlo suave, en resistencia).', a: 'principal' }
-  if (parte === 'calentar' && f && !c) return { t: 'Es un ejercicio de fuerza: va mejor en la parte principal (o en el calentamiento, muy suave).', a: 'principal' }
-  if (parte === 'principal' && e && !f) return { t: 'Es un estiramiento: va mejor en la vuelta a la calma.', a: 'calma' }
-  if (parte === 'principal' && c && !f) return { t: 'Es de movilidad o activación: va mejor en el calentamiento.', a: 'calentar' }
+/* ¿ESTÁ EN SU SITIO? (Manu, 23 dic): lo que manda es el ESTÍMULO, no solo el ejercicio.
+   · Parte principal = estímulos altos: fuerza máxima, fuerza, hipertrofia y explosiva.
+   · Fuerza-resistencia y resistencia son suaves: valen en el calentamiento (activación) o
+     en la calma; en la principal se avisa para subirlo (progresión de intensidad).
+   · En calentamiento o calma, un estímulo alto se avisa: moverlo a la principal o bajarlo.
+   · Estiramientos o movilidad en la principal se avisan, salvo que TODA la principal sea
+     así (una clase de estiramientos). */
+export const ALTOS = ['fmax', 'fuerza', 'hiper', 'expl'], SUAVES = ['fres', 'res']
+export type Aviso = { t: string, acciones: { txt: string, parte?: string, cap?: string }[] }
+export function avisoDe(parte: string, int0: string[] | null | undefined, nombre: string | null | undefined, a: AjusteEj, principalSuave = false): Aviso | null {
+  const int = natDe(int0, nombre); if (!int.length) return null
+  const t = tipoDe(parte, int)
+  if (t === 'principal') {
+    const cap = a.cap || defDe(FACTORES.principal[0], int)
+    const nom = (CAPS.find(c => c[0] === cap)?.[1] || '').toLowerCase()
+    if (parte !== 'principal' && ALTOS.includes(cap)) return { t: `${nom[0]?.toUpperCase()}${nom.slice(1)} es un estímulo alto: va en la parte principal. Para hacerlo aquí, bájalo a resistencia o fuerza-resistencia (menos peso, más repes).`,
+      acciones: [{ txt: 'Moverlo a la principal', parte: 'principal' }, { txt: 'Bajar a resistencia', cap: 'res' }] }
+    if (parte === 'principal' && SUAVES.includes(cap)) return { t: `${nom[0]?.toUpperCase()}${nom.slice(1)} es un estímulo suave para la parte principal. Súbelo (más peso o más lento) o úsalo para activar en el calentamiento.`,
+      acciones: [{ txt: 'Subir a hipertrofia', cap: 'hiper' }, { txt: 'Moverlo al calentamiento', parte: 'calentar' }] }
+    return null
+  }
+  if (parte === 'principal' && !principalSuave) return t === 'calma'
+    ? { t: 'Es un estiramiento: va mejor en la vuelta a la calma (salvo que toda la principal sea de estiramientos).', acciones: [{ txt: 'Moverlo a la calma', parte: 'calma' }] }
+    : { t: 'Es de movilidad o activación: va mejor en el calentamiento (salvo que toda la principal sea de movilidad).', acciones: [{ txt: 'Moverlo al calentamiento', parte: 'calentar' }] }
   return null
 }
 /** Lo que se aconseja en cada parte (se resalta; lo demás se puede elegir igual). */
 export const RECO: Record<string, Record<string, string[]>> = {
   calentar: { cap: ['mov', 'ctrl', 'equi', 'resp', 'res', 'fres'], eje: ['conc', 'iso'] },
-  principal: { cap: ['fmax', 'fuerza', 'hiper', 'fres', 'res', 'expl'], eje: ['conc', 'exc', 'iso', 'expl', 'plio'] },
+  principal: { cap: ['fmax', 'fuerza', 'hiper', 'expl'], eje: ['conc', 'exc', 'iso', 'expl', 'plio'] },
   calma: { cap: ['est', 'mov', 'resp', 'lib', 'res'], eje: ['iso', 'eest', 'edin', 'efnp'] },
 }
 const FASES = (v: string) => (['calentar', 'principal', 'calma'] as const).filter(p => RECO[p].cap.includes(v) || RECO[p].eje.includes(v))
