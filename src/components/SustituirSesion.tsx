@@ -381,10 +381,11 @@ export function VeloPasarCambios({ plantilla, onCerrar, onHecho }: { plantilla: 
               })}
             </>}
           </div>
-          <div className="ss-caja">
+          <div className="ss-caja" style={{ display: 'none' }}>
             <div style={{ display: 'flex', alignItems: 'center', marginBottom: 4 }}>
               <div className="ss-lbl" style={{ margin: 0, flex: 1 }}>{nuevos.length ? `Se la das a ${plural(nuevos.length, 'paciente')} más` : 'Dársela a alguien más'}</div>
-              <button className="ss-lnk" onClick={() => setBuscando(v => !v)}>{buscando ? 'listo' : '+ Añadir pacientes'}</button>
+              {/* APAGADO (Manu, 24 dic): creaba una copia por persona y la biblioteca se llenaba. Se rehace. */}
+              {false && <button className="ss-lnk" onClick={() => setBuscando(v => !v)}>{buscando ? 'listo' : '+ Añadir pacientes'}</button>}
             </div>
             {nuevos.map(p => (
               <div key={p.id} className="ss-pac on" onClick={() => setNuevos(l => l.filter(x => x.id !== p.id))} title="Tocar para quitar">
