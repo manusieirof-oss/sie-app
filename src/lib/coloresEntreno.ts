@@ -4,7 +4,7 @@ export const COLORES: Record<string, string> = {
   // Tipo de fuerza (parte principal)
   'Fuerza máxima': '#BE0032', Potencia: '#F38400', Hipertrofia: '#F3C300', 'Fuerza-resistencia': '#008856', Resistencia: '#0067A5',
   // Estímulo del calentamiento
-  Movilidad: '#8DB600', Activación: '#F99379', 'Control y estabilidad': '#B3446C', 'Cardio suave': '#2E8B8B',
+  Movilidad: '#8DB600', 'Control motor / activación': '#F99379', 'Equilibrio / propiocepción': '#B3446C', Respiración: '#2E8B8B',
   // Método de estiramiento (vuelta a la calma)
   Estático: '#654522', Dinámico: '#DCD300', 'Isométrico (FNP)': '#5F9EA0', Balístico: '#F6A600',
   // Ejecución

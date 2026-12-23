@@ -65,7 +65,8 @@ export type Factor = { t: string, campo: 'cap' | 'eje' | 'lado', ops: [string, s
 const LADO_OPS: [string, string][] = LADOS.map(l => [l, l])
 export const FACTORES: Record<string, Factor[]> = {
   calentar: [
-    { t: 'Estímulo', campo: 'cap', def: 'mov', ops: [['mov', 'Movilidad'], ['act', 'Activación'], ['ctrl', 'Control y estabilidad'], ['aer', 'Cardio suave']] },
+    // Los mismos del programa para el inicio de la sesión (Ajustes › Entrenador).
+    { t: 'Estímulo', campo: 'cap', def: 'mov', ops: [['mov', 'Movilidad'], ['ctrl', 'Control motor / activación'], ['equi', 'Equilibrio / propiocepción'], ['resp', 'Respiración']] },
     { t: 'Ejecución', campo: 'eje', def: '', ops: [['conc', 'Concéntrico'], ['exc', 'Excéntrico'], ['iso', 'Isométrico']] },
     { t: 'Lado', campo: 'lado', def: '', ops: LADO_OPS }],
   principal: [
