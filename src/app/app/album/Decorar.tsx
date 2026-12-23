@@ -44,7 +44,7 @@ export default function Decorar({ ganados, onCambio }: { ganados: string[], onCa
       <h3 style={{ margin: '0 0 8px' }}>🎨 Decora tu álbum</h3>
       <p style={{ margin: '0 0 6px', color: 'var(--gris)', fontSize: 14 }}>La tapa del álbum</p>
       {fila(TAPAS, 'capp_tapa', tapaElegida())}
-      <p style={{ margin: '12px 0 6px', color: 'var(--gris)', fontSize: 14 }}>Tus sobres</p>
+      <p style={{ margin: '12px 0 6px', color: 'var(--gris)', fontSize: 14 }}>Tus sobres de entreno (los de la clínica llevan su logo)</p>
       {fila(SOBRES, 'capp_sobre', sobreElegido(), true)}
       <p style={{ margin: '10px 0 0', color: 'var(--gris)', fontSize: 13 }}>Las nuevas se ganan en tu circuito.</p>
     </section>

@@ -1945,3 +1945,20 @@ html:has(.capp),html:has(.capp) body{height:auto;min-height:100%}
   @keyframes capp-rayos{to{transform:rotate(360deg)}}
   @keyframes capp-aparece{to{opacity:1}}
 }
+
+/* UN SOBRE POR TIPO (paso 92). Varios sobres esperando, en fila. */
+.capp-sobres-pend{margin:0 0 6px;padding:10px 12px;border-radius:18px;background:linear-gradient(#FFD86B,#F2B33D);color:#5A3A06;box-shadow:0 4px 0 #B8862F}
+.capp-sobres-pend>b{display:block;font-family:var(--f-titulo);font-size:17px;margin:0 0 8px}
+.capp-sobres-pend>div{display:flex;gap:10px;flex-wrap:wrap}
+.capp-alb .capp-sobres-pend .capp-hay-sobre{flex-direction:column;gap:4px;width:auto;margin:0;padding:6px 8px;background:rgba(255,255,255,.35);box-shadow:none;color:inherit;font-weight:700;font-size:13px;border-radius:12px}
+.capp-sobres-pend .capp-hay-sobre .mini-sobre{width:38px;height:52px}
+/* El de la clínica: verde de la marca con el logo, decore lo que decore los suyos. */
+body .capp-sobres-pend .capp-hay-sobre.t-clinica .mini-sobre{background:#2C6E76 url(/marca/sie-logo-blanco.svg) center/70% no-repeat;animation-name:capp-menea}
+body .capp-sobre.t-clinica .cuerpo{background:linear-gradient(160deg,#3F8F95,#2C6E76 60%,#1F4F55);animation:none;box-shadow:none;color:#fff}
+body .capp-sobre.t-clinica.n-plata .cuerpo,body .capp-sobre.t-clinica.n-oro .cuerpo{color:#3A2A06}
+body .capp-sobre.t-clinica .tapa{background:linear-gradient(180deg,#6FB5BB,#3F8F95);animation:none}
+.capp-sobre .cuerpo img{width:46%;height:auto;margin:0 auto 6px;display:block}
+body .capp-sobre.t-clinica.n-bronce .cuerpo{background:linear-gradient(160deg,#E2A26A,#B8743A 70%,#8C5527)}body .capp-sobre.t-clinica.n-bronce .tapa{background:linear-gradient(180deg,#F1C49A,#C98A4E)}
+body .capp-sobre.t-clinica.n-plata .cuerpo{background:linear-gradient(160deg,#F4F6F8,#C3CAD1 60%,#98A2AC)}body .capp-sobre.t-clinica.n-plata .tapa{background:linear-gradient(180deg,#FFFFFF,#CBD2D8)}
+body .capp-sobre.t-clinica.n-oro .cuerpo{background:linear-gradient(160deg,#FFE58A,#F2B33D 55%,#C98A16)}body .capp-sobre.t-clinica.n-oro .tapa{background:linear-gradient(180deg,#FFF1B8,#F5C451)}
+body .capp-sobre.t-clinica.n-diamante .cuerpo,body .capp-sobre.t-clinica.n-diamante .tapa{background:linear-gradient(135deg,#5ED3F3,#A57BFF,#7FF0D8,#6FA8FF,#C68BFF,#5ED3F3);background-size:300% 300%;animation:capp-holo 3s linear infinite}

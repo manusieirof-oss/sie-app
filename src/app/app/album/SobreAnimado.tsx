@@ -9,6 +9,15 @@ import { FUERZAS } from './cromosFondo'
 // las cartas saliendo una a una con lo que ha pasado («¡Nuevo!», «¡Sube a Plata!»,
 // «¡Ahora brilla!»), y el resumen para pegarlas en el álbum. Ver app_abrir_sobre().
 
+/** LOS TIPOS DE SOBRE (Manu, 23 dic): uno por cada forma de entrenar. El de la clínica
+ *  lleva el logo; los demás, el envoltorio que elija en «Decora tu álbum». */
+export type TipoSobre = 'clinica' | 'propio' | 'rapida'
+export const TIPOS_SOBRE: Record<TipoSobre, { nombre: string, corto: string, de: string }> = {
+  clinica: { nombre: 'Sobre de la clínica', corto: 'Clínica', de: 'lo que has hecho en el centro' },
+  propio: { nombre: 'Sobre de tu entreno', corto: 'Mi entreno', de: 'lo que has entrenado por tu cuenta' },
+  rapida: { nombre: 'Sobre de Entrena ya', corto: 'Entrena ya', de: 'tus sesiones de «Entrena ya»' },
+}
+
 interface Carta_ { cromo: Cromo, veces_antes: number, vistas_antes: number, brillaba: boolean, fuerzas_antes?: Record<string, number> }
 
 /** Lo que le ha pasado a este cromo con el sobre. */
@@ -24,7 +33,8 @@ function queHaPasado(c: Carta_) {
   return { titulo: mas > 0 ? `+${mas} ${mas === 1 ? 'vez' : 'veces'}` : 'Repetido', fuerte: false }
 }
 
-export default function SobreAnimado({ onFin, sello }: { onFin: () => void, sello?: Sello }) {
+export default function SobreAnimado({ onFin, sello, tipo = 'clinica' }: { onFin: () => void, sello?: Sello, tipo?: TipoSobre }) {
+  const T = TIPOS_SOBRE[tipo] || TIPOS_SOBRE.clinica
   const [fase, setFase] = useState<'cerrado' | 'girando' | 'revela' | 'rasgando' | 'cartas' | 'resumen'>('cerrado')
   /* EL COLOR DEL SOBRE (Manu, 23 dic): el del cromo más alto que trae (bronce, plata, oro,
      diamante). Al tocarlo gira y se revela: cuanto más alto, más vueltas y más brillo. */
@@ -38,7 +48,7 @@ export default function SobreAnimado({ onFin, sello }: { onFin: () => void, sell
     if (fase !== 'cerrado') return
     setFase('girando')
     const [{ data, error }] = await Promise.all([
-      supabase.rpc('app_abrir_sobre'),
+      supabase.rpc('app_abrir_sobre2', { t: tipo }).then(r => r.error && tipo === 'clinica' ? supabase.rpc('app_abrir_sobre') : r),
       new Promise(r => setTimeout(r, 600)),
     ])
     if (error) { setError('No se ha podido abrir. Inténtalo otra vez.'); setFase('cerrado'); return }
@@ -64,15 +74,15 @@ export default function SobreAnimado({ onFin, sello }: { onFin: () => void, sell
   const brillan = cartas.filter(c => c.cromo.brilla && !c.brillaba).length
 
   return (
-    <div className="capp-sobre-velo" role="dialog" aria-label="Tu sobre de la semana">
+    <div className="capp-sobre-velo" role="dialog" aria-label={T.nombre}>
       {(fase === 'cerrado' || fase === 'girando' || fase === 'revela' || fase === 'rasgando') && (
         <div className={`capp-sobre-escena ${top ? 'n-' + top.clase : ''}`}>
           <p className={`capp-sobre-txt${fase === 'revela' || (fase === 'rasgando' && top) ? ' fuerte' : ''}`} key={fase === 'revela' ? 'r' : 'x'}>
-            {fase === 'cerrado' ? 'Tu sobre de esta semana' : fase === 'girando' ? '…' : top ? `¡Sobre de ${top.nombre}!` : '¡Allá va!'}</p>
+            {fase === 'cerrado' ? T.nombre : fase === 'girando' ? '…' : top ? `¡Sobre de ${top.nombre}!` : '¡Allá va!'}</p>
           {top && (fase === 'revela' || fase === 'rasgando') && <span className="capp-sobre-rayos" aria-hidden/>}
-          <button type="button" className={`capp-sobre${fase === 'rasgando' ? ' rasga' : ''}${fase === 'girando' ? ' gira' : ''}${fase === 'revela' ? ' revela' : ''}${top ? ' n-' + top.clase : ''}`} onClick={abrir} aria-label="Abrir el sobre">
+          <button type="button" className={`capp-sobre${fase === 'rasgando' ? ' rasga' : ''}${fase === 'girando' ? ' gira' : ''}${fase === 'revela' ? ' revela' : ''}${top ? ' n-' + top.clase : ''} t-${tipo}`} onClick={abrir} aria-label="Abrir el sobre">
             <span className="tapa" aria-hidden/>
-            <span className="cuerpo" aria-hidden><b>SIE</b><small>Cromos</small></span>
+            <span className="cuerpo" aria-hidden>{tipo === 'clinica' ? <img src="/marca/sie-logo-blanco.svg" alt=""/> : <b>SIE</b>}<small>{T.corto}</small></span>
           </button>
           {fase === 'cerrado' && <p className="capp-sobre-pista">Toca para abrirlo</p>}
           {error && <p className="capp-sobre-pista">{error}</p>}
@@ -99,7 +109,7 @@ export default function SobreAnimado({ onFin, sello }: { onFin: () => void, sell
           <p>{cartas.length
             ? [nuevos && `${nuevos} ${nuevos === 1 ? 'cromo nuevo' : 'cromos nuevos'}`, suben && `${suben} ${suben === 1 ? 'sube' : 'suben'} de color`, brillan && `${brillan} ${brillan === 1 ? 'brilla porque has mejorado' : 'brillan porque has mejorado'}`]
                 .filter(Boolean).join(', ') || 'Has sumado veces a tus cromos.'
-            : 'Esta semana no te ha tocado ningún cromo. ¡A por la próxima!'}</p>
+            : `Esta semana no te ha tocado ningún cromo con ${T.de}. ¡A por la próxima!`}</p>
           {vistos > 0 && <p>{vistos === 1 ? 'Además, hay 1 ejercicio nuevo en tu álbum que aún sale oscuro' : `Además, hay ${vistos} ejercicios nuevos en tu álbum que aún salen oscuros`}: hazlos bien en clase para conseguirlos.</p>}
           {cartas.length > 0 && <div className="capp-rejilla">{cartas.map((c, k) => <Carta key={k} c={c.cromo} sello={sello}/>)}</div>}
           <button type="button" className="capp-boton" onClick={onFin}>Pegarlos en mi álbum</button>

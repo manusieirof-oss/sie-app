@@ -1,5 +1,5 @@
 'use client'
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { supabase } from '@/lib/supabase'
 import { rpc, guardado } from '../rapido'
 import Navegacion from '../Navegacion'
@@ -7,7 +7,7 @@ import Ico from '../Ico'
 import { Cromo, Sello, nivelDe, siguienteDe, tiempo, fecha, mejoras } from './cromos'
 import Carta from './Carta'
 import Historia from './Historia'
-import SobreAnimado from './SobreAnimado'
+import SobreAnimado, { TipoSobre, TIPOS_SOBRE } from './SobreAnimado'
 import Decorar, { aplicarDecorado } from './Decorar'
 import { dondeEstoy } from '../circuito'
 import { FUERZAS, EJECUCIONES, principal, fondoDe, elegirFondo } from './cromosFondo'
@@ -39,9 +39,13 @@ export default function Album() {
   // Al abrir un cromo se ve solo el cromo; al tocarlo, sus detalles.
   const [detalle, setDetalle] = useState(false)
   // El sobre de la semana: si hay uno esperando, y cuándo llega el siguiente.
-  const [sobre, setSobre] = useState(() => guardado('app_album')?.sobre === true)
+  // UN SOBRE POR TIPO (paso 92): clínica, mi entreno, Entrena ya.
+  const tiposDe = (a: any): TipoSobre[] => Array.isArray(a?.sobres) ? a.sobres : a?.sobre === true ? ['clinica'] : []
+  const [sobres, setSobres] = useState<TipoSobre[]>(() => tiposDe(guardado('app_album')))
+  const sobre = sobres.length > 0
   const [proximo, setProximo] = useState('')
-  const [abriendo, setAbriendo] = useState(false)
+  const [abriendo, setAbriendo] = useState<TipoSobre | null>(null)
+  const yaSalto = useRef(false)
   const [sello, setSello] = useState<Sello | undefined>()
   const [fondoSel, setFondoSel] = useState<string | null>(null)
   // Tapas y sobres ganados en el circuito, y la hoja para elegirlos.
@@ -57,11 +61,13 @@ export default function Album() {
     const { data: a } = await rpc('app_album')
     if (!a) { setFuera(true); return }   // sin la parte 'album' (aún en pruebas)
     setCromos(((a?.cromos || []) as Cromo[]).map((c, i) => ({ ...c, numero: i + 1 })))
-    setSobre(a?.sobre === true); setProximo(a?.proximo || ''); setSello(a?.sello || undefined)
+    const pend = tiposDe(a)
+    setSobres(pend); setProximo(a?.proximo || ''); setSello(a?.sello || undefined)
     // EL SOBRE, EN GRANDE AL ENTRAR (Manu, 19 dic): ya no salta en el inicio; si hay uno
     // esperando, es lo primero que se ve en el álbum.
-    if (a?.sobre === true && typeof window !== 'undefined') {
-      setAbriendo(true); window.history.replaceState(null, '', '/app/album')
+    // Solo la primera vez: los demás sobres esperan a que los toque.
+    if (pend.length && !yaSalto.current && typeof window !== 'undefined') {
+      yaSalto.current = true; setAbriendo(pend[0]); window.history.replaceState(null, '', '/app/album')
     }
   }
   useEffect(() => {
@@ -96,10 +102,13 @@ export default function Album() {
         </div>
 
         {sobre ? (
-          <button type="button" className="capp-hay-sobre" onClick={() => setAbriendo(true)}>
-            <span className="mini-sobre" aria-hidden/>
-            <span><b>¡Tienes un sobre nuevo!</b>Ábrelo para ver los cromos de esta semana.</span>
-          </button>
+          <div className="capp-sobres-pend">
+            <b>{sobres.length === 1 ? '¡Tienes un sobre nuevo!' : `¡Tienes ${sobres.length} sobres nuevos!`}</b>
+            <div>{sobres.map(t => (
+              <button key={t} type="button" className={`capp-hay-sobre t-${t}`} onClick={() => setAbriendo(t)}>
+                <span className="mini-sobre" aria-hidden/><span>{TIPOS_SOBRE[t].corto}</span>
+              </button>))}</div>
+          </div>
         ) : proximo && (
           <p className="capp-proximo2"><span className="mini-sobre" aria-hidden/>Próximo sobre · {new Date(proximo).toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric' }).replace('.', '')}</p>
         )}
@@ -180,7 +189,7 @@ export default function Album() {
           <Decorar ganados={ganados} onCambio={() => setVer(v => v + 1)}/>
         </div>
       </div>}
-      {abriendo && <SobreAnimado sello={sello} onFin={() => { setAbriendo(false); cargar() }}/>}
+      {abriendo && <SobreAnimado key={abriendo} tipo={abriendo} sello={sello} onFin={() => { setAbriendo(null); cargar() }}/>}
       <Navegacion/>
     </>
   )

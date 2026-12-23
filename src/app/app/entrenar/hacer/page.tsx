@@ -90,10 +90,10 @@ function Hacer() {
 
   /** Guarda lo hecho en modo Entrenando (igual que «Sesión hecha»). */
   async function guardarEntrenando(r: Resultado[]): Promise<string | null> {
-    const { data } = await supabase.rpc('app_guardar_entreno', {
+    const { data } = await guardarEntreno({
       orig: de === 'centro' ? 'centro' : 'propia', sid: de === 'centro' || de === 'hoy' ? null : de, nom: nombre,
       items: r.map(x => ({ ejercicio_id: x.id, hecho: x.hecho, series: x.hecho ? x.series : [] })),
-    })
+    }, de === 'hoy')
     if (!data) return null
     const rirs = Object.fromEntries(r.filter(x => x.hecho && x.rir != null).map(x => [x.id, x.rir]))
     if (Object.keys(rirs).length) await supabase.rpc('app_entreno_feedback', { eid: data, esf: null, rirs })
@@ -108,10 +108,10 @@ function Hacer() {
     if (sinAnotar.length) { setFalta(sinAnotar); document.getElementById('ej-' + sinAnotar[0])?.scrollIntoView({ behavior: 'smooth', block: 'center' }); return }
     if (!(items || []).some(x => x.hecho)) { alert('Marca como hecho al menos un ejercicio.'); return }
     setGuardando(true)
-    const { data } = await supabase.rpc('app_guardar_entreno', {
+    const { data } = await guardarEntreno({
       orig: de === 'centro' ? 'centro' : 'propia', sid: de === 'centro' || de === 'hoy' ? null : de, nom: nombre,
       items: (items || []).map(x => ({ ejercicio_id: x.id, hecho: x.hecho, series: x.hecho ? x.series.filter(s => Object.values(s).some(ll)) : [] })),
-    })
+    }, de === 'hoy')
     // Las repes en la recámara de cada ejercicio (si las puso).
     const rirs = Object.fromEntries((items || []).filter(x => x.hecho && x.rir != null).map(x => [x.id, x.rir]))
     if (data && Object.keys(rirs).length) await supabase.rpc('app_entreno_feedback', { eid: data, esf: null, rirs })
@@ -185,4 +185,11 @@ function Hacer() {
     </main>
   )
 }
+/** Guarda el entreno; los de «Entrena ya» van marcados (su sobre es otro). Sin el paso 92, como antes. */
+async function guardarEntreno(a: Record<string, unknown>, rap = false) {
+  const r = await supabase.rpc('app_guardar_entreno2', { ...a, rap })
+  if (!r.error) return r
+  return supabase.rpc('app_guardar_entreno', a)
+}
+
 export default function Pagina() { return <Suspense><Hacer/></Suspense> }
