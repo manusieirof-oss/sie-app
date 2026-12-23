@@ -1,5 +1,6 @@
 import { supabase } from './supabase'
 import { correrAlAnadir } from './correrSesiones'
+import { colocarSiHay } from './fuerzaMes'
 import { repartirEnBonos, esCitaIndividual } from './bonoSesiones'
 import { hoyISO } from '@/lib/fechas'
 import { recuperacionAlEliminar } from './recuperaciones'
@@ -192,6 +193,8 @@ export async function crearCita(fecha: string, d: DatosCita): Promise<{ ok: true
   // Una cita SUELTA (recuperacion, clase extra) tira de las sesiones si estan
   // corriendo (Ajustes). Si viene con sesion elegida a mano, no se toca nada.
   if (!d.sesionId) await correrAlAnadir(d.pacienteId, data.id)
+  // Sus sesiones PROGRAMADAS en el mes (lib/fuerzaMes) se recolocan con la cita nueva.
+  await colocarSiHay(d.pacienteId)
   return { ok: true, cita: data }
 }
 
@@ -227,6 +230,7 @@ export async function crearCitas(fechasPedidas: string[], d: DatosCita): Promise
     if (error) return { ok: false, error: error.message, creadas }
     creadas += lote.length
   }
+  if (creadas) await colocarSiHay(d.pacienteId)
   return { ok: true, creadas, sinBono, yaTenia: rep.yaTenia }
 }
 
@@ -265,6 +269,7 @@ export async function crearCitasPlan(pedidos: { fecha: string; hora: string; sal
      primeras se quedaban sin nada (a Miguel, todo enero en blanco). Empezando por la
      última, cada una ya encuentra llenas las de detrás. */
   if (!base.sesionId) for (const id of [...nuevas].reverse()) await correrAlAnadir(base.pacienteId, id)
+  if (nuevas.length) await colocarSiHay(base.pacienteId)
   return { ok: true, creadas, sinBono, yaTenia: rep.yaTenia }
 }
 

@@ -16,6 +16,7 @@ import { condicionesDe, type Condiciones } from '@/lib/condiciones'
 import { cargarReglas } from '@/lib/reglasClinicas'
 import { contiene } from '@/lib/texto'
 import { aplicarAjustes, calcularAjustes, sinAjustes } from '@/lib/ajustesCita'
+import { colocarFuerza, hayPrograma, textoPrograma } from '@/lib/fuerzaMes'
 import SelectorObjetivos from './SelectorObjetivos'
 import HojaLibre from '@/components/HojaLibre'
 import { traerTodo } from '@/lib/paginar'
@@ -254,7 +255,19 @@ export default function ModalEditarSesion({ sesion, ejercicios, etiquetas = [], 
     rotar: Number(sesion.rotar?.n) || 0,
     // Si en esta sesión se trabaja con pulsómetro: el taller lo avisa al llegar.
     pulsometro: !!sesion.pulsometro,
+    // RECURRENTE (lib/fuerzaMes): en qué cita del mes va según los días del bono. {"2":[2],"3":[3]}
+    programa: (sesion.programa || null) as Record<string, number[]> | null,
   })
+  const [verProg, setVerProg] = useState(false)
+  // Los bonos del centro (Ajustes), agrupados por días a la semana: la programación va por días.
+  const [bonosDias, setBonosDias] = useState<{ dias: number, nombres: string[] }[]>([])
+  useEffect(() => { supabase.from('ajustes').select('valor').eq('clave', 'bonos_lista').maybeSingle().then(({ data }) => {
+    let l: any[] = []; try { l = JSON.parse((data as any)?.valor || '[]') } catch {}
+    const g: Record<number, string[]> = {}
+    l.forEach(b => { const d = Number(b.dias) || 0; if (d > 0) (g[d] ||= []).push(b.nombre || b.id) })
+    if (!Object.keys(g).length) [1, 2, 3, 4, 5].forEach(d => { g[d] = [] })
+    setBonosDias(Object.entries(g).map(([d, n]) => ({ dias: Number(d), nombres: n })).sort((a, b) => a.dias - b.dias))
+  }) }, [])
   const [parteActiva, setParteActiva] = useState(0)
   // Fila con la lista entera de objetivos abierta, y filas con la nota abierta.
   const [objsAbiertos, setObjsAbiertos] = useState<number | null>(null)
@@ -703,6 +716,12 @@ export default function ModalEditarSesion({ sesion, ejercicios, etiquetas = [], 
     if (formSesion.estrella !== !!sesion.estrella) campos.estrella = formSesion.estrella
     if (formSesion.rotar !== (Number(sesion.rotar?.n) || 0)) campos.rotar = formSesion.rotar ? { ...(sesion.rotar || {}), n: formSesion.rotar } : null
     if (formSesion.pulsometro !== !!sesion.pulsometro) campos.pulsometro = formSesion.pulsometro
+    const progCambia = JSON.stringify(hayPrograma(formSesion.programa) ? formSesion.programa : null) !== JSON.stringify(hayPrograma(sesion.programa) ? sesion.programa : null)
+    if (progCambia) {
+      campos.programa = hayPrograma(formSesion.programa) ? formSesion.programa : null
+      // Programada = con estrella: si falta, pasa a la siguiente clase (nunca al mes siguiente).
+      if (campos.programa) { campos.fija = true; campos.estrella = true }
+    }
     if (hojaLeida) campos.hoja = hoja
     // Los objetivos pegados en la hoja cuentan igual que los elegidos arriba: si no,
     // habria que marcarlos dos veces, y el dia que no coincidieran no sabriamos cual vale.
@@ -732,6 +751,10 @@ export default function ModalEditarSesion({ sesion, ejercicios, etiquetas = [], 
         alert('La estrella no se ha guardado: falta añadir la columna en Supabase (sesiones.estrella). El resto sí.')
         delete campos.estrella; ({ error } = await supabase.from('sesiones').update(campos).eq('id', sesionId))
       }
+      if (error && /programa/.test(error.message)) {
+        alert('Lo de recurrente no se ha guardado: falta ejecutar el SQL del paso 95. El resto sí.')
+        delete campos.programa; ({ error } = await supabase.from('sesiones').update(campos).eq('id', sesionId))
+      }
       if (error && /pulsometro/.test(error.message)) {
         alert('Lo del pulsómetro no se ha guardado: falta añadir la columna en Supabase (sesiones.pulsometro). El resto sí.')
         delete campos.pulsometro; ({ error } = await supabase.from('sesiones').update(campos).eq('id', sesionId))
@@ -743,6 +766,17 @@ export default function ModalEditarSesion({ sesion, ejercicios, etiquetas = [], 
         await supabase.from('sesiones').update({ fija: campos.fija }).eq('plantilla_id', sesionId)
       if ('estrella' in campos && !sesion.paciente_id)
         await supabase.from('sesiones').update({ estrella: campos.estrella }).eq('plantilla_id', sesionId)
+      // RECURRENTE: en una plantilla se pasa a todos los que ya la tienen y se recoloca en
+      // sus citas; en la de un paciente, se recoloca en las suyas.
+      if ('programa' in campos) {
+        if (!sesion.paciente_id) {
+          const { data: copias } = await supabase.from('sesiones').update({ programa: campos.programa, ...(campos.programa ? { fija: true, estrella: true } : {}) })
+            .eq('plantilla_id', sesionId).is('finalizada_en', null).select('paciente_id')
+          const pacs = Array.from(new Set((copias || []).map((c: any) => c.paciente_id).filter(Boolean))) as string[]
+          if (campos.programa && pacs.length && confirm(`La tienen ${pacs.length} paciente${pacs.length === 1 ? '' : 's'}. ¿La coloco ya en sus citas del mes?`))
+            for (const pid0 of pacs) await colocarFuerza(pid0)
+        } else if (campos.programa) await colocarFuerza(sesion.paciente_id)
+      }
       // SESION VIVA: si es de un paciente, el cambio se apunta en su historial con la foto
       // de como queda. Las plantillas de la biblioteca no llevan historial: no crecen.
       if (sesion.paciente_id) {
@@ -918,6 +952,13 @@ export default function ModalEditarSesion({ sesion, ejercicios, etiquetas = [], 
                   {!!formSesion.rotar && <b style={{position:'absolute',right:-2,top:-2,fontSize:10,background:'#fff',color:'var(--gd)',borderRadius:99,padding:'0 4px',border:'1px solid var(--gd)'}}>{formSesion.rotar}</b>}
                 </button>
               )}
+              {/* RECURRENTE: va en una cita fija del mes según los días del bono (lib/fuerzaMes). */}
+              {!modoCita && (
+                <button type="button" onClick={()=>setVerProg(v=>!v)} style={redondo(hayPrograma(formSesion.programa), '#4F7FA8')}
+                  title={hayPrograma(formSesion.programa) ? `Recurrente: ${textoPrograma(formSesion.programa)}. Pulsa para cambiarlo` : 'Recurrente: ponerla en una cita fija de cada mes según el bono'}>
+                  <Ic name="calendario" size={16}/>
+                </button>
+              )}
               {/* PULSÓMETRO: el taller avisa de ponérselo. */}
               {!modoCita && (
                 <button type="button" onClick={()=>setFormSesion(p=>({...p,pulsometro:!p.pulsometro}))} style={redondo(!!formSesion.pulsometro, '#B05A5A')}
@@ -949,6 +990,25 @@ export default function ModalEditarSesion({ sesion, ejercicios, etiquetas = [], 
               )}
             </>
           })()}
+          {verProg && !modoCita && (
+            <div style={{flexBasis:'100%',background:'#F1F5F9',border:'1px solid var(--bd)',borderRadius:12,padding:'10px 12px'}}>
+              <div style={{fontSize:13,color:'var(--n)',marginBottom:2}}><b style={{fontWeight:600}}>Recurrente</b>: en qué cita del mes va, según su bono</div>
+              <div style={{fontSize:11.5,color:'var(--gr)',marginBottom:8,lineHeight:1.4}}>Por ejemplo, 3 = la 3.ª cita de cada mes. Varias, separadas por comas (2, 5). Vacío = ese bono no la lleva. Va con estrella: si falta, pasa a la siguiente clase, pero nunca al mes siguiente. Si se la pones a alguien, ya va así; y si la cambias aquí (en la biblioteca), cambia en todos los que la tienen.</div>
+              {bonosDias.map(b => (
+                <div key={b.dias} style={{display:'flex',alignItems:'center',gap:10,padding:'4px 0'}}>
+                  <span style={{flex:1,fontSize:12.5}}>{b.nombres.length ? b.nombres.join(', ') : 'Bono'} <span style={{color:'var(--gr)'}}>· {b.dias} día{b.dias===1?'':'s'}/semana</span></span>
+                  <span style={{fontSize:11.5,color:'var(--gr)'}}>cita n.º</span>
+                  <input className="input" style={{width:90}} placeholder="—"
+                    defaultValue={((formSesion.programa||{})[String(b.dias)]||[]).join(', ')}
+                    onChange={e=>{
+                      const v = e.target.value.split(/[^0-9]+/).map(Number).filter(n=>n>0&&n<=31)
+                      setFormSesion((f:any)=>{ const pr = { ...(f.programa||{}) }; if (v.length) pr[String(b.dias)] = Array.from(new Set(v)).sort((x,y)=>x-y); else delete pr[String(b.dias)]
+                        return { ...f, programa: Object.keys(pr).length ? pr : null } })
+                    }}/>
+                </div>
+              ))}
+            </div>
+          )}
           {/* CUÁNTO DURA Y CUÁNTO DE ESO SE HACE: previsto según sus series y la media de lo
               que se hizo las veces anteriores (lib/tiempoSesion). Cambia al tocar series y reps. */}
           <TiempoDeSesion sesionId={sesion.id} partes={formSesion.partes} pacienteId={!modoCita ? (pacienteSel || paraPaciente || '') : ''}/>

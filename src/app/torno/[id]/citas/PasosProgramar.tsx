@@ -141,7 +141,7 @@ export default function PasosProgramar(p: {
             {rot.map(id => <span key={id}><b style={{ color: color(id) }}>{letra(id)}</b> {p.citas.filter(c => p.plan[c.id] === id).length} · </span>)}
             {cambian ? `${cambian} cambian` : 'nada cambia'} · toca una para cambiarla
           </span>
-          {p.onFuerza && <button type="button" className="btn btn-s btn-sm" onClick={p.onFuerza} title="Fuerza I, II y III en sus citas del mes según su bono">Fuerza del mes</button>}
+          {p.onFuerza && <button type="button" className="btn btn-s btn-sm" onClick={p.onFuerza} title="Coloca las sesiones con programación (p. ej. la fuerza) en su cita del mes según su bono">Programadas del mes</button>}
           {p.onQuitarDesde && <button type="button" className="btn btn-s btn-sm" style={{ color: 'var(--r, #B33)' }} onClick={p.onQuitarDesde} title="Quita las sesiones ya guardadas en sus citas desde un día">Quitar sesiones…</button>}
           <button type="button" className="btn btn-s btn-sm" onClick={p.onLimpiar} title="Deshace lo que has pintado y aún no has guardado">Limpiar</button>
           <button type="button" className="btn btn-p btn-sm" disabled={p.guardando || !p.hayCambios} onClick={p.onPoner}>{p.guardando ? 'Guardando…' : 'Ponerlo en sus citas'}</button>

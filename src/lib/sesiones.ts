@@ -1,6 +1,7 @@
 import { partesMedida } from '@/lib/medida'
 import { supabase } from './supabase'
 import { apuntarHistorial } from './sesionViva'
+import { colocarSiHay, hayPrograma } from './fuerzaMes'
 import { textoDescanso } from './capacidades'
 import { hoyISO } from '@/lib/fechas'
 
@@ -249,8 +250,11 @@ export async function duplicarSesion(sesion: any, pacienteId: string, opciones?:
     ...(sesion.fija ? { fija: true } : {}),
     ...(sesion.estrella ? { estrella: true } : {}),
     ...(sesion.pulsometro ? { pulsometro: true } : {}),
+    // La PROGRAMACIÓN EN EL MES también se hereda (lib/fuerzaMes).
+    ...(sesion.programa ? { programa: sesion.programa } : {}),
   }).select().single()
   if (error || !nueva) return { ok: false as const, error: error?.message || 'No se pudo crear la copia' }
+  if (pacienteId && hayPrograma(sesion.programa)) await colocarSiHay(pacienteId)
 
   const { data: objs } = await supabase.from('sesiones_objetivos')
     .select('objetivo_id').eq('sesion_id', sesion.id)

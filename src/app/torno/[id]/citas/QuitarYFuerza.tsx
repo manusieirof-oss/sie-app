@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react'
 import { supabase } from '@/lib/supabase'
 import { hoyISO } from '@/lib/fechas'
 import { registrarSesion } from '@/lib/sesiones'
-import { colocarFuerza, leerTabla, ROMANO, type TablaFuerza } from '@/lib/fuerzaMes'
+import { colocarFuerza, hayPrograma } from '@/lib/fuerzaMes'
 
 const fechaTxt = (f: string) => new Date(f + 'T12:00:00').toLocaleDateString('es-ES', { day: 'numeric', month: 'short', year: 'numeric' })
 const PALABRA = 'QUITAR'
@@ -72,68 +72,54 @@ export function ModalQuitar({ pid, hayPlan, onCerrar, onHecho }: { pid: string, 
   )
 }
 
-/** LA FUERZA DEL MES: qué sesión es la Fuerza I, II y III, y colocarlas en sus citas. */
+/** LAS PROGRAMADAS DEL MES: las sesiones con programación (editor › calendario), colocadas en sus citas. */
 export function ModalFuerza({ pid, onCerrar, onHecho }: { pid: string, onCerrar: () => void, onHecho: () => void }) {
   const [ses, setSes] = useState<any[] | null>(null)
-  const [tabla, setTabla] = useState<TablaFuerza | null>(null)
   const [dias, setDias] = useState<number | null>(null)
   const [msg, setMsg] = useState('')
   const [falta, setFalta] = useState(false)
   const [guardando, setGuardando] = useState(false)
   useEffect(() => {
-    supabase.from('sesiones').select('id,nombre,fuerza_n,finalizada_en,created_at').eq('paciente_id', pid).is('finalizada_en', null).order('created_at')
-      .then(({ data, error }) => { if (error) { setFalta(true); setSes([]) } else setSes((data || []) as any[]) })
-    leerTabla().then(setTabla)
+    supabase.from('sesiones').select('id,nombre,programa,finalizada_en,created_at').eq('paciente_id', pid).is('finalizada_en', null).order('created_at')
+      .then(({ data, error }) => { if (error) { setFalta(true); setSes([]) } else setSes(((data || []) as any[]).filter(s => hayPrograma(s.programa))) })
     const d = new Date()
     supabase.from('bonos').select('dias_semana,mes,anio').eq('paciente_id', pid).order('anio', { ascending: false }).order('mes', { ascending: false })
       .then(({ data }) => { const b = ((data || []) as any[]).find(x => x.dias_semana && (x.anio < d.getFullYear() || (x.anio === d.getFullYear() && x.mes <= d.getMonth() + 1))); setDias(b ? b.dias_semana : null) })
   }, [pid])
 
-  async function marcar(id: string, n: number | null) {
-    // Cada fuerza en una sola sesión: la que la tenía se queda sin ella.
-    if (n) {
-      const otras = (ses || []).filter(s => s.fuerza_n === n && s.id !== id).map(s => s.id)
-      if (otras.length) await supabase.from('sesiones').update({ fuerza_n: null }).in('id', otras)
-    }
-    const { error } = await supabase.from('sesiones').update({ fuerza_n: n }).eq('id', id)
-    if (error) { setMsg(error.message); return }
-    setSes(l => (l || []).map(s => s.id === id ? { ...s, fuerza_n: n } : n && s.fuerza_n === n ? { ...s, fuerza_n: null } : s))
-  }
   async function colocar() {
     setGuardando(true); setMsg('')
     const r = await colocarFuerza(pid)
     setGuardando(false)
     if (!r.ok) { setMsg(r.error); return }
-    setMsg(`Hecho: ${r.puestas} cita${r.puestas === 1 ? '' : 's'} de fuerza; ${r.cambiadas} cita${r.cambiadas === 1 ? '' : 's'} cambiada${r.cambiadas === 1 ? '' : 's'}.${r.aviso ? ' ' + r.aviso : ''}`)
+    setMsg(`Hecho: ${r.puestas} cita${r.puestas === 1 ? '' : 's'} programada${r.puestas === 1 ? '' : 's'}; ${r.cambiadas} cita${r.cambiadas === 1 ? '' : 's'} cambiada${r.cambiadas === 1 ? '' : 's'}.${r.aviso ? ' ' + r.aviso : ''}`)
     onHecho()
   }
 
-  const pos = dias && tabla ? tabla[String(dias)] || [] : []
   return (
     <div className="modal-bg" onClick={e => { if (e.target === e.currentTarget) onCerrar() }}>
       <div className="modal" style={{ width: 480 }}>
-        <div className="modal-title"><span>Fuerza del mes</span><button className="modal-close" onClick={onCerrar}>✕</button></div>
-        {falta ? <p style={{ fontSize: 13 }}>Falta ejecutar el SQL del paso 94.</p> : (<>
+        <div className="modal-title"><span>Sesiones programadas del mes</span><button className="modal-close" onClick={onCerrar}>✕</button></div>
+        {falta ? <p style={{ fontSize: 13 }}>Falta ejecutar el SQL del paso 95.</p> : (<>
           <p style={{ fontSize: 13, lineHeight: 1.5, margin: '0 0 10px' }}>
-            {dias == null ? 'No tiene bono con días a la semana.'
-              : pos.length ? <>Su bono: <b>{dias} día{dias === 1 ? '' : 's'} a la semana</b> → {pos.map((p, k) => `Fuerza ${ROMANO[k + 1]} en la ${p}.ª cita`).join(', ')} de cada mes.</>
-              : <>Su bono: <b>{dias} días a la semana</b>. En la tabla (Ajustes › Recuperaciones) aún no hay citas de fuerza para {dias} días.</>}
-            {' '}Van con estrella: si falta, pasa a la siguiente clase, pero nunca al mes siguiente.
+            {dias == null ? 'No tiene bono con días a la semana.' : <>Su bono: <b>{dias} día{dias === 1 ? '' : 's'} a la semana</b>.</>}
+            {' '}Cada sesión va en su cita del mes, con estrella: si falta, pasa a la siguiente clase, pero nunca al mes siguiente. Las demás corren detrás.
           </p>
-          <div style={{ fontSize: 12, color: 'var(--gr)', marginBottom: 6 }}>¿Qué sesión es cada fuerza?</div>
-          {ses === null ? <div className="muted">Cargando…</div> : ses.map(s => (
-            <div key={s.id} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '6px 0', borderBottom: '1px solid var(--bd)' }}>
-              <span style={{ flex: 1, fontSize: 13 }}>{s.nombre}</span>
-              {[null, 1, 2, 3].map(n => (
-                <button key={String(n)} type="button" className={`btn btn-sm ${s.fuerza_n === n || (!s.fuerza_n && n === null) ? 'btn-p' : 'btn-s'}`}
-                  onClick={() => marcar(s.id, n)} style={{ minWidth: 34 }}>{n ? ROMANO[n] : '—'}</button>
-              ))}
-            </div>
-          ))}
+          {ses === null ? <div className="muted">Cargando…</div> : ses.length === 0
+            ? <p style={{ fontSize: 13, color: 'var(--gr)' }}>Ninguna de sus sesiones tiene programación. Se pone en el editor de la sesión, con el botón del calendario.</p>
+            : ses.map(s => {
+              const pos = dias ? ((s.programa || {})[String(dias)] || []) as number[] : []
+              return (
+                <div key={s.id} style={{ display: 'flex', gap: 8, padding: '6px 0', borderBottom: '1px solid var(--bd)', fontSize: 13 }}>
+                  <span style={{ flex: 1 }}>{s.nombre}</span>
+                  <span style={{ color: pos.length ? 'var(--gd)' : 'var(--grl)' }}>{pos.length ? `cita ${pos.join(', ')} del mes` : `nada para ${dias ?? '?'} días`}</span>
+                </div>
+              )
+            })}
           {msg && <p style={{ fontSize: 13, marginTop: 10 }}>{msg}</p>}
           <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, marginTop: 14 }}>
             <button className="btn btn-s" onClick={onCerrar}>Cerrar</button>
-            <button className="btn btn-p" disabled={guardando || !(ses || []).some(s => s.fuerza_n)} onClick={colocar}>{guardando ? 'Colocando…' : 'Colocar desde hoy'}</button>
+            <button className="btn btn-p" disabled={guardando || !(ses || []).length} onClick={colocar}>{guardando ? 'Colocando…' : 'Colocar desde hoy'}</button>
           </div>
         </>)}
       </div>

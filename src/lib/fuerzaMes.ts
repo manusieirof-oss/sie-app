@@ -2,30 +2,24 @@ import { supabase } from './supabase'
 import { hoyISO } from './fechas'
 
 /**
- * LA FUERZA DEL MES (Manu, 23 dic). El centro hace tres sesiones de fuerza (I, II, III) y
- * cada una va en una cita concreta del mes según los días a la semana de su bono:
- * 2 días → citas 2 y 5; 3 días → citas 3, 6 y 9… (la tabla está en Ajustes › Recuperaciones,
- * clave `fuerza_mes`: {"3": [3, 6, 9]} = Fuerza I en la 3.ª cita, II en la 6.ª, III en la 9.ª).
+ * SESIONES PROGRAMADAS EN EL MES (Manu, 23 dic). Una sesión puede llevar su programación
+ * (`sesiones.programa`): en qué cita del mes va según los días a la semana del bono.
+ *   {"2": [2], "3": [3]} → con 2 días, en la 2.ª cita del mes; con 3, en la 3.ª.
+ * Se pone en el editor de la sesión. Las copias de una plantilla la heredan, y al cambiarla
+ * en la plantilla se pasa a todas (como el candado).
  *
- * Cada sesión dice qué fuerza es (`sesiones.fuerza_n`). «Colocar» las pone en sus citas con
- * ESTRELLA (si falta, pasa a la siguiente clase: lib/correrSesiones) y las demás sesiones
- * corren detrás, en el orden en que iban. Cada mes empieza de nuevo: lo que no se hizo en
- * un mes no pasa al siguiente.
+ * «Colocar» las pone en sus citas con ESTRELLA (si falta, pasa a la siguiente clase:
+ * lib/correrSesiones) y las demás sesiones corren detrás, en el orden en que iban. Cada mes
+ * empieza de nuevo: lo que no se hizo en un mes no pasa al siguiente.
  */
 
-export type TablaFuerza = Record<string, number[]>
-export const AJUSTE_FUERZA = 'fuerza_mes'
-export const TABLA_DEFECTO: TablaFuerza = { 1: [], 2: [2, 5], 3: [3, 6, 9], 4: [], 5: [] }
-export const ROMANO = ['', 'I', 'II', 'III']
-
-export function leerTablaTexto(v?: string | null): TablaFuerza {
-  try { const t = JSON.parse(v || ''); if (t && typeof t === 'object') return { ...TABLA_DEFECTO, ...t } } catch {}
-  return { ...TABLA_DEFECTO }
+/** Programa → texto: «2 días: cita 2 · 3 días: cita 3». */
+export function textoPrograma(p: any): string {
+  if (!p || typeof p !== 'object') return ''
+  return Object.entries(p).filter(([, v]) => Array.isArray(v) && (v as number[]).length)
+    .map(([d, v]) => `${d} día${d === '1' ? '' : 's'}: cita ${(v as number[]).join(', ')}`).join(' · ')
 }
-export async function leerTabla(): Promise<TablaFuerza> {
-  const { data } = await supabase.from('ajustes').select('valor').eq('clave', AJUSTE_FUERZA).maybeSingle()
-  return leerTablaTexto((data as any)?.valor)
-}
+export const hayPrograma = (p: any) => !!textoPrograma(p)
 
 const esClase = (c: { tipo?: string | null }) => !/valora/i.test(c.tipo || '')
 const mes = (f: string) => f.slice(0, 7)
@@ -45,16 +39,15 @@ export type ResultadoFuerza = { ok: true, puestas: number, cambiadas: number, me
 /** Coloca la fuerza del mes en sus citas desde hoy. */
 export async function colocarFuerza(pid: string): Promise<ResultadoFuerza> {
   const hoy = hoyISO()
-  const tabla = await leerTabla()
-  const { data: ses, error: es } = await supabase.from('sesiones').select('id,nombre,fuerza_n,fija,created_at,finalizada_en').eq('paciente_id', pid)
-  if (es) return { ok: false, error: /fuerza_n/.test(es.message) ? 'Falta ejecutar el SQL del paso 94.' : es.message }
+  const { data: ses, error: es } = await supabase.from('sesiones').select('id,nombre,programa,fija,created_at,finalizada_en').eq('paciente_id', pid)
+  if (es) return { ok: false, error: /programa/.test(es.message) ? 'Falta ejecutar el SQL del paso 95.' : es.message }
   const todas = (ses || []) as any[]
-  const deFuerza = new Set(todas.filter(s => s.fuerza_n).map(s => s.id))
-  // La vigente de cada fuerza: la más nueva sin finalizar.
-  const porN: Record<number, string> = {}
-  todas.filter(s => s.fuerza_n && !s.finalizada_en).sort((a, b) => a.created_at.localeCompare(b.created_at)).forEach(s => { porN[s.fuerza_n] = s.id })
-  if (!Object.keys(porN).length) return { ok: false, error: 'Ninguna de sus sesiones está marcada como Fuerza I, II o III.' }
-  const fijasOtras = new Set(todas.filter(s => s.fija && !s.fuerza_n).map(s => s.id))
+  const deFuerza = new Set(todas.filter(s => hayPrograma(s.programa)).map(s => s.id))
+  // Las vigentes (sin finalizar), de la más antigua a la más nueva: si dos piden la misma
+  // cita, gana la primera.
+  const vivas = todas.filter(s => hayPrograma(s.programa) && !s.finalizada_en).sort((a, b) => a.created_at.localeCompare(b.created_at))
+  if (!vivas.length) return { ok: false, error: 'Ninguna de sus sesiones tiene programación en el mes (se pone en el editor de la sesión, botón del calendario).' }
+  const fijasOtras = new Set(todas.filter(s => s.fija && !deFuerza.has(s.id)).map(s => s.id))
 
   const { data: bonos } = await supabase.from('bonos').select('mes,anio,dias_semana').eq('paciente_id', pid)
   const primero = hoy.slice(0, 8) + '01'
@@ -70,10 +63,10 @@ export async function colocarFuerza(pid: string): Promise<ResultadoFuerza> {
     const dias = diasDe((bonos || []) as any[], m)
     if (!dias) { sinBono.push(m); continue }
     const delMes = citas.filter(c => mes(c.fecha) === m)
-    ;(tabla[String(dias)] || []).forEach((pos, k) => {
-      const sid = porN[k + 1], c = delMes[pos - 1]
-      if (sid && c && c.estado === 'programada' && c.fecha >= hoy) destino.set(c.id, sid)
-    })
+    for (const v of vivas) for (const pos of ((v.programa || {})[String(dias)] || []) as number[]) {
+      const c = delMes[pos - 1]
+      if (c && c.estado === 'programada' && c.fecha >= hoy && !destino.has(c.id)) destino.set(c.id, v.id)
+    }
   }
 
   // 2. Las demás corren detrás, en el orden en que iban. Las de candado no se tocan.
@@ -93,7 +86,7 @@ export async function colocarFuerza(pid: string): Promise<ResultadoFuerza> {
   huecos.forEach((c, i) => nuevo.set(c.id, seq[i] || { sesion_id: null, ajustes: null }))
 
   // 3. Estrella a las de fuerza y escribir solo lo que cambia.
-  const ids = Object.values(porN)
+  const ids = vivas.map(v => v.id)
   await supabase.from('sesiones').update({ fija: true, estrella: true }).in('id', ids)
   let cambiadas = 0
   for (const c of quedan) {
@@ -108,8 +101,17 @@ export async function colocarFuerza(pid: string): Promise<ResultadoFuerza> {
     aviso: sinBono.length ? `Sin bono con días a la semana en ${sinBono.map(nombreMes).join(', ')}: ahí no se ha puesto.` : undefined }
 }
 
-/** ¿Es una sesión de fuerza del mes? (Para no pasarla al mes siguiente.) */
+/** ¿Es una sesión programada en el mes? (Para no pasarla al mes siguiente.) */
 export async function esFuerzaDelMes(sesionId: string): Promise<boolean> {
-  const { data, error } = await supabase.from('sesiones').select('fuerza_n').eq('id', sesionId).maybeSingle()
-  return !error && !!(data as any)?.fuerza_n
+  const { data, error } = await supabase.from('sesiones').select('programa').eq('id', sesionId).maybeSingle()
+  return !error && hayPrograma((data as any)?.programa)
+}
+
+/** Tras crear citas o asignar una sesión: si tiene programadas, las recoloca. Sin ruido. */
+export async function colocarSiHay(pid: string) {
+  try {
+    const { data, error } = await supabase.from('sesiones').select('id').eq('paciente_id', pid).not('programa', 'is', null).is('finalizada_en', null).limit(1)
+    if (error || !data?.length) return
+    await colocarFuerza(pid)
+  } catch {}
 }
