@@ -86,7 +86,7 @@ export default function VistaSemana({ fecha, hoy, citas, getFechasSemana, setFec
           <div key={c.id} className="sem-pac" onClick={()=>setEditandoCita&&setEditandoCita({...c})}
             title={`${getNombreCorto(c)} · ${nombreTipo(c.tipo)}`}>
             <span className="ag-punto" style={{background:colorTipo(c.tipo),width:6,height:6}}/>
-            <span className="sem-nom">{getNombreCorto(c)}</span><PuntoReval fecha={c.pacientes?.proxima_revaloracion} pendiente={c.pacientes?.reval_pendiente}/>
+            <span className="sem-nom">{getNombreCorto(c)}</span>{/valora/i.test(c.tipo||'')&&<span title="Cita de valoración" style={{flexShrink:0,fontSize:9,fontWeight:600,padding:'0 4px',borderRadius:4,background:'#2E3A46',color:'#fff'}}>VAL</span>}<PuntoReval fecha={c.pacientes?.proxima_revaloracion} pendiente={c.pacientes?.reval_pendiente}/>
             {alertasPaciente.some((a:any)=>a.paciente_id===c.paciente_id)&&<span style={{display:'inline-flex',color:'var(--red)',flexShrink:0}} title={tituloActualmente(alertasPaciente, c.paciente_id)}><Ic name="alerta" size={10}/></span>}
             {c._ultimaBono&&<span title="Gasta la última sesión de su bono: toca renovar" className="sem-ult">últ.</span>}
           </div>

@@ -190,6 +190,8 @@ export default function VistaDia({ fecha, hoy, fechaDisplay, citas, totalPersona
         <span className="ag-nom">{c.pacientes?.nombre} {c.pacientes?.apellidos}</span>
         <PuntoReval fecha={c.pacientes?.proxima_revaloracion} pendiente={c.pacientes?.reval_pendiente}/>
         {falta&&<span className="ag-tag" style={{background:'var(--redl)',color:'var(--red)'}}>falta</span>}
+        {/* VALORACIÓN: que se vea de un vistazo (Manu, 23 dic). */}
+        {/valora/i.test(c.tipo||'')&&<span className="ag-tag" style={{background:'#2E3A46',color:'#fff',display:'inline-flex',alignItems:'center',gap:4}} title="Cita de valoración"><Ic name="lista" size={11}/>valoración</span>}
         {lente!=='normal' && datoLente(c)}
         {/* ACTUALMENTE: el triangulito, y al pasar, qué le pasa y cuánto lleva. */}
         {lente==='normal' && tieneAlerta&&<span style={{display:'inline-flex',color:'var(--red)',flexShrink:0}} title={tituloActualmente(alertasPaciente, c.paciente_id)}><Ic name="alerta" size={13}/></span>}
