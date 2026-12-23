@@ -2,6 +2,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { supabase } from '@/lib/supabase'
 import { hoyISO, sumarDias } from '@/lib/fechas'
+import { duplicarSesion } from '@/lib/sesiones'
 import { finalizarSesion, siguienteDeSerie, igualQuePlantilla, diasActiva, apuntarHistorial, type ModoFinalizar } from '@/lib/sesionViva'
 
 // ---------------------------------------------------------------------------
@@ -305,6 +306,20 @@ export function VeloPasarCambios({ plantilla, onCerrar, onHecho }: { plantilla: 
   const [copias, setCopias] = useState<any[] | null>(null)
   const [marcados, setMarcados] = useState<string[]>([])
   const [andando, setAndando] = useState('')
+  /* AÑADIR PACIENTES NUEVOS (Manu, 24 dic): además de quitar, poder dársela a quien aún no
+     la tiene. Se le hace su copia (con su candado, estrella y recurrencia). */
+  const [nuevos, setNuevos] = useState<any[]>([])
+  const [buscando, setBuscando] = useState(false)
+  const [todosPac, setTodosPac] = useState<any[] | null>(null)
+  const [q, setQ] = useState('')
+  useEffect(() => {
+    if (!buscando || todosPac) return
+    supabase.from('pacientes').select('id,nombre,apellidos,nombre_clinica').order('nombre').then(({ data }) => setTodosPac(data || []))
+  }, [buscando]) // eslint-disable-line react-hooks/exhaustive-deps
+  const nrm = (x: string) => (x || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+  const yaTienen = new Set((copias || []).map(c => c.paciente_id))
+  const candidatos = (todosPac || []).filter(p => !yaTienen.has(p.id) && !nuevos.some(n => n.id === p.id)
+    && (!q.trim() || nrm(`${p.nombre} ${p.apellidos || ''} ${p.nombre_clinica || ''}`).includes(nrm(q.trim())))).slice(0, 30)
   useEffect(() => {
     (async () => {
       const [a, b] = await Promise.all([
@@ -320,8 +335,14 @@ export function VeloPasarCambios({ plantilla, onCerrar, onHecho }: { plantilla: 
   }, [plantilla.id]) // eslint-disable-line react-hooks/exhaustive-deps
   const elegidas = (copias || []).filter(c => marcados.includes(c.id))
   async function pasar() {
-    if (!elegidas.length) return
+    if (!elegidas.length && !nuevos.length) return
     let ok = 0; const mal: string[] = []
+    for (const p of nuevos) {
+      const quien = `${p.nombre || ''} ${p.apellidos || ''}`.trim()
+      setAndando(`Dando la sesión a ${quien}…`)
+      const r = await duplicarSesion(plantilla, p.id, { sufijo: '', plantillaId: plantilla.id, motivo: 'Desde la biblioteca' })
+      if (r.ok) ok++; else mal.push(`${quien}: ${r.error}`)
+    }
     for (const c of elegidas) {
       const quien = `${c.pacientes?.nombre || ''} ${c.pacientes?.apellidos || ''}`.trim()
       setAndando(`${ok + mal.length + 1} de ${elegidas.length} · ${quien}`)
@@ -363,15 +384,37 @@ export function VeloPasarCambios({ plantilla, onCerrar, onHecho }: { plantilla: 
               })}
             </>}
           </div>
+          <div className="ss-caja">
+            <div style={{ display: 'flex', alignItems: 'center', marginBottom: 4 }}>
+              <div className="ss-lbl" style={{ margin: 0, flex: 1 }}>{nuevos.length ? `Se la das a ${plural(nuevos.length, 'paciente')} más` : 'Dársela a alguien más'}</div>
+              <button className="ss-lnk" onClick={() => setBuscando(v => !v)}>{buscando ? 'listo' : '+ Añadir pacientes'}</button>
+            </div>
+            {nuevos.map(p => (
+              <div key={p.id} className="ss-pac on" onClick={() => setNuevos(l => l.filter(x => x.id !== p.id))} title="Tocar para quitar">
+                <span className="ss-check">✓</span><span className="ss-av">{(((p.nombre || '')[0] || '') + ((p.apellidos || '')[0] || '')).toUpperCase()}</span>
+                <div className="ss-n"><b>{p.nombre} {p.apellidos}</b><small>Aún no la tiene: se le hace su copia</small></div>
+                <span className="ss-tag gr">nuevo</span>
+              </div>
+            ))}
+            {buscando && <>
+              <input className="ss-buscar" autoFocus value={q} onChange={e => setQ(e.target.value)} placeholder="Buscar paciente…"/>
+              {todosPac === null ? <div className="ss-nada">Cargando…</div> : candidatos.length === 0 ? <div className="ss-nada">Nadie más con ese nombre.</div>
+                : <div style={{ maxHeight: 220, overflowY: 'auto' }}>{candidatos.map(p => (
+                  <div key={p.id} className="ss-pac off" onClick={() => { setNuevos(l => [...l, p]); setQ('') }}>
+                    <span className="ss-check"/><span className="ss-av">{(((p.nombre || '')[0] || '') + ((p.apellidos || '')[0] || '')).toUpperCase()}</span>
+                    <div className="ss-n"><b>{p.nombre} {p.apellidos}</b>{p.nombre_clinica && <small>{p.nombre_clinica}</small>}</div>
+                  </div>))}</div>}
+            </>}
+          </div>
           <div className="ss-res">
             <div><i>✎</i><span>A cada marcado se le pone la sesión como está ahora en la biblioteca. <b>No se cierra nada y sus citas no cambian.</b></span></div>
             <div><i>↺</i><span>En su historial queda cómo estaba antes, por si hay que volver.</span></div>
           </div>
         </div>
         <div className="ss-pie">
-          <span className="ss-pnota">{andando || `${plural(elegidas.length, 'paciente')}`}</span>
+          <span className="ss-pnota">{andando || `${plural(elegidas.length + nuevos.length, 'paciente')}`}</span>
           <button className="ss-btn s" onClick={onCerrar} disabled={!!andando}>Cancelar</button>
-          <button className="ss-btn p" onClick={pasar} disabled={!!andando || !elegidas.length}>{andando ? 'Pasando…' : `Pasar a ${plural(elegidas.length, 'paciente')}`}</button>
+          <button className="ss-btn p" onClick={pasar} disabled={!!andando || !(elegidas.length + nuevos.length)}>{andando ? 'Pasando…' : `Pasar a ${plural(elegidas.length + nuevos.length, 'paciente')}`}</button>
         </div>
       </div>
     </div>
