@@ -88,7 +88,10 @@ export const CONFIG_DEFECTO: ConfigTrabajo = {
     { id: 'hiper', nombre: 'Hipertrofia', familia: 'fuerza', repsMin: 7, repsMax: 12, descanso: 90, carga: true, color: '#d9663a' },
     { id: 'fres', nombre: 'Fuerza-resistencia', familia: 'fuerza', repsMin: 13, repsMax: 20, descanso: 60, carga: true, color: '#e8a33d' },
     { id: 'res', nombre: 'Resistencia', familia: 'fuerza', repsMin: 21, repsMax: null, descanso: 30, carga: true, color: '#e6c44a' },
-    { id: 'expl', nombre: 'Explosiva', familia: 'potencia', repsMin: 1, repsMax: 6, descanso: 180, carga: true, color: '#8e3fa8' },
+    // EXPLOSIVA, EN TRES (Manu, 24 dic). `expl` sigue siendo el id de Potencia: es el que llevan ya los ejercicios.
+    { id: 'expl', nombre: 'Potencia', familia: 'potencia', repsMin: 3, repsMax: 6, descanso: 180, carga: true, color: '#8e3fa8' },
+    { id: 'vel', nombre: 'Velocidad', familia: 'potencia', repsMin: 1, repsMax: 5, segMax: 10, descanso: 180, carga: true, color: '#b05cc9' },
+    { id: 'plio', nombre: 'Pliometría', familia: 'potencia', repsMin: 5, repsMax: 10, descanso: 120, carga: true, color: '#6a2c8a' },
     { id: 'mov', nombre: 'Movilidad', familia: 'movilidad', repsMin: 8, repsMax: 15, segMin: 30, segMax: 60, descanso: 30, carga: true, color: '#2f8f83' },
     { id: 'est', nombre: 'Estiramiento', familia: 'estiramiento', segMin: 20, segMax: 60, descanso: 15, carga: true, color: '#4fae6a' },
     { id: 'equi', nombre: 'Equilibrio / propiocepción', familia: 'equilibrio', segMin: 20, segMax: 45, descanso: 30, carga: true, color: '#3a78b2' },

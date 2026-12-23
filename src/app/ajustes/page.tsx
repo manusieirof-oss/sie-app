@@ -98,9 +98,9 @@ export default function AjustesPage() {
     <div>
       <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',marginBottom:12}}>
         <div style={{display:'flex',gap:2,background:'var(--bl)',border:'1px solid var(--bd)',borderRadius:'var(--r)',padding:3}}>
-          {(!perfilActual ? [] : !esDireccion ? [['cuenta','candado','Mi cuenta']] as const : [['clinica','clinica','Clínica'],['valoracion','valoracion','Valoración'],['bonos','etiqueta','Servicios'],['tarifas','euro','Descuentos'],['recuperaciones','recuperar','Recuperaciones'],['rondas','checkbox','Rondas'],['entrenador','regla','Entrenador'],['horarios','calendario','Horarios'],['cuenta','candado','Mi cuenta'],['usuarios','pacientes','Equipo']] as const).map(([k,ic,l])=>(
+          {(!perfilActual ? [] : !esDireccion ? [['cuenta','candado','Mi cuenta']] as const : [['clinica','clinica','Clínica'],['valoracion','valoracion','Valoración'],['bonos','etiqueta','Servicios'],['entrenador','regla','Entrenador'],['horarios','calendario','Horarios'],['cuenta','candado','Mi cuenta'],['usuarios','pacientes','Equipo']] as const).map(([k,ic,l])=>(
             <button key={k} onClick={()=>setTab(k as any)}
-              style={{fontSize:11,padding:'7px 10px',borderRadius:6,border:'none',cursor:'pointer',fontFamily:'system-ui',background:vista===k?'var(--w)':'transparent',color:vista===k?'var(--n)':'var(--grl)',fontWeight:vista===k?500:400,boxShadow:vista===k?'0 1px 3px rgba(0,0,0,.08)':'none',display:'flex',alignItems:'center',gap:5}}>
+              style={{fontSize:11,padding:'7px 10px',borderRadius:6,border:'none',cursor:'pointer',fontFamily:'system-ui',background:padre(vista)===k?'var(--w)':'transparent',color:padre(vista)===k?'var(--n)':'var(--grl)',fontWeight:padre(vista)===k?500:400,boxShadow:padre(vista)===k?'0 1px 3px rgba(0,0,0,.08)':'none',display:'flex',alignItems:'center',gap:5}}>
               <Ic name={ic} size={13}/> {l}
             </button>
           ))}
@@ -110,6 +110,9 @@ export default function AjustesPage() {
         </button>}
       </div>
 
+      {/* AGRUPADO (Manu, 24 dic): Recuperaciones y Rondas van dentro de Clínica; Descuentos dentro de Servicios. */}
+      {(vista==='clinica'||vista==='recuperaciones'||vista==='rondas')&&<Subs vista={vista} setTab={setTab} ops={[['clinica','clinica','Datos, festivos y cierres'],['recuperaciones','recuperar','Recuperaciones'],['rondas','checkbox','Rondas']]}/>}
+      {(vista==='bonos'||vista==='tarifas')&&<Subs vista={vista} setTab={setTab} ops={[['bonos','etiqueta','Servicios'],['tarifas','euro','Descuentos']]}/>}
       {vista==='clinica'&&<ClinicaTab ajustes={ajustes} set={set}/>}
       {vista==='valoracion'&&<ValoracionTab ajustes={ajustes} set={set} comoNosConocio={comoNosConocio} setComoNosConocio={setComoNosConocio} tiposClase={tiposClase} setTiposClase={setTiposClase} tiposJornada={tiposJornada} setTiposJornada={setTiposJornada} tiposPlantilla={tiposPlantilla} setTiposPlantilla={setTiposPlantilla} deportesLista={deportesLista} setDeportesLista={setDeportesLista} nuevoComoNos={nuevoComoNos} setNuevoComoNos={setNuevoComoNos} nuevoJornada={nuevoJornada} setNuevoJornada={setNuevoJornada} nuevoPlantilla={nuevoPlantilla} setNuevoPlantilla={setNuevoPlantilla} nuevoDeporte={nuevoDeporte} setNuevoDeporte={setNuevoDeporte}/>}
       {vista==='bonos'&&<ServiciosTab/>}
@@ -120,6 +123,19 @@ export default function AjustesPage() {
       {vista==='entrenador'&&<EntrenadorTab ajustes={ajustes} set={set}/>}
       {vista==='horarios'&&<HorariosTab/>}
       {vista==='cuenta'&&<CuentaTab perfilActual={perfilActual}/>}
+    </div>
+  )
+}
+
+/** La pestaña de arriba que se enciende: las agrupadas cuelgan de Clínica o de Servicios. */
+const padre = (v: string) => v === 'recuperaciones' || v === 'rondas' ? 'clinica' : v === 'tarifas' ? 'bonos' : v
+function Subs({ vista, setTab, ops }: { vista: string, setTab: (t: any) => void, ops: [string, string, string][] }) {
+  return (
+    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 12 }}>
+      {ops.map(([k, ic, t]) => (
+        <button key={k} type="button" className={`chip-sel ${vista === k ? 'on' : ''}`} onClick={() => setTab(k)} style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+          <Ic name={ic} size={12}/> {t}</button>
+      ))}
     </div>
   )
 }

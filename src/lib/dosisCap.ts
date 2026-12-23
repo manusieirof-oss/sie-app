@@ -2,7 +2,7 @@ import { CLAVE_AJUSTE, CONFIG_DEFECTO, leerConfigTrabajo, type ConfigTrabajo } f
 /* OBJETIVO DE CADA EJERCICIO (Manu, 22 dic): en «Crear mi sesión» y en «Hazme» se elige si
    es fuerza máxima, hipertrofia…, el lado y la ejecución; las series y repeticiones salen
    solas de eso, como en el entreno del centro. */
-export const CAPS: [string, string][] = [['fmax', 'Fuerza máxima'], ['fuerza', 'Fuerza'], ['hiper', 'Hipertrofia'], ['fres', 'Fuerza-resistencia'], ['res', 'Resistencia'], ['expl', 'Explosiva']]
+export const CAPS: [string, string][] = [['fmax', 'Fuerza máxima'], ['fuerza', 'Fuerza'], ['hiper', 'Hipertrofia'], ['fres', 'Fuerza-resistencia'], ['res', 'Resistencia'], ['expl', 'Potencia']]
 export const LADOS: string[] = ['Bilateral', 'Unilateral', 'Alterno']
 export const EJES: [string, string][] = [['conc', 'Concéntrico'], ['exc', 'Excéntrico'], ['iso', 'Isométrico'], ['expl', 'Explosivo'], ['plio', 'Pliométrico']]
 /* UNA SOLA FUENTE (Manu, 23 dic): las REPES y el DESCANSO de cada estímulo salen de las
@@ -40,7 +40,7 @@ export type FilaEst = { reps: number, rirMin: number, rirMax: number, descanso: 
 export type PrefEst = { verificar: boolean, descansos: boolean, tabla: Record<string, FilaEst> }
 // Orden de menos a más intenso (la rueda de «Crear mi sesión»).
 // Los seis del programa (Ajustes › Entrenador), de menos a más intenso.
-export const CAPS_ORDEN: [string, string][] = [['res', 'Resistencia'], ['fres', 'Fuerza-resistencia'], ['hiper', 'Hipertrofia'], ['expl', 'Explosiva'], ['fuerza', 'Fuerza'], ['fmax', 'Fuerza máxima']]
+export const CAPS_ORDEN: [string, string][] = [['res', 'Resistencia'], ['fres', 'Fuerza-resistencia'], ['hiper', 'Hipertrofia'], ['expl', 'Potencia'], ['fuerza', 'Fuerza'], ['fmax', 'Fuerza máxima']]
 // Las repes y el descanso, del programa; la recámara buena (lo que deben quedar), de la app.
 const RIR: Record<string, [number, number]> = { res: [3, 5], fres: [2, 4], hiper: [0, 3], expl: [3, 5], fuerza: [1, 3], fmax: [1, 2] }
 export const TABLA_DEFECTO: Record<string, FilaEst> = Object.fromEntries(Object.keys(RIR).map(k => [k, { reps: repsDe(k), rirMin: RIR[k][0], rirMax: RIR[k][1], descanso: descansoDe(k) }]))
