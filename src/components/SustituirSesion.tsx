@@ -1,5 +1,5 @@
 'use client'
-import { useEffect, useMemo, useState } from 'react'
+import { Fragment, useEffect, useMemo, useState } from 'react'
 import { supabase } from '@/lib/supabase'
 import { hoyISO, sumarDias } from '@/lib/fechas'
 import { duplicarSesion } from '@/lib/sesiones'
@@ -317,6 +317,15 @@ export function VeloPasarCambios({ plantilla, onCerrar, onHecho }: { plantilla: 
     supabase.from('pacientes').select('id,nombre,apellidos,nombre_clinica,telefono').order('nombre').then(({ data }) => setTodosPac(data || []))
   }, [buscando]) // eslint-disable-line react-hooks/exhaustive-deps
   const yaTienen = new Set((copias || []).map(c => c.paciente_id))
+  /* AVISO (Manu, 24 dic): si quien se añade ya tiene OTRA sesión recurrente (p. ej. la Fuerza I
+     al darle la II), se avisa y se elige: sustituirla (se cierra la otra y la nueva ocupa sus
+     citas) o dejar las dos. Sin aviso no se borra ni se cierra nada. */
+  async function elegirNuevo(p: any) {
+    const { data } = await supabase.from('sesiones').select('*').eq('paciente_id', p.id).is('finalizada_en', null).not('programa', 'is', null)
+    const otras = ((data || []) as any[]).filter(x => x.programa && Object.values(x.programa).some((v: any) => Array.isArray(v) && v.length))
+    setNuevos(l => [...l, { ...p, otras, accion: otras.length ? 'sustituir' : 'dejar' }])
+  }
+  const citasTxt = (pr: any) => Object.entries(pr || {}).filter(([, v]) => Array.isArray(v) && (v as any[]).length).map(([d, v]) => `${d} días: cita ${(v as number[]).join(', ')}`).join(' · ')
   useEffect(() => {
     (async () => {
       const [a, b] = await Promise.all([
@@ -337,6 +346,12 @@ export function VeloPasarCambios({ plantilla, onCerrar, onHecho }: { plantilla: 
     for (const p of nuevos) {
       const quien = `${p.nombre || ''} ${p.apellidos || ''}`.trim()
       setAndando(`Dando la sesión a ${quien}…`)
+      if (p.accion === 'sustituir' && p.otras?.length) {
+        // La nueva ocupa las citas de la que tenía (como «Sustituir en sus pacientes»).
+        const r = await finalizarSesion(p.otras[0], p.id, 'biblioteca', `Sustituida por «${plantilla.nombre}» desde la biblioteca`, { destino: plantilla, desde: hoyISO() })
+        if (r.ok) ok++; else mal.push(`${quien}: ${r.error}`)
+        continue
+      }
       const r = await duplicarSesion(plantilla, p.id, { sufijo: '', plantillaId: plantilla.id, motivo: 'Desde la biblioteca' })
       if (r.ok) ok++; else mal.push(`${quien}: ${r.error}`)
     }
@@ -387,17 +402,24 @@ export function VeloPasarCambios({ plantilla, onCerrar, onHecho }: { plantilla: 
               {/* Cada persona nueva recibe su copia enlazada (como las de la lista): sale en «De pacientes», no en «Plantillas». */}
               {<button className="ss-lnk" onClick={() => setBuscando(v => !v)}>{buscando ? 'listo' : '+ Añadir pacientes'}</button>}
             </div>
-            {nuevos.map(p => (
-              <div key={p.id} className="ss-pac on" onClick={() => setNuevos(l => l.filter(x => x.id !== p.id))} title="Tocar para quitar">
+            {nuevos.map(p => (<Fragment key={p.id}>
+              <div className="ss-pac on" onClick={() => setNuevos(l => l.filter(x => x.id !== p.id))} title="Tocar para quitar">
                 <span className="ss-check">✓</span><span className="ss-av">{(((p.nombre || '')[0] || '') + ((p.apellidos || '')[0] || '')).toUpperCase()}</span>
-                <div className="ss-n"><b>{p.nombre} {p.apellidos}</b><small>Aún no la tiene: se le hace su copia</small></div>
+                <div className="ss-n"><b>{p.nombre} {p.apellidos}</b><small>{p.otras?.length ? (p.accion === 'sustituir' ? `Sustituye a «${p.otras[0].nombre}»: se cierra y esta ocupa sus citas` : 'Se le hace su copia y conserva la otra') : 'Aún no la tiene: se le hace su copia'}</small></div>
                 <span className="ss-tag gr">nuevo</span>
               </div>
-            ))}
+              {p.otras?.length > 0 && <div style={{ margin: '-2px 0 8px 36px', padding: '8px 10px', borderRadius: 10, background: '#FFF6E0', fontSize: 12, lineHeight: 1.45 }}>
+                ⚠️ Ya tiene <b>«{p.otras[0].nombre}»</b>, también recurrente ({citasTxt(p.otras[0].programa)}).{p.otras.length > 1 ? ` Y ${p.otras.length - 1} más.` : ''}
+                <div style={{ display: 'flex', gap: 6, marginTop: 6, flexWrap: 'wrap' }}>
+                  {([['sustituir', 'Sustituirla'], ['dejar', 'Dejar las dos']] as const).map(([k, tx]) => (
+                    <button key={k} type="button" className={`ss-pill ${p.accion === k ? 'on' : ''}`} onClick={e => { e.stopPropagation(); setNuevos(l => l.map(x => x.id === p.id ? { ...x, accion: k } : x)) }}>{tx}</button>))}
+                </div>
+              </div>}
+            </Fragment>))}
             {/* El mismo buscador de toda la app (nombre, nombre de clínica o teléfono). */}
             {buscando && (todosPac === null ? <div className="ss-nada">Cargando…</div> :
               <BuscadorPacientes autoFocus pacientes={(todosPac || []).filter(p => !yaTienen.has(p.id) && !nuevos.some(n => n.id === p.id))}
-                valor="" onElegir={p => setNuevos(l => [...l, p])} onLimpiar={() => {}}/>)}
+                valor="" onElegir={p => elegirNuevo(p)} onLimpiar={() => {}}/>)}
           </div>
           <div className="ss-res">
             <div><i>✎</i><span>A cada marcado se le pone la sesión como está ahora en la biblioteca. <b>No se cierra nada y sus citas no cambian.</b></span></div>
