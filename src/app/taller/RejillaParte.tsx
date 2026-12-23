@@ -44,7 +44,7 @@ const chapa = (pos: any): any => ({
 export default function RejillaParte({ pacienteId, ejercicios, mutarSerie, desmarcarEj, setMaterial, onAceptarMedida, setComent,
   toggleItem, marcarTodosItems, itemMarcado, objetivosLib = [], objsPac = [], toggleObjetivo,
   addSerie, quitarSerie, setRegimen, setLado, setAgarre, setVolumen, molestias = [], patologias = [], etiquetas = [],
-  superserie = false, noHechos = [], onNoHecho, repetidos = {}, paciente, onSustituir, onCambiarA, arreglar = false, onMedida, ordenando = false, onMover, onMoverA, desplegar = false }: any) {
+  superserie = false, noHechos = [], onNoHecho, repetidos = {}, paciente, onSustituir, onCambiarA, onVolver, arreglar = false, onMedida, ordenando = false, onMover, onMoverA, desplegar = false }: any) {
   const [moviendo, setMoviendo] = useState(false)
   const [cambiandoMedida, setCambiandoMedida] = useState<string | null>(null)
   /* ARRASTRAR (ordenando): con el dedo o el ratón, por eventos de puntero para que vaya
@@ -323,8 +323,14 @@ export default function RejillaParte({ pacienteId, ejercicios, mutarSerie, desma
                   sesión: que en sala se vea para qué sirve lo que se está haciendo. */}
               <ObjetivosEj ids={ej.objetivos || []} objetivosLib={objetivosLib}/>
               {/* CAMBIADO HOY. Se dice de que se cambio: el plan sigue diciendo el otro. */}
+              {/* ANTES ERA… (23 dic): la foto en miniatura y el nombre del de antes; «↺» para volver a él. */}
               {ej.sustituye && (
-                <div style={{ fontSize: 10.5, color: '#8A6410', marginTop: 2 }}>{ej.varianteHoy ? '↻ variante de hoy · ' : ''}en lugar de {ej.sustituye}</div>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 6, justifyContent: 'center', marginTop: 4, padding: '3px 6px', borderRadius: 8, background: '#FFF6DF', border: '1px solid #F0D9A0' }}>
+                  {ej.sustituyeImg ? <img src={ej.sustituyeImg} alt="" style={{ width: 26, height: 26, borderRadius: 5, objectFit: 'cover', opacity: .8, flexShrink: 0 }}/> : null}
+                  <span style={{ fontSize: 10.5, color: '#8A6410', lineHeight: 1.2, textAlign: 'left' }}>{ej.varianteHoy ? '↻ Variante de hoy' : 'Cambiado hoy'}<br/>antes: <b>{ej.sustituye}</b></span>
+                  {onVolver && <button type="button" title={`Volver a ${ej.sustituye}`} onClick={e => { e.stopPropagation(); onVolver(ei) }}
+                    style={{ border: '1px solid #C99A2E', background: '#fff', color: '#7A5800', borderRadius: 99, fontSize: 11, fontWeight: 700, padding: '2px 8px', cursor: 'pointer', fontFamily: 'inherit', flexShrink: 0 }}>↺</button>}
+                </div>
               )}
               {/* LA VARIANTE SE LEE. En 8px y gris claro pasaba por una etiqueta
                   cualquiera, y es lo que distingue este ejercicio de otro: a una

@@ -1184,6 +1184,22 @@ export default function ModoClase({ solo }: { solo?: SoloTaller } = {}) {
     }, undefined, `Ejercicio cambiado en su sesión en el taller: ${antes} → ${nuevo.nombre}`)
   }
 
+  /** VOLVER AL DE ANTES (23 dic): se quita el cambio de hoy (variante o sustituto) y se rehace su clase. */
+  async function volverOriginal(pid: string, i: number) {
+    const item = seleccion.find((x:any) => x.paciente.id === pid), ej = item?.datos?.[i]
+    if (!item?.citaId || !ej?.pos) return
+    if (ej.guardado || Object.keys(ej.hoy || {}).length) { if (!confirm(`¿Volver a «${ej.sustituye}»? Lo apuntado en «${ej.nombre}» se quita.`)) return }
+    await borrarApuntadoHoy(pid, ej, item.sesionId, i)
+    const { data: c } = await supabase.from('citas').select('ajustes').eq('id', item.citaId).maybeSingle()
+    const aj: any = { v: 1, ejercicios: {}, ...((c as any)?.ajustes || {}) }
+    const e0 = { ...(aj.ejercicios?.[ej.pos] || {}) }; delete e0.sustituto
+    aj.ejercicios = { ...(aj.ejercicios || {}) }
+    if (Object.keys(e0).filter(x => x !== 'nombre').length) aj.ejercicios[ej.pos] = e0; else delete aj.ejercicios[ej.pos]
+    const { error } = await supabase.from('citas').update({ ajustes: aj }).eq('id', item.citaId)
+    if (error) { alert('No se ha podido deshacer: ' + error.message); return }
+    recargarPersona(pid)
+  }
+
   async function sustituir(pid: string, i: number, nuevo: any) {
     avisarGuia('cambiar')
     const item = seleccion.find((x:any) => x.paciente.id === pid)
@@ -1213,7 +1229,7 @@ export default function ModoClase({ solo }: { solo?: SoloTaller } = {}) {
         ejercicio_id: nuevo.id, nombre: nuevo.nombre, imagen_url: nuevo.imagen_url || '', variante: '',
         // El lado del nuevo si dice cómo se hace (un estiramiento unilateral); si no, el de antes.
         ...(nuevo.por_defecto?.lado ? { lado: nuevo.por_defecto.lado, ladoHoy: false } : {}),
-        sustituye: e.sustituye || e.nombre,
+        sustituye: e.sustituye || e.nombre, sustituyeImg: e.sustituye ? e.sustituyeImg : e.imagen_url,
         tipo_medida: nuevo.tipo_medida || 'peso_reps', items: nuevo.items_ejecucion || [],
         feedbacks: nuevo.feedbacks || [], etiquetas: nuevo.etiquetas || [],
         items_evaluados: {}, ultimo: null, guardado: false, hoy: {},
@@ -1278,7 +1294,7 @@ export default function ModoClase({ solo }: { solo?: SoloTaller } = {}) {
           tipo_medida_ses: ej.tipo_medida || null,
           seriesHoy: !!ej.series_hoy,
           // Su hueco en la sesion (parte.ejercicio): es la clave de los ajustes del dia.
-          pos: `${pi}.${pe}`, sustituye: ej.sustituye || '', varianteHoy: !!ej.varianteHoy,
+          pos: `${pi}.${pe}`, sustituye: ej.sustituye || '', sustituyeImg: ej.sustituyeImg || '', varianteHoy: !!ej.varianteHoy,
           // Qué objetivos trabaja este ejercicio, tal cual se dejó en la sesión.
           // null = la sesión es de antes del vínculo: se sugiere abajo por etiquetas.
           objetivos: Array.isArray(ej.objetivos) ? ej.objetivos : null,
@@ -2267,7 +2283,7 @@ export default function ModoClase({ solo }: { solo?: SoloTaller } = {}) {
       })()}
 
       {/* CUERPO */}
-      <ClaseEnCurso puedeBiblio={puede('biblioteca')} trasCita={trasCita} recargarPersona={recargarPersona} {...{ abrirSustituir, abrirTest, act, addSerie, alternarNoHecho, alternarPlegada, aplicarMetodoParte, apuntarHoja, cambiaEj, cambiaSes, cambios, aceptarMedida, setMaterial, sugPorPaciente, cargarCatalogo, claveHechos, confirmar, confirmarSerie, desmarcarEj, ctxPorPaciente, desplegar, editaAgenda, editaPlan, enOtros, etiquetas, fecha, haceTests, hechosHoja, hojaAct, hojas, hora, leerNoHechos, listaTests, marcarTodosItems, metodos, moverEnParte, mutarSerie, nombrePac, objetivosLib, objsPorPaciente, ordenando, perdido, plegadas, quitarSerie, reordenarParte, repPorPaciente, sala, seleccion, setActivo, setAnadiendo, setAnadiendoPac, setCitaVelo, setComent, setLado, setAgarre, setListaTests, setOrdenando, setRegimen, setVista, setVolumen, sinTest, solo, sustituir, testsHoy, toggleItem, toggleObjetivo, trayendo, vista }} />
+      <ClaseEnCurso puedeBiblio={puede('biblioteca')} trasCita={trasCita} recargarPersona={recargarPersona} {...{ abrirSustituir, abrirTest, act, addSerie, alternarNoHecho, alternarPlegada, aplicarMetodoParte, apuntarHoja, cambiaEj, cambiaSes, cambios, aceptarMedida, setMaterial, sugPorPaciente, cargarCatalogo, claveHechos, confirmar, confirmarSerie, desmarcarEj, ctxPorPaciente, desplegar, editaAgenda, editaPlan, enOtros, etiquetas, fecha, haceTests, hechosHoja, hojaAct, hojas, hora, leerNoHechos, listaTests, marcarTodosItems, metodos, moverEnParte, mutarSerie, nombrePac, objetivosLib, objsPorPaciente, ordenando, perdido, plegadas, quitarSerie, reordenarParte, repPorPaciente, sala, seleccion, setActivo, setAnadiendo, setAnadiendoPac, setCitaVelo, setComent, setLado, setAgarre, setListaTests, setOrdenando, setRegimen, setVista, setVolumen, sinTest, solo, sustituir, volverOriginal, testsHoy, toggleItem, toggleObjetivo, trayendo, vista }} />
 
       {/* ELEGIR EL EJERCICIO QUE SE HACE HOY EN SU LUGAR */}
       {citaVelo && (() => { const it = seleccion.find((x:any) => x.paciente.id === citaVelo); return it ? (

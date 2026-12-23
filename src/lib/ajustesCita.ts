@@ -110,6 +110,8 @@ export function aplicarAjustes(sesion: any, ajustes?: AjustesCita | null): any {
         copia.variante = ''
         // Lo que habia en el plan, para poder decir "en lugar de".
         copia.sustituye = ej.nombre || ''
+        // Y su foto, para enseñar en miniatura de qué se cambió (Manu, 23 dic).
+        copia.sustituyeImg = ej.imagen_url || ''
         if (a.sustituto.rotada) copia.varianteHoy = true
       }
       return copia
