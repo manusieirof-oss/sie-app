@@ -1,4 +1,5 @@
 import { supabase } from './supabase'
+import { esFuerzaDelMes } from './fuerzaMes'
 
 /**
  * LAS SESIONES CORREN CON LAS CITAS (Ajustes › Recuperaciones: «Las sesiones corren»).
@@ -127,6 +128,8 @@ export async function correrAlQuitar(quitada: CitaAntes) {
     if (!esEstrella) return { movidas: 0 }
     const dest = L.find(c => !c.fija)
     if (!dest) return { movidas: 0 }
+    // LA FUERZA DEL MES (lib/fuerzaMes) no pasa al mes siguiente: ese mes se pierde.
+    if (dest.fecha.slice(0, 7) !== quitada.fecha.slice(0, 7) && await esFuerzaDelMes(quitada.sesion_id)) return { movidas: 0 }
     nuevo.set(dest.id, item(quitada))
     movibles = L.filter(c => !c.fija && clave(c) > clave(dest))
     seq = [item(dest), ...movibles.map(item)]

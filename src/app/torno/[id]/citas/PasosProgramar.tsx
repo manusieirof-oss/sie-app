@@ -32,6 +32,7 @@ export default function PasosProgramar(p: {
   diasConCitas: number[], hoy: string
   onCita: (c: Cita) => void
   onLimpiar: () => void, onPoner: () => void, guardando: boolean, hayCambios: boolean
+  onQuitarDesde?: () => void, onFuerza?: () => void
   planTexto: React.ReactNode
   pincel: string | null, onElegir: (id: string) => void
 }) {
@@ -140,7 +141,9 @@ export default function PasosProgramar(p: {
             {rot.map(id => <span key={id}><b style={{ color: color(id) }}>{letra(id)}</b> {p.citas.filter(c => p.plan[c.id] === id).length} · </span>)}
             {cambian ? `${cambian} cambian` : 'nada cambia'} · toca una para cambiarla
           </span>
-          <button type="button" className="btn btn-s btn-sm" onClick={p.onLimpiar}>Limpiar</button>
+          {p.onFuerza && <button type="button" className="btn btn-s btn-sm" onClick={p.onFuerza} title="Fuerza I, II y III en sus citas del mes según su bono">Fuerza del mes</button>}
+          {p.onQuitarDesde && <button type="button" className="btn btn-s btn-sm" style={{ color: 'var(--r, #B33)' }} onClick={p.onQuitarDesde} title="Quita las sesiones ya guardadas en sus citas desde un día">Quitar sesiones…</button>}
+          <button type="button" className="btn btn-s btn-sm" onClick={p.onLimpiar} title="Deshace lo que has pintado y aún no has guardado">Limpiar</button>
           <button type="button" className="btn btn-p btn-sm" disabled={p.guardando || !p.hayCambios} onClick={p.onPoner}>{p.guardando ? 'Guardando…' : 'Ponerlo en sus citas'}</button>
         </div>
         <div className="pp-tira">

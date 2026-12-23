@@ -16,6 +16,7 @@ import MonedaObjetivo from '@/components/MonedaObjetivo'
 import PiezaTorno, { FilaPieza } from './PiezaTorno'
 import { repartoVacio, type EstadoReparto } from './RepartirPanel'
 import PasosProgramar, { CSS_PASOS } from './PasosProgramar'
+import { ModalQuitar, ModalFuerza } from './QuitarYFuerza'
 import { planReparto, diaSemana, seguirAlternando } from '@/lib/repartir'
 import { coloresDelPaciente } from '@/lib/coloresSesion'
 import { avisarGuia } from '@/lib/guiaEventos'
@@ -146,6 +147,7 @@ export default function CitasTorno({ params }: { params: { id: string } }) {
      su sesión solas, sin tener que volver aquí cada semana. */
   const [ultimoReparto, setUltimoReparto] = useState<any>(null)
   const [planGuardado, setPlanGuardado] = useState<any>(null)
+  const [modal, setModal] = useState<null | 'quitar' | 'fuerza'>(null)
   /* LO QUE HIZO: las citas del mes pasado y de este mes hasta ayer, con la sesión que
      llevaban y si vino. Se ven en el calendario (el mes pasado a la izquierda, este en el
      centro) para decidir qué le toca sin ir a la ficha. */
@@ -748,7 +750,8 @@ export default function CitasTorno({ params }: { params: { id: string } }) {
               esEstrella={c => !!original[c.id] && estrellas.has(original[c.id]!)}
               ultimaVez={ultimaVez} diasConCitas={diasConCitas} hoy={hoy} onCita={c => { const x = citas.find(y => y.id === c.id); if (!x) return; if (rep.modo === 'mano') { if (!pincel) { alert('Toca primero arriba la sesión que quieres poner.'); return } tocarCita(x) } else ciclarCita(x) }}
               pincel={pincel} onElegir={elegirMano}
-              onLimpiar={limpiar} onPoner={confirmar} guardando={guardando} hayCambios={cambios.length + cambiosEval.length > 0}
+              onLimpiar={limpiar} onPoner={confirmar}
+              onQuitarDesde={editaPlan && !encargo ? () => setModal('quitar') : undefined} onFuerza={editaPlan && !encargo ? () => setModal('fuerza') : undefined} guardando={guardando} hayCambios={cambios.length + cambiosEval.length > 0}
               planTexto={
           (planGuardado || ultimoReparto) ? (() => {
             const pl = ultimoReparto || planGuardado
@@ -952,6 +955,9 @@ export default function CitasTorno({ params }: { params: { id: string } }) {
           // Al volver se recargan sus citas: lo que sí se guardó no se repite al reintentar.
           onCerrar={() => { setPieza(null); cargar() }}/>
       )}
+      {modal === 'quitar' && <ModalQuitar pid={pid} hayPlan={!!planGuardado} onCerrar={() => setModal(null)}
+        onHecho={() => { setModal(null); supabase.from('reparto_paciente').select('*').eq('paciente_id', pid).maybeSingle().then(({ data }) => setPlanGuardado(data || null)); limpiar(); cargar() }}/>}
+      {modal === 'fuerza' && <ModalFuerza pid={pid} onCerrar={() => { setModal(null); cargar() }} onHecho={() => { limpiar(); cargar() }}/>}
       {libre && (
         <ModalEditarSesion sesion={libre} ejercicios={bibLibre.ejs} etiquetas={bibLibre.ets}
           onCerrar={() => setLibre(null)}
