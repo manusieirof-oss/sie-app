@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { supabase } from '@/lib/supabase'
 import { hoyISO, sumarDias } from '@/lib/fechas'
 import { duplicarSesion } from '@/lib/sesiones'
+import BuscadorPacientes from '@/components/BuscadorPacientes'
 import { finalizarSesion, siguienteDeSerie, igualQuePlantilla, diasActiva, apuntarHistorial, type ModoFinalizar } from '@/lib/sesionViva'
 
 // ---------------------------------------------------------------------------
@@ -311,15 +312,11 @@ export function VeloPasarCambios({ plantilla, onCerrar, onHecho }: { plantilla: 
   const [nuevos, setNuevos] = useState<any[]>([])
   const [buscando, setBuscando] = useState(false)
   const [todosPac, setTodosPac] = useState<any[] | null>(null)
-  const [q, setQ] = useState('')
   useEffect(() => {
     if (!buscando || todosPac) return
-    supabase.from('pacientes').select('id,nombre,apellidos,nombre_clinica').order('nombre').then(({ data }) => setTodosPac(data || []))
+    supabase.from('pacientes').select('id,nombre,apellidos,nombre_clinica,telefono').order('nombre').then(({ data }) => setTodosPac(data || []))
   }, [buscando]) // eslint-disable-line react-hooks/exhaustive-deps
-  const nrm = (x: string) => (x || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
   const yaTienen = new Set((copias || []).map(c => c.paciente_id))
-  const candidatos = (todosPac || []).filter(p => !yaTienen.has(p.id) && !nuevos.some(n => n.id === p.id)
-    && (!q.trim() || nrm(`${p.nombre} ${p.apellidos || ''} ${p.nombre_clinica || ''}`).includes(nrm(q.trim())))).slice(0, 30)
   useEffect(() => {
     (async () => {
       const [a, b] = await Promise.all([
@@ -396,15 +393,10 @@ export function VeloPasarCambios({ plantilla, onCerrar, onHecho }: { plantilla: 
                 <span className="ss-tag gr">nuevo</span>
               </div>
             ))}
-            {buscando && <>
-              <input className="ss-buscar" autoFocus value={q} onChange={e => setQ(e.target.value)} placeholder="Buscar paciente…"/>
-              {todosPac === null ? <div className="ss-nada">Cargando…</div> : candidatos.length === 0 ? <div className="ss-nada">Nadie más con ese nombre.</div>
-                : <div style={{ maxHeight: 220, overflowY: 'auto' }}>{candidatos.map(p => (
-                  <div key={p.id} className="ss-pac off" onClick={() => { setNuevos(l => [...l, p]); setQ('') }}>
-                    <span className="ss-check"/><span className="ss-av">{(((p.nombre || '')[0] || '') + ((p.apellidos || '')[0] || '')).toUpperCase()}</span>
-                    <div className="ss-n"><b>{p.nombre} {p.apellidos}</b>{p.nombre_clinica && <small>{p.nombre_clinica}</small>}</div>
-                  </div>))}</div>}
-            </>}
+            {/* El mismo buscador de toda la app (nombre, nombre de clínica o teléfono). */}
+            {buscando && (todosPac === null ? <div className="ss-nada">Cargando…</div> :
+              <BuscadorPacientes autoFocus pacientes={(todosPac || []).filter(p => !yaTienen.has(p.id) && !nuevos.some(n => n.id === p.id))}
+                valor="" onElegir={p => setNuevos(l => [...l, p])} onLimpiar={() => {}}/>)}
           </div>
           <div className="ss-res">
             <div><i>✎</i><span>A cada marcado se le pone la sesión como está ahora en la biblioteca. <b>No se cierra nada y sus citas no cambian.</b></span></div>
