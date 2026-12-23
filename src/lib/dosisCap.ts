@@ -94,5 +94,20 @@ export const FACTORES: Record<string, Factor[]> = {
     { t: 'Método de estiramiento', campo: 'eje', def: 'eest', ops: [['eest', 'Estático'], ['edin', 'Dinámico'], ['efnp', 'Isométrico (FNP)'], ['ebal', 'Balístico']] },
     { t: 'Lado', campo: 'lado', def: '', ops: LADO_OPS }],
 }
+/* LA NATURALEZA DEL EJERCICIO MANDA (Manu, 23 dic): unos abdominales puestos en la vuelta a
+   la calma no son un estiramiento. Con sus capacidades de la biblioteca (trabajo.int): si
+   encaja en la parte, los factores de la parte; si no, los de lo que es (fuerza → los de la
+   principal; estiramiento o liberación → los de la calma; movilidad, control, equilibrio o
+   respiración → los del calentamiento). Y por defecto, su propia capacidad. */
+const F_IDS = ['fmax', 'fuerza', 'hiper', 'fres', 'res', 'expl'], E_IDS = ['est', 'lib'], C_IDS = ['mov', 'ctrl', 'equi', 'resp']
+export function tipoDe(parte: string, int?: string[] | null): string {
+  const i = int || []; if (!i.length) return parte
+  const f = i.some(x => F_IDS.includes(x)), e = i.some(x => E_IDS.includes(x)), c = i.some(x => C_IDS.includes(x))
+  if ((parte === 'principal' && f) || (parte === 'calma' && (e || i.includes('mov') || i.includes('resp'))) || (parte === 'calentar' && c)) return parte
+  return f ? 'principal' : e ? 'calma' : c ? 'calentar' : parte
+}
+/** El valor por defecto de un factor para ese ejercicio: su propia capacidad si está entre las opciones. */
+export const defDe = (f: Factor, int?: string[] | null) => f.campo === 'cap' ? (f.ops.find(o => (int || []).includes(o[0]))?.[0] || f.def) : f.def
 /** Los nombres de los factores elegidos de un ejercicio (para sus etiquetas de color). */
-export const factoresDe = (parte: string, a: AjusteEj) => (FACTORES[parte] || []).map(f => f.ops.find(o => o[0] === ((a as any)[f.campo] || f.def))?.[1]).filter(Boolean) as string[]
+export const factoresDe = (parte: string, a: AjusteEj, int?: string[] | null) => { const t = tipoDe(parte, int)
+  return (FACTORES[t] || []).map(f => f.ops.find(o => o[0] === ((a as any)[f.campo] || defDe(f, int)))?.[1]).filter(Boolean) as string[] }

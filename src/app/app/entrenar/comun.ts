@@ -1,6 +1,6 @@
 // ENTRENAR POR SU CUENTA: lo común a las pantallas.
 
-export interface EjBib { id: string, nombre: string, medida: string, imagen: string | null, zona: string }
+export interface EjBib { id: string, nombre: string, medida: string, imagen: string | null, zona: string, int?: string[] }
 
 /** Qué se apunta en cada serie según cómo se mide (la misma idea que lib/medida). */
 const CAMPOS: Record<string, [string | null, string]> = {

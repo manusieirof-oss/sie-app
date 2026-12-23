@@ -1,5 +1,5 @@
 'use client'
-import { CAPS_ORDEN, EJES, FACTORES, LADOS, factoresDe, textoAjuste, type AjusteEj } from '@/lib/dosisCap'
+import { CAPS_ORDEN, EJES, FACTORES, LADOS, defDe, factoresDe, textoAjuste, tipoDe, type AjusteEj } from '@/lib/dosisCap'
 import Rueda from '../../Rueda'
 import { COLORES, letraSobre } from '@/lib/coloresEntreno'
 import { FormaDos } from '../../AjustesEntreno'
@@ -141,13 +141,13 @@ function Editor() {
                   <span className="img">{e?.imagen ? <img src={e.imagen} alt=""/> : null}</span>
                   <span className="nom2"><b>{e?.nombre || '…'}</b>
                     {/* Sus factores, cada uno con su color (los de las gráficas). */}
-                    <span className="tags">{factoresDe(k, x).map(t => <i key={t} style={{ background: COLORES[t], color: letraSobre(COLORES[t]) }}>{t}</i>)}</span></span>
+                    <span className="tags">{factoresDe(k, x, e?.int).map(t => <i key={t} style={{ background: COLORES[t], color: letraSobre(COLORES[t]) }}>{t}</i>)}</span></span>
                   <button type="button" className="mas" aria-label="Opciones" onPointerDown={e => e.stopPropagation()} onClick={() => setAjEj(ajEj === i ? null : i)}>⋯</button>
                 </div>
                 {ajEj === i && <div className="ops">
                   {/* ⋯ (22 dic): tipo de fuerza, ejecución y lado, cada uno con su color; y quitar. */}
                   <div className="facs">
-                    {FACTORES[k].map(f => <div key={f.t} className="g"><small>{f.t}</small><div>{f.ops.map(([val, nom]) => { const v = (x as any)[f.campo] || f.def, on = v === val, c = COLORES[nom]
+                    {FACTORES[tipoDe(k, e?.int)].map(f => <div key={f.t} className="g"><small>{f.t}</small><div>{f.ops.map(([val, nom]) => { const v = (x as any)[f.campo] || defDe(f, e?.int), on = v === val, c = COLORES[nom]
                       return <button key={val} type="button" className={on ? 'on' : ''} style={on ? { background: c, borderColor: c, color: letraSobre(c) } : { borderColor: c }}
                         onClick={() => ponAj(i, { [f.campo]: on && !f.def ? null : val } as AjusteEj)}>{nom}</button> })}</div></div>)}
                   </div>

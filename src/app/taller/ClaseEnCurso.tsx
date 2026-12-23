@@ -188,6 +188,7 @@ export default function ClaseEnCurso(p: any) {
                 {act.sesionId && !hojaAct && cambiaEj && (
               <BotonRotar key={act.sesionId} sesionId={act.sesionId} pacienteId={act.paciente.id} citaId={act.citaId}
                 apuntado={(act.datos || []).some((e: any) => e.guardado || Object.keys(e.hoy || {}).length > 0)}
+                apuntados={(act.datos || []).filter((e: any) => e.pos && (e.guardado || Object.keys(e.hoy || {}).length > 0)).map((e: any) => e.pos)}
                 onRecargar={() => recargarPersona?.(act.paciente.id)}/>
             )}
                 <ChipPulso pid={act.paciente?.id} grande/>

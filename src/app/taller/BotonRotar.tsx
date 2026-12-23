@@ -13,8 +13,8 @@ import { clave } from '@/lib/ajustesCita'
  * ya en esta clase; si ya se apuntó, desde la próxima vez.
  */
 type Rotar = { n: number, modo?: 'todos' | 'cantidad' | 'elegidos', cantidad?: Record<number, number>, elegidos?: string[] }
-export default function BotonRotar({ sesionId, pacienteId, citaId, apuntado, onRecargar }: {
-  sesionId: string, pacienteId: string, citaId?: string | null, apuntado: boolean, onRecargar: () => void
+export default function BotonRotar({ sesionId, pacienteId, citaId, apuntado, apuntados = [], onRecargar }: {
+  sesionId: string, pacienteId: string, citaId?: string | null, apuntado: boolean, apuntados?: string[], onRecargar: () => void
 }) {
   const [ses, setSes] = useState<any>(undefined)
   const [abierto, setAbierto] = useState(false)
@@ -29,7 +29,9 @@ export default function BotonRotar({ sesionId, pacienteId, citaId, apuntado, onR
   if (ses === undefined) return null
   const n = Number(ses?.rotar?.n) || 0
 
-  async function guardar() {
+  /** «Cambiar ahora» aplica ya en esta clase (sin tocar lo que ya tenga algo apuntado);
+      «Guardar para la próxima vez» solo deja puesta la sesión. */
+  async function guardar(ahora: boolean) {
     if (ocupado) return
     setOcupado(true)
     try {
@@ -37,16 +39,13 @@ export default function BotonRotar({ sesionId, pacienteId, citaId, apuntado, onR
       const { error } = await supabase.from('sesiones').update({ rotar: nuevo }).eq('id', sesionId)
       if (error) { alert('No se ha podido guardar: ' + error.message); return }
       const s2 = { ...ses, rotar: nuevo }; setSes(s2); setAbierto(false)
-      if (!citaId || apuntado) {
-        if (citaId && apuntado) alert(nuevo ? 'Guardado: varía desde la próxima vez (hoy ya hay cosas apuntadas).' : 'Guardado: deja de variar desde la próxima vez.')
-        return
-      }
+      if (!citaId || !ahora) return
       // HOY: se quitan las variantes rotadas que hubiera y se vuelve a calcular.
       const { data: cita } = await supabase.from('citas').select('ajustes').eq('id', citaId).maybeSingle()
       const aj: any = { v: 1, ejercicios: {}, ...((cita as any)?.ajustes || {}) }
       const ejs: any = { ...(aj.ejercicios || {}) }
       Object.keys(ejs).forEach(k => {
-        if (ejs[k]?.sustituto?.rotada) {
+        if (ejs[k]?.sustituto?.rotada && !apuntados.includes(k)) {
           const { sustituto, ...resto } = ejs[k]
           if (Object.keys(resto).filter(x => x !== 'nombre').length) ejs[k] = resto; else delete ejs[k]
         }
@@ -54,8 +53,8 @@ export default function BotonRotar({ sesionId, pacienteId, citaId, apuntado, onR
       aj.ejercicios = ejs
       delete aj.rotado
       if (nuevo) {
-        const res: any = await rotarVariantes(s2, pacienteId, citaId, aj)
-        if (res?.rotado === 0) alert('Activado. Hoy le toca la versión original; la próxima vez que vuelva esta sesión, la siguiente variante.')
+        await rotarVariantes(s2, pacienteId, citaId, aj, { forzar: true, noTocar: apuntados })
+        if (apuntado) alert('Cambiado. Los ejercicios que ya tenían algo apuntado hoy se quedan como estaban.')
       } else { aj.rotado = 0; await supabase.from('citas').update({ ajustes: aj }).eq('id', citaId) }
       onRecargar()
     } finally { setOcupado(false) }
@@ -88,7 +87,8 @@ export default function BotonRotar({ sesionId, pacienteId, citaId, apuntado, onR
             <p style={{ fontSize: 12, color: 'var(--gr)', margin: 0 }}>Cuántos cambian cada vez en cada parte; van por turnos, así cada vez varían otros.</p>
             {partes.map((p: any, pi: number) => { const m = (p.ejercicios || []).length, v = Number(r.cantidad?.[pi]) || 0
               return <div key={pi} style={{ display: 'flex', alignItems: 'center', gap: 10, background: '#fff', borderRadius: 10, padding: '6px 10px', boxShadow: '0 1px 4px rgba(0,0,0,.06)' }}>
-                <span style={{ flex: 1, fontSize: 13 }}>{p.nombre || `Parte ${pi + 1}`} <small style={{ color: 'var(--grl)' }}>({m} ejercicios)</small></span>
+                <span style={{ flex: 1, fontSize: 13 }}><b>{p.nombre || `Parte ${pi + 1}`}</b> <small style={{ color: 'var(--grl)' }}>({m} ejercicios)</small>
+                  <small style={{ display: 'block', color: 'var(--gr)', fontSize: 11 }}>{(p.ejercicios || []).map((e: any) => e.nombre).filter(Boolean).join(' · ')}</small></span>
                 <button type="button" style={op(false)} onClick={() => setR(x => ({ ...x, cantidad: { ...(x.cantidad || {}), [pi]: Math.max(0, v - 1) } }))}>−</button>
                 <b style={{ minWidth: 18, textAlign: 'center' }}>{v}</b>
                 <button type="button" style={op(false)} onClick={() => setR(x => ({ ...x, cantidad: { ...(x.cantidad || {}), [pi]: Math.min(m, v + 1) } }))}>+</button>
@@ -104,7 +104,8 @@ export default function BotonRotar({ sesionId, pacienteId, citaId, apuntado, onR
         </>}
         <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end', marginTop: 14 }}>
           <button className="btn btn-t" onClick={() => setAbierto(false)}>Cancelar</button>
-          <button className="btn btn-p" disabled={ocupado} onClick={guardar}>{ocupado ? 'Guardando…' : 'Guardar'}</button>
+          <button className="btn btn-s" disabled={ocupado} onClick={() => guardar(false)}>Guardar para la próxima vez</button>
+          {citaId && <button className="btn btn-p" disabled={ocupado} onClick={() => guardar(true)}>{ocupado ? 'Cambiando…' : r.n >= 2 ? 'Cambiar ahora' : 'Quitar ahora'}</button>}
         </div>
       </div>
     </div>}

@@ -15,13 +15,15 @@ import { sinMaterialDelCentro } from './montarCalor'
  * Va a los ajustes de ESA cita (como un cambio de solo hoy): la sesión no se toca y se
  * puede volver al original. Se calcula una vez por cita (`ajustes.rotado`).
  */
-export async function rotarVariantes(sesion: any, pacienteId: string, citaId: string | null | undefined, ajustes: AjustesCita | null | undefined): Promise<AjustesCita | null | undefined> {
+export async function rotarVariantes(sesion: any, pacienteId: string, citaId: string | null | undefined, ajustes: AjustesCita | null | undefined,
+  /** «Cambiar ahora» (23 dic): aunque hoy tocara el original, ya la siguiente variante; y sin tocar los que ya tienen algo apuntado. */
+  op: { forzar?: boolean, noTocar?: string[] } = {}): Promise<AjustesCita | null | undefined> {
   const n = Number(sesion?.rotar?.n) || 0
   if (n < 2 || !citaId || !sesion?.id || (ajustes as any)?.rotado !== undefined) return ajustes
   // Qué vuelta toca: las veces que ya se ha hecho esta sesión.
   const { count } = await supabase.from('citas').select('id', { count: 'exact', head: true })
     .eq('paciente_id', pacienteId).eq('sesion_id', sesion.id).eq('estado', 'realizada')
-  const vuelta = (count || 0) % n
+  const vuelta = ((count || 0) % n) || (op.forzar ? 1 : 0)
   const aj: any = { v: 1, ejercicios: {}, ...(ajustes || {}) }
   aj.ejercicios = { ...(aj.ejercicios || {}) }
   aj.rotado = vuelta
@@ -50,7 +52,7 @@ export async function rotarVariantes(sesion: any, pacienteId: string, citaId: st
     }
     ;(sesion.partes || []).forEach((p: any, pi: number) => (p.ejercicios || []).forEach((e: any, ei: number) => {
       const k = clave(pi, ei)
-      if (!e.ejercicio_id || aj.ejercicios[k]?.sustituto || !tocaEste(pi, ei, (p.ejercicios || []).length)) return
+      if (!e.ejercicio_id || aj.ejercicios[k]?.sustituto || (op.noTocar || []).includes(k) || !tocaEste(pi, ei, (p.ejercicios || []).length)) return
       const yo = (suyos || []).find((x: any) => x.id === e.ejercicio_id)
       const mias = yo ? familiasDe(yo, ets) : []
       if (!mias.length) return
