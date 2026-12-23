@@ -23,7 +23,7 @@ export default function BotonRotar({ sesionId, pacienteId, citaId, apuntado, apu
   useEffect(() => {
     let vivo = true
     supabase.from('sesiones').select('*').eq('id', sesionId).maybeSingle()
-      .then(({ data }) => { if (!vivo) return; setSes(data || null); setR({ n: Number((data as any)?.rotar?.n) || 0, ...((data as any)?.rotar || {}) }) })
+      .then(({ data }) => { if (!vivo) return; setSes(data || null); setR({ modo: 'cantidad', ...((data as any)?.rotar || {}), n: Number((data as any)?.rotar?.n) || 2 }) })
     return () => { vivo = false }
   }, [sesionId])
   if (ses === undefined) return null
@@ -31,11 +31,12 @@ export default function BotonRotar({ sesionId, pacienteId, citaId, apuntado, apu
 
   /** «Cambiar ahora» aplica ya en esta clase (sin tocar lo que ya tenga algo apuntado);
       «Guardar para la próxima vez» solo deja puesta la sesión. */
-  async function guardar(ahora: boolean) {
+  const guardar = (ahora: boolean) => guardarCon(r, ahora)
+  async function guardarCon(r: Rotar, ahora: boolean) {
     if (ocupado) return
     setOcupado(true)
     try {
-      const nuevo = r.n >= 2 ? { ...r, modo: r.modo || 'todos' } : null
+      const nuevo = r.n >= 2 ? { ...r, modo: r.modo || 'cantidad' } : null
       const { error } = await supabase.from('sesiones').update({ rotar: nuevo }).eq('id', sesionId)
       if (error) { alert('No se ha podido guardar: ' + error.message); return }
       const s2 = { ...ses, rotar: nuevo }; setSes(s2); setAbierto(false)
@@ -74,16 +75,13 @@ export default function BotonRotar({ sesionId, pacienteId, citaId, apuntado, apu
       <div className="modal" style={{ width: 'min(560px, 96vw)', maxHeight: '90vh', overflowY: 'auto' }}>
         <div className="modal-title">Variar ejercicios</div>
         <p style={{ fontSize: 12.5, color: 'var(--gr)', margin: '0 0 12px' }}>Cada vez que vuelve esta sesión, el taller cambia ejercicios por una variante parecida (misma familia, misma intensidad y sin lo que no debe hacer). La sesión no se toca: va en la cita del día.</p>
-        <div style={{ fontSize: 12, fontWeight: 700, marginBottom: 6 }}>¿Entre cuántas variantes?</div>
-        <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 14 }}>
-          {[[0, 'No variar'], [2, '2'], [3, '3'], [4, '4']].map(([v, t]) => <button key={v} type="button" style={op(r.n === v)} onClick={() => setR(x => ({ ...x, n: v as number }))}>{t}</button>)}
-        </div>
-        {r.n >= 2 && <>
-          <div style={{ fontSize: 12, fontWeight: 700, marginBottom: 6 }}>¿Qué ejercicios?</div>
+        {/* PRIMERO CUÁNTOS DE CADA PARTE (23 dic): p. ej. 1 del calentamiento, 2 de la principal y 3 de los estiramientos. */}
+        <>
+          <div style={{ fontSize: 12, fontWeight: 700, marginBottom: 6 }}>¿Qué ejercicios cambian?</div>
           <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 10 }}>
-            {[['todos', 'Todos'], ['cantidad', 'Un número por parte'], ['elegidos', 'Solo los que elija']].map(([v, t]) => <button key={v} type="button" style={op((r.modo || 'todos') === v)} onClick={() => setR(x => ({ ...x, modo: v as any }))}>{t}</button>)}
+            {[['cantidad', 'Cuántos de cada parte'], ['elegidos', 'Solo los que elija'], ['todos', 'Todos']].map(([v, t]) => <button key={v} type="button" style={op((r.modo || 'cantidad') === v)} onClick={() => setR(x => ({ ...x, modo: v as any }))}>{t}</button>)}
           </div>
-          {r.modo === 'cantidad' && <div style={{ display: 'grid', gap: 6 }}>
+          {(r.modo || 'cantidad') === 'cantidad' && <div style={{ display: 'grid', gap: 6 }}>
             <p style={{ fontSize: 12, color: 'var(--gr)', margin: 0 }}>Cuántos cambian cada vez en cada parte; van por turnos, así cada vez varían otros.</p>
             {partes.map((p: any, pi: number) => { const m = (p.ejercicios || []).length, v = Number(r.cantidad?.[pi]) || 0
               return <div key={pi} style={{ display: 'flex', alignItems: 'center', gap: 10, background: '#fff', borderRadius: 10, padding: '6px 10px', boxShadow: '0 1px 4px rgba(0,0,0,.06)' }}>
@@ -101,8 +99,14 @@ export default function BotonRotar({ sesionId, pacienteId, citaId, apuntado, apu
                 return <label key={k} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '4px 2px', fontSize: 13, cursor: 'pointer' }}>
                   <input type="checkbox" checked={on} onChange={() => setR(x => ({ ...x, elegidos: on ? (x.elegidos || []).filter(y => y !== k) : [...(x.elegidos || []), k] }))}/>{e.nombre || '—'}</label> })}</div>)}
           </div>}
-        </>}
-        <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end', marginTop: 14 }}>
+        </>
+        <div style={{ marginTop: 14 }}/>
+        <div style={{ fontSize: 12, fontWeight: 700, marginBottom: 6 }}>¿Entre cuántas variantes va rotando? (la 1.ª es el original)</div>
+        <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 14 }}>
+          {[[2, '2'], [3, '3'], [4, '4']].map(([v, t]) => <button key={v} type="button" style={op(r.n === v)} onClick={() => setR(x => ({ ...x, n: v as number }))}>{t}</button>)}
+        </div>
+        <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end', marginTop: 14, flexWrap: 'wrap' }}>
+          {n > 0 && <button className="btn btn-t" style={{ marginRight: 'auto', color: '#B03A2E' }} disabled={ocupado} onClick={() => guardarCon({ ...r, n: 0 }, !!citaId)}>Dejar de variar</button>}
           <button className="btn btn-t" onClick={() => setAbierto(false)}>Cancelar</button>
           <button className="btn btn-s" disabled={ocupado} onClick={() => guardar(false)}>Guardar para la próxima vez</button>
           {citaId && <button className="btn btn-p" disabled={ocupado} onClick={() => guardar(true)}>{ocupado ? 'Cambiando…' : r.n >= 2 ? 'Cambiar ahora' : 'Quitar ahora'}</button>}
