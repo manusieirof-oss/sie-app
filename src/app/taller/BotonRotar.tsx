@@ -23,7 +23,7 @@ export default function BotonRotar({ sesionId, pacienteId, citaId, apuntado, apu
   useEffect(() => {
     let vivo = true
     supabase.from('sesiones').select('*').eq('id', sesionId).maybeSingle()
-      .then(({ data }) => { if (!vivo) return; setSes(data || null); setR({ modo: 'cantidad', ...((data as any)?.rotar || {}), n: Number((data as any)?.rotar?.n) || 2 }) })
+      .then(({ data }) => { if (!vivo) return; setSes(data || null); setR({ modo: 'cantidad', ...((data as any)?.rotar || {}), n: Number((data as any)?.rotar?.n) || 4 }) })
     return () => { vivo = false }
   }, [sesionId])
   if (ses === undefined) return null
@@ -54,8 +54,10 @@ export default function BotonRotar({ sesionId, pacienteId, citaId, apuntado, apu
       aj.ejercicios = ejs
       delete aj.rotado
       if (nuevo) {
-        await rotarVariantes(s2, pacienteId, citaId, aj, { forzar: true, noTocar: apuntados })
-        if (apuntado) alert('Cambiado. Los ejercicios que ya tenían algo apuntado hoy se quedan como estaban.')
+        const res: any = await rotarVariantes(s2, pacienteId, citaId, aj, { forzar: true, noTocar: apuntados })
+        const cambiados = Object.values(res?.ejercicios || {}).filter((x: any) => x?.sustituto?.rotada).length
+        if (!cambiados) alert('No he encontrado ejercicios parecidos para cambiar (misma intensidad y sin lo que no debe hacer). Prueba con otros o con más por parte.')
+        else if (apuntado) alert(`Cambiados ${cambiados}. Los que ya tenían algo apuntado hoy se quedan como estaban.`)
       } else { aj.rotado = 0; await supabase.from('citas').update({ ajustes: aj }).eq('id', citaId) }
       onRecargar()
     } finally { setOcupado(false) }
@@ -74,7 +76,7 @@ export default function BotonRotar({ sesionId, pacienteId, citaId, apuntado, apu
     {abierto && <div className="modal-bg" style={{ zIndex: 170 }} onClick={e => { if (e.target === e.currentTarget) setAbierto(false) }}>
       <div className="modal" style={{ width: 'min(560px, 96vw)', maxHeight: '90vh', overflowY: 'auto' }}>
         <div className="modal-title">Variar ejercicios</div>
-        <p style={{ fontSize: 12.5, color: 'var(--gr)', margin: '0 0 12px' }}>Cada vez que vuelve esta sesión, el taller cambia ejercicios por una variante parecida (misma familia, misma intensidad y sin lo que no debe hacer). La sesión no se toca: va en la cita del día.</p>
+        <p style={{ fontSize: 12.5, color: 'var(--gr)', margin: '0 0 12px' }}>Cambia ejercicios por otros parecidos (de su familia o, si no tiene, los más parecidos de la biblioteca; misma intensidad y sin lo que no debe hacer). Cada vez que vuelve la sesión, otros distintos; cada cuatro veces, el original. La sesión no se toca: va en la cita del día.</p>
         {/* PRIMERO CUÁNTOS DE CADA PARTE (23 dic): p. ej. 1 del calentamiento, 2 de la principal y 3 de los estiramientos. */}
         <>
           <div style={{ fontSize: 12, fontWeight: 700, marginBottom: 6 }}>¿Qué ejercicios cambian?</div>
@@ -84,6 +86,7 @@ export default function BotonRotar({ sesionId, pacienteId, citaId, apuntado, apu
           {(r.modo || 'cantidad') === 'cantidad' && <div style={{ display: 'grid', gap: 6 }}>
             <p style={{ fontSize: 12, color: 'var(--gr)', margin: 0 }}>Cuántos cambian cada vez en cada parte; van por turnos, así cada vez varían otros.</p>
             {partes.map((p: any, pi: number) => { const m = (p.ejercicios || []).length, v = Number(r.cantidad?.[pi]) || 0
+              if (!m) return null
               return <div key={pi} style={{ display: 'flex', alignItems: 'center', gap: 10, background: '#fff', borderRadius: 10, padding: '6px 10px', boxShadow: '0 1px 4px rgba(0,0,0,.06)' }}>
                 <span style={{ flex: 1, fontSize: 13 }}><b>{p.nombre || `Parte ${pi + 1}`}</b> <small style={{ color: 'var(--grl)' }}>({m} ejercicios)</small>
                   <small style={{ display: 'block', color: 'var(--gr)', fontSize: 11 }}>{(p.ejercicios || []).map((e: any) => e.nombre).filter(Boolean).join(' · ')}</small></span>
@@ -101,10 +104,7 @@ export default function BotonRotar({ sesionId, pacienteId, citaId, apuntado, apu
           </div>}
         </>
         <div style={{ marginTop: 14 }}/>
-        <div style={{ fontSize: 12, fontWeight: 700, marginBottom: 6 }}>¿Entre cuántas variantes va rotando? (la 1.ª es el original)</div>
-        <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 14 }}>
-          {[[2, '2'], [3, '3'], [4, '4']].map(([v, t]) => <button key={v} type="button" style={op(r.n === v)} onClick={() => setR(x => ({ ...x, n: v as number }))}>{t}</button>)}
-        </div>
+
         <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end', marginTop: 14, flexWrap: 'wrap' }}>
           {n > 0 && <button className="btn btn-t" style={{ marginRight: 'auto', color: '#B03A2E' }} disabled={ocupado} onClick={() => guardarCon({ ...r, n: 0 }, !!citaId)}>Dejar de variar</button>}
           <button className="btn btn-t" onClick={() => setAbierto(false)}>Cancelar</button>

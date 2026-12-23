@@ -1,5 +1,5 @@
 import { supabase } from './supabase'
-import { familiasDe } from './ejercicios'
+import { familiasDe, similaresA } from './ejercicios'
 import { trabajoDe } from '@/components/TrabajoEjercicio'
 import { cargarConfigTrabajo } from './usarTrabajo'
 import { encajaEn } from './reglasFase'
@@ -34,10 +34,12 @@ export async function rotarVariantes(sesion: any, pacienteId: string, citaId: st
       cargarConfigTrabajo(), leerPrefPaciente(pacienteId),
     ])
     const ets = fams || []
-    const { data: suyos } = await supabase.from('ejercicios').select('id,etiquetas').in('id', ids)
+    const { data: suyos } = await supabase.from('ejercicios').select('id,nombre,etiquetas,anatomia,trabajo,portada_id').in('id', ids)
     const famIds = Array.from(new Set((suyos || []).flatMap((e: any) => familiasDe(e, ets))))
     const { data: cand } = famIds.length ? await supabase.from('ejercicios').select('id,nombre,imagen_url,etiquetas,anatomia,trabajo,practica').or(famIds.map(id => `etiquetas.cs.["${id}"]`).join(',')) : { data: [] as any[] }
     const no = pref?.activo ? pref.no || [] : []
+    // Toda la biblioteca, solo si hace falta buscar parecidos (ejercicios sin familia).
+    const { data: todos } = await supabase.from('ejercicios').select('id,nombre,imagen_url,etiquetas,anatomia,trabajo,practica,portada_id')
     /* QUÉ EJERCICIOS VARÍAN (Manu, 23 dic): todos (como antes), un número por parte (cada
        vez otros, por turnos) o solo los elegidos (siempre esos, cada vez otra variante). */
     const modo = sesion.rotar?.modo || 'todos'
@@ -55,13 +57,18 @@ export async function rotarVariantes(sesion: any, pacienteId: string, citaId: st
       if (!e.ejercicio_id || aj.ejercicios[k]?.sustituto || (op.noTocar || []).includes(k) || !tocaEste(pi, ei, (p.ejercicios || []).length)) return
       const yo = (suyos || []).find((x: any) => x.id === e.ejercicio_id)
       const mias = yo ? familiasDe(yo, ets) : []
-      if (!mias.length) return
       const intId = cfg.intensidades.find(i => i.nombre === e.capacidad || i.id === e.capacidad)?.id
       const vale = (c: any) => !c.practica && c.id !== e.ejercicio_id && familiasDe(c, ets).some(f => mias.includes(f))
         && (!intId || !trabajoDe(c).int.length || trabajoDe(c).int.includes(intId))
         && !no.some(r => encajaEn(c, r, trabajoDe(c).int, ets))
       // Sin las de máquinas que no hay en el centro (vinieron con los de gimnasio).
-      const otras = sinMaterialDelCentro(cand || [], ets).filter(vale).sort((a: any, b: any) => String(a.nombre).localeCompare(String(b.nombre)))
+      let otras = sinMaterialDelCentro(cand || [], ets).filter(vale).sort((a: any, b: any) => String(a.nombre).localeCompare(String(b.nombre)))
+      // SIN FAMILIA o sin variantes en ella (23 dic): los más parecidos de la biblioteca
+      // (músculos, articulación, movimiento y patrón), con la misma intensidad.
+      if (!otras.length && todos && yo) {
+        const mismo = (c: any) => !c.practica && c.id !== e.ejercicio_id && (!intId || !trabajoDe(c).int.length || trabajoDe(c).int.includes(intId)) && !no.some(r => encajaEn(c, r, trabajoDe(c).int, ets))
+        otras = similaresA(sinMaterialDelCentro(todos, ets).filter(mismo), yo, Math.max(1, n - 1), ets)
+      }
       const rueda = [null, ...otras].slice(0, n)
       const toca = rueda[vuelta % rueda.length] as any
       if (!toca) return
