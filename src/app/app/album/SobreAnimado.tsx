@@ -25,7 +25,10 @@ function queHaPasado(c: Carta_) {
 }
 
 export default function SobreAnimado({ onFin, sello }: { onFin: () => void, sello?: Sello }) {
-  const [fase, setFase] = useState<'cerrado' | 'rasgando' | 'cartas' | 'resumen'>('cerrado')
+  const [fase, setFase] = useState<'cerrado' | 'girando' | 'revela' | 'rasgando' | 'cartas' | 'resumen'>('cerrado')
+  /* EL COLOR DEL SOBRE (Manu, 23 dic): el del cromo más alto que trae (bronce, plata, oro,
+     diamante). Al tocarlo gira y se revela: cuanto más alto, más vueltas y más brillo. */
+  const [top, setTop] = useState<{ clase: string, nombre: string } | null>(null)
   const [cartas, setCartas] = useState<Carta_[]>([])
   const [vistos, setVistos] = useState(0)   // ejercicios nuevos que aún no ha hecho bien
   const [i, setI] = useState(0)
@@ -33,17 +36,26 @@ export default function SobreAnimado({ onFin, sello }: { onFin: () => void, sell
 
   async function abrir() {
     if (fase !== 'cerrado') return
-    setFase('rasgando')
+    setFase('girando')
     const [{ data, error }] = await Promise.all([
       supabase.rpc('app_abrir_sobre'),
-      new Promise(r => setTimeout(r, 900)),   // lo que dura el rasgado
+      new Promise(r => setTimeout(r, 600)),
     ])
     if (error) { setError('No se ha podido abrir. Inténtalo otra vez.'); setFase('cerrado'); return }
     const lista = ((data?.cartas || []) as Carta_[])
       // Primero lo nuevo y lo que sube de color; lo que solo suma veces, al final.
       .sort((a, b) => Number(queHaPasado(b).fuerte) - Number(queHaPasado(a).fuerte))
     setCartas(lista); setI(0); setVistos(Number(data?.vistos) || 0)
-    setFase(lista.length ? 'cartas' : 'resumen')
+    // El cromo más alto del sobre: su color y cuánta fiesta.
+    const orden = ['bronce', 'plata', 'oro', 'diamante']
+    const t = lista.map(c => nivelDe(c.cromo.vistas)).filter(Boolean).sort((a, b) => orden.indexOf(b!.clase) - orden.indexOf(a!.clase))[0]
+    const k = t ? orden.indexOf(t.clase) : -1
+    const dura = k < 0 ? 0 : [1400, 1900, 2600, 3400][k]
+    if (k >= 0) { setTop({ clase: t!.clase, nombre: t!.nombre }); setFase('revela') }
+    setTimeout(() => {
+      setFase('rasgando')
+      setTimeout(() => setFase(lista.length ? 'cartas' : 'resumen'), 900)
+    }, dura + (k >= 0 ? 900 : 0))
   }
 
   const siguiente = () => { if (i + 1 < cartas.length) setI(i + 1); else setFase('resumen') }
@@ -53,10 +65,12 @@ export default function SobreAnimado({ onFin, sello }: { onFin: () => void, sell
 
   return (
     <div className="capp-sobre-velo" role="dialog" aria-label="Tu sobre de la semana">
-      {(fase === 'cerrado' || fase === 'rasgando') && (
-        <div className="capp-sobre-escena">
-          <p className="capp-sobre-txt">{fase === 'cerrado' ? 'Tu sobre de esta semana' : '¡Allá va!'}</p>
-          <button type="button" className={`capp-sobre${fase === 'rasgando' ? ' rasga' : ''}`} onClick={abrir} aria-label="Abrir el sobre">
+      {(fase === 'cerrado' || fase === 'girando' || fase === 'revela' || fase === 'rasgando') && (
+        <div className={`capp-sobre-escena ${top ? 'n-' + top.clase : ''}`}>
+          <p className={`capp-sobre-txt${fase === 'revela' || (fase === 'rasgando' && top) ? ' fuerte' : ''}`} key={fase === 'revela' ? 'r' : 'x'}>
+            {fase === 'cerrado' ? 'Tu sobre de esta semana' : fase === 'girando' ? '…' : top ? `¡Sobre de ${top.nombre}!` : '¡Allá va!'}</p>
+          {top && (fase === 'revela' || fase === 'rasgando') && <span className="capp-sobre-rayos" aria-hidden/>}
+          <button type="button" className={`capp-sobre${fase === 'rasgando' ? ' rasga' : ''}${fase === 'girando' ? ' gira' : ''}${fase === 'revela' ? ' revela' : ''}${top ? ' n-' + top.clase : ''}`} onClick={abrir} aria-label="Abrir el sobre">
             <span className="tapa" aria-hidden/>
             <span className="cuerpo" aria-hidden><b>SIE</b><small>Cromos</small></span>
           </button>

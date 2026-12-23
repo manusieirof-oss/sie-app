@@ -1915,3 +1915,33 @@ html:has(.capp),html:has(.capp) body{height:auto;min-height:100%}
 .capp-parte2 .facs button.noreco:not(.on){opacity:.45;border-style:dashed!important}
 .capp-parte2 .facs .expl{margin:4px 0 2px;font-size:12px;line-height:1.35;color:var(--tinta);background:#F4F8F7;border-radius:8px;padding:6px 8px}
 .capp-parte2 .aviso-parte .bots{display:flex;flex-wrap:wrap;gap:4px;margin-top:3px}.capp-parte2 .aviso-parte .bots button{margin:0}
+/* EL SOBRE SE REVELA CON EL COLOR DE SU MEJOR CROMO (23 dic): más alto, más vueltas y más brillo. */
+.capp-sobre.n-bronce .cuerpo{background:linear-gradient(160deg,#E2A26A,#B8743A 70%,#8C5527)}.capp-sobre.n-bronce .tapa{background:linear-gradient(180deg,#F1C49A,#C98A4E)}
+.capp-sobre.n-plata .cuerpo{background:linear-gradient(160deg,#F4F6F8,#C3CAD1 60%,#98A2AC)}.capp-sobre.n-plata .tapa{background:linear-gradient(180deg,#FFFFFF,#CBD2D8)}
+.capp-sobre.n-oro .cuerpo{background:linear-gradient(160deg,#FFE58A,#F2B33D 55%,#C98A16)}.capp-sobre.n-oro .tapa{background:linear-gradient(180deg,#FFF1B8,#F5C451)}
+.capp-sobre.n-diamante .cuerpo,.capp-sobre.n-diamante .tapa{background:linear-gradient(135deg,#5ED3F3,#A57BFF,#7FF0D8,#6FA8FF,#C68BFF,#5ED3F3);background-size:300% 300%}
+.capp-sobre-escena{position:relative;overflow:hidden}
+.capp-sobre-escena.n-bronce .capp-sobre-txt.fuerte{color:#E2A26A}.capp-sobre-escena.n-plata .capp-sobre-txt.fuerte{color:#E4E9EE}.capp-sobre-escena.n-diamante .capp-sobre-txt.fuerte{color:#BFF3FF}
+.capp-sobre-rayos{position:absolute;left:50%;top:50%;width:160vmax;height:160vmax;margin:-80vmax 0 0 -80vmax;pointer-events:none;opacity:0;
+  background:repeating-conic-gradient(from 0deg,rgba(255,255,255,.16) 0 8deg,transparent 8deg 20deg);-webkit-mask:radial-gradient(circle,#000 0,transparent 55%);mask:radial-gradient(circle,#000 0,transparent 55%)}
+.capp-sobre-escena.n-oro .capp-sobre-rayos{background:repeating-conic-gradient(from 0deg,rgba(255,214,102,.28) 0 8deg,transparent 8deg 20deg)}
+.capp-sobre-escena.n-diamante .capp-sobre-rayos{background:repeating-conic-gradient(from 0deg,rgba(190,240,255,.35) 0 6deg,rgba(215,185,255,.25) 6deg 12deg,transparent 12deg 20deg)}
+@media (prefers-reduced-motion:no-preference){
+  .capp-sobre.gira{animation:capp-gira .6s linear infinite}
+  @keyframes capp-gira{to{transform:rotateY(360deg)}}
+  .capp-sobre.revela.n-bronce{animation:capp-rev1 1.4s cubic-bezier(.2,.7,.2,1) both}
+  .capp-sobre.revela.n-plata{animation:capp-rev2 1.9s cubic-bezier(.2,.7,.2,1) both}
+  .capp-sobre.revela.n-oro{animation:capp-rev3 2.6s cubic-bezier(.2,.7,.2,1) both,capp-brilla 1.2s ease-in-out 1.4s 2}
+  .capp-sobre.revela.n-diamante{animation:capp-rev4 3.4s cubic-bezier(.2,.7,.2,1) both,capp-brilla .8s ease-in-out 1.6s 3}
+  .capp-sobre.n-diamante .cuerpo,.capp-sobre.n-diamante .tapa{animation:capp-holo 3s linear infinite}
+  @keyframes capp-rev1{0%{transform:rotateY(0) scale(.9)}100%{transform:rotateY(360deg) scale(1.05)}}
+  @keyframes capp-rev2{0%{transform:rotateY(0) scale(.85)}100%{transform:rotateY(720deg) scale(1.08)}}
+  @keyframes capp-rev3{0%{transform:rotateY(0) scale(.8)}70%{transform:rotateY(1000deg) scale(1.15)}100%{transform:rotateY(1080deg) scale(1.1)}}
+  @keyframes capp-rev4{0%{transform:rotateY(0) scale(.75)}60%{transform:rotateY(1300deg) scale(1.2) translateY(-10px)}100%{transform:rotateY(1440deg) scale(1.12)}}
+  @keyframes capp-brilla{50%{filter:brightness(1.5) drop-shadow(0 0 28px rgba(255,255,255,.9))}}
+  .capp-sobre-escena.n-plata .capp-sobre-rayos{animation:capp-rayos 6s linear infinite,capp-aparece .8s 1.2s both}
+  .capp-sobre-escena.n-oro .capp-sobre-rayos{animation:capp-rayos 5s linear infinite,capp-aparece .8s 1.6s both}
+  .capp-sobre-escena.n-diamante .capp-sobre-rayos{animation:capp-rayos 3.5s linear infinite,capp-aparece .8s 1.8s both}
+  @keyframes capp-rayos{to{transform:rotate(360deg)}}
+  @keyframes capp-aparece{to{opacity:1}}
+}
