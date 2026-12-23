@@ -100,8 +100,17 @@ export const FACTORES: Record<string, Factor[]> = {
    principal; estiramiento o liberación → los de la calma; movilidad, control, equilibrio o
    respiración → los del calentamiento). Y por defecto, su propia capacidad. */
 const F_IDS = ['fmax', 'fuerza', 'hiper', 'fres', 'res', 'expl'], E_IDS = ['est', 'lib'], C_IDS = ['mov', 'ctrl', 'equi', 'resp']
-export function tipoDe(parte: string, int?: string[] | null): string {
-  const i = int || []; if (!i.length) return parte
+/** Si en la biblioteca no tiene capacidades (ejercicios nuevos), se adivina por el nombre (23 dic). */
+const N_FUERZA = /sentadilla|zancada|peso muerto|press|remo|hip thrust|dominada|flexi[oó]n de brazos|fondos|crunch|abdominal|plancha|puente|curl|elevaci[oó]n|empuje|tracci[oó]n|jal[oó]n|thruster|swing|step.?up|subida/i
+const N_ESTIRA = /estiramiento|estira|elongaci/i
+const N_PREPARA = /movilidad|rotaci[oó]n|c[ií]rculo|respiraci|activaci|equilibrio|propiocep|gato.?camello|balanceo/i
+export function natDe(int?: string[] | null, nombre?: string | null): string[] {
+  if (int?.length) return int
+  const n = nombre || ''
+  return N_ESTIRA.test(n) ? ['est'] : N_PREPARA.test(n) ? ['mov'] : N_FUERZA.test(n) ? ['fres'] : []
+}
+export function tipoDe(parte: string, int0?: string[] | null, nombre?: string | null): string {
+  const i = natDe(int0, nombre); if (!i.length) return parte
   const f = i.some(x => F_IDS.includes(x)), e = i.some(x => E_IDS.includes(x)), c = i.some(x => C_IDS.includes(x))
   if ((parte === 'principal' && f) || (parte === 'calma' && (e || i.includes('mov') || i.includes('resp'))) || (parte === 'calentar' && c)) return parte
   return f ? 'principal' : e ? 'calma' : c ? 'calentar' : parte
@@ -109,5 +118,45 @@ export function tipoDe(parte: string, int?: string[] | null): string {
 /** El valor por defecto de un factor para ese ejercicio: su propia capacidad si está entre las opciones. */
 export const defDe = (f: Factor, int?: string[] | null) => f.campo === 'cap' ? (f.ops.find(o => (int || []).includes(o[0]))?.[0] || f.def) : f.def
 /** Los nombres de los factores elegidos de un ejercicio (para sus etiquetas de color). */
-export const factoresDe = (parte: string, a: AjusteEj, int?: string[] | null) => { const t = tipoDe(parte, int)
-  return (FACTORES[t] || []).map(f => f.ops.find(o => o[0] === ((a as any)[f.campo] || defDe(f, int)))?.[1]).filter(Boolean) as string[] }
+export const factoresDe = (parte: string, a: AjusteEj, int0?: string[] | null, nombre?: string | null) => { const int = natDe(int0, nombre), t = tipoDe(parte, int)
+  return visibles(t, a, int).map(f => f.ops.find(o => o[0] === ((a as any)[f.campo] || defDe(f, int)))?.[1]).filter(Boolean) as string[] }
+/** Los factores que se enseñan: en la calma, el método de estiramiento solo si el estímulo es estiramiento. */
+export function visibles(t: string, a: AjusteEj, int?: string[] | null) {
+  const fs = FACTORES[t] || []
+  if (t !== 'calma') return fs
+  const cap = a.cap || defDe(fs[0], int)
+  return fs.filter(f => !(f.campo === 'eje' && cap !== 'est'))
+}
+
+/* ¿ESTÁ EN SU SITIO? (Manu, 23 dic): si lo que es el ejercicio no pega con la parte, se
+   avisa y se propone moverlo (o cambiar el estímulo). */
+export function avisoDe(parte: string, int0?: string[] | null, nombre?: string | null): { t: string, a: string } | null {
+  const i = natDe(int0, nombre); if (!i.length) return null
+  const f = i.some(x => F_IDS.includes(x)), e = i.some(x => E_IDS.includes(x)), c = i.some(x => C_IDS.includes(x))
+  if (parte === 'calma' && f && !e && !i.includes('mov') && !i.includes('resp')) return { t: 'Es un ejercicio de fuerza: va mejor en la parte principal (o hazlo suave, en resistencia).', a: 'principal' }
+  if (parte === 'calentar' && f && !c) return { t: 'Es un ejercicio de fuerza: va mejor en la parte principal (o en el calentamiento, muy suave).', a: 'principal' }
+  if (parte === 'principal' && e && !f) return { t: 'Es un estiramiento: va mejor en la vuelta a la calma.', a: 'calma' }
+  if (parte === 'principal' && c && !f) return { t: 'Es de movilidad o activación: va mejor en el calentamiento.', a: 'calentar' }
+  return null
+}
+/** Lo que se aconseja en cada parte (se resalta; lo demás se puede elegir igual). */
+export const RECO: Record<string, Record<string, string[]>> = {
+  calentar: { cap: ['mov', 'ctrl', 'equi', 'resp', 'res', 'fres'], eje: ['conc', 'iso'] },
+  principal: { cap: ['fmax', 'fuerza', 'hiper', 'fres', 'res', 'expl'], eje: ['conc', 'exc', 'iso', 'expl', 'plio'] },
+  calma: { cap: ['est', 'mov', 'resp', 'lib', 'res'], eje: ['iso', 'eest', 'edin', 'efnp'] },
+}
+const FASES = (v: string) => (['calentar', 'principal', 'calma'] as const).filter(p => RECO[p].cap.includes(v) || RECO[p].eje.includes(v))
+  .map(p => p === 'calentar' ? 'calentamiento' : p === 'principal' ? 'parte principal' : 'vuelta a la calma')
+const QUE: Record<string, string> = {
+  fmax: 'Pocas repes (1-3) con mucho peso: el máximo de fuerza.', fuerza: '4-6 repes con peso alto: más fuerza.', hiper: '7-12 repes cerca del fallo: ganar músculo.',
+  fres: '13-20 repes: aguantar la fuerza muchas veces.', res: 'Más de 20 repes o mucho tiempo, con poco peso: aguantar sin cansarte.', expl: 'Lo más rápido posible: potencia y velocidad.',
+  mov: 'Mover la articulación en todo su rango, sin forzar.', ctrl: 'Activar y controlar el músculo (glúteo, core…) antes de cargar.', equi: 'Estabilidad y equilibrio: mejorar la respuesta del cuerpo.',
+  resp: 'Respirar con calma y control.', est: 'Alargar el músculo y mantener.', lib: 'Soltar tensión (rodillo, pelota, masaje).',
+  conc: 'Venciendo el peso (subir, empujar, tirar).', exc: 'Frenando el peso al bajar: protege tendones y gana fuerza.', iso: 'Aguantar quieto: estabilidad y control.',
+  plio: 'Saltos y rebotes.', eest: 'Llegar al punto de estiramiento y aguantar 20-60 s.', edin: 'Moverse hasta el final del rango y volver, sin rebotes.',
+  efnp: 'Contraer el músculo estirado unos segundos, soltar y estirar un poco más.', ebal: 'Con rebotes: solo para gente entrenada.',
+}
+export function explica(v: string) {
+  const f = FASES(v)
+  return `${QUE[v] || ''}${f.length ? ` Aconsejado en: ${f.join(', ')}.` : ''}`
+}

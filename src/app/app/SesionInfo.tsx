@@ -27,7 +27,7 @@ export default function SesionInfo({ s, onCerrar }: { s: any, onCerrar: () => vo
       {PARTES.map(([k, t]) => { const xs = items.filter((x: any) => x.parte === k); if (!xs.length) return null
         return <div key={k} className="parte"><h4>{t}</h4>{xs.map((x: any, i: number) => { const e = bib[x.id]
           return <div key={x.id + i} className="ej">{e?.imagen ? <img src={e.imagen} alt=""/> : <span className="img"/>}
-            <span><b>{e?.nombre || '…'}</b><small>{tipoDe(k, e?.int) === 'principal' ? textoAjuste(x.aj, /tiempo/.test(e?.medida || '')) : factoresDe(k, x.aj, e?.int).join(' · ')}</small></span></div> })}</div> })}
+            <span><b>{e?.nombre || '…'}</b><small>{tipoDe(k, e?.int, e?.nombre) === 'principal' ? textoAjuste(x.aj, /tiempo/.test(e?.medida || '')) : factoresDe(k, x.aj, e?.int, e?.nombre).join(' · ')}</small></span></div> })}</div> })}
       <h4>Historial</h4>
       {hist === null ? <p className="sub">Cargando…</p> : !hist.length ? <p className="sub">Aún no la has hecho.</p>
         : <div className="hist">{hist.map((h, k) => <div key={k}><b>{new Date(h.fecha + 'T12:00:00').toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric', month: 'short' })}</b>

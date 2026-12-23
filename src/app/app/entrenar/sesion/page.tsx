@@ -1,5 +1,5 @@
 'use client'
-import { CAPS_ORDEN, EJES, FACTORES, LADOS, defDe, factoresDe, textoAjuste, tipoDe, type AjusteEj } from '@/lib/dosisCap'
+import { CAPS_ORDEN, EJES, FACTORES, LADOS, RECO, avisoDe, defDe, explica, factoresDe, natDe, textoAjuste, tipoDe, visibles as factoresVisibles, type AjusteEj } from '@/lib/dosisCap'
 import Rueda from '../../Rueda'
 import { COLORES, letraSobre } from '@/lib/coloresEntreno'
 import { FormaDos } from '../../AjustesEntreno'
@@ -22,6 +22,7 @@ function Editor() {
   // Ajustar un ejercicio (22 dic): objetivo, lado y ejecución; las series y reps salen solas.
   const [ajEj, setAjEj] = useState<number | null>(null)
   const [parteAj, setParteAj] = useState<Parte | null>(null)
+  const [expl, setExpl] = useState<{ i: number, v: string, nom: string } | null>(null)
   const [forma, setForma] = useState({ verificar: false, descansos: false })
   const ponAj = (i: number, a: AjusteEj) => setLista(l => l.map((x, z) => z === i ? { ...x, ...a } : x))
   const [eligiendo, setEligiendo] = useState<Parte | false>(false)
@@ -141,15 +142,22 @@ function Editor() {
                   <span className="img">{e?.imagen ? <img src={e.imagen} alt=""/> : null}</span>
                   <span className="nom2"><b>{e?.nombre || '…'}</b>
                     {/* Sus factores, cada uno con su color (los de las gráficas). */}
-                    <span className="tags">{factoresDe(k, x, e?.int).map(t => <i key={t} style={{ background: COLORES[t], color: letraSobre(COLORES[t]) }}>{t}</i>)}</span></span>
+                    <span className="tags">{factoresDe(k, x, e?.int, e?.nombre).map(t => <i key={t} style={{ background: COLORES[t], color: letraSobre(COLORES[t]) }}>{t}</i>)}</span>
+                    {/* ¿En su sitio? Si no pega con la parte, se avisa y se ofrece moverlo (23 dic). */}
+                    {(() => { const av = avisoDe(k, e?.int, e?.nombre); return av ? <span className="aviso-parte">⚠ {av.t}
+                      <button type="button" onPointerDown={ev => ev.stopPropagation()} onClick={() => setLista(l => l.map((y, z) => z === i ? { ...y, parte: av.a as Parte } : y))}>Moverlo a {av.a === 'principal' ? 'la principal' : av.a === 'calma' ? 'la calma' : 'el calentamiento'}</button></span> : null })()}</span>
                   <button type="button" className="mas" aria-label="Opciones" onPointerDown={e => e.stopPropagation()} onClick={() => setAjEj(ajEj === i ? null : i)}>⋯</button>
                 </div>
                 {ajEj === i && <div className="ops">
                   {/* ⋯ (22 dic): tipo de fuerza, ejecución y lado, cada uno con su color; y quitar. */}
+                  {/* Lo aconsejado para ESTA parte, resaltado; lo demás, más apagado. Al tocar, qué es y en qué fase se aconseja. */}
                   <div className="facs">
-                    {FACTORES[tipoDe(k, e?.int)].map(f => <div key={f.t} className="g"><small>{f.t}</small><div>{f.ops.map(([val, nom]) => { const v = (x as any)[f.campo] || defDe(f, e?.int), on = v === val, c = COLORES[nom]
-                      return <button key={val} type="button" className={on ? 'on' : ''} style={on ? { background: c, borderColor: c, color: letraSobre(c) } : { borderColor: c }}
-                        onClick={() => ponAj(i, { [f.campo]: on && !f.def ? null : val } as AjusteEj)}>{nom}</button> })}</div></div>)}
+                    {(() => { const int = natDe(e?.int, e?.nombre), t = tipoDe(k, int)
+                      return factoresVisibles(t, x, int).map(f => <div key={f.t} className="g"><small>{f.t}</small><div>{f.ops.map(([val, nom]) => { const v = (x as any)[f.campo] || defDe(f, int), on = v === val, c = COLORES[nom]
+                        const reco = f.campo === 'lado' || (RECO[k]?.[f.campo] || []).includes(val)
+                        return <button key={val} type="button" className={`${on ? 'on' : ''} ${reco ? '' : 'noreco'}`} style={on ? { background: c, borderColor: c, color: letraSobre(c) } : { borderColor: c }}
+                          onClick={() => { ponAj(i, { [f.campo]: on && !f.def ? null : val } as AjusteEj); if (f.campo !== 'lado') setExpl({ i, v: val, nom }) }}>{nom}</button> })}</div></div>) })()}
+                    {expl?.i === i && <p className="expl"><b>{expl.nom}:</b> {explica(expl.v)}</p>}
                   </div>
                   <button type="button" className="quitar" onClick={() => { setLista(l => l.filter((_, z) => z !== i)); setAjEj(null) }}>Quitar</button>
                 </div>}

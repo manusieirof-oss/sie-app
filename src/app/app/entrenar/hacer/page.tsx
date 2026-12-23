@@ -59,7 +59,7 @@ function Hacer() {
           const a = (s?.ajustes || [])[k] || {}, pt = /tiempo/.test(porId[id].medida || ''), d = dosisPref(a.cap, pt, pf), ej = EJES.find(e => e[0] === a.eje)?.[1]
           // Siempre con objetivo: si no lo eligió, hipertrofia; en calentamiento y calma, lo suyo.
           // Con dosis de fuerza si el ejercicio ES de fuerza, esté en la parte que esté (23 dic).
-          const pri = tipoDe((s?.partes || [])[k] || 'principal', porId[id]?.int) === 'principal'
+          const pri = tipoDe((s?.partes || [])[k] || 'principal', porId[id]?.int, porId[id]?.nombre) === 'principal'
           return { id, nombre: porId[id].nombre, imagen: porId[id].imagen, medida: porId[id].medida, hecho: false, series: [{}],
             ...(pri ? { cap: a.cap || CAP_DEFECTO, pauta: textoAjuste(a, pt), plan: { series: d.series, reps: d.reps, tiempo: d.segundos, lado: a.lado || undefined, regimen: ej || 'Concéntrico' } } : {}) }
         }))
