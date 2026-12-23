@@ -13,7 +13,7 @@ import { supabase } from './supabase'
 export const CLAVE_METODOS = 'metodos_defecto'
 
 /** `grupos`: en superseries, la letra de cada ejercicio en orden ("AABBC"). */
-export type ValoresMetodo = { series?: string, vueltas?: string, transicion?: string, descanso?: string, minutos?: string, tipo_tiempo?: string, grupos?: string }
+export type ValoresMetodo = { series?: string, vueltas?: string, transicion?: string, descanso?: string, minutos?: string, tipo_tiempo?: string, grupos?: string, trabajo?: string, pausa?: string, rondas?: string }
 
 /** Las letras para N ejercicios agrupados de `tam` en `tam`: 5 de 2 en 2 → "AABBC". */
 export function letrasGrupos(n: number, tam: number): string {
@@ -25,7 +25,7 @@ export const METODOS_DEFECTO: Record<string, ValoresMetodo> = {
   ejercicio: { series: '3', descanso: '90' },
   circuito: { vueltas: '3', transicion: '15', descanso: '120' },
   superserie: { series: '3', transicion: '0', descanso: '90' },
-  tiempo: { tipo_tiempo: 'emom', minutos: '12' },
+  tiempo: { tipo_tiempo: 'emom', minutos: '12', trabajo: '40', pausa: '20', rondas: '8' },
 }
 
 /** Los campos que tiene cada modo, con lo que significan en ESE modo. */
@@ -46,6 +46,9 @@ export const CAMPOS_METODO: Record<string, { k: keyof ValoresMetodo, nombre: str
   ],
   tiempo: [
     { k: 'minutos', nombre: 'Minutos', paso: 1 },
+    { k: 'trabajo', nombre: 'Trabajo', seg: true, paso: 5 },
+    { k: 'pausa', nombre: 'Pausa', seg: true, paso: 5 },
+    { k: 'rondas', nombre: 'Rondas', paso: 1 },
   ],
 }
 
@@ -80,7 +83,7 @@ export function valoresDeParte(parte: any): ValoresMetodo {
  */
 export function aplicarMetodo(parte: any, modo: string, v: ValoresMetodo): any {
   const p = { ...parte, modo }
-  ;(['vueltas', 'transicion', 'descanso', 'minutos', 'tipo_tiempo'] as const).forEach(k => { if (v[k] !== undefined) p[k] = v[k] })
+  ;(['vueltas', 'transicion', 'descanso', 'minutos', 'tipo_tiempo', 'trabajo', 'pausa', 'rondas'] as const).forEach(k => { if (v[k] !== undefined) p[k] = v[k] })
   if (v.series !== undefined && v.series !== '' && modo !== 'circuito') {
     p.ejercicios = (p.ejercicios || []).map((e: any) => ({ ...e, series: v.series }))
   }
@@ -89,4 +92,77 @@ export function aplicarMetodo(parte: any, modo: string, v: ValoresMetodo): any {
     p.ejercicios = (p.ejercicios || []).map((e: any, i: number) => ({ ...e, grupo: v.grupos![i] || v.grupos![v.grupos!.length - 1] || 'A' }))
   }
   return p
+}
+
+// ---------------------------------------------------------------------------
+// LA DESCRIPCIÓN DE CADA MÉTODO Y LOS MÉTODOS PROPIOS (Manu, 24 dic). Van en la misma clave
+// de Ajustes: `_info` (cómo es y para qué, editable) y `_propios` (los creados por el centro,
+// sobre uno de los cuatro de base, con su progresión).
+// ---------------------------------------------------------------------------
+export type InfoMetodo = { como: string, para: string }
+export const INFO_DEFECTO: Record<string, InfoMetodo> = {
+  ejercicio: { como: 'Haces todas las series de un ejercicio, descansas entre series y pasas al siguiente.',
+    para: 'Lo mejor para fuerza máxima e hipertrofia: llegas descansado a cada serie y puedes mover más peso.' },
+  circuito: { como: 'Una serie de cada ejercicio seguido y, al acabar la vuelta, descanso. Repites las vueltas.',
+    para: 'Para fuerza-resistencia, resistencia y quemar más en menos tiempo. Pulsaciones arriba todo el rato.' },
+  superserie: { como: 'Ejercicios de 2 en 2 (o de 3 en 3) seguidos, sin descanso entre ellos; descanso al acabar el grupo.',
+    para: 'Para hipertrofia y ahorrar tiempo: junta músculos opuestos (empuje y tracción) o dos del mismo para más estímulo.' },
+  tiempo: { como: 'Manda el reloj, no las repeticiones. EMOM: un bloque al arrancar cada minuto y descansas lo que sobre. AMRAP: todas las vueltas que puedas en el tiempo total. Intervalos: trabajo y pausa fijos que se repiten.',
+    para: 'Trabajo largo y poco descanso (40 s o más, pausas de 15 s o menos): más aeróbico, para resistencia. Esfuerzos cortos e intensos con descanso (30 s o menos, pausa de la mitad o más): más anaeróbico, tipo HIIT.' },
+}
+
+/** Cómo cambia de una serie (o vuelta) a la siguiente. Vacío = no cambia. */
+export type Progresion = { reps?: number, carga?: number, ejercicios?: number, descanso?: number }
+export type MetodoPropio = { id: string, nombre: string, base: string, como: string, para: string, valores: ValoresMetodo, progresion: Progresion }
+
+/** Métodos conocidos para empezar uno nuevo desde ellos. */
+export const CONOCIDOS: Omit<MetodoPropio, 'id'>[] = [
+  { nombre: 'Pirámide ascendente', base: 'ejercicio', valores: { series: '4', descanso: '120' }, progresion: { reps: -2, carga: 5 },
+    como: 'Cada serie con más peso y menos repeticiones (p. ej. 12-10-8-6).', para: 'Calentar el músculo y llegar a cargas altas con seguridad. Fuerza e hipertrofia.' },
+  { nombre: 'Pirámide descendente', base: 'ejercicio', valores: { series: '4', descanso: '120' }, progresion: { reps: 2, carga: -5 },
+    como: 'Empieza con la carga más alta y pocas repeticiones; cada serie baja el peso y sube las repeticiones (6-8-10-12).', para: 'Aprovechar que estás fresco para lo más pesado. Fuerza e hipertrofia.' },
+  { nombre: 'Escalera de repeticiones', base: 'circuito', valores: { vueltas: '5', transicion: '0', descanso: '60' }, progresion: { reps: 1 },
+    como: 'Cada vuelta, una repetición más de cada ejercicio (1, 2, 3, 4…).', para: 'Volumen progresivo sin pensar: resistencia muscular y técnica bajo fatiga.' },
+  { nombre: 'Acumulativo', base: 'circuito', valores: { vueltas: '4', transicion: '0', descanso: '60' }, progresion: { ejercicios: 1 },
+    como: 'Cada vuelta se añade un ejercicio más: vuelta 1 = A; vuelta 2 = A+B; vuelta 3 = A+B+C…', para: 'Aprender una secuencia y aguantar cada vez más. Coordinación y resistencia.' },
+  { nombre: 'Descanso decreciente', base: 'ejercicio', valores: { series: '4', descanso: '90' }, progresion: { descanso: -15 },
+    como: 'Mismas series y repeticiones, pero cada descanso 15 s más corto.', para: 'Densidad: hacer lo mismo en menos tiempo. Fuerza-resistencia.' },
+  { nombre: 'Tabata', base: 'tiempo', valores: { tipo_tiempo: 'intervalos', minutos: '4', trabajo: '20', pausa: '10', rondas: '8' }, progresion: {},
+    como: '8 rondas de 20 s a tope y 10 s de pausa (4 minutos).', para: 'Anaeróbico puro, muy intenso y muy corto.' },
+  { nombre: 'Death by (EMOM creciente)', base: 'tiempo', valores: { tipo_tiempo: 'emom', minutos: '10' }, progresion: { reps: 1 },
+    como: 'Minuto 1: 1 repetición; minuto 2: 2; minuto 3: 3… hasta que no llegues dentro del minuto.', para: 'Saber hasta dónde llega y competir contra uno mismo.' },
+  { nombre: 'Drop set', base: 'ejercicio', valores: { series: '3', descanso: '120' }, progresion: { carga: -20 },
+    como: 'Al terminar la serie, bajas un 20 % el peso y sigues sin descanso, 2 o 3 veces.', para: 'Hipertrofia: agotar el músculo en poco tiempo.' },
+  { nombre: 'Rest-pause', base: 'ejercicio', valores: { series: '3', descanso: '120' }, progresion: {},
+    como: 'Llegas casi al fallo, paras 15 s y sigues con el mismo peso; así 2 o 3 veces dentro de la misma serie.', para: 'Más repeticiones con carga alta. Fuerza e hipertrofia.' },
+  { nombre: 'Cluster', base: 'ejercicio', valores: { series: '4', descanso: '150' }, progresion: {},
+    como: 'La serie se parte en bloques pequeños (p. ej. 3+3+3) con 10-20 s entre bloques.', para: 'Fuerza y potencia: cada repetición sale rápida y con buena técnica.' },
+  { nombre: 'Series 21', base: 'ejercicio', valores: { series: '3', descanso: '90' }, progresion: {},
+    como: '7 repeticiones en la mitad baja del recorrido, 7 en la mitad alta y 7 completas, seguidas.', para: 'Hipertrofia y romper la rutina (típico en bíceps).' },
+]
+
+export function leerInfo(ajustes: Record<string, string>): Record<string, InfoMetodo> {
+  let g: any = {}
+  try { g = JSON.parse(ajustes[CLAVE_METODOS] || '{}')?._info || {} } catch {}
+  const out: Record<string, InfoMetodo> = {}
+  Object.keys(INFO_DEFECTO).forEach(m => { out[m] = { ...INFO_DEFECTO[m], ...(g[m] || {}) } })
+  return out
+}
+export function leerPropios(ajustes: Record<string, string>): MetodoPropio[] {
+  try { const p = JSON.parse(ajustes[CLAVE_METODOS] || '{}')?._propios; return Array.isArray(p) ? p : [] } catch { return [] }
+}
+/** Todo lo guardado (los cuatro, _info y _propios), para cambiar una cosa y guardar el resto. */
+export function leerTodoMetodos(ajustes: Record<string, string>): any {
+  try { return JSON.parse(ajustes[CLAVE_METODOS] || '{}') || {} } catch { return {} }
+}
+/** La progresión en palabras: «+1 rep · −15 s de descanso cada serie». */
+export function textoProgresion(p: Progresion, base: string) {
+  const cada = base === 'ejercicio' || base === 'superserie' ? 'cada serie' : base === 'tiempo' ? 'cada ronda' : 'cada vuelta'
+  const t: string[] = []
+  const sg = (n: number) => (n > 0 ? '+' : '−') + Math.abs(n)
+  if (p.reps) t.push(`${sg(p.reps)} rep${Math.abs(p.reps) === 1 ? '' : 's'}`)
+  if (p.carga) t.push(`${sg(p.carga)} % de carga`)
+  if (p.ejercicios) t.push(`${sg(p.ejercicios)} ejercicio${Math.abs(p.ejercicios) === 1 ? '' : 's'}`)
+  if (p.descanso) t.push(`${sg(p.descanso)} s de descanso`)
+  return t.length ? `${t.join(' · ')} ${cada}` : ''
 }
