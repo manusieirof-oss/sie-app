@@ -701,7 +701,7 @@ export default function ModalEditarSesion({ sesion, ejercicios, etiquetas = [], 
     // Solo se manda si cambia: sin la columna (falta el SQL) el resto se guarda igual.
     if (formSesion.fija !== !!sesion.fija) campos.fija = formSesion.fija
     if (formSesion.estrella !== !!sesion.estrella) campos.estrella = formSesion.estrella
-    if (formSesion.rotar !== (Number(sesion.rotar?.n) || 0)) campos.rotar = formSesion.rotar ? { n: formSesion.rotar } : null
+    if (formSesion.rotar !== (Number(sesion.rotar?.n) || 0)) campos.rotar = formSesion.rotar ? { ...(sesion.rotar || {}), n: formSesion.rotar } : null
     if (formSesion.pulsometro !== !!sesion.pulsometro) campos.pulsometro = formSesion.pulsometro
     if (hojaLeida) campos.hoja = hoja
     // Los objetivos pegados en la hoja cuentan igual que los elegidos arriba: si no,

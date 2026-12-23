@@ -36,9 +36,21 @@ export async function rotarVariantes(sesion: any, pacienteId: string, citaId: st
     const famIds = Array.from(new Set((suyos || []).flatMap((e: any) => familiasDe(e, ets))))
     const { data: cand } = famIds.length ? await supabase.from('ejercicios').select('id,nombre,imagen_url,etiquetas,anatomia,trabajo,practica').or(famIds.map(id => `etiquetas.cs.["${id}"]`).join(',')) : { data: [] as any[] }
     const no = pref?.activo ? pref.no || [] : []
+    /* QUÉ EJERCICIOS VARÍAN (Manu, 23 dic): todos (como antes), un número por parte (cada
+       vez otros, por turnos) o solo los elegidos (siempre esos, cada vez otra variante). */
+    const modo = sesion.rotar?.modo || 'todos'
+    const tocaEste = (pi: number, ei: number, m: number) => {
+      if (modo === 'elegidos') return (sesion.rotar?.elegidos || []).includes(clave(pi, ei))
+      if (modo === 'cantidad') {
+        const k = Math.min(m, Number(sesion.rotar?.cantidad?.[pi]) || 0); if (!k) return false
+        const ini = (((count || 0) - 1) * k) % m
+        return Array.from({ length: k }, (_, j) => (ini + j + m) % m).includes(ei)
+      }
+      return true
+    }
     ;(sesion.partes || []).forEach((p: any, pi: number) => (p.ejercicios || []).forEach((e: any, ei: number) => {
       const k = clave(pi, ei)
-      if (!e.ejercicio_id || aj.ejercicios[k]?.sustituto) return
+      if (!e.ejercicio_id || aj.ejercicios[k]?.sustituto || !tocaEste(pi, ei, (p.ejercicios || []).length)) return
       const yo = (suyos || []).find((x: any) => x.id === e.ejercicio_id)
       const mias = yo ? familiasDe(yo, ets) : []
       if (!mias.length) return
