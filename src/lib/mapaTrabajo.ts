@@ -167,7 +167,8 @@ export function calcularMapa(regs: Registro[], ejercicios: Record<string, any>, 
       const cu = cuentaDe(intCfg)
       suma(m.porCuenta, cu, seg)
       if (f.cuenta && cu !== f.cuenta) continue
-      if (cu === 'ninguno') { m.liberacion += seg; continue }
+      // Respiración y masaje van aparte: con «Todo» no suman ni pintan; al elegirlos, sí (cuánto y dónde).
+      if (cu === 'ninguno' || ((cu === 'respiracion' || cu === 'masaje') && !f.cuenta)) { m.liberacion += seg; continue }
       m.total += seg; if (estimado) m.estimado += seg
       suma(m.porInt, intId, seg); ejes.forEach(e => suma(m.porEje, e, seg / (ejes.length || 1)))
 

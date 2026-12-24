@@ -351,7 +351,8 @@ export default function MapaTrabajo({ pacienteId, programado = false, lente = 't
             <div style={{ display: 'flex', gap: 18, flexWrap: 'wrap' }}>
               <Dato n={textoSegundos(m.total)} t="de trabajo"/>
               <Dato n={String(m.sesiones)} t="sesiones"/>
-              {m.liberacion > 0 && <Dato n={textoSegundos(m.liberacion)} t="liberación"/>}
+              {!fCuenta && (m.porCuenta.respiracion || 0) > 0 && <Dato n={textoSegundos(m.porCuenta.respiracion)} t="respiración (aparte)"/>}
+              {!fCuenta && (m.porCuenta.masaje || 0) > 0 && <Dato n={textoSegundos(m.porCuenta.masaje)} t="masaje (aparte)"/>}
             </div>
             {m.estimado > 0 && <div style={{ fontSize: 11.5, color: 'var(--grl)', marginTop: 4 }}>{pct(m.estimado, m.total)}% estimado ("aguanta lo que puedas" sin tiempo apuntado)</div>}
             {m.sinAnatomia > 0 && <div style={{ fontSize: 11.5, color: '#8A6410', marginTop: 4 }}>{textoSegundos(m.sinAnatomia)} de ejercicios sin anatomía: no salen en el cuerpo</div>}

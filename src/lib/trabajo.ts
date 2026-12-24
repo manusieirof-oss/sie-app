@@ -260,20 +260,24 @@ export const DESC_LADO: Record<string, string> = {
 }
 
 /** LOS CONTADORES: cada intensidad suma en uno. */
-export type Cuenta = 'musculo' | 'rango' | 'aerobico' | 'ninguno'
+export type Cuenta = 'musculo' | 'rango' | 'aerobico' | 'respiracion' | 'masaje' | 'ninguno'
 export const CUENTAS: { id: Cuenta, nombre: string, ayuda: string, color: string }[] = [
   { id: 'musculo', nombre: 'Carga muscular', ayuda: 'Series de fuerza, potencia, equilibrio y control.', color: '#b23a3a' },
   { id: 'rango', nombre: 'Trabajo de rango', ayuda: 'Movilidad y estiramientos: minutos ganando recorrido.', color: '#2f8f83' },
   { id: 'aerobico', nombre: 'Aeróbico', ayuda: 'Cardio: minutos de trabajo cardiovascular.', color: '#d6336c' },
-  { id: 'ninguno', nombre: 'No suma', ayuda: 'Pinta la zona trabajada pero no cuenta (masaje, respiración).', color: '#a7a19a' },
+  // Respiración y masaje: se cuentan aparte (cuánto y dónde), pero no suman al trabajo total.
+  { id: 'respiracion', nombre: 'Respiración', ayuda: 'Minutos de respiración. Se ven aparte; no suman al trabajo.', color: '#5b9bb5' },
+  { id: 'masaje', nombre: 'Masaje', ayuda: 'Minutos de masaje y liberación, y en qué zona. Se ven aparte; no suman al trabajo.', color: '#a7a19a' },
+  { id: 'ninguno', nombre: 'No suma', ayuda: 'No cuenta en ningún sitio.', color: '#c9c6bf' },
 ]
 /** En qué contador suma una intensidad (lo puesto, o por su tipo). */
 export function cuentaDe(i: Intensidad | undefined | null): Cuenta {
   if (!i) return 'musculo'
   if (i.cuenta) return i.cuenta
+  if (i.familia === 'respiracion') return 'respiracion'
+  if (i.familia === 'liberacion') return 'masaje'
   if (i.carga === false) return 'ninguno'
   if (i.familia === 'cardio') return 'aerobico'
   if (i.familia === 'movilidad' || i.familia === 'estiramiento') return 'rango'
-  if (i.familia === 'respiracion' || i.familia === 'liberacion') return 'ninguno'
   return 'musculo'
 }
