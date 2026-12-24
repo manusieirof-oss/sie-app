@@ -980,7 +980,7 @@ export default function FichaPacientePage() {
             </span>
             <span className="pat-tag" style={{background:'rgba(255,255,255,.12)',color:'#fff',cursor:'pointer'}} onClick={()=>{ setEntrenoEn('datos'); setTab('entreno') }}
               title="Bono y cuota (Entrenamiento › Datos de entrenamiento)">
-              <Ic name="finanzas" size={11}/> {bono ? `${bonoLabel?.[bono.tipo] || bono.tipo}${cobrado ? ' · pagado' : bono?.estado_pago === 'impago' ? ' · impago' : ' · pendiente'}` : bonosSesiones.length ? `Bono de sesiones` : 'Sin bono'}
+              <Ic name="finanzas" size={11}/> {bono ? `${bonoLabel?.[bono.tipo] || bono.tipo}${cobrado ? ' · pagado' : bono?.estado_pago === 'impago' ? ' · impago' : bono?.estado_pago === 'sin_cuota' ? ' · sin cuota este mes' : ' · pendiente'}` : bonosSesiones.length ? `Bono de sesiones` : 'Sin bono'}
             </span>
             {/* TODAS SUS FACTURAS, de siempre, en la pantalla de facturas filtrada por el. */}
             {puede('cobros') && (

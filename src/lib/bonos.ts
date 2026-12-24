@@ -122,6 +122,8 @@ export const LBL_DESCUENTO: Record<string, string> = {
  * precio, no un coeficiente.
  */
 export function precioConDescuento(precioBase: number, bono: { descuento_tipo?: string|null, descuento_valor?: number|null }): number {
+  // SIN CUOTA ESTE MES: ese mes no se cobra, así que no vale nada (ni previsto ni pendiente).
+  if ((bono as any)?.estado_pago === SIN_CUOTA) return 0
   const valor = bono?.descuento_valor
   if (!bono?.descuento_tipo || valor == null) return precioBase
   // Ojo: el precio pactado SÍ admite 0 (una cuota regalada), así que no vale
@@ -201,6 +203,27 @@ export function ingresoDelMes(bonos: any[] = [], mes: number, anio: number): any
  * Si la comprobación falla, NO se borra. Ante la duda de si hay cobro, no
  * tocar: equivocarse por no borrar se arregla; equivocarse borrando, no.
  */
+/**
+ * «SIN CUOTA ESTE MES» (Manu, 24 dic). La papelera de Cobros BORRABA el bono del mes, y
+ * como la renovación del mes siguiente copia los bonos activos, quien se quitaba un mes
+ * (Katusha) desaparecía también de los siguientes. Ahora el bono se queda, activo, y solo
+ * se marca que ESE mes no se cobra: vale 0, no cuenta como pendiente ni como ingreso, sus
+ * clases siguen contando, y el mes que viene se le renueva normal y vuelve a pagar.
+ */
+export const SIN_CUOTA = 'sin_cuota'
+export async function quitarCuotaDelMes(bono: { id: string }) {
+  const { count, error } = await supabase.from('cobro_lineas')
+    .select('id', { count: 'exact', head: true }).eq('bono_id', bono.id)
+  if (error) return { ok: false as const, error: `No se ha podido comprobar si está cobrada, así que no se ha cambiado nada: ${error.message}` }
+  if ((count ?? 0) > 0) return { ok: false as const, error: 'Esta cuota ya se ha cobrado y tiene factura. Para deshacerlo hay que emitir una factura rectificativa.' }
+  const { error: e } = await supabase.from('bonos').update({ estado_pago: SIN_CUOTA }).eq('id', bono.id)
+  return e ? { ok: false as const, error: `No se ha podido quitar la cuota: ${e.message}` } : { ok: true as const }
+}
+export async function devolverCuotaDelMes(bono: { id: string }) {
+  const { error } = await supabase.from('bonos').update({ estado_pago: 'pendiente' }).eq('id', bono.id)
+  return error ? { ok: false as const, error: error.message } : { ok: true as const }
+}
+
 export async function quitarBono(bono: { id: string, paciente_id: string, tipo?: string }) {
   const { count, error } = await supabase.from('cobro_lineas')
     .select('id', { count: 'exact', head: true }).eq('bono_id', bono.id)

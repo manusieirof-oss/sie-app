@@ -68,6 +68,6 @@ export async function cuotas(pids: string[], fecha: string): Promise<Record<stri
   const pagados = new Set((pg || []).filter((r: any) => r.pagado).map((r: any) => r.bono_id))
   const una = unaCuotaPorPacienteYMes(bs || [], pagados)
   const out: Record<string, EstadoCuota> = Object.fromEntries(pids.map(p => [p, 'sinCuota' as EstadoCuota]))
-  una.forEach((b: any) => { out[b.paciente_id] = pagados.has(b.id) ? 'pagado' : b.estado_pago === 'impago' ? 'impago' : 'pendiente' })
+  una.forEach((b: any) => { out[b.paciente_id] = pagados.has(b.id) ? 'pagado' : b.estado_pago === 'impago' ? 'impago' : b.estado_pago === 'sin_cuota' ? 'sinCuota' : 'pendiente' })
   return out
 }

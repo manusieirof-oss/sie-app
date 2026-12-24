@@ -59,6 +59,9 @@ export function cuentaDelMes({ bonos, precioBono, pagos, sueltas, otros, clave, 
       previsto += neto
       cobrado += neto
       if (p?.fecha && p.fecha < inicioMes) adelantado += neto
+    } else if (b.estado_pago === 'sin_cuota') {
+      // Sin cuota este mes: ni previsto ni pendiente.
+      continue
     } else if (antesDeLaApp) {
       // Antes de cobrar con la app: sin cobro aqui no cuenta para nada. Lo cobrado
       // fuera se apunta en Ingresos, y contarlo tambien aqui seria contarlo dos veces.

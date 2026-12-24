@@ -6,7 +6,7 @@ import { Ic } from '@/lib/icons'
 import ModalCobro from '@/components/ModalCobro'
 import BuscadorPacientes from '@/components/BuscadorPacientes'
 import { indicePlanes, precioFinalPlan, precioConDescuento, esVentaPuntual, adelantarCuota, unaCuotaPorPacienteYMes,
-         cobrosDesde, antesDeCobrarConLaApp, quitarBono } from '@/lib/bonos'
+         cobrosDesde, antesDeCobrarConLaApp, quitarCuotaDelMes, devolverCuotaDelMes, SIN_CUOTA } from '@/lib/bonos'
 import { listadoGestoria } from '@/lib/cobros'
 import { xlsx, descargarXlsx } from '@/lib/xlsx'
 import { resumirMes, type EntradaMes } from '@/lib/grupoMes'
@@ -340,6 +340,11 @@ export default function CobrosPage() {
     bonos.forEach((b: any) => {
       if (!b.paciente_id) return
       const pagado = !!pago[b.id]?.pagado
+      // Sin cuota este mes: cae en «sin cuota» (vino o no), como quien no tiene bono.
+      if (!pagado && b.estado_pago === SIN_CUOTA) {
+        if (!porPersona.has(b.paciente_id)) porPersona.set(b.paciente_id, { pacienteId: b.paciente_id, vino: vinoSet.has(b.paciente_id), bono: null })
+        return
+      }
       const nuevo = {
         pagado,
         impago: !pagado && b.estado_pago === 'impago',
@@ -399,6 +404,7 @@ export default function CobrosPage() {
         // Impago es un JUICIO sobre algo que sigue sin cobrarse: "vino y no paga".
         // Nunca lo contrario: "pagado" no se escribe a mano, sale del cobro.
         const impago = !pagado && bono?.estado_pago === 'impago'
+        const exento = !pagado && bono?.estado_pago === SIN_CUOTA
         // Las clases son del PACIENTE, no del bono, y por eso se cuentan igual
         // en las dos filas: filtrar "han venido" y ordenar por urgencia miran a
         // la persona, y quien tiene un bono de sesiones sin pagar ha venido
@@ -417,7 +423,7 @@ export default function CobrosPage() {
          * "Cobrado" y parecia que habias cobrado el mes entero.
          */
         const cobrado = Number(pago[bono.id]?.neto_cobrado ?? 0)
-        return { p, bono, pagado, impago, importe, cobrado, clases,
+        return { p, bono, pagado, impago, exento, importe, cobrado, clases,
           dadas: dadasDe[bono.paciente_id] || 0, mostrarClases: !esVentaPuntual(bono) }
       })
       // UNA FILA POR BONO, Y TAMBIEN POR SERVICIO SUELTO.
@@ -429,7 +435,7 @@ export default function CobrosPage() {
       .concat(cobradoMes
         .filter(pid => !bonos.some((b: any) => b.paciente_id === pid))
         .map(pid => ({
-          p: pacienteDe[pid], bono: null as any, pagado: true, impago: false,
+          p: pacienteDe[pid], bono: null as any, pagado: true, impago: false, exento: false,
           importe: sueltosMes[pid]?.total || 0, cobrado: sueltosMes[pid]?.total || 0,
           clases: clasesDe[pid] || 0, dadas: dadasDe[pid] || 0, mostrarClases: true,
         })))
@@ -438,7 +444,7 @@ export default function CobrosPage() {
       // Los cobrados al final: mientras cobras te interesa lo que falta. Dentro
       // de los pendientes, primero el que más clases lleva sin pagar. Y las dos
       // filas de una misma persona, juntas: separadas parecen un error.
-      .sort((a, b) => Number(a.pagado) - Number(b.pagado)
+      .sort((a: any, b: any) => Number(a.pagado || a.exento) - Number(b.pagado || b.exento)
         || b.clases - a.clases
         || `${a.p.nombre} ${a.p.apellidos}`.localeCompare(`${b.p.nombre} ${b.p.apellidos}`))
   }, [bonos, pacienteDe, pago, idx, busca, clasesDe, dadasDe, cobradoMes, sueltosMes])
@@ -447,7 +453,7 @@ export default function CobrosPage() {
   const DE_VISTA: Record<string, (f: any) => boolean> = {
     // Pendiente e impago son cosas distintas y ahora tienen pestaña cada una:
     // pendiente es "aun no ha pagado"; impago es que TU has dicho que no paga.
-    pendientes: (f: any) => !f.pagado && !f.impago,
+    pendientes: (f: any) => !f.pagado && !f.impago && !f.exento,
     impagos:    (f: any) => f.impago,
     vinieron:   (f: any) => f.clases > 0,
     todos:      () => true,
@@ -551,12 +557,17 @@ export default function CobrosPage() {
 
   /**
    * QUITAR UNA CUOTA QUE NO TOCABA (salió su cuota del mes pero no vino ni va a venir).
-   * Va por `quitarBono`: si ya está cobrada no se borra (tiene factura, se rectifica),
-   * y si no, se borra sin dejar apunte en su historial.
+   * Va por `quitarCuotaDelMes`: si ya está cobrada no se toca (tiene factura, se rectifica);
+   * y si no, se marca «sin cuota este mes»: el bono no se borra y el mes siguiente se renueva.
    */
   async function quitarCuota(bono: any, nombre: string) {
-    if (!confirm(`¿Quitar la cuota de ${nombre} de este mes? Úsalo si no vino y no se le va a cobrar.`)) return
-    const r = await quitarBono({ id: bono.id, paciente_id: bono.paciente_id, tipo: bono.tipo })
+    if (!confirm(`¿Quitar la cuota de ${nombre} SOLO de este mes? No se le cobra este mes; el mes que viene sigue con su cuota normal.`)) return
+    const r = await quitarCuotaDelMes(bono)
+    if (!r.ok) { setAviso(r.error); return }
+    cargar()
+  }
+  async function devolverCuota(bono: any) {
+    const r = await devolverCuotaDelMes(bono)
     if (!r.ok) { setAviso(r.error); return }
     cargar()
   }
@@ -578,7 +589,7 @@ export default function CobrosPage() {
     () => bonos.filter(b => !pacienteDe[b.paciente_id]).length,
     [bonos, pacienteDe])
 
-  const totalPendiente = filas.filter(f=>!f.pagado).reduce((a,f)=>a+f.importe, 0)
+  const totalPendiente = filas.filter((f: any)=>!f.pagado && !f.exento).reduce((a,f)=>a+f.importe, 0)
   /**
    * PERSONAS distintas, no filas.
    *
@@ -587,8 +598,8 @@ export default function CobrosPage() {
    * contador decía "pacientes" contando filas, así que esa persona sumaba dos y el número
    * no cuadraba nunca con la cuenta de cabeza de nadie.
    */
-  const nPendientes = filas.filter(f=>!f.pagado).length
-  const pacientesPendientes = new Set(filas.filter(f=>!f.pagado).map(f=>f.p?.id)).size
+  const nPendientes = filas.filter((f: any)=>!f.pagado && !f.exento).length
+  const pacientesPendientes = new Set(filas.filter((f: any)=>!f.pagado && !f.exento).map(f=>f.p?.id)).size
   const nPagados = Object.values(pago).filter((r:any)=>r.pagado).length
 
   async function exportarGestoria() {
@@ -758,7 +769,7 @@ export default function CobrosPage() {
         </div>
       </div>
 
-      <CuerpoCobros {...{ abrirCobro, adelantando, adelantar, cargando, dadasDe, faltanDeVerdad, filas, idx, marcarImpago, mes, mesPorLlegar, quitarCuota, sinCuota, sueltosMes, vista }} />
+      <CuerpoCobros {...{ abrirCobro, adelantando, adelantar, cargando, dadasDe, faltanDeVerdad, filas, idx, marcarImpago, mes, mesPorLlegar, quitarCuota, devolverCuota, sinCuota, sueltosMes, vista }} />
 
       {/* ELEGIR A QUIEN SE LE COBRA.
           Era un <select> con doscientos nombres seguidos. El resto de la app

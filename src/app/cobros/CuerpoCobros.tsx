@@ -22,7 +22,7 @@ import { MESES } from './meses'
 // por props desde alli.
 
 export default function CuerpoCobros(p: any) {
-  const { abrirCobro, adelantando, adelantar, cargando, dadasDe, faltanDeVerdad, filas, idx, marcarImpago, mes, mesPorLlegar, quitarCuota, sinCuota, sueltosMes, vista } = p
+  const { abrirCobro, adelantando, adelantar, cargando, dadasDe, faltanDeVerdad, filas, idx, marcarImpago, mes, mesPorLlegar, quitarCuota, devolverCuota, sinCuota, sueltosMes, vista } = p
   return (<>{cargando ? (
         <div style={{fontSize:11,color:'var(--grl)',padding:20}}>Cargando...</div>
       ) : vista === 'sincuota' ? (
@@ -88,10 +88,10 @@ export default function CuerpoCobros(p: any) {
            : vista==='vinieron' ? 'Nadie con cuota ha venido todavía este mes.'
            : 'Nadie tiene cuota asignada ni ha consumido nada este mes.'}
         </div>
-      ) : filas.map(({ p, bono, pagado, impago, importe, cobrado, clases, dadas, mostrarClases }: any) => (
+      ) : filas.map(({ p, bono, pagado, impago, exento, importe, cobrado, clases, dadas, mostrarClases }: any) => (
         <div key={bono?.id || p.id} style={{display:'flex',alignItems:'center',gap:10,padding:'10px 13px',borderRadius:8,
                                 border:`1px solid ${impago?'var(--red)':'var(--bd)'}`,marginBottom:6,
-                                background:pagado?'var(--gl)':impago?'var(--redl)':'var(--w)'}}>
+                                background:pagado?'var(--gl)':impago?'var(--redl)':exento?'#F4F2EE':'var(--w)',opacity:exento?.8:1}}>
           <div style={{flex:1,minWidth:0}}>
             <div style={{fontSize:12,fontWeight:500,color:'var(--n)'}}>
               {p.nombre} {p.apellidos}
@@ -118,12 +118,13 @@ export default function CuerpoCobros(p: any) {
               {/* Lo que ya ha entrenado sin haber pagado. Cuanto más alto, más urge.
                   Y lo que solo esta puesto en la agenda no es un argumento para
                   cobrar: en un mes que no ha empezado, "9 clases ya" era mentira. */}
-              {!pagado && mostrarClases && dadas > 0 && (
+              {!pagado && !exento && mostrarClases && dadas > 0 && (
                 <span style={{color:dadas>=4?'var(--red)':'#7A5800',fontWeight:600}}>
                   {' · '}{dadas} {dadas===1?'clase':'clases'} ya
                 </span>
               )}
-              {!pagado && mostrarClases && dadas === 0 && clases > 0 && (
+              {exento && mostrarClases && dadas > 0 && <span>{' · '}{dadas} {dadas===1?'clase':'clases'}</span>}
+              {!pagado && !exento && mostrarClases && dadas === 0 && clases > 0 && (
                 <span style={{color:'var(--grl)'}}>
                   {' · '}{clases} {clases===1?'clase prevista':'clases previstas'}
                 </span>
@@ -143,6 +144,12 @@ export default function CuerpoCobros(p: any) {
             <span style={{fontSize:10,color:'#3E7179',display:'inline-flex',alignItems:'center',gap:4,minWidth:130,justifyContent:'flex-end'}}>
               <Ic name="check" size={13}/> Cobrado
             </span>
+          ) : exento ? (
+            /* SIN CUOTA ESTE MES: no se cobra este mes; el que viene, normal. */
+            <div style={{display:'flex',gap:6,alignItems:'center',minWidth:130,justifyContent:'flex-end'}}>
+              <span style={{fontSize:10,color:'var(--gr)'}}>Sin cuota este mes</span>
+              <button className="btn btn-t btn-sm" title="Volver a cobrarle este mes" onClick={()=>devolverCuota(bono)}>Deshacer</button>
+            </div>
           ) : (
             <div style={{display:'flex',gap:5,minWidth:130,justifyContent:'flex-end'}}>
               {bono && (
@@ -153,7 +160,7 @@ export default function CuerpoCobros(p: any) {
                 </button>
               )}
               {bono && (
-                <button className="btn btn-s btn-sm" title="Quitar esta cuota: no vino y no se le cobra"
+                <button className="btn btn-s btn-sm" title="Quitar la cuota solo de este mes: no se le cobra este mes, el que viene sigue normal"
                   onClick={()=>quitarCuota(bono, (p?.nombre_clinica || `${p?.nombre||''} ${p?.apellidos||''}`).trim() || 'este paciente')}
                   style={{color:'var(--grl)'}}>
                   <Ic name="papelera" size={12}/>

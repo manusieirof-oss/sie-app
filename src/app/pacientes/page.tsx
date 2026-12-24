@@ -230,7 +230,7 @@ export default function PacientesPage() {
   function estadoPagoDe(bono: any): string {
     if (!bono) return 'pendiente'
     if (pagoBono[bono.id]) return 'pagado'
-    return bono.estado_pago === 'impago' ? 'impago' : 'pendiente'
+    return bono.estado_pago === 'impago' ? 'impago' : bono.estado_pago === 'sin_cuota' ? 'sin_cuota' : 'pendiente'
   }
 
 
@@ -256,7 +256,7 @@ export default function PacientesPage() {
   // "pausa" acabara queriendo decir dos cosas distintas según la pantalla.
   const estadoBadge: Record<string,{txt:string,bg:string,col:string}> =
     Object.fromEntries(ESTADOS_PACIENTE.map(e => [e.id, { txt: e.badge, bg: e.bg, col: e.col }]))
-  const pagoLabel: Record<string,string> = { pagado:'Pagado', pendiente:'Pendiente', impago:'Impago' }
+  const pagoLabel: Record<string,string> = { pagado:'Pagado', pendiente:'Pendiente', impago:'Impago', sin_cuota:'Sin cuota este mes' }
   const pagoDot: Record<string,string> = { pagado:'var(--g)', pendiente:'var(--amb)', impago:'var(--red)' }
   const bonoLabel: Record<string,string> = Object.fromEntries(bonosOpts.map(b=>[b.id,b.nombre]))
 
