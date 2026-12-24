@@ -150,7 +150,9 @@ export function calcularMapa(regs: Registro[], ejercicios: Record<string, any>, 
       // Por repes = lleva repes; por tiempo = no las lleva (segundos o "aguanta").
       if (f.medida === 'reps' && !reps) continue
       if (f.medida === 'tiempo' && reps) continue
-      const { seg, estimado } = segundosSerie(cfg, { reps, segundos: segs, ejecuciones: ejes, aguanta: !reps && !segs && porTiempo })
+      const s0 = segundosSerie(cfg, { reps, segundos: segs, ejecuciones: ejes, aguanta: !reps && !segs && porTiempo })
+      // Unilateral: la serie se hace con cada lado (si así se ha decidido en Ajustes).
+      const seg = s0.seg * (cfg.unilateralDoble && ladoNorm(r.lado) === 'Unilateral' ? 2 : 1), estimado = s0.estimado
       if (seg <= 0) continue
       // Hecho en una parte AERÓBICA: cuenta como aeróbico, sea el ejercicio que sea.
       const intId = r.capacidad === 'aer' && cfg.intensidades.some(i => i.id === 'aer') ? 'aer' : intensidadSerie(cfg, t.int, reps, segs, ejes)

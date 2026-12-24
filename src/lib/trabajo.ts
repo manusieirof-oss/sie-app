@@ -44,6 +44,7 @@ export interface Ejecucion {
   nombre: string
   grupo: 'fuerza' | 'estiramiento'
   segRep: number | null            // segundos por repetición; null = se mide por tiempo
+  desc?: string
 }
 
 export interface ConfigTrabajo {
@@ -53,6 +54,10 @@ export interface ConfigTrabajo {
   aguantaSeg: number               // "aguanta lo que puedas" sin tiempo apuntado
   segRepDefecto: number            // reps sin ejecución elegida
   contarDescanso: boolean
+  /** UNILATERAL: si las series se hacen con cada lado, el trabajo cuenta doble (Manu, 24 dic). */
+  unilateralDoble?: boolean
+  /** Descripción editable de cada lado (Bilateral, Unilateral, Alterno). */
+  ladosDesc?: Record<string, string>
   /** Qué va al principio, en el centro y al final de una sesión montada sola. */
   orden?: OrdenSesion
   /** Cómo monta el centro (variedad, ritmo, descanso activo…): lib/estiloEntreno. */
@@ -232,4 +237,21 @@ export const DESC_INTENSIDAD: Record<string, string> = {
   ctrl: 'Aprender o activar un movimiento con control: la calidad manda sobre la carga.',
   resp: 'Respiración: controlar el ritmo y la profundidad para calmar o activar.',
   lib: 'Masaje y liberación: pinta la zona trabajada pero no suma carga.',
+}
+
+export const DESC_EJECUCION: Record<string, string> = {
+  conc: 'La fase en la que el músculo se acorta venciendo la carga (subir).',
+  exc: 'La fase en la que el músculo se alarga frenando la carga (bajar). Más lenta y controlada.',
+  iso: 'Mantener la posición sin moverse: se mide por tiempo.',
+  expl: 'Lo más rápido posible en la fase de empuje, con control al volver.',
+  plio: 'Rebote: aterrizar y despegar al momento (saltos, botes).',
+  eest: 'Mantener el estiramiento quieto, sin rebotes.',
+  efnp: 'Estirar, contraer el músculo contra resistencia unos segundos, soltar y estirar más.',
+  ebal: 'Estirar con rebotes o impulsos rápidos. Solo con buen control.',
+  edin: 'Llevar la articulación por su recorrido de forma controlada, sin parar.',
+}
+export const DESC_LADO: Record<string, string> = {
+  Bilateral: 'Los dos lados a la vez (sentadilla, press con barra).',
+  Unilateral: 'Un lado y después el otro (zancada, remo a una mano). Cada serie se hace con los dos lados.',
+  Alterno: 'Un lado y otro alternando dentro de la misma serie (curl alterno, zancadas alternas).',
 }
