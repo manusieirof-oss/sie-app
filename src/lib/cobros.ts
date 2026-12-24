@@ -97,8 +97,13 @@ export function lineaDeBono(bono: any, plan: Plan | undefined, fraccion = 1, eti
     const cad = bono?.caduca
       ? ` · válido hasta ${new Date(bono.caduca + 'T12:00:00').toLocaleDateString('es-ES')}`
       : ''
+    // DESDE CUÁNDO: la factura lleva la fecha del pago, que no tiene por qué ser la del
+    // inicio. Así consta en el papel cuándo empezó el bono (Carlos Estonllo, 24 dic).
+    const desde = bono?.fecha_inicio
+      ? ` · desde ${new Date(bono.fecha_inicio + 'T12:00:00').toLocaleDateString('es-ES')}`
+      : ''
     return {
-      concepto: `${nombre} · ${bono.sesiones_totales} sesiones${cad}`,
+      concepto: `${nombre} · ${bono.sesiones_totales} sesiones${desde}${cad}`,
       bono_id: bono?.id ?? null,
       cantidad: 1,
       total: precio,

@@ -220,16 +220,22 @@ async function individualidad(bonoIds: string[]): Promise<Map<string, boolean>> 
  * el resto de una serie se quedaba fuera aunque hubiera otro bono. Ni desactivados.
  */
 export async function bonosDisponibles(pacienteId: string, individual: boolean) {
+  return (await bonosDeSuClase(pacienteId, individual)).filter(b => b.libres > 0)
+}
+
+/** Todos sus bonos de sesiones activos de esa clase (llenos incluidos), del más antiguo al más nuevo. */
+async function bonosDeSuClase(pacienteId: string, individual: boolean) {
+  type B = { bonoId: string, libres: number, caduca: string | null, inicio: string }
   const { data } = await supabase.from('v_bonos_sesiones')
-    .select('bono_id, libres, caduca, fecha_inicio').eq('paciente_id', pacienteId).gt('libres', 0)
+    .select('bono_id, libres, caduca, fecha_inicio').eq('paciente_id', pacienteId)
   const ids = (data || []).map((b: any) => b.bono_id)
-  if (!ids.length) return [] as { bonoId: string, libres: number, caduca: string | null }[]
+  if (!ids.length) return [] as B[]
   const [{ data: act }, ind] = await Promise.all([supabase.from('bonos').select('id,activo,created_at').in('id', ids), individualidad(ids)])
   const info = new Map((act || []).map((b: any) => [b.id, b]))
   return (data || []).filter((b: any) => info.get(b.bono_id)?.activo && (ind.get(b.bono_id) ?? false) === individual)
     .sort((a: any, b: any) => String(a.fecha_inicio || '').localeCompare(String(b.fecha_inicio || ''))
       || String(info.get(a.bono_id)?.created_at || '').localeCompare(String(info.get(b.bono_id)?.created_at || '')))
-    .map((b: any) => ({ bonoId: b.bono_id as string, libres: Number(b.libres) || 0, caduca: (b.caduca || null) as string | null }))
+    .map((b: any): B => ({ bonoId: b.bono_id, libres: Number(b.libres) || 0, caduca: b.caduca || null, inicio: b.fecha_inicio || '' }))
 }
 
 /**
@@ -238,12 +244,20 @@ export async function bonosDisponibles(pacienteId: string, individual: boolean) 
  * Devuelve el bono de cada fecha (null = sin bono) y cuántas se quedan fuera.
  */
 export async function repartirEnBonos(pacienteId: string, fechas: string[], individual: boolean) {
-  const lista = await bonosDisponibles(pacienteId, individual)
+  const todos = await bonosDeSuClase(pacienteId, individual)
+  const lista = todos.filter(b => b.libres > 0)
   const quedan = lista.map(b => b.libres)
   const orden = fechas.map((f, i) => ({ f, i })).sort((a, b) => a.f.localeCompare(b.f))
   const bono: (string | null)[] = fechas.map(() => null)
   for (const { f, i } of orden) {
-    const k = lista.findIndex((b, j) => quedan[j] > 0 && (!b.caduca || b.caduca >= f))
+    /* NUNCA A UN BONO ANTERIOR SI YA EMPEZÓ OTRO MÁS NUEVO (Carlos Estonllo, 24 dic): al
+       volver a poner su cita del 4 de diciembre, cayó en el bono de noviembre porque le
+       quedaba una libre, aunque el de diciembre empezaba ese mismo día. Cuenta el inicio
+       de TODOS sus bonos, también los llenos. Y un bono que aún no ha empezado no coge
+       citas de antes de su inicio. */
+    const vigente = todos.filter(b => b.inicio && b.inicio <= f).reduce((m, b) => b.inicio > m ? b.inicio : m, '')
+    const k = lista.findIndex((b, j) => quedan[j] > 0 && (!b.caduca || b.caduca >= f)
+      && (!b.inicio || b.inicio <= f) && (!vigente || !b.inicio || b.inicio >= vigente))
     if (k >= 0) { bono[i] = lista[k].bonoId; quedan[k]-- }
   }
   return { bono, sinBono: lista.length ? bono.filter(x => !x).length : 0 }
@@ -331,12 +345,16 @@ export async function engancharCitas(bonoId: string) {
   if (hueco <= 0) return { ok: true as const, enganchadas: 0 }
 
   const individual = (await individualidad([bonoId])).get(bonoId) ?? false
+  // Hasta donde empieza su siguiente bono: lo de después ya es de ese.
+  const siguiente = (await bonosDeSuClase(b.paciente_id, individual))
+    .filter(x => x.bonoId !== bonoId && x.inicio > b.fecha_inicio).map(x => x.inicio).sort()[0] || null
   const consulta = () => {
     let q = supabase.from('citas').select('id,tipo,duracion_min')
       .eq('paciente_id', b.paciente_id).is('bono_id', null)
       .in('estado', [...ESTADOS_QUE_GASTAN, ESTADO_RESERVA])
       .gte('fecha', b.fecha_inicio)
     if (b.caduca) q = q.lte('fecha', b.caduca)
+    if (siguiente) q = q.lt('fecha', siguiente)
     return q
   }
   // Pareja (lib/parejaBono): las de clase suelta o con la recámara no se cogen.
@@ -366,22 +384,40 @@ export async function engancharCitas(bonoId: string) {
  * a la que le toque. Es para avisar en la agenda de que toca renovar.
  */
 export async function ultimasDeBono(citas: { id: string, bono_id?: string | null }[]): Promise<Set<string>> {
+  const pos = await posicionesDeBono(citas)
+  return new Set(Array.from(pos.entries()).filter(([, p]) => p.ultima).map(([id]) => id))
+}
+
+/** Qué número de su bono es cada cita: «2/4», y si ese bono está pagado. */
+export type PosBono = { n: number, total: number, ultima: boolean, pagado: boolean }
+export const textoPos = (p: PosBono) => `${numSes(p.n)}/${numSes(p.total)}`
+
+/**
+ * EL NÚMERO DE CADA CITA DENTRO DE SU BONO (1/4, 2/4…), para la agenda y el taller.
+ * Se cuenta al vuelo por fecha y hora entre las que gastan o están reservadas: si una se
+ * cancela, las de detrás se renumeran solas. El pagado sale del cobro (v_bonos_pago), no
+ * de `estado_pago`: un bono empieza a gastarse aunque se pague días después.
+ */
+export async function posicionesDeBono(citas: { id: string, bono_id?: string | null }[]): Promise<Map<string, PosBono>> {
   const ids = Array.from(new Set(citas.map(c => c.bono_id).filter(Boolean))) as string[]
-  const out = new Set<string>()
+  const out = new Map<string, PosBono>()
   for (let i = 0; i < ids.length; i += 100) {
     const lote = ids.slice(i, i + 100)
-    const [{ data: bs }, { data: cs }] = await Promise.all([
+    const [{ data: bs }, { data: cs }, { data: pg }] = await Promise.all([
       supabase.from('v_bonos_sesiones').select('*').in('bono_id', lote),
       supabase.from('citas').select('id,bono_id,duracion_min').in('bono_id', lote)
         .in('estado', [...ESTADOS_QUE_GASTAN, ESTADO_RESERVA]).order('fecha').order('hora').order('id'),
+      supabase.from('v_bonos_pago').select('bono_id,pagado').in('bono_id', lote),
     ])
+    const pagado = new Map((pg || []).map((r: any) => [r.bono_id, !!r.pagado]))
     for (const b of (bs || []) as any[]) {
       if (!b.sesiones_totales) continue
-      // La cita con la que se llega al total (con lo que gasta cada una).
-      let acum = 0
+      let acum = 0, marcada = false
       for (const c of (cs || []).filter((c: any) => c.bono_id === b.bono_id)) {
         acum += gastoCita((c as any).duracion_min, b.gasto_por_duracion)
-        if (acum >= b.sesiones_totales - 1e-6) { out.add((c as any).id); break }
+        const ultima = !marcada && acum >= b.sesiones_totales - 1e-6
+        if (ultima) marcada = true
+        out.set((c as any).id, { n: acum, total: Number(b.sesiones_totales), ultima, pagado: pagado.get(b.bono_id) ?? false })
       }
     }
   }
@@ -474,7 +510,7 @@ export async function cambiarInicioBono(bonoId: string, fecha: string) {
  * Nace 'pendiente': renovar no es cobrar. Quien llama abre el cobro después, y
  * la factura sale de ahí y solo de ahí.
  */
-export async function renovarBonoSesiones(bonoViejo: { bono_id: string, paciente_id: string, tipo: string }) {
+export async function renovarBonoSesiones(bonoViejo: { bono_id: string, paciente_id: string, tipo: string }, inicio?: string | null) {
   const { data: tipo, error: errTipo } = await supabase
     .from('bonos_tipos').select('*').eq('id', bonoViejo.tipo).maybeSingle()
   if (errTipo) return { ok: false as const, error: errTipo.message }
@@ -488,6 +524,9 @@ export async function renovarBonoSesiones(bonoViejo: { bono_id: string, paciente
 
   const hoy = new Date()
   const hoyStr = aISO(hoy)
+  /* EMPIEZA EN UNA CLASE, NO EL DÍA QUE SE PAGA. Por defecto hoy; si se renueva antes
+     de tiempo (pagó hoy y el bono empieza en su próxima clase), la fecha de esa clase. */
+  const desde = inicio || hoyStr
   const { data: nuevo, error } = await supabase.from('bonos').insert({
     paciente_id: bonoViejo.paciente_id,
     tipo: bonoViejo.tipo,
@@ -495,10 +534,10 @@ export async function renovarBonoSesiones(bonoViejo: { bono_id: string, paciente
     estado_pago: 'pendiente',
     mes: hoy.getMonth() + 1,
     anio: hoy.getFullYear(),
-    fecha_inicio: hoyStr,
+    fecha_inicio: desde,
     activo: true,
     sesiones_totales: tipo.sesiones,
-    caduca: caducidadDesde(hoyStr, tipo.caduca_meses),
+    caduca: caducidadDesde(desde, tipo.caduca_meses),
     descuento_tipo: viejo?.descuento_tipo ?? null,
     descuento_valor: viejo?.descuento_valor ?? null,
     descuento_motivo: viejo?.descuento_motivo ?? null,
@@ -511,9 +550,21 @@ export async function renovarBonoSesiones(bonoViejo: { bono_id: string, paciente
     paciente_id: bonoViejo.paciente_id,
     tipo: 'cambio_bono',
     titulo: `Bono renovado: ${tipo.nombre}`,
-    descripcion: `${tipo.sesiones} sesiones. Pendiente de cobro.`,
+    descripcion: `${tipo.sesiones} sesiones desde el ${fechaCorta(desde)}. Pendiente de cobro.`,
     fecha: hoyStr,
   })
 
   return { ok: true as const, bono: nuevo }
+}
+
+/**
+ * Su próxima cita que aún no está en ningún bono (desde hoy). Es donde empezaría un
+ * bono renovado por adelantado: «empieza hoy» o «empieza en su próxima clase».
+ */
+export async function proximaSinBono(pacienteId: string, individual: boolean): Promise<string | null> {
+  const { data } = await supabase.from('citas').select('fecha,tipo')
+    .eq('paciente_id', pacienteId).is('bono_id', null).eq('estado', ESTADO_RESERVA)
+    .gte('fecha', aISO(new Date())).order('fecha').order('hora').limit(30)
+  const c = (data || []).find((c: any) => esCitaIndividual(c.tipo) === individual)
+  return c ? (c as any).fecha : null
 }

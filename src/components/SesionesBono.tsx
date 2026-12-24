@@ -4,7 +4,8 @@ import { Ic } from '@/lib/icons'
 import { supabase } from '@/lib/supabase'
 import { numSes,
   type BonoSesiones, estadoDe, LBL_ESTADO, COLOR_ESTADO, resumenDe, UMBRAL_POCAS, bonosDe,
-  ESTADOS_QUE_GASTAN, ESTADO_RESERVA, cambiarInicioBono, quitarCitaDeBono, ponerCitaEnBono, citasSinBono } from '@/lib/bonoSesiones'
+  ESTADOS_QUE_GASTAN, ESTADO_RESERVA, cambiarInicioBono, quitarCitaDeBono, ponerCitaEnBono, citasSinBono, proximaSinBono, esBonoIndividual } from '@/lib/bonoSesiones'
+import { aISO } from '@/lib/fechas'
 
 // Cuántas sesiones le quedan de un bono. Se pinta donde haga falta: la ficha del
 // paciente, la lista y el panel de la agenda.
@@ -18,7 +19,7 @@ export default function SesionesBono({ bono, nombre, compacto, plegado, onRenova
   nombre?: string
   compacto?: boolean
   /** Renovar: crea otro bono igual y abre el cobro. Solo aparece si se acabó. */
-  onRenovar?: (bono: BonoSesiones) => void
+  onRenovar?: (bono: BonoSesiones, inicio?: string | null) => void
   /**
    * Retirar el bono. Solo si no está cobrado; lo comprueba `quitarBono`.
    *
@@ -35,6 +36,8 @@ export default function SesionesBono({ bono, nombre, compacto, plegado, onRenova
 }) {
   const [abiertoPlegado, setAbiertoPlegado] = useState(false)
   const [cambiandoInicio, setCambiandoInicio] = useState(false)
+  const [eligiendoInicio, setEligiendoInicio] = useState<string | null>(null)
+  const [fechaPago, setFechaPago] = useState<string | null>(null)
   async function nuevoInicio(f: string) {
     if (!f || f === bono.fecha_inicio) { setCambiandoInicio(false); return }
     const r = await cambiarInicioBono(bono.bono_id, f)
@@ -82,13 +85,14 @@ export default function SesionesBono({ bono, nombre, compacto, plegado, onRenova
       const [c, vp, bo] = await Promise.all([
         supabase.from('citas').select('id,fecha,estado').eq('bono_id', bono.bono_id)
           .in('estado', [...ESTADOS_QUE_GASTAN, ESTADO_RESERVA]).order('fecha'),
-        supabase.from('v_bonos_pago').select('pagado').eq('bono_id', bono.bono_id).maybeSingle(),
+        supabase.from('v_bonos_pago').select('pagado,fecha_cobro').eq('bono_id', bono.bono_id).maybeSingle(),
         supabase.from('bonos').select('estado_pago').eq('id', bono.bono_id).maybeSingle(),
       ])
       if (!vivo) return
       setCitas((c.data || []) as any)
       // Igual que la cuota: cobrado lo dice el cobro, impago lo marca uno a mano.
       setPago(vp.data?.pagado ? 'cobrado' : bo.data?.estado_pago === 'impago' ? 'impago' : 'pendiente')
+      setFechaPago(vp.data?.pagado ? (vp.data as any).fecha_cobro || null : null)
     })()
     return () => { vivo = false }
     // Con lo gastado y el inicio en las dependencias: al cambiar cuándo empezó, el
@@ -176,7 +180,8 @@ export default function SesionesBono({ bono, nombre, compacto, plegado, onRenova
         {pago && (
           <span style={{fontSize:11,padding:'2px 10px',borderRadius:99,whiteSpace:'nowrap',
                         background:PILL[pago][1],color:PILL[pago][2],border:`1px solid ${PILL[pago][2]}55`}}>
-            {PILL[pago][0]}
+            {/* El inicio y el pago son dos fechas: «Pagado el 11 dic» aunque empezara el 4. */}
+            {pago === 'cobrado' && fechaPago ? `Pagado el ${fechaCorta(fechaPago)}` : PILL[pago][0]}
           </span>
         )}
       </div>
@@ -240,11 +245,28 @@ export default function SesionesBono({ bono, nombre, compacto, plegado, onRenova
 
       {/* El boton va donde esta el aviso: el momento de renovar es este. Tambien
           sale con "pocas", para renovar ANTES de quedarse a cero. */}
-      {onRenovar && estado !== 'ok' && (
-        <button className="btn btn-p btn-sm" style={{marginTop:8,width:'100%'}} onClick={()=>onRenovar(bono)}>
+      {onRenovar && estado !== 'ok' && (eligiendoInicio === null ? (
+        <button className="btn btn-p btn-sm" style={{marginTop:8,width:'100%'}} onClick={async ()=>{
+          // ¿CUÁNDO EMPIEZA? Si ya tiene puesta su próxima clase sin bono, se pregunta:
+          // hoy, o esa clase (paga hoy por adelantado y el bono empieza allí).
+          const prox = await proximaSinBono(bono.paciente_id, esBonoIndividual({ id: bono.tipo, nombre }))
+          if (!prox || prox <= aISO(new Date())) { onRenovar(bono); return }
+          setEligiendoInicio(prox)
+        }}>
           <Ic name="euro" size={12}/> Renovar y cobrar
         </button>
-      )}
+      ) : (
+        <div style={{marginTop:8}}>
+          <div style={{fontSize:12,color:'var(--n)',marginBottom:6}}>¿Cuándo empieza el bono nuevo?</div>
+          <div style={{display:'flex',gap:6,flexWrap:'wrap'}}>
+            <button className="btn btn-p btn-sm" style={{flex:1}} onClick={()=>{ const f = eligiendoInicio; setEligiendoInicio(null); onRenovar(bono, f) }}>
+              En su próxima clase ({fechaCorta(eligiendoInicio)})
+            </button>
+            <button className="btn btn-s btn-sm" style={{flex:1}} onClick={()=>{ setEligiendoInicio(null); onRenovar(bono, aISO(new Date())) }}>Hoy</button>
+            <button className="btn btn-t btn-sm" onClick={()=>setEligiendoInicio(null)}>Cancelar</button>
+          </div>
+        </div>
+      ))}
 
       {/* RETIRAR. Antes era el boton mas grande de la tarjeta y es lo que menos se
           usa; ahora es un enlace en el pie. Pide confirmacion en el sitio y, si el

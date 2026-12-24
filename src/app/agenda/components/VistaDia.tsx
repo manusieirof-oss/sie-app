@@ -1,4 +1,5 @@
 'use client'
+import { textoPos } from '@/lib/bonoSesiones'
 import { COLOR_REVAL, estadoReval, textoReval } from '@/lib/revaloracion'
 import PuntoReval from '@/components/PuntoReval'
 import { useRouter } from 'next/navigation'
@@ -195,7 +196,10 @@ export default function VistaDia({ fecha, hoy, fechaDisplay, citas, totalPersona
         {lente!=='normal' && datoLente(c)}
         {/* ACTUALMENTE: el triangulito, y al pasar, qué le pasa y cuánto lleva. */}
         {lente==='normal' && tieneAlerta&&<span style={{display:'inline-flex',color:'var(--red)',flexShrink:0}} title={tituloActualmente(alertasPaciente, c.paciente_id)}><Ic name="alerta" size={13}/></span>}
-        {c._ultimaBono&&<span className="ag-tag" style={{background:'var(--ambl)',color:'#8A6410'}} title="Gasta la última sesión de su bono: toca renovar">última</span>}
+        {/* SU NÚMERO EN EL BONO: 1/4, 2/4… En ámbar si el bono está sin pagar o si es la última. */}
+        {c._posBono&&<span className="ag-tag" style={(!c._posBono.pagado||c._ultimaBono)?{background:'var(--ambl)',color:'#8A6410'}:{background:'var(--gl)',color:'var(--gd)'}}
+          title={`Sesión ${textoPos(c._posBono)} de su bono${c._posBono.pagado?'':' · bono sin pagar'}${c._ultimaBono?' · la última: toca renovar':''}`}>
+          {textoPos(c._posBono)}{!c._posBono.pagado?' · sin pagar':''}{c._ultimaBono?' · última':''}</span>}
         {/* Solo al pasar el ratón (en tablet, siempre: ver .ag-acc en globals.css). */}
         <span className="ag-acc">
           {accion('Entrenamiento','entreno',()=>abrirEntrenoCita&&abrirEntrenoCita(c))}

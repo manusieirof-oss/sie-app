@@ -1,4 +1,5 @@
 'use client'
+import { textoPos } from '@/lib/bonoSesiones'
 import PuntoReval from '@/components/PuntoReval'
 import { colorHueco } from '@/lib/semaforoAgenda'
 import { tituloActualmente } from '@/lib/actualmente'
@@ -88,7 +89,9 @@ export default function VistaSemana({ fecha, hoy, citas, getFechasSemana, setFec
             <span className="ag-punto" style={{background:colorTipo(c.tipo),width:6,height:6}}/>
             <span className="sem-nom">{getNombreCorto(c)}</span>{/valora/i.test(c.tipo||'')&&<span title="Cita de valoración" style={{flexShrink:0,fontSize:9,fontWeight:600,padding:'0 4px',borderRadius:4,background:'#2E3A46',color:'#fff'}}>VAL</span>}<PuntoReval fecha={c.pacientes?.proxima_revaloracion} pendiente={c.pacientes?.reval_pendiente}/>
             {alertasPaciente.some((a:any)=>a.paciente_id===c.paciente_id)&&<span style={{display:'inline-flex',color:'var(--red)',flexShrink:0}} title={tituloActualmente(alertasPaciente, c.paciente_id)}><Ic name="alerta" size={10}/></span>}
-            {c._ultimaBono&&<span title="Gasta la última sesión de su bono: toca renovar" className="sem-ult">últ.</span>}
+            {c._posBono&&<span title={`Sesión ${textoPos(c._posBono)} de su bono${c._posBono.pagado?'':' · bono sin pagar'}${c._ultimaBono?' · la última: toca renovar':''}`}
+              style={{flexShrink:0,fontSize:9,fontWeight:600,padding:'0 4px',borderRadius:4,...((!c._posBono.pagado||c._ultimaBono)?{background:'var(--ambl)',color:'#8A6410'}:{background:'var(--gl)',color:'var(--gd)'})}}>
+              {textoPos(c._posBono)}</span>}
           </div>
         ))}
         {/* Apuntar a alguien más en esta misma clase. Antes solo se podía desde un hueco

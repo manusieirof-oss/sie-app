@@ -1,3 +1,4 @@
+import { posicionesDeBono, type PosBono } from './bonoSesiones'
 import { supabase } from './supabase'
 import { fechasReval, pendientesReval } from './revaloracion'
 import { soloVigentes } from './linaje'
@@ -29,6 +30,8 @@ import { soloVigentes } from './linaje'
 
 export type PacienteDelDia = {
   citaId: string
+  /** Su número dentro del bono (2/4) y si el bono está pagado. null si no va con bono. */
+  posBono?: PosBono | null
   pacienteId: string
   nombre: string
   hora: string
@@ -129,7 +132,7 @@ export async function pacientesDelDia(fecha: string, sala?: string, hora?: strin
   if (!fecha) return []
 
   let q = supabase.from('citas')
-    .select('id,fecha,hora,duracion_min,sala,tipo,estado,notas,ajustes,paciente_id, pacientes(id,nombre,apellidos,nombre_clinica,sexo,fecha_nacimiento,foto_url,momento,momento_desde,momento_hasta,momento_cosas), sesiones:sesion_id(*)')
+    .select('id,fecha,hora,duracion_min,sala,tipo,estado,notas,ajustes,paciente_id,bono_id, pacientes(id,nombre,apellidos,nombre_clinica,sexo,fecha_nacimiento,foto_url,momento,momento_desde,momento_hasta,momento_cosas), sesiones:sesion_id(*)')
     .eq('fecha', fecha)
     .neq('estado', 'cancelada')
     .not('paciente_id', 'is', null)
@@ -160,6 +163,8 @@ export async function pacientesDelDia(fecha: string, sala?: string, hora?: strin
   ;(todas || []).forEach((s: any) => { (porPaciente[s.paciente_id] ||= []).push(s) })
   // PRÓXIMA REVALORACIÓN: para el puntito rojo junto al nombre (lib/revaloracion).
   const rev = await fechasReval(supabase, ids as string[])
+  // Su número en el bono («2/4») y si está pagado. Si falla, no sale y ya.
+  const posBono = await posicionesDeBono(delDia).catch(() => new Map<string, PosBono>())
 
   return delDia.map((c: any) => {
     const suyas = porPaciente[c.paciente_id] || []
@@ -173,6 +178,7 @@ export async function pacientesDelDia(fecha: string, sala?: string, hora?: strin
     return {
       citaId: c.id,
       pacienteId: c.paciente_id,
+      posBono: posBono.get(c.id) || null,
       nombre: nombreDe(p),
       hora: (c.hora || '').slice(0, 5),
       duracion: Number(c.duracion_min) || 50,

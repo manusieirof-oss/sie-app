@@ -552,7 +552,7 @@ export default function ModoClase({ solo }: { solo?: SoloTaller } = {}) {
         /* SALVO SI LE HAN CAMBIADO LA SESIÓN (desde la ficha, el calendario u otra tablet):
            entonces se rehace con la nueva. Antes se quedaba con la de antes (o sin sesión)
            y había que recargar la página para verla. */
-        if (ya && (ya.sesionId || '') === (d.sesion?.id || '')) return ({ ...ya, estado: d.estado, sala: d.sala, hora: d.hora, duracion: d.duracion, citaId: d.citaId, pulsometro: !!(d.sesion as any)?.pulsometro })
+        if (ya && (ya.sesionId || '') === (d.sesion?.id || '')) return ({ ...ya, estado: d.estado, sala: d.sala, hora: d.hora, duracion: d.duracion, citaId: d.citaId, posBono: d.posBono || null, pulsometro: !!(d.sesion as any)?.pulsometro })
         // La sesión de hoy es el plan CON lo ajustado para este día. Lo preparado
         // semanas antes tiene que llegar a la sala solo; si hubiera que acordarse
         // de mirarlo, no serviría de nada haberlo preparado.
@@ -572,7 +572,7 @@ export default function ModoClase({ solo }: { solo?: SoloTaller } = {}) {
           sesionId: d.sesion?.id || '',
           sesiones: d.disponibles,
           datos, cargado: !!d.sesion, finalizado: false,
-          citaId: d.citaId, estado: d.estado, hora: d.hora, duracion: d.duracion, sala: d.sala,
+          citaId: d.citaId, posBono: d.posBono || null, estado: d.estado, hora: d.hora, duracion: d.duracion, sala: d.sala,
           origen: d.origen, sesionVieja: d.sesionVieja,
           // Su sesión pide pulsómetro (se marca al hacerla, en el editor).
           pulsometro: !!(d.sesion as any)?.pulsometro,

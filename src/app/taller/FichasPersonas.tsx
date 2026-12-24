@@ -1,4 +1,5 @@
 'use client'
+import { textoPos } from '@/lib/bonoSesiones'
 import PuntoReval from '@/components/PuntoReval'
 import ChipPulso, { NombrePulso } from '@/components/ChipPulso'
 import CaraPaciente from '@/components/CaraPaciente'
@@ -115,6 +116,10 @@ export default function FichasPersonas(p: any) {
               {!s.sesionId&&<span style={{fontSize:8,opacity:.9}} title="Sin sesión">◦</span>}
               <span style={{fontSize:12.5,fontWeight:500,textDecoration:s.estado==='falta'?'line-through':'none',opacity:s.estado==='falta'?.55:1}}>{nombreCorto(s.paciente)}</span>
               <PuntoReval fecha={s.paciente?.proxima_revaloracion} pendiente={s.paciente?.reval_pendiente}/>
+              {/* SU NÚMERO EN EL BONO (2/4). En ámbar si está sin pagar o es la última. */}
+              {s.posBono&&<span title={`Sesión ${textoPos(s.posBono)} de su bono${s.posBono.pagado?'':' · bono sin pagar'}${s.posBono.ultima?' · la última: toca renovar':''}`}
+                style={{fontSize:9,fontWeight:600,padding:'1px 5px',borderRadius:99,...((!s.posBono.pagado||s.posBono.ultima)?{background:'var(--ambl)',color:'#8A6410'}:{background:'rgba(90,150,158,.18)',color:'inherit'})}}>
+                {textoPos(s.posBono)}{!s.posBono.pagado?' · sin pagar':''}</span>}
               {!s.finalizado&&progreso(s)&&<span style={{fontSize:8,opacity:.8}}>{progreso(s)}</span>}
               <ChipPulso pid={s.paciente?.id}/>
               {/* Su sesión pide pulsómetro: un corazón pequeño, para ponérselo al llegar. */}

@@ -25,7 +25,7 @@ import ModalTareas from './components/ModalTareas'
 import AvisoTareas, { esAvisoEquipo } from './components/AvisoTareas'
 import { crearCita as crearUnaCita, crearCitas, crearCitasPlan, planDeFechas, planDeFechasAlterno, finDePeriodo, type Periodo } from '@/lib/citas'
 import { useRouter } from 'next/navigation'
-import { ultimasDeBono } from '@/lib/bonoSesiones'
+import { posicionesDeBono } from '@/lib/bonoSesiones'
 import { hoyISO } from '@/lib/fechas'
 import { porRecuperar } from '@/lib/recuperaciones'
 import { pacientesAgendables } from '@/lib/estadosPaciente'
@@ -199,8 +199,9 @@ export default function AgendaPage() {
       if (pagina.length < TAM_PAGINA) break
     }
     // LA ÚLTIMA SESIÓN DEL BONO, marcada: es la que dice que toca renovar.
-    const ultimas = await ultimasDeBono(todas)
-    todas.forEach(c => { c._ultimaBono = ultimas.has(c.id) })
+    // Y EL NÚMERO DE CADA CITA EN SU BONO («2/4») y si está pagado (Manu, 24 dic).
+    const pos = await posicionesDeBono(todas)
+    todas.forEach(c => { const p = pos.get(c.id); c._ultimaBono = !!p?.ultima; c._posBono = p || null })
     /* LA FASE DEL CICLO de cada cita (por su sesión): «F1, F2…» del color del ciclo, en
        pequeño junto a la sesión. Si falla (o no hay ciclos), no sale nada. */
     const sids = Array.from(new Set(todas.map(c => c.sesion_id).filter(Boolean)))
