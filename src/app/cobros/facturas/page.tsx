@@ -40,7 +40,11 @@ export default function FacturasPage() {
   const [aviso, setAviso] = useState<string|null>(null)
 
   const hoy = new Date()
+  // mes 0 = TODAS, sin limite de fechas (para ver el historico de un paciente).
   const [mes, setMes] = useState(hoy.getMonth()+1)
+  // Facturas de UN paciente (viene de su ficha: /cobros/facturas?paciente=<id>).
+  const [paciente, setPaciente] = useState<{ id: string, nombre: string } | null>(null)
+  const [pacLeido, setPacLeido] = useState(false)
   const [anio] = useState(hoy.getFullYear())
   const [busca, setBusca] = useState('')
   // Filtro por forma de pago, para contar una sola vía de golpe.
@@ -52,7 +56,15 @@ export default function FacturasPage() {
   const [aOtro, setAOtro] = useState<any>(null)
 
   useEffect(() => { verificar() }, [])
-  useEffect(() => { if (autorizado) cargar() }, [autorizado, mes])
+  useEffect(() => {
+    const pid = new URLSearchParams(window.location.search).get('paciente')
+    if (!pid) { setPacLeido(true); return }
+    supabase.from('pacientes').select('id,nombre,apellidos').eq('id', pid).maybeSingle().then(({ data }) => {
+      if (data) { setPaciente({ id: data.id, nombre: `${data.nombre || ''} ${data.apellidos || ''}`.trim() }); setMes(0) }
+      setPacLeido(true)
+    })
+  }, [])
+  useEffect(() => { if (autorizado && pacLeido) cargar() }, [autorizado, mes, paciente, pacLeido])
 
   async function verificar() {
     const { data: { user } } = await supabase.auth.getUser()
@@ -68,10 +80,12 @@ export default function FacturasPage() {
     setCargando(true); setFallo(null)
     // Ver lib/fechas: calcular el fin de mes con toISOString devolvía el día 30
     // en agosto, y una factura emitida el 31 no aparecía en ninguna parte.
-    const { desde, hasta } = rangoDeMes(anio, mes)
-    const { data, error } = await supabase.from('facturas')
-      .select('*, cobros(paciente_id, forma_pago, pacientes(nombre,apellidos))')
-      .gte('fecha_expedicion', desde).lte('fecha_expedicion', hasta)
+    // Con paciente, el cobro va con !inner para filtrar por el en la consulta.
+    let q = supabase.from('facturas')
+      .select(paciente ? '*, cobros!inner(paciente_id, forma_pago, pacientes(nombre,apellidos))' : '*, cobros(paciente_id, forma_pago, pacientes(nombre,apellidos))')
+    if (mes > 0) { const { desde, hasta } = rangoDeMes(anio, mes); q = q.gte('fecha_expedicion', desde).lte('fecha_expedicion', hasta) }
+    if (paciente) q = q.eq('cobros.paciente_id', paciente.id)
+    const { data, error } = await q
       .order('fecha_expedicion', { ascending: false }).order('numero', { ascending: false })
     if (error) setFallo(`No se han podido leer las facturas: ${error.message}`)
     setFacturas(data || [])
@@ -159,8 +173,16 @@ export default function FacturasPage() {
       <div style={{display:'flex',alignItems:'center',gap:10,marginBottom:14,flexWrap:'wrap'}}>
         <Link href="/cobros" className="btn btn-s btn-sm" style={{textDecoration:'none'}}>← Cobros</Link>
         <select className="input" style={{width:'auto',padding:'6px 10px'}} value={mes} onChange={e=>setMes(Number(e.target.value))}>
+          <option value={0}>Todas las fechas</option>
           {MESES.map((m,i)=><option key={m} value={i+1}>{m} {anio}</option>)}
         </select>
+        {paciente && (
+          <span style={{display:'inline-flex',alignItems:'center',gap:6,background:'var(--n)',color:'#fff',borderRadius:99,padding:'5px 6px 5px 12px',fontSize:12}}>
+            {paciente.nombre}
+            <button onClick={()=>{ setPaciente(null); window.history.replaceState(null,'','/cobros/facturas') }} title="Ver las de todos"
+              style={{border:0,background:'rgba(255,255,255,.18)',color:'#fff',borderRadius:99,width:20,height:20,cursor:'pointer',lineHeight:1}}>×</button>
+          </span>
+        )}
         <input className="input" style={{width:220}} placeholder="Buscar por paciente o número..." value={busca} onChange={e=>setBusca(e.target.value)}/>
         <select className="input" style={{width:'auto',padding:'6px 10px'}} value={pago} onChange={e=>setPago(e.target.value)}>
           <option value="todas">Todas las formas de pago</option>
@@ -213,7 +235,7 @@ export default function FacturasPage() {
         <div style={{fontSize:11,color:'var(--grl)',padding:20}}>Cargando...</div>
       ) : filtradas.length === 0 ? (
         <div style={{fontSize:11,color:'var(--grl)',padding:24,textAlign:'center'}}>
-          No hay facturas emitidas en {MESES[mes-1].toLowerCase()}.
+          {paciente ? `No hay facturas de ${paciente.nombre}${mes>0 ? ` en ${MESES[mes-1].toLowerCase()}` : ''}.` : mes>0 ? `No hay facturas emitidas en ${MESES[mes-1].toLowerCase()}.` : 'No hay facturas emitidas.'}
         </div>
       ) : filtradas.map(f => {
         const p = f.cobros?.pacientes

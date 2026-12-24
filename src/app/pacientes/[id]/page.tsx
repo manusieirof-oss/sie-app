@@ -982,6 +982,13 @@ export default function FichaPacientePage() {
               title="Bono y cuota (Entrenamiento › Datos de entrenamiento)">
               <Ic name="finanzas" size={11}/> {bono ? `${bonoLabel?.[bono.tipo] || bono.tipo}${cobrado ? ' · pagado' : bono?.estado_pago === 'impago' ? ' · impago' : ' · pendiente'}` : bonosSesiones.length ? `Bono de sesiones` : 'Sin bono'}
             </span>
+            {/* TODAS SUS FACTURAS, de siempre, en la pantalla de facturas filtrada por el. */}
+            {puede('cobros') && (
+              <span className="pat-tag" style={{background:'rgba(255,255,255,.12)',color:'#fff',cursor:'pointer'}}
+                onClick={()=>router.push(`/cobros/facturas?paciente=${id}`)} title="Todas sus facturas">
+                <Ic name="finanzas" size={11}/> Facturas
+              </span>
+            )}
           </div>
         </div>
 
