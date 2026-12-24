@@ -5,6 +5,7 @@ import { Ic } from '@/lib/icons'
 import { traerTodo } from '@/lib/paginar'
 import { textoSegundos } from '@/lib/trabajo'
 import { useConfigTrabajo } from '@/components/TrabajoEjercicio'
+import { CUENTAS, type Cuenta } from '@/lib/trabajo'
 import { ZONAS, indices, calcularMapa, cargaSemanal, COLOR_LADO, type Registro, type Mapa } from '@/lib/mapaTrabajo'
 import { RAMPA, colorCalor } from '@/lib/rampaCalor'
 import type { MapaCalor3D } from '@/lib/anim3d/mapaCalor'
@@ -91,6 +92,8 @@ export default function MapaTrabajo({ pacienteId, programado = false, lente = 't
   const [ejs, setEjs] = useState<Record<string, any>>({})
   const [ets, setEts] = useState<any[]>([])
   const [fInt, setFInt] = useState<string[]>([])
+  // LOS CONTADORES (Manu, 24 dic): todo junto o solo carga muscular, rango o aeróbico.
+  const [fCuenta, setFCuenta] = useState<Cuenta | ''>('')
   const [fEje, setFEje] = useState<string[]>([])
   const [combinada, setCombinada] = useState(false)
   const [zona, setZona] = useState<string | null>(null)
@@ -160,7 +163,7 @@ export default function MapaTrabajo({ pacienteId, programado = false, lente = 't
     return regs.filter(r => r.fecha >= desde)
   }, [regs, periodo, programado, ahora, desdeFijo])
   const medida = lente === 'tiempo' ? 'tiempo' as const : lente === 'reps' ? 'reps' as const : undefined
-  const m = useMemo(() => calcularMapa(enPeriodo, ejs, idx, cfg, { int: fInt, eje: fEje, combinada, medida }), [enPeriodo, ejs, idx, cfg, fInt, fEje, combinada, medida])
+  const m = useMemo(() => calcularMapa(enPeriodo, ejs, idx, cfg, { int: fInt, eje: fEje, combinada, medida, cuenta: fCuenta }), [enPeriodo, ejs, idx, cfg, fInt, fEje, combinada, medida, fCuenta])
   const carga = useMemo(() => cargaSemanal(regs || [], ejs, cfg), [regs, ejs, cfg])
   useEffect(() => { if (onMapa && regs) onMapa(m) }, [m]) // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -335,6 +338,15 @@ export default function MapaTrabajo({ pacienteId, programado = false, lente = 't
               </div>))}</>}
           </div>}
           {regs !== null && m.total === 0 && <div style={{ fontSize: 13, color: 'var(--grl)', padding: '20px 0' }}>{ahora ? 'Aún no ha hecho nada con sus sesiones actuales' : programado ? 'Nada programado con sesión en este periodo' : 'Nada anotado en la sala en este periodo'}{fInt.length || fEje.length ? ' con estos filtros' : ''}.</div>}
+          {!Z && Object.keys(m.porCuenta).length > 0 && (
+            <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 10 }}>
+              <button type="button" className={`chip-sel ${!fCuenta ? 'on' : ''}`} onClick={() => setFCuenta('')}>Todo</button>
+              {CUENTAS.filter(c => c.id !== 'ninguno' && (m.porCuenta[c.id] || fCuenta === c.id)).map(c => (
+                <button key={c.id} type="button" title={c.ayuda} className={`chip-sel ${fCuenta === c.id ? 'on' : ''}`} onClick={() => setFCuenta(fCuenta === c.id ? '' : c.id)}
+                  style={{ borderColor: c.color, color: fCuenta === c.id ? '#fff' : c.color, background: fCuenta === c.id ? c.color : undefined }}>
+                  {c.nombre} · {textoSegundos(m.porCuenta[c.id] || 0)}</button>))}
+            </div>
+          )}
           {!Z && m.total > 0 && <>
             <div style={{ display: 'flex', gap: 18, flexWrap: 'wrap' }}>
               <Dato n={textoSegundos(m.total)} t="de trabajo"/>

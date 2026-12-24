@@ -7,7 +7,7 @@ import { Ic } from '@/lib/icons'
 import { ESTILO_DEFECTO } from '@/lib/estiloEntreno'
 import {
   CLAVE_AJUSTE, CONFIG_DEFECTO, FAMILIAS, leerConfigTrabajo, segundosSerie, segundosPorRep, textoSegundos,
-  type ConfigTrabajo, type Intensidad, type FamiliaIntensidad, DESC_INTENSIDAD, DESC_EJECUCION, DESC_LADO, type Ejecucion, ORDEN_DEFECTO, PESADAS,
+  type ConfigTrabajo, type Intensidad, type FamiliaIntensidad, DESC_INTENSIDAD, CUENTAS, cuentaDe, type Cuenta, DESC_EJECUCION, DESC_LADO, type Ejecucion, ORDEN_DEFECTO, PESADAS,
 } from '@/lib/trabajo'
 import MetodosCard from './MetodosCard'
 import MedidasTab from './MedidasTab'
@@ -107,13 +107,13 @@ export default function EntrenadorTab({ ajustes, set }: { ajustes: Record<string
         <div style={{ fontSize: 12, color: 'var(--gr)', marginBottom: 12, lineHeight: 1.5 }}>
           Para qué es el trabajo, agrupado por tipo. Repeticiones y tiempo son lo habitual de cada una: sirven para proponer la dosis y para
           reconocer la intensidad de lo que ya está hecho. <b>Recámara</b>: cuántas repeticiones deben quedar al acabar la serie (la app le dice al
-          cliente que suba o baje peso). <b>Suma carga</b>: cuenta como carga en el mapa de calor y en las sesiones automáticas; apagado, pinta la
-          zona trabajada pero no suma (un masaje).
+          cliente que suba o baje peso). <b>Cuenta como</b>: en qué contador suma en el mapa de calor: carga muscular (series), trabajo de rango (movilidad y
+          estiramientos), aeróbico (cardio) o no suma (pinta la zona, como un masaje).
         </div>
         {GRUPOS_INT.map(gr => {
           const filas = cfg.intensidades.map((x, i) => ({ x, i })).filter(({ x }) => gr.fams.includes(x.familia))
           // COLUMNAS FIJAS (Manu, 24 dic): todas las filas alineadas; la cabecera una vez por bloque.
-          const cols = '6px minmax(170px,240px) 150px 150px 96px 140px 58px 44px 30px'
+          const cols = '6px minmax(170px,240px) 150px 150px 96px 140px 140px 44px 30px'
           const cab: React.CSSProperties = { fontSize: 10.5, color: 'var(--grl)', lineHeight: 1.2 }
           return (
             <div key={gr.t} style={{ marginBottom: 16 }}>
@@ -123,7 +123,7 @@ export default function EntrenadorTab({ ajustes, set }: { ajustes: Record<string
               <div style={{ overflowX: 'auto' }}>
               <div style={{ display: 'grid', gridTemplateColumns: cols, gap: '4px 10px', alignItems: 'center', minWidth: 900 }}>
                 <span/><span style={cab}>Intensidad</span><span style={cab}>Repeticiones por serie</span><span style={cab}>Tiempo por serie (s)</span>
-                <span style={cab}>Descanso entre series (s)</span><span style={cab}>Recámara (reps que deben quedar)</span><span style={cab}>Suma carga</span><span style={cab}>Color</span><span/>
+                <span style={cab}>Descanso entre series (s)</span><span style={cab}>Recámara (reps que deben quedar)</span><span style={cab}>Cuenta como</span><span style={cab}>Color</span><span/>
                 {filas.map(({ x, i }) => {
                   const rec = CAPS_IDS.includes(x.id)
                   const usaR = x.mide?.reps ?? (x.repsMin != null || x.repsMax != null)
@@ -154,7 +154,11 @@ export default function EntrenadorTab({ ajustes, set }: { ajustes: Record<string
                         <input className="input" style={corto} value={tRir[x.id]?.rirMax ?? ''} onChange={e => ponRir(x.id, 'rirMax', e.target.value)}/>
                       </span>
                       : <span style={{ display: 'flex', gap: 3 }} title="La app solo pregunta la recámara en fuerza, hipertrofia, resistencia y potencia"><input className="input" style={gris(false)} disabled placeholder="–"/><span style={{ fontSize: 11, color: 'var(--grl)' }}>a</span><input className="input" style={gris(false)} disabled placeholder="–"/></span>}
-                    <input type="checkbox" checked={x.carga} onChange={e => updInt(i, { carga: e.target.checked })} style={{ width: 18, height: 18, justifySelf: 'center' }}/>
+                    <select className="input" style={{ fontSize: 12, padding: '4px 5px', color: CUENTAS.find(c => c.id === cuentaDe(x))?.color, fontWeight: 600 }}
+                      value={cuentaDe(x)} title={CUENTAS.find(c => c.id === cuentaDe(x))?.ayuda}
+                      onChange={e => updInt(i, { cuenta: e.target.value as Cuenta, carga: e.target.value !== 'ninguno' })}>
+                      {CUENTAS.map(c => <option key={c.id} value={c.id}>{c.nombre}</option>)}
+                    </select>
                     <input type="color" value={x.color} onChange={e => updInt(i, { color: e.target.value })} style={{ width: 34, height: 28, border: 'none', background: 'none', padding: 0 }}/>
                     <button className="btn btn-t btn-sm" title="Quitar" style={{ padding: '4px 7px' }}
                       onClick={() => { if (confirm(`¿Quitar «${x.nombre}»?`)) poner({ ...cfg, intensidades: cfg.intensidades.filter((_, j) => j !== i) }) }}><Ic name="cerrar" size={11}/></button>
@@ -172,7 +176,7 @@ export default function EntrenadorTab({ ajustes, set }: { ajustes: Record<string
               </div>
               </div>
               <button className="btn btn-t btn-sm" style={{ marginTop: 6 }}
-                onClick={() => { const id = nuevoId(); poner({ ...cfg, intensidades: [...cfg.intensidades, { id, nombre: 'Nueva', familia: gr.fams[0], carga: gr.fams[0] === 'fuerza' || gr.fams[0] === 'potencia' || gr.fams[0] === 'cardio', color: '#888888', mide: { reps: gr.fams[0] === 'fuerza' || gr.fams[0] === 'potencia', seg: !(gr.fams[0] === 'fuerza') } }] }); setDescAbierta(id) }}>+ Añadir en {gr.t.toLowerCase()}</button>
+                onClick={() => { const id = nuevoId(); poner({ ...cfg, intensidades: [...cfg.intensidades, { id, nombre: 'Nueva', familia: gr.fams[0], carga: !['respiracion', 'liberacion'].includes(gr.fams[0]), color: '#888888', mide: { reps: gr.fams[0] === 'fuerza' || gr.fams[0] === 'potencia', seg: !(gr.fams[0] === 'fuerza') } }] }); setDescAbierta(id) }}>+ Añadir en {gr.t.toLowerCase()}</button>
             </div>
           )
         })}

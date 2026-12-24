@@ -15,7 +15,7 @@
  * ejercicio.
  */
 import { categoriaDe } from '@/lib/etiquetas'
-import { intensidadPorReps, segundosSerie, type ConfigTrabajo } from '@/lib/trabajo'
+import { intensidadPorReps, segundosSerie, cuentaDe, type ConfigTrabajo, type Cuenta } from '@/lib/trabajo'
 import { trabajoDe, anatomiaDe } from '@/components/TrabajoEjercicio'
 
 /** Zonas del mapa: dónde se pintan (huesos del modelo) y qué articulaciones caen en cada una. */
@@ -66,12 +66,16 @@ export interface Mapa {
   musculosDet: Record<string, number> // CADA músculo de la biblioteca (id de etiqueta) → segundos: también los que el muñeco no tiene dibujados
   porInt: Record<string, number>
   porEje: Record<string, number>
+  /** Segundos de cada contador (carga muscular, rango, aeróbico, no suma). */
+  porCuenta: Record<string, number>
   sesiones: number
 }
 
 export interface Filtros { int: string[], eje: string[], combinada: boolean
   /** Solo las series por repeticiones o solo las que van por tiempo (vistas de la ficha). */
-  medida?: 'reps' | 'tiempo' }
+  medida?: 'reps' | 'tiempo'
+  /** Solo lo de un contador (carga muscular, rango o aeróbico). */
+  cuenta?: Cuenta | '' }
 
 /** Registro de la sala tal como se lee (registros_ejercicio). */
 export interface Registro { fecha: string, ejercicio_id: string | null, series: any[] | null, regimen?: string | null, sesion_id?: string | null, capacidad?: string | null
@@ -134,7 +138,7 @@ export const ladoNorm = (l?: string | null) => /uni/i.test(l || '') ? 'Unilatera
 export const COLOR_LADO: Record<string, string> = { Bilateral: '#5A969E', Unilateral: '#E07B39', Alterno: '#8E6FB5' }
 
 export function calcularMapa(regs: Registro[], ejercicios: Record<string, any>, idx: ReturnType<typeof indices>, cfg: ConfigTrabajo, f: Filtros): Mapa {
-  const m: Mapa = { total: 0, estimado: 0, liberacion: 0, sinAnatomia: 0, zonas: {}, musculos: {}, musculosDet: {}, porInt: {}, porEje: {}, sesiones: 0 }
+  const m: Mapa = { total: 0, estimado: 0, liberacion: 0, sinAnatomia: 0, zonas: {}, musculos: {}, musculosDet: {}, porInt: {}, porEje: {}, porCuenta: {}, sesiones: 0 }
   const ses = new Set<string>()
   for (const r of regs) {
     const ej = r.ejercicio_id ? ejercicios[r.ejercicio_id] : null
@@ -160,7 +164,10 @@ export function calcularMapa(regs: Registro[], ejercicios: Record<string, any>, 
       if (f.eje.length && !ejes.some(e => f.eje.includes(e))) continue
       const intCfg = cfg.intensidades.find(i => i.id === intId)
       if (r.sesion_id) ses.add(r.sesion_id + r.fecha)
-      if (intCfg && !intCfg.carga) { m.liberacion += seg; continue }
+      const cu = cuentaDe(intCfg)
+      suma(m.porCuenta, cu, seg)
+      if (f.cuenta && cu !== f.cuenta) continue
+      if (cu === 'ninguno') { m.liberacion += seg; continue }
       m.total += seg; if (estimado) m.estimado += seg
       suma(m.porInt, intId, seg); ejes.forEach(e => suma(m.porEje, e, seg / (ejes.length || 1)))
 
