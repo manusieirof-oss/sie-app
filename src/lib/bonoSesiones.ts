@@ -1,5 +1,6 @@
 import { supabase } from './supabase'
 import { aISO } from './fechas'
+import { parejaAlCancelar, parejaAlDescancelar } from './parejaBono'
 
 // ---------------------------------------------------------------------------
 // BONOS POR SESIONES
@@ -405,8 +406,9 @@ export async function posicionesDeBono(citas: { id: string, bono_id?: string | n
     const lote = ids.slice(i, i + 100)
     const [{ data: bs }, { data: cs }, { data: pg }] = await Promise.all([
       supabase.from('v_bonos_sesiones').select('*').in('bono_id', lote),
+      // Con las de pareja «por recuperar», que ocupan su número en el bono.
       supabase.from('citas').select('id,bono_id,duracion_min').in('bono_id', lote)
-        .in('estado', [...ESTADOS_QUE_GASTAN, ESTADO_RESERVA]).order('fecha').order('hora').order('id'),
+        .or(`estado.in.(${[...ESTADOS_QUE_GASTAN, ESTADO_RESERVA].join(',')}),pareja_decision.eq.por_recuperar`).order('fecha').order('hora').order('id'),
       supabase.from('v_bonos_pago').select('bono_id,pagado').in('bono_id', lote),
     ])
     const pagado = new Map((pg || []).map((r: any) => [r.bono_id, !!r.pagado]))
@@ -469,7 +471,13 @@ export async function citasSinBono(pacienteId: string) {
  *     fuera del bono para siempre (solo se arreglaba al volver de una pausa).
  */
 export async function bonoTrasEstado(citaId: string, estado: string) {
-  if (estado === 'cancelada') return soltarDelBono(citaId)
+  // BONO DE PAREJA: si cancela uno y el otro viene, su clase queda «por recuperar» y no
+  // corre (lib/parejaBono). Si cancelan los dos, o es individual, corre como siempre.
+  if (estado === 'cancelada') {
+    if (await parejaAlCancelar(citaId)) return
+    return soltarDelBono(citaId)
+  }
+  if (await parejaAlDescancelar(citaId)) return
   const { data: c } = await supabase.from('citas').select('bono_id,paciente_id,fecha').eq('id', citaId).maybeSingle()
   if (!c || c.bono_id) return
   await atarCitaABono(citaId, c.paciente_id, c.fecha)

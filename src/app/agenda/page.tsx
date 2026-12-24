@@ -26,6 +26,7 @@ import AvisoTareas, { esAvisoEquipo } from './components/AvisoTareas'
 import { crearCita as crearUnaCita, crearCitas, crearCitasPlan, planDeFechas, planDeFechasAlterno, finDePeriodo, type Periodo } from '@/lib/citas'
 import { useRouter } from 'next/navigation'
 import { posicionesDeBono } from '@/lib/bonoSesiones'
+import { huecosPorRecuperar, recuperarHueco } from '@/lib/parejaBono'
 import { hoyISO } from '@/lib/fechas'
 import { porRecuperar } from '@/lib/recuperaciones'
 import { pacientesAgendables } from '@/lib/estadosPaciente'
@@ -346,9 +347,24 @@ export default function AgendaPage() {
    * Devuelve la cita creada para que el modal la pinte sin recargar: si
    * desapareciera hasta volver a abrirlo, no sabrias si se ha guardado.
    */
+  /**
+   * BONO DE PAREJA: si tiene una clase «por recuperar», se pregunta si la cita nueva es
+   * para recuperarla. Si sí, va al bono de esa clase y la casilla queda hecha.
+   */
+  async function ofrecerRecuperar(pacienteId: string, citaId: string, fecha: string) {
+    const hs = await huecosPorRecuperar(pacienteId)
+    const h = hs.find(x => x.fecha < fecha) || hs[0]
+    if (!h) return
+    const f = new Date(h.fecha + 'T12:00:00').toLocaleDateString('es-ES', { day: 'numeric', month: 'long' })
+    if (!confirm(`Tiene por recuperar la clase del ${f} (bono de pareja).\n\n¿Esta cita es para recuperarla?`)) return
+    const err = await recuperarHueco(h.id, citaId)
+    if (err) alert('La cita se ha creado, pero no se ha podido poner como recuperación: ' + err)
+  }
+
   async function crearCitaSuelta(d:{fecha:string,hora:string,sala:string,tipo:string,pacienteId:string}) {
     setGuardando(true)
     const r = await crearUnaCita(d.fecha, { pacienteId: d.pacienteId, hora: d.hora, sala: d.sala, tipo: d.tipo })
+    if (r.ok) await ofrecerRecuperar(d.pacienteId, r.cita.id, d.fecha)
     setGuardando(false)
     if (!r.ok) return { ok: false as const, error: r.error }
     cargar()
@@ -400,6 +416,7 @@ export default function AgendaPage() {
     if (!nuevaCita.repetir) {
       const r = await crearUnaCita(fechaCita, datos)
       if (!r.ok) { alert('Error: '+r.error); setGuardando(false); return }
+      await ofrecerRecuperar(pid, r.cita.id, fechaCita)
       if (nuevaCita.es_recuperacion && nuevaCita.recuperacion_id) {
         // Si falla, la cita queda creada pero la falta seguiría en el banco: se avisa.
         const { error } = await supabase.from('recuperaciones').update({cita_recuperacion_id:r.cita.id}).eq('id',nuevaCita.recuperacion_id)

@@ -83,8 +83,9 @@ export default function SesionesBono({ bono, nombre, compacto, plegado, onRenova
     let vivo = true
     ;(async () => {
       const [c, vp, bo] = await Promise.all([
-        supabase.from('citas').select('id,fecha,estado').eq('bono_id', bono.bono_id)
-          .in('estado', [...ESTADOS_QUE_GASTAN, ESTADO_RESERVA]).order('fecha'),
+        // Con las de pareja «por recuperar»: ocupan su casilla (sql/app-99).
+        supabase.from('citas').select('id,fecha,estado,pareja_decision').eq('bono_id', bono.bono_id)
+          .or(`estado.in.(${[...ESTADOS_QUE_GASTAN, ESTADO_RESERVA].join(',')}),pareja_decision.eq.por_recuperar`).order('fecha'),
         supabase.from('v_bonos_pago').select('pagado,fecha_cobro').eq('bono_id', bono.bono_id).maybeSingle(),
         supabase.from('bonos').select('estado_pago').eq('id', bono.bono_id).maybeSingle(),
       ])
@@ -111,10 +112,13 @@ export default function SesionesBono({ bono, nombre, compacto, plegado, onRenova
   // Una casilla por sesion comprada: primero las gastadas, luego las citadas y
   // el resto en blanco. Asi se lee de un vistazo sin interpretar una barra.
   const hechas = citas.filter(c => (ESTADOS_QUE_GASTAN as readonly string[]).includes(c.estado))
-  const citadas = citas.filter(c => c.estado === ESTADO_RESERVA)
+  const citadas = citas.filter((c: any) => c.estado === ESTADO_RESERVA || (c.estado === 'cancelada' && c.pareja_decision === 'por_recuperar'))
   const casillas = Array.from({ length: total }, (_, i) => {
     if (i < gastadas) { const c = hechas[i]; return { tipo: 'usada', id: c?.id, fecha: c?.fecha, txt: c?.estado === 'falta' ? 'no vino' : 'hecha' } }
-    if (i < gastadas + reservadas) { const c = citadas[i - gastadas]; return { tipo: 'citada', id: c?.id, fecha: c?.fecha, txt: 'con cita' } }
+    if (i < gastadas + reservadas) { const c: any = citadas[i - gastadas]
+      // BONO DE PAREJA: canceló y su pareja vino. La casilla queda abierta hasta recuperarla.
+      if (c?.estado === 'cancelada') return { tipo: 'hueco', id: undefined as string | undefined, fecha: c.fecha, txt: 'por recuperar' }
+      return { tipo: 'citada', id: c?.id, fecha: c?.fecha, txt: c?.pareja_decision === 'recupera' ? 'recupera' : 'con cita' } }
     return { tipo: 'libre', id: undefined as string | undefined, fecha: undefined, txt: 'sin cita' }
   })
 
@@ -192,9 +196,9 @@ export default function SesionesBono({ bono, nombre, compacto, plegado, onRenova
           <div key={i} onClick={() => c.id && setTocada(tocada === c.id ? null : c.id)} title={c.id ? 'Toca para sacarla de este bono' : undefined}
             style={{borderRadius:7,padding:'8px 4px',textAlign:'center',fontSize:11,lineHeight:1.35,cursor:c.id?'pointer':'default',
             outline: tocada && tocada === c.id ? '2px solid var(--red)' : 'none', outlineOffset: 1,
-            border: c.tipo==='usada' ? '1px solid var(--gd)' : c.tipo==='citada' ? '1px solid var(--gm)' : '1px dashed var(--bd)',
-            background: c.tipo==='usada' ? 'var(--gd)' : c.tipo==='citada' ? 'var(--gl)' : 'var(--w)',
-            color: c.tipo==='usada' ? '#fff' : c.tipo==='citada' ? 'var(--gd)' : 'var(--gr)'}}>
+            border: c.tipo==='usada' ? '1px solid var(--gd)' : c.tipo==='citada' ? '1px solid var(--gm)' : c.tipo==='hueco' ? '1px dashed #8A6410' : '1px dashed var(--bd)',
+            background: c.tipo==='usada' ? 'var(--gd)' : c.tipo==='citada' ? 'var(--gl)' : c.tipo==='hueco' ? 'var(--ambl)' : 'var(--w)',
+            color: c.tipo==='usada' ? '#fff' : c.tipo==='citada' ? 'var(--gd)' : c.tipo==='hueco' ? '#8A6410' : 'var(--gr)'}}>
             <b style={{display:'block',fontSize:12,fontWeight:600}}>{c.fecha ? fechaCorta(c.fecha) : '—'}</b>{c.txt}
           </div>
         ))}

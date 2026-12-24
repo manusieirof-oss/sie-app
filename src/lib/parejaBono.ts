@@ -45,6 +45,8 @@ export async function estadoPareja(pacienteId: string) {
       for (const c of (citas || []).filter((x: any) => x.bono_id === bv && x.estado === 'realizada' && !x.pareja_decision)) {
         const otra = (citas || []).find((x: any) => x.paciente_id === pidF && x.fecha === c.fecha && String(x.hora || '').slice(0, 5) === String(c.hora || '').slice(0, 5))
         if (otra && (otra.estado === 'realizada' || otra.estado === 'falta' || otra.estado === 'programada' && c.fecha >= hoyISO())) continue
+        // Canceló y su clase quedó «por recuperar» (o ya recuperada): no hay nada que decidir.
+        if (otra && ['por_recuperar', 'recuperada'].includes(otra.pareja_decision)) continue
         if ((rec || []).some((r: any) => r.cita_origen === c.id)) continue
         pend.push({ cita: c, vino: { id: pidV, nombre: nombre(pidV), bono: bv }, falta: { id: pidF, nombre: nombre(pidF), bono: bf } })
       }
@@ -105,4 +107,97 @@ export async function usarRecamara(pacienteId: string, citaId: string): Promise<
 export async function enlazarPareja(a: string, b: string) {
   await supabase.from('bonos').update({ pareja_bono_id: b }).eq('id', a)
   await supabase.from('bonos').update({ pareja_bono_id: a }).eq('id', b)
+}
+
+// ---------------------------------------------------------------------------
+// CLASE «POR RECUPERAR» (Manu, 24 dic; sql/app-99-pareja-por-recuperar.sql).
+// Solo en bonos de pareja. Al CANCELAR uno:
+//   · el otro viene → su cita cancelada se queda en su bono como «por recuperar»: ocupa
+//     la casilla y NO corre a la siguiente; se rellena cuando se le pone la recuperación.
+//   · el otro ya había cancelado esa clase → cancelan los dos: el «por recuperar» del
+//     primero se suelta y CORREN LOS DOS, como en un bono individual.
+// ---------------------------------------------------------------------------
+const hhmm = (h: any) => String(h || '').slice(0, 5)
+
+/** La cita de su pareja a la misma hora ese día, si su bono es de pareja. */
+async function citaDeLaPareja(c: any) {
+  if (!c?.bono_id) return null
+  const { data: b } = await supabase.from('bonos').select('pareja_bono_id').eq('id', c.bono_id).maybeSingle()
+  if (!b?.pareja_bono_id) return null
+  const { data: bp } = await supabase.from('bonos').select('paciente_id').eq('id', b.pareja_bono_id).maybeSingle()
+  if (!bp?.paciente_id) return null
+  const { data: cs } = await supabase.from('citas').select('id,estado,hora,bono_id,pareja_decision')
+    .eq('paciente_id', bp.paciente_id).eq('fecha', c.fecha)
+  return { otra: (cs || []).find((x: any) => hhmm(x.hora) === hhmm(c.hora)) || null }
+}
+
+/**
+ * Tras CANCELAR una cita. Devuelve true si la ha resuelto como pareja (entonces no hay
+ * que soltarla del bono); false si es individual o no aplica (corre como siempre).
+ */
+export async function parejaAlCancelar(citaId: string): Promise<boolean> {
+  const { data: c } = await supabase.from('citas').select('id,paciente_id,fecha,hora,bono_id,pareja_decision').eq('id', citaId).maybeSingle()
+  if (!c?.bono_id) return false
+  const p = await citaDeLaPareja(c)
+  if (!p) return false
+  const o: any = p.otra
+  // Su pareja no tenía clase a esa hora: no hay a quién ir a la par. Corre normal.
+  if (!o) return false
+  if (o.estado === 'cancelada') {
+    // CANCELAN LOS DOS. Si el otro tenía su «por recuperar», se suelta y corre.
+    if (o.pareja_decision === 'por_recuperar') {
+      await supabase.from('citas').update({ pareja_decision: null, bono_id: null }).eq('id', o.id)
+      if (o.bono_id) await engancharCitas(o.bono_id)
+      return false
+    }
+    // El otro ya había recuperado (o corrió): este se queda con su propio hueco.
+  }
+  await supabase.from('citas').update({ pareja_decision: 'por_recuperar' }).eq('id', citaId)
+  return true
+}
+
+/**
+ * Tras DESHACER una cancelación (vuelve a programada, o se marca hecha o falta). Si era
+ * «por recuperar», vuelve a su casilla. Si su hueco ya se había recuperado con otra cita,
+ * se suelta de ese bono para que se ate al que le toque. Devuelve true si sigue en su bono.
+ */
+export async function parejaAlDescancelar(citaId: string): Promise<boolean> {
+  const { data: c } = await supabase.from('citas').select('id,bono_id,pareja_decision').eq('id', citaId).maybeSingle()
+  if (!c) return false
+  if (c.pareja_decision === 'por_recuperar') {
+    await supabase.from('citas').update({ pareja_decision: null }).eq('id', citaId)
+    return true
+  }
+  if (c.pareja_decision === 'recuperada') {
+    await supabase.from('citas').update({ pareja_decision: null, bono_id: null }).eq('id', citaId)
+  }
+  return false
+}
+
+/** Sus clases «por recuperar», la más antigua primero. */
+export async function huecosPorRecuperar(pacienteId: string) {
+  const { data } = await supabase.from('citas').select('id,fecha,hora,bono_id')
+    .eq('paciente_id', pacienteId).eq('estado', 'cancelada').eq('pareja_decision', 'por_recuperar')
+    .order('fecha').order('hora')
+  return (data || []) as { id: string, fecha: string, hora: string, bono_id: string }[]
+}
+
+/**
+ * Rellenar un hueco: la cita nueva pasa al bono de la clase que recupera (aunque sea de
+ * otro mes) y la cancelada queda como «recuperada». Si la nueva estaba en otro bono, se
+ * suelta de él y su hueco lo coge la siguiente.
+ */
+export async function recuperarHueco(huecoId: string, citaNuevaId: string): Promise<string | null> {
+  const [{ data: h }, { data: n }] = await Promise.all([
+    supabase.from('citas').select('id,bono_id,pareja_decision').eq('id', huecoId).maybeSingle(),
+    supabase.from('citas').select('id,bono_id').eq('id', citaNuevaId).maybeSingle()])
+  if (!h || h.pareja_decision !== 'por_recuperar' || !h.bono_id) return 'Esa clase ya no está por recuperar.'
+  if (!n) return 'No se encuentra la cita nueva.'
+  const antes = n.bono_id
+  const { error: e1 } = await supabase.from('citas').update({ pareja_decision: 'recuperada' }).eq('id', huecoId)
+  if (e1) return e1.message
+  const { error: e2 } = await supabase.from('citas').update({ bono_id: h.bono_id, pareja_decision: 'recupera' }).eq('id', citaNuevaId)
+  if (e2) return e2.message
+  if (antes && antes !== h.bono_id) await engancharCitas(antes)
+  return null
 }
