@@ -462,7 +462,7 @@ export default function ModoClase({ solo }: { solo?: SoloTaller } = {}) {
   // antes se quedaba en lista vacía y el selector de sala no llegaba a pintarse nunca.
   const [salas, setSalas] = useState<string[]>(['A','B'])
   const [hora, setHora] = useState('')
-  const [horas, setHoras] = useState<{hora:string,n:number}[]>([])
+  const [horas, setHoras] = useState<{hora:string,n:number,porSala?:Record<string,number>}[]>([])
   // Si las franjas todavía no se han leído, `hora` vale '' y '' significa TODO EL DÍA. Sin
   // esta bandera el taller cargaba la clínica entera en cuanto abría y se corregía un
   // instante después, que es exactamente lo que se veía.

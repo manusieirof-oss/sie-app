@@ -89,13 +89,13 @@ export default function CabeceraTaller(p: any) {
                 <div className="tl-horas"><div style={grupo}>
                   <button style={pill(hora === '')} onClick={() => setHora('')}>Día</button>
                   {horas.map((h: any) => <button key={h.hora} style={pill(hora === h.hora)} onClick={() => setHora(h.hora)}>
-                    {h.hora}<small style={{ fontSize: 10.5, color: 'var(--grl)', marginLeft: 4 }}>{h.n}</small></button>)}
+                    {h.hora}<small style={{ fontSize: 10.5, color: 'var(--grl)', marginLeft: 4 }}>{sala ? (h.porSala?.[sala] || 0) : h.n}</small></button>)}
                 </div></div>
                 {/* Pantalla estrecha: las horas en un desplegable. */}
                 <select className="tl-horas-sel" value={hora} onChange={e => setHora(e.target.value)}
                   style={{ border: 0, background: '#fff', borderRadius: 99, padding: '7px 12px', fontSize: 13, fontWeight: 600, fontFamily: 'inherit', color: 'var(--n)', boxShadow: '0 1px 4px rgba(0,0,0,.08)', flexShrink: 0 }}>
                   <option value="">Todo el día</option>
-                  {horas.map((h: any) => <option key={h.hora} value={h.hora}>{h.hora} · {h.n}</option>)}
+                  {horas.map((h: any) => <option key={h.hora} value={h.hora}>{h.hora} · {sala ? (h.porSala?.[sala] || 0) : h.n}</option>)}
                 </select>
                 <span className="tl-hueco" style={{ flex: 1, display: 'none' }}/>
               </>}

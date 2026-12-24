@@ -83,16 +83,23 @@ export function sesionQueToca(deLaCita: any | null, vigentes: any[]): { sesion: 
  * Sale de las citas y no de una rejilla de horarios fija: si un día hay una a las 07:30
  * porque alguien lo pidió, tiene que aparecer igual.
  */
-export async function horasDelDia(fecha: string, sala?: string): Promise<{ hora: string, n: number }[]> {
+export async function horasDelDia(fecha: string, sala?: string): Promise<{ hora: string, n: number, porSala: Record<string, number> }[]> {
   if (!fecha) return []
-  let q = supabase.from('citas').select('hora')
+  let q = supabase.from('citas').select('hora,sala')
     .eq('fecha', fecha).neq('estado', 'cancelada').not('paciente_id', 'is', null)
   if (sala) q = q.eq('sala', sala)
   const { data, error } = await q
   if (error) throw new Error('No se han podido leer las horas: ' + error.message)
   const cuenta: Record<string, number> = {}
-  ;(data || []).forEach((c: any) => { const h = (c.hora || '').slice(0, 5); if (h) cuenta[h] = (cuenta[h] || 0) + 1 })
-  return Object.entries(cuenta).map(([hora, n]) => ({ hora, n })).sort((a, b) => a.hora.localeCompare(b.hora))
+  // Y por sala: el numero de cada hora tiene que coincidir con las personas que se ven,
+  // y la pantalla enseña solo las de la sala elegida.
+  const porSala: Record<string, Record<string, number>> = {}
+  ;(data || []).forEach((c: any) => {
+    const h = (c.hora || '').slice(0, 5); if (!h) return
+    cuenta[h] = (cuenta[h] || 0) + 1
+    const sa = c.sala || ''; (porSala[h] ||= {})[sa] = (porSala[h][sa] || 0) + 1
+  })
+  return Object.entries(cuenta).map(([hora, n]) => ({ hora, n, porSala: porSala[hora] || {} })).sort((a, b) => a.hora.localeCompare(b.hora))
 }
 
 /**
