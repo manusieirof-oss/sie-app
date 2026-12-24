@@ -338,11 +338,12 @@ export default function FichaPacientePage() {
    * un cobro necesita un bono al que engancharse: no se puede facturar algo que
    * todavía no existe. Si la creación falla, no se abre nada y se dice por qué.
    */
-  async function renovarSesiones(bs: BonoSesiones, inicio?: string | null) {
+  async function renovarSesiones(bs: BonoSesiones, inicio?: string | null, cobrar = true) {
     const r = await renovarBonoSesiones(bs, inicio)
     if (!r.ok) { alert(`No se ha podido renovar el bono: ${r.error}`); return }
     await cargar()
-    setCobrando(r.bono)
+    // «Solo renovar»: el bono queda pendiente de cobro, sin abrir el cobro.
+    if (cobrar) setCobrando(r.bono)
   }
 
   /**

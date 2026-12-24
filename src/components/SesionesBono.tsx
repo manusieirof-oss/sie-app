@@ -19,7 +19,7 @@ export default function SesionesBono({ bono, nombre, compacto, plegado, onRenova
   nombre?: string
   compacto?: boolean
   /** Renovar: crea otro bono igual y abre el cobro. Solo aparece si se acabó. */
-  onRenovar?: (bono: BonoSesiones, inicio?: string | null) => void
+  onRenovar?: (bono: BonoSesiones, inicio?: string | null, cobrar?: boolean) => void
   /**
    * Retirar el bono. Solo si no está cobrado; lo comprueba `quitarBono`.
    *
@@ -37,6 +37,8 @@ export default function SesionesBono({ bono, nombre, compacto, plegado, onRenova
   const [abiertoPlegado, setAbiertoPlegado] = useState(false)
   const [cambiandoInicio, setCambiandoInicio] = useState(false)
   const [eligiendoInicio, setEligiendoInicio] = useState<string | null>(null)
+  // Renovar y cobrar, o SOLO RENOVAR (el bono nace pendiente y se cobra otro día).
+  const [cobrarAlRenovar, setCobrarAlRenovar] = useState(true)
   const [fechaPago, setFechaPago] = useState<string | null>(null)
   async function nuevoInicio(f: string) {
     if (!f || f === bono.fecha_inicio) { setCambiandoInicio(false); return }
@@ -249,24 +251,32 @@ export default function SesionesBono({ bono, nombre, compacto, plegado, onRenova
 
       {/* El boton va donde esta el aviso: el momento de renovar es este. Tambien
           sale con "pocas", para renovar ANTES de quedarse a cero. */}
-      {onRenovar && estado !== 'ok' && (eligiendoInicio === null ? (
-        <button className="btn btn-p btn-sm" style={{marginTop:8,width:'100%'}} onClick={async ()=>{
-          // ¿CUÁNDO EMPIEZA? Si ya tiene puesta su próxima clase sin bono, se pregunta:
-          // hoy, o esa clase (paga hoy por adelantado y el bono empieza allí).
+      {onRenovar && estado !== 'ok' && (eligiendoInicio === null ? (() => {
+        // ¿CUÁNDO EMPIEZA? Si ya tiene puesta su próxima clase sin bono, se pregunta:
+        // hoy, o esa clase (paga hoy por adelantado y el bono empieza allí).
+        const renovar = async (cobrar: boolean) => {
+          setCobrarAlRenovar(cobrar)
           const prox = await proximaSinBono(bono.paciente_id, esBonoIndividual({ id: bono.tipo, nombre }))
-          if (!prox || prox <= aISO(new Date())) { onRenovar(bono); return }
+          if (!prox || prox <= aISO(new Date())) { onRenovar(bono, null, cobrar); return }
           setEligiendoInicio(prox)
-        }}>
-          <Ic name="euro" size={12}/> Renovar y cobrar
-        </button>
-      ) : (
+        }
+        return (
+          <div style={{display:'flex',gap:6,marginTop:8}}>
+            <button className="btn btn-p btn-sm" style={{flex:1}} onClick={()=>renovar(true)}>
+              <Ic name="euro" size={12}/> Renovar y cobrar
+            </button>
+            <button className="btn btn-s btn-sm" style={{flex:1}} title="Crea el bono nuevo sin cobrarlo: queda pendiente y se cobra otro día desde Cobros"
+              onClick={()=>renovar(false)}>Solo renovar</button>
+          </div>
+        )
+      })() : (
         <div style={{marginTop:8}}>
           <div style={{fontSize:12,color:'var(--n)',marginBottom:6}}>¿Cuándo empieza el bono nuevo?</div>
           <div style={{display:'flex',gap:6,flexWrap:'wrap'}}>
-            <button className="btn btn-p btn-sm" style={{flex:1}} onClick={()=>{ const f = eligiendoInicio; setEligiendoInicio(null); onRenovar(bono, f) }}>
+            <button className="btn btn-p btn-sm" style={{flex:1}} onClick={()=>{ const f = eligiendoInicio; setEligiendoInicio(null); onRenovar(bono, f, cobrarAlRenovar) }}>
               En su próxima clase ({fechaCorta(eligiendoInicio)})
             </button>
-            <button className="btn btn-s btn-sm" style={{flex:1}} onClick={()=>{ setEligiendoInicio(null); onRenovar(bono, aISO(new Date())) }}>Hoy</button>
+            <button className="btn btn-s btn-sm" style={{flex:1}} onClick={()=>{ setEligiendoInicio(null); onRenovar(bono, aISO(new Date()), cobrarAlRenovar) }}>Hoy</button>
             <button className="btn btn-t btn-sm" onClick={()=>setEligiendoInicio(null)}>Cancelar</button>
           </div>
         </div>
