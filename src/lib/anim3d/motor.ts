@@ -511,6 +511,83 @@ export async function crearVisor(el: HTMLElement, eventos: { fase?: (t: string) 
     esq.updateMatrixWorld(true)
     return out
   }
+  /* ── MANOS QUE LLEGAN A SU SITIO (Manu, 27 dic) ──
+     Los ejercicios se escribieron como ángulos, y con otros brazos u otros hombros la mano
+     ya no llega: la mancuerna cogida a dos manos se quedaba flotando entre ellas y las
+     manos que apoyan se hundían o flotaban sobre el suelo. Aquí, después de la pose, se
+     corrige el brazo (hombro y codo, conservando hacia dónde dobla el codo) para que la
+     muñeca llegue a su objetivo, calculado para el cuerpo que haya:
+       · juntas: un solo objeto cogido con las dos manos (mancuerna, kettlebell, disco,
+         balón…) → las dos manos se juntan en el centro, una a cada lado del objeto.
+       · apoyo: la mano que apoya (apoyo a/b) se queda clavada en el suelo donde estaba al
+         empezar, mientras está abajo; si la pose la levanta (bird dog), se suelta sola.
+     Sirve para cualquier muñeco que tenga el mismo esqueleto. */
+  const SOLO_OBJETO = ['mancuerna', 'kettlebell', 'disco', 'balon', 'pelota', 'aro']
+  let manosJuntas = false, manosListas = false
+  const clavoMano: Record<string, THREE.Vector3 | null> = { D: null, I: null }
+  let alturaApoyoMano = 2.2
+  const _s = new THREE.Vector3(), _e = new THREE.Vector3(), _w = new THREE.Vector3(), _t = new THREE.Vector3(), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion()
+  function giraHacia(b: THREE.Bone, desde: THREE.Vector3, hacia: THREE.Vector3) {
+    // Gira el hueso (en el mundo) lo que lleva la dirección `desde` a `hacia`.
+    _q.setFromUnitVectors(desde.clone().normalize(), hacia.clone().normalize())
+    b.getWorldQuaternion(_q2); const qp = new THREE.Quaternion(); b.parent!.getWorldQuaternion(qp)
+    b.quaternion.copy(qp.invert().multiply(_q).multiply(_q2))
+    b.updateMatrixWorld(true)
+  }
+  function brazoA(L: string, T: THREE.Vector3, peso = 1) {
+    const br = hueso['brazo' + L], ab = hueso['antebrazo' + L], ma = hueso['mano' + L]
+    if (!br || !ab || !ma || peso <= 0) return
+    br.getWorldPosition(_s); ab.getWorldPosition(_e); ma.getWorldPosition(_w)
+    const obj = _w.clone().lerp(T, peso)
+    const L1 = _e.distanceTo(_s), L2 = _w.distanceTo(_e)
+    const st = obj.clone().sub(_s), d = Math.min(L1 + L2 - .01, Math.max(Math.abs(L1 - L2) + .01, st.length()))
+    const dir = st.normalize()
+    // Hacia dónde dobla el codo ahora (lo que se aparta de la línea hombro–muñeca).
+    const pole = _e.clone().sub(_s); pole.addScaledVector(dir, -pole.dot(dir))
+    if (pole.lengthSq() < 1e-6) pole.set(0, 0, -1).addScaledVector(dir, -dir.z)
+    pole.normalize()
+    const a = (L1 * L1 - L2 * L2 + d * d) / (2 * d), h = Math.sqrt(Math.max(0, L1 * L1 - a * a))
+    const codo = _s.clone().addScaledVector(dir, a).addScaledVector(pole, h)
+    giraHacia(br, _e.clone().sub(_s), codo.clone().sub(_s))
+    ab.getWorldPosition(_e); ma.getWorldPosition(_w)
+    const fin = _s.clone().addScaledVector(dir, d)
+    giraHacia(ab, _w.clone().sub(_e), fin.sub(_e))
+  }
+  function ikManos() {
+    if (!manosListas) return
+    if (manosJuntas && hueso.manoD && hueso.manoI) {
+      const wD = hueso.manoD.getWorldPosition(new THREE.Vector3()), wI = hueso.manoI.getWorldPosition(new THREE.Vector3())
+      const m = wD.clone().add(wI).multiplyScalar(.5), lr = wD.clone().sub(wI)
+      if (lr.lengthSq() < 1e-6) lr.set(1, 0, 0)
+      lr.normalize()
+      brazoA('D', m.clone().addScaledVector(lr, 2.4)); brazoA('I', m.clone().addScaledVector(lr, -2.4))
+    }
+    for (const L of ['D', 'I']) {
+      const c = clavoMano[L]; if (!c) continue
+      const w = hueso['mano' + L].getWorldPosition(_t)
+      // Clavada mientras está abajo; se suelta al levantarla (bird dog, toques en plancha).
+      const peso = Math.min(1, Math.max(0, 1 - (w.y - alturaApoyoMano - 1.5) / 4))
+      brazoA(L, c, peso)
+    }
+  }
+  function preparaManos(a: Animacion) {
+    manosListas = false
+    manosJuntas = !!(a.props || []).some(pr => pr.entre && pr.entre.includes('manoD') && pr.entre.includes('manoI') && SOLO_OBJETO.includes(pr.tipo))
+    clavoMano.D = clavoMano.I = null
+    const A = a.apoyo
+    if (A) {
+      aplica(poseEn(a.claves, 0).p); colocaEn(0)
+      for (const L of ['D', 'I']) {
+        const enB = (A.b || []).includes('mano' + L), enA = A.a.includes('mano' + L)
+        if (!enA && !enB) continue
+        const y = enB ? (A.bY ?? 2.2) : (A.aY ?? 2.2)
+        alturaApoyoMano = y
+        const w = hueso['mano' + L].getWorldPosition(new THREE.Vector3())
+        if (w.y < y + 4) clavoMano[L] = new THREE.Vector3(w.x, y, w.z)
+      }
+    }
+    manosListas = true
+  }
   function colocaEn(u: number) {
     const f = u * (tabla.length - 1), i = Math.min(tabla.length - 2, Math.floor(f)), k = f - i
     const A = tabla[i], B = tabla[i + 1]
@@ -520,12 +597,14 @@ export async function crearVisor(el: HTMLElement, eventos: { fase?: (t: string) 
     raiz.rotation.z += A.rz + (B.rz - A.rz) * k
     if (A.ik && B.ik) for (const n in A.ik) hueso[n].rotation.x = A.ik[n] + (B.ik[n] - A.ik[n]) * k
     esq.updateMatrixWorld(true)
+    ikManos()
   }
 
   function poner(a: Animacion) {
     anim = a; t0 = performance.now() / 1000; reps = -1; vuelta = 0
     props.forEach(p => p.obj.parent?.remove(p.obj)); props = []
     prepara(a)
+    preparaManos(a)
     // Props: los "bajo" se colocan una vez, mirando la pose de su clave.
     for (const def of a.props || []) {
       let obj = hazProp(def)
