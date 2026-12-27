@@ -242,7 +242,7 @@ export async function crearVisor(el: HTMLElement, eventos: { fase?: (t: string) 
   const mGris = new THREE.MeshLambertMaterial({ color: 0x6E7471 }), mMadera = new THREE.MeshLambertMaterial({ color: 0xD9D6CC })
   // Todo el material en gris (como se ve el resto); el fitball y las pelotas, gris translúcido.
   const mGrisT = new THREE.MeshLambertMaterial({ color: 0x8A908D, transparent: true, opacity: .55, depthWrite: false })
-  const mTapiz = new THREE.MeshLambertMaterial({ color: 0xCFCBBF }), mPared = new THREE.MeshLambertMaterial({ color: 0xE4E1D8, transparent: true, opacity: .85 })
+  const mTapiz = new THREE.MeshLambertMaterial({ color: 0xCFCBBF }), mPared = new THREE.MeshLambertMaterial({ color: 0xE4E1D8, transparent: true, opacity: .45, depthWrite: false })  // casi de cristal: si queda entre la cámara y el muñeco, se le sigue viendo
   const sol = new THREE.DirectionalLight(0xffffff, 1.2); sol.position.set(-40, 90, 60)
   escena.add(new THREE.HemisphereLight(0xffffff, 0xcfd8d6, 1.6), sol)
   const mPad = new THREE.MeshLambertMaterial({ color: 0x4E5452 })
@@ -382,6 +382,26 @@ export async function crearVisor(el: HTMLElement, eventos: { fase?: (t: string) 
   let tabla: { pos: THREE.Vector3, rx: number, rz: number, ik?: Record<string, number>, aj?: number }[] = []
   /** Hueso y cuánto sobresale el cuerpo por debajo de su articulación (para no atravesar el suelo). */
   const RADIOS: [string, number][] = [['cabeza', 9], ['manoD', 1.5], ['manoI', 1.5], ['antebrazoD', 3], ['antebrazoI', 3], ['piernaD', 3], ['piernaI', 3], ['pieD', 3.2], ['pieI', 3.2], ['cadera', 6], ['pecho', 7]]
+  /* CONTACTOS CON EL SUELO: de cada hueso, los puntos de su piel más salientes (14
+     direcciones), sacados de la malla al cargar. Se mueven con el hueso como si fuera
+     rígido, que basta para saber qué toca el suelo. */
+  const contactos: { b: THREE.Bone, p: THREE.Vector3[] }[] = (() => {
+    const pos = geo.getAttribute('position'), si = geo.getAttribute('skinIndex'), sw = geo.getAttribute('skinWeight')
+    const porHueso: number[][] = RIG.huesos.map(() => [])
+    for (let i = 0; i < pos.count; i++) {
+      let k = 0, w = sw.getX(i)
+      if (sw.getY(i) > w) { k = 1; w = sw.getY(i) } if (sw.getZ(i) > w) { k = 2; w = sw.getZ(i) } if (sw.getW(i) > w) { k = 3; w = sw.getW(i) }
+      if (w > .5) porHueso[[si.getX(i), si.getY(i), si.getZ(i), si.getW(i)][k]].push(i)
+    }
+    const dirs: THREE.Vector3[] = []
+    for (const x of [-1, 0, 1]) for (const y of [-1, 0, 1]) for (const z of [-1, 0, 1]) if (x || y || z) dirs.push(new THREE.Vector3(x, y, z).normalize())
+    return RIG.huesos.map((h, bi) => {
+      const vs = porHueso[bi]; if (!vs.length) return null
+      const j = new THREE.Vector3(...h.x), v = new THREE.Vector3()
+      const pts = dirs.map(d => { let best = -Infinity, bp = new THREE.Vector3(); for (const i of vs) { v.fromBufferAttribute(pos, i); const t = v.dot(d); if (t > best) { best = t; bp = v.clone() } } return bp.sub(j) })
+      return { b: huesos[bi], p: pts }
+    }).filter(Boolean) as { b: THREE.Bone, p: THREE.Vector3[] }[]
+  })()
   /** Lo que avanza el cuerpo en una repetición (solo si la animación se desplaza) y en cuál va. */
   const avanceRep = new THREE.Vector3(); let vuelta = 0
   let props: { def: Prop, obj: THREE.Object3D }[] = []
@@ -478,12 +498,26 @@ export async function crearVisor(el: HTMLElement, eventos: { fase?: (t: string) 
       // NADA ATRAVIESA EL SUELO: si algún punto del cuerpo (cabeza, manos, codos, rodillas,
       // tobillos) queda por debajo, se sube el cuerpo lo justo. Nunca baja.
       esq.updateMatrixWorld(true)
+      // TUMBADO O EN EL SUELO, PIES QUE SE HUNDEN: si un pie que no es el apoyo atraviesa el
+      // suelo (con el muñeco nuevo las espinillas son más largas), se dobla esa pierna lo justo
+      // en vez de levantar todo el cuerpo (que lo dejaba flotando en el crunch).
+      let ikS = ikPierna(a, s)
+      if (a.suelo) for (const L of ['D', 'I']) {
+        if (A.a.includes('pie' + L) || A.b?.includes('pie' + L) || a.ik?.some(k => k.pierna === L)) continue
+        const pc = contactos.find(c => c.b.name === 'pie' + L); if (!pc) continue
+        let mn = Infinity; for (const q of pc.p) { const y = _v.copy(q).applyMatrix4(pc.b.matrixWorld).y; if (y < mn) mn = y }
+        if (mn >= 0) continue
+        const pe = hueso['pie' + L].getWorldPosition(new THREE.Vector3()); pe.y -= mn
+        const r2 = piernaA(L, pe); if (r2) ikS = { ...(ikS || {}), ...r2 }
+      }
       let bajo = 0
-      for (const [n, r] of RADIOS) { const y = hueso[n].getWorldPosition(_v).y - r; if (y < bajo) bajo = y }
+      // Puntos de la piel de verdad (contactos), no esferas: con el muñeco nuevo las esferas
+      // de pecho y cabeza eran más gordas que el cuerpo y lo dejaban flotando tumbado.
+      for (const c of contactos) { for (const q of c.p) { const y = _v.copy(q).applyMatrix4(c.b.matrixWorld).y; if (y < bajo) bajo = y } }
       raiz.position.y -= bajo
       anclaPrev = A.a.join()
       prev = raiz.position.clone()
-      tabla.push({ pos: raiz.position.clone(), rx: eje === 'x' ? d : 0, rz: eje === 'z' ? d : 0, ik: ikPierna(a, s), aj })
+      tabla.push({ pos: raiz.position.clone(), rx: eje === 'x' ? d : 0, rz: eje === 'z' ? d : 0, ik: ikS, aj })
     }
     // Que el bucle cierre (en horizontal) y centrar en el origen.
     const des = tabla[N].pos.clone().sub(tabla[0].pos); des.y = 0
@@ -615,6 +649,20 @@ export async function crearVisor(el: HTMLElement, eventos: { fase?: (t: string) 
       }
     }
     manosListas = true
+  }
+  /** Dobla una pierna (cadera y rodilla, en su plano) para que el tobillo llegue a T; el pie conserva su ángulo. */
+  function piernaA(L: string, T: THREE.Vector3): Record<string, number> | null {
+    const mu = hueso['muslo' + L], pi = hueso['pierna' + L], pe = hueso['pie' + L]; if (!mu || !pi || !pe) return null
+    const H = mu.getWorldPosition(new THREE.Vector3()), q = new THREE.Quaternion(); raiz.getWorldQuaternion(q)
+    const d = T.clone().sub(H).applyQuaternion(q.invert())
+    const L1 = H0['pierna' + L].length(), L2 = H0['pie' + L].length()
+    const D = Math.min(L1 + L2 - .01, Math.max(Math.abs(L1 - L2) + .01, Math.hypot(d.y, d.z)))
+    const thT = Math.atan2(-d.z, -d.y)
+    const al = Math.acos((L1 * L1 + D * D - L2 * L2) / (2 * L1 * D)), be = Math.PI - Math.acos((L1 * L1 + L2 * L2 - D * D) / (2 * L1 * L2))
+    const piePrev = pe.rotation.x + (mu.rotation.x + pi.rotation.x) - (thT - al + be)
+    mu.rotation.x = thT - al; pi.rotation.x = be; pe.rotation.x = piePrev
+    esq.updateMatrixWorld(true)
+    return { ['muslo' + L]: thT - al, ['pierna' + L]: be, ['pie' + L]: piePrev }
   }
   function colocaEn(u: number) {
     const f = u * (tabla.length - 1), i = Math.min(tabla.length - 2, Math.floor(f)), k = f - i

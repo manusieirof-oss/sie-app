@@ -770,7 +770,9 @@ export const varios: Movimiento = {
         const b = une({ raiz: [50, 0, 0], cabeza: [-25, 0, 0] }, sim('muslo', [-6, 0, 6]), sim('pie', [-44, 0, 0]))
         claves = rep4(une(b, sim('brazo', [-55, 0, 8])), une(b, sim('brazo', [20, 0, 18]), sim('antebrazo', [-95, 0, 0])), '⬆️ Tira con los codos hacia atrás', '⬇️ Baja estirando los brazos')
         apoyo = { a: ['pieD', 'pieI'], aY: 4 }; cam = { alto: 10, dist: 260, y: 45 }
-        props = [{ tipo: 'banco', bajo: 'pecho', clave: 0, hueco: 10, off: [0, 0, 0], rot: [-40, 0, 0] }, ...(v === 'barra' ? [{ tipo: 'barra' as const, entre: ['manoD', 'manoI'] as [string, string] }] : [{ tipo: 'mancuerna' as const, en: 'manoD' }, { tipo: 'mancuerna' as const, en: 'manoI' }])]
+        // El banco inclinado es el del curl araña (pecho sobre el respaldo, pies en el suelo):
+        // el banco plano girado se clavaba en el suelo.
+        props = [{ tipo: 'maquina', modelo: 'romano45', bajo: 'pecho', clave: 0, hueco: 7, off: [0, 0, 2] }, ...(v === 'barra' ? [{ tipo: 'barra' as const, entre: ['manoD', 'manoI'] as [string, string] }] : [{ tipo: 'mancuerna' as const, en: 'manoD' }, { tipo: 'mancuerna' as const, en: 'manoI' }])]
         mus = [['dorsal', 'Dorsal'], ['trapecio', 'Romboides y trapecio'], ['biceps', 'Bíceps']]; break
       }
       case 'remo_susp': {
