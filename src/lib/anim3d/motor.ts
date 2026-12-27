@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import type { Animacion, Clave, Pose, Prop } from './tipos'
+import type { Angulos, Animacion, Clave, Pose, Prop } from './tipos'
 
 /**
  * EL VISOR 3D DE EJERCICIOS (sin React: el componente lo envuelve).
@@ -37,17 +37,62 @@ const rad = THREE.MathUtils.degToRad
 const ez = (x: number) => x * x * (3 - 2 * x)
 const VERDE = new THREE.Color('#5A969E')
 
+/**
+ * MOVIMIENTO REDONDO (Manu, 27 dic). Antes se iba de clave a clave con un «suavizado» que
+ * frenaba a cero en CADA clave: la figura se paraba en cada postura intermedia y se veía a
+ * trompicones. Ahora cada ángulo sigue una curva cúbica monótona (PCHIP) que PASA por las
+ * claves sin pararse: solo frena donde el movimiento cambia de sentido (abajo del todo en la
+ * sentadilla) o en una pausa (dos claves iguales), como un cuerpo de verdad. Y nunca se pasa
+ * de la postura marcada (sin rebotes raros), porque es monótona entre clave y clave.
+ * Si la repetición acaba como empieza, la curva enlaza el final con el principio sin parón.
+ */
+type Curvas = { nombres: string[], y: Record<string, number[][]>, m: Record<string, number[][]> }
+const curvasCache = new WeakMap<Clave[], Curvas>()
+function curvas(claves: Clave[]): Curvas {
+  const ya = curvasCache.get(claves); if (ya) return ya
+  const n = claves.length, T = claves.map(c => c.t)
+  const nombres = Array.from(new Set(claves.flatMap(c => Object.keys(c.p))))
+  const y: Curvas['y'] = {}, m: Curvas['m'] = {}
+  // ¿Cierra en bucle? (la última clave es la primera, al final de la repetición)
+  const igual = (pa: Pose, pb: Pose) => nombres.every(k => [0, 1, 2].every(c => Math.abs((pa[k]?.[c] || 0) - (pb[k]?.[c] || 0)) < 0.5))
+  const bucle = n > 2 && T[0] <= 0.001 && T[n - 1] >= 0.999 && igual(claves[0].p, claves[n - 1].p)
+  for (const k of nombres) {
+    y[k] = [0, 1, 2].map(c => claves.map(cl => cl.p[k]?.[c] || 0))
+    m[k] = y[k].map(v => {
+      const h = T.slice(0, -1).map((t, i) => (T[i + 1] - t) || 1e-6)
+      const d = h.map((hi, i) => (v[i + 1] - v[i]) / hi)
+      const pend = (dA: number, dB: number, hA: number, hB: number) => {
+        if (dA * dB <= 0) return 0
+        const w1 = 2 * hB + hA, w2 = hB + 2 * hA
+        return (w1 + w2) / (w1 / dA + w2 / dB)
+      }
+      const out = new Array(n).fill(0)
+      for (let i = 1; i < n - 1; i++) out[i] = pend(d[i - 1], d[i], h[i - 1], h[i])
+      if (bucle) { out[0] = pend(d[n - 2], d[0], h[n - 2], h[0]); out[n - 1] = out[0] }
+      return out
+    })
+  }
+  const r = { nombres, y, m }; curvasCache.set(claves, r); return r
+}
+
 /** Pose en el instante u (0–1) de la repetición, y el texto de fase vigente. */
 export function poseEn(claves: Clave[], u: number): { p: Pose, fase: string } {
   let i = 0
   while (i < claves.length - 2 && u >= claves[i + 1].t) i++
   const a = claves[i], b = claves[i + 1] || a
-  const k = ez(Math.min(1, Math.max(0, (u - a.t) / ((b.t - a.t) || 1))))
   const p: Pose = {}
-  new Set([...Object.keys(a.p), ...Object.keys(b.p)]).forEach(n => {
-    const va = a.p[n] || [0, 0, 0], vb = b.p[n] || [0, 0, 0]
-    p[n] = [va[0] + (vb[0] - va[0]) * k, va[1] + (vb[1] - va[1]) * k, va[2] + (vb[2] - va[2]) * k]
-  })
+  if (b === a) {
+    Object.keys(a.p).forEach(n => { p[n] = [...a.p[n]] as Angulos })
+  } else {
+    const h = (b.t - a.t) || 1e-6
+    const s = Math.min(1, Math.max(0, (u - a.t) / h)), s2 = s * s, s3 = s2 * s
+    const h00 = 2 * s3 - 3 * s2 + 1, h10 = s3 - 2 * s2 + s, h01 = -2 * s3 + 3 * s2, h11 = s3 - s2
+    const C = curvas(claves)
+    for (const n of C.nombres) {
+      const Y = C.y[n], M = C.m[n]
+      p[n] = [0, 1, 2].map(c => h00 * Y[c][i] + h10 * h * M[c][i] + h01 * Y[c][i + 1] + h11 * h * M[c][i + 1]) as Angulos
+    }
+  }
   // La fase sigue siendo la última que se escribió (las claves de pausa no la repiten).
   let fase = ''
   for (let j = 0; j <= i; j++) if (claves[j].fase) fase = claves[j].fase!
@@ -339,7 +384,7 @@ export async function crearVisor(el: HTMLElement, eventos: { fase?: (t: string) 
   let props: { def: Prop, obj: THREE.Object3D }[] = []
   let t0 = performance.now() / 1000, pausado = false, tPausa = 0, vel = 1, vistaAct: Vista = 'giro', reps = -1, solo: string | null = null
   let angulo = 0, alto = 12, arrastre: { x: number, y: number } | null = null, ultimoArrastre = -99
-  const objetivo = new THREE.Vector3(0, 40, 0)
+  const objetivo = new THREE.Vector3(0, 43, 0)
   const _v = new THREE.Vector3()
   const media = (ns: string[]) => { const m = new THREE.Vector3(); ns.forEach(n => m.add(hueso[n].getWorldPosition(_v))); return m.divideScalar(ns.length) }
 
@@ -481,6 +526,8 @@ export async function crearVisor(el: HTMLElement, eventos: { fase?: (t: string) 
         if (def.tipo === 'cajon' && !def.alto) obj.scale.y = Math.max(.1, y / 22)
         if (def.tipo === 'banco') obj.scale.y = Math.max(.3, y / 22)
         if (def.tipo === 'camilla') obj.scale.y = Math.max(.3, y / 22)
+        // La silla también llega al suelo (con las piernas de largo real, el asiento queda más alto).
+        if (def.tipo === 'silla') obj.scale.y = Math.max(.3, y / 23.5)
         if (def.rot) obj.rotation.set(rad(def.rot[0]), rad(def.rot[1]), rad(def.rot[2]))
         escena.add(obj)
       } else { escena.add(obj); if (def.pos) obj.position.set(...def.pos) }
@@ -622,7 +669,7 @@ export async function crearVisor(el: HTMLElement, eventos: { fase?: (t: string) 
     if (fijos) { uM.value.fill(0); fijos.forEach(id => { if (id.startsWith('h:')) { const k = RIG.huesos.findIndex(h => h.n === id.slice(2)); if (k >= 0) uH.value[k] = .95 } else { const k = RIG.musculos.indexOf(id); if (k >= 0) uM.value[k] = .95 } }) }
     // Cámara
     const c = media(['cadera', 'pecho'])
-    objetivo.lerp(new THREE.Vector3(c.x, anim.suelo ? c.y : (anim.cam?.y ?? 42), c.z), .08)
+    objetivo.lerp(new THREE.Vector3(c.x, anim.suelo ? c.y : (anim.cam?.y ?? 45), c.z), .08)
     const suelo = !!anim.suelo
     if (vistaAct === 'giro') { if (!arrastre && ahora - ultimoArrastre > 3 && !pausado) angulo += dt * .45 }
     else {

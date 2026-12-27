@@ -71,7 +71,7 @@ export async function crearMapaCalor(el: HTMLElement, ev: { zona?: (k: string | 
   // Dónde está cada articulación (en reposo, sin girar).
   const H0: Record<string, THREE.Vector3> = {}
   RIG.huesos.forEach(h => { H0[h.n] = new THREE.Vector3(...h.x) })
-  const centro = new THREE.Vector3(0, 41, 0)
+  const centro = new THREE.Vector3(0, 44, 0)
 
   // ── Esferas de las zonas ──
   const esferaGeo = new THREE.SphereGeometry(1, 24, 16)

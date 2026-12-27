@@ -190,7 +190,7 @@ export async function crearCuerpoFiltro(el: HTMLElement, alFotograma: (l: Proyec
   let giro = 0, arr: { x: number } | null = null, pausa = 0
   // ACERCARSE: el cuerpo gira hasta poner la zona de frente y la cámara se acerca a ella.
   let foco: { p?: P3, hueso?: string } | null = null
-  const camPos = new THREE.Vector3(0, 46, 205), camMira = new THREE.Vector3(0, 44, 0)
+  const camPos = new THREE.Vector3(0, 49, 215), camMira = new THREE.Vector3(0, 47, 0)
   const camPosObj = camPos.clone(), camMiraObj = camMira.clone()
   const cv = r.domElement
   const abajo = (e: PointerEvent) => { arr = { x: e.clientX }; cv.setPointerCapture?.(e.pointerId); cv.style.cursor = 'grabbing' }
