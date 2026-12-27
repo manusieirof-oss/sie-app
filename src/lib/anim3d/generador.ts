@@ -993,7 +993,10 @@ const MANOS_ARRIBA: Pose = une(sim('brazo', [-170, 0, 12]), sim('antebrazo', [-5
 /** La barra del landmine: de las manos a su anclaje en el suelo, delante. */
 /** Sentado en los talones con el tronco doblado sobre los muslos y los brazos estirados delante
     en el suelo (postura del niño). Muslo = −90 − raíz (hacia delante); la pierna, doblada del todo. */
-const TALONES: Pose = une({ raiz: [125, 0, 0], cabeza: [-10, 0, 0] }, sim('muslo', [-212, 0, 8]), sim('pierna', [176, 0, 0]), sim('pie', [60, 0, 0]), sim('brazo', [-215, 0, 10]))
+// Sentado sobre los talones (postura del niño): la cadera encima de los talones, las
+// espinillas en el suelo y el tronco sobre los muslos. Antes los muslos quedaban en
+// horizontal a la altura de la cadera y las piernas salían dobladas por encima del cuerpo.
+const TALONES: Pose = une({ raiz: [80, 0, 0], lumbar: [20, 0, 0], pecho: [15, 0, 0], cabeza: [-6, 0, 0] }, sim('muslo', [-135, 0, 8]), sim('pierna', [150, 0, 0]), sim('pie', [60, 0, 0]), sim('brazo', [-190, 0, 10]))
 const LANDMINE = (mano = 'manoD', x = -8): Prop => ({ tipo: 'cuerda', desde: mano, hacia: [x, -100, 115] })
 const TIPOS_PATRON: [string, string][] = [
   ['burpee', 'Burpee'], ['thruster', 'Sentadilla con press de hombro'], ['arrancada', 'Arrancada con mancuerna'], ['cargada', 'Cargada con mancuerna'], ['cargada_press', 'Cargada y press'],
@@ -1200,7 +1203,7 @@ export const patron: Movimiento = {
         const b = une({ raiz: [50, 0, 0], cabeza: [-25, 0, 0] }, sim('muslo', [-6, 0, 6]), sim('pie', [-44, 0, 0]), sim('brazo', [-50, 0, 8]))
         claves = R2(b, une(b, sim('antebrazo', [-130, 0, 0])), '⬆️ Dobla los codos sin mover los brazos', '⬇️ Baja despacio')
         apoyo = { a: ['pieD', 'pieI'], aY: 4 }; cam = { alto: 10, dist: 260, y: 45 }
-        props = [{ tipo: 'banco', bajo: 'pecho', clave: 0, hueco: 10, rot: [-40, 0, 0] }, { tipo: 'mancuerna', en: 'manoD' }, { tipo: 'mancuerna', en: 'manoI' }]
+        props = [{ tipo: 'maquina', modelo: 'romano45', bajo: 'pecho', clave: 0, hueco: 7, off: [0, 0, 2] }, { tipo: 'mancuerna', en: 'manoD' }, { tipo: 'mancuerna', en: 'manoI' }]
         mus = [['biceps', 'Bíceps']]; break
       }
       case 'cuadriceps_roller': {
@@ -1609,9 +1612,10 @@ export const patron: Movimiento = {
       case 'toracica_talones': {
         // Sentado sobre los talones con el tronco adelante, una mano en el suelo y la otra detrás de la
         // cabeza: el codo va hacia la muñeca de apoyo y luego se abre girando el tronco.
-        const b = une({ raiz: [78, 0, 0], cabeza: [-10, 0, 0] }, sim('muslo', [-125, 0, 6]), sim('pierna', [135, 0, 0]), sim('pie', [70, 0, 0]), { brazoI: [-95, 0, -4], manoI: [-80, 0, 0], brazoD: [10, 0, 62], antebrazoD: [-20, 0, 125] })
-        claves = R2(une(b, { raiz: [70, 0, 0], pecho: [0, 20, 0], lumbar: [0, 8, 0] }), une(b, { pecho: [0, -45, 0], lumbar: [0, -15, 0], cabeza: [-10, -20, 0] }), '↘️ Lleva el codo hacia la muñeca de apoyo', '↗️ Abre girando hacia el techo', .15); dur = 4
-        apoyo = { a: ['piernaD', 'piernaI'], aY: 3, b: ['manoI'], bY: 2.2 }; suelo = true; cam = { alto: 24, dist: 220, y: 16 }
+        // Base: la de sentado en los talones, con el tronco algo más alto para que quepa el brazo de apoyo.
+        const b = une(TALONES, { raiz: [70, 0, 0], lumbar: [10, 0, 0], pecho: [8, 0, 0], cabeza: [-14, 0, 0] }, sim('muslo', [-125, 0, 8]), { brazoI: [-92, 0, -4], antebrazoI: [0, 0, 0], manoI: [-70, 0, 0], brazoD: [10, 0, 62], antebrazoD: [-20, 0, 125] })
+        claves = R2(une(b, { pecho: [8, 20, 0], lumbar: [10, 8, 0] }), une(b, { pecho: [8, -45, 0], lumbar: [10, -15, 0], cabeza: [-14, -20, 0] }), '↘️ Lleva el codo hacia la muñeca de apoyo', '↗️ Abre girando hacia el techo', .15); dur = 4
+        apoyo = { a: ['piernaD', 'piernaI'], aY: 3 }; suelo = true; cam = { alto: 24, dist: 220, y: 16 }
         mus = [['erectores', 'Rotación torácica']]; break
       }
       case 'piernas_pared': {

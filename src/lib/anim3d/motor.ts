@@ -503,10 +503,12 @@ export async function crearVisor(el: HTMLElement, eventos: { fase?: (t: string) 
       // en vez de levantar todo el cuerpo (que lo dejaba flotando en el crunch).
       let ikS = ikPierna(a, s)
       if (a.suelo) for (const L of ['D', 'I']) {
-        if (A.a.includes('pie' + L) || A.b?.includes('pie' + L) || a.ik?.some(k => k.pierna === L)) continue
+        if (['pie', 'pierna', 'muslo'].some(h => A.a.includes(h + L) || A.b?.includes(h + L)) || a.ik?.some(k => k.pierna === L)) continue
+        // De rodillas o sentado sobre los talones no se toca (la rodilla ya está en el suelo).
+        if (hueso['pierna' + L].getWorldPosition(_v).y < 10) continue
         const pc = contactos.find(c => c.b.name === 'pie' + L); if (!pc) continue
         let mn = Infinity; for (const q of pc.p) { const y = _v.copy(q).applyMatrix4(pc.b.matrixWorld).y; if (y < mn) mn = y }
-        if (mn >= 0) continue
+        if (mn >= 0 || mn < -12) continue
         const pe = hueso['pie' + L].getWorldPosition(new THREE.Vector3()); pe.y -= mn
         const r2 = piernaA(L, pe); if (r2) ikS = { ...(ikS || {}), ...r2 }
       }
