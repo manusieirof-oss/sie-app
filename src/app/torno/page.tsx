@@ -1,5 +1,6 @@
 'use client'
 import { useEffect, useState } from 'react'
+import { catalogoEjercicios } from '@/lib/catalogoEjercicios'
 import { useRouter } from 'next/navigation'
 import { createPortal } from 'react-dom'
 import { supabase } from '@/lib/supabase'
@@ -196,7 +197,7 @@ export default function TornoPage() {
     if (!abierto || que !== 'ejercicios' || ejs) return
     recargarEjs()
   }, [abierto, que]) // eslint-disable-line react-hooks/exhaustive-deps
-  const recargarEjs = () => traerTodo<any>((d, h) => supabase.from('ejercicios').select('*').order('nombre').order('id').range(d, h)).then(r => setEjs(r.filas))
+  const recargarEjs = () => catalogoEjercicios().then(r => setEjs(r.filas))
   /** Los ejercicios que se enseñan: buscando, todo lo que casa; por completar, todos
    *  (las variantes también se rellenan); si no, las portadas y los sueltos. */
   const listaEj = (ejs || [])

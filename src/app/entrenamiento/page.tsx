@@ -1,5 +1,6 @@
 'use client'
 import { useEffect, useRef, useState, Suspense } from 'react'
+import { catalogoEjercicios } from '@/lib/catalogoEjercicios'
 import { useSearchParams } from 'next/navigation'
 import { supabase } from '@/lib/supabase'
 import { traerTodo } from '@/lib/paginar'
@@ -100,7 +101,7 @@ function EntrenamientoContent() {
   async function cargar() {
     if (yaCargado.current === false) setLoading(true)
     const [{ data: e },p,{ data: et },{ data: tl }] = await Promise.all([
-      traerTodo((d, h) => supabase.from('ejercicios').select('*').order('nombre').order('id').range(d, h)).then(r => ({ data: r.filas })),
+      catalogoEjercicios().then(r => ({ data: r.filas })),
       // Activos y los que tienen la vuelta programada: a alguien que vuelve el 1 de
       // octubre hay que poder dejarle las sesiones de octubre montadas.
       pacientesAgendables('id,nombre,apellidos,nombre_clinica,cactus'),

@@ -1,5 +1,6 @@
 'use client'
 import ChipPulso, { NombrePulso } from '@/components/ChipPulso'
+import { catalogoEjercicios } from '@/lib/catalogoEjercicios'
 import CaraPaciente from '@/components/CaraPaciente'
 import MetodoParte from './MetodoParte'
 import { cargarMetodos, aplicarMetodo, METODOS_DEFECTO, type ValoresMetodo } from '@/lib/metodos'
@@ -885,7 +886,7 @@ export default function ModoClase({ solo }: { solo?: SoloTaller } = {}) {
   async function cargarCatalogo() {
     if (catalogoEj.length > 0 || cargandoCat.current) return
     cargandoCat.current = true
-    const r = await traerTodo((d, h) => supabase.from('ejercicios').select('*').order('nombre').order('id').range(d, h))
+    const r = await catalogoEjercicios()
     setCatalogoEj(sinMaterialDelCentro(r.filas, etiquetas || []))  // sin máquinas ni poleas que no hay (23 dic)
     cargandoCat.current = false
   }
@@ -1120,7 +1121,7 @@ export default function ModoClase({ solo }: { solo?: SoloTaller } = {}) {
     setCambioSiempre(!!ejA?._perdido && editaPlan)
     setSustituyendo({ pid, i })
     if (catalogoEj.length === 0) {
-      const r = await traerTodo((d, h) => supabase.from('ejercicios').select('*').order('nombre').order('id').range(d, h))
+      const r = await catalogoEjercicios()
       setCatalogoEj(sinMaterialDelCentro(r.filas, etiquetas || []))  // sin máquinas ni poleas que no hay (23 dic)
     }
   }

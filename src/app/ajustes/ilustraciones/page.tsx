@@ -77,7 +77,7 @@ export default function Ilustraciones() {
     Promise.all([
       traerTodo<any>((d, h) => supabase.from('ejercicios').select('id,nombre,descripcion,etiquetas,anatomia,imagen_url').order('nombre').range(d, h)),
       supabase.from('etiquetas').select('id,nombre,categoria,padre_id'),
-      supabase.from('ajustes').select('clave,valor').in('clave', [CLAVE_T, CLAVE_H, CLAVE_R]),
+      supabase.from('ajustes_registro').select('clave,valor').in('clave', [CLAVE_T, CLAVE_H, CLAVE_R]),
     ]).then(([r, e, { data }]) => {
       setEjs(r.filas); setEts(e.data || [])
       ;(data || []).forEach((x: any) => {
@@ -95,7 +95,7 @@ export default function Ilustraciones() {
   const catDe = (id: string) => etId[id] ? categoriaDe(ets, etId[id]) : ''
   const familia = (e: any) => (e.etiquetas || []).map((i: string) => etId[i]).find((t: any) => t && categoriaDe(ets, t) === 'familia')?.nombre || 'zzz'
   const hecho = (id: string) => String(porId[id]?.imagen_url || '').includes('/ejercicios-ia/') && !repetir.includes(id)
-  async function guardarRepetir(v: string[]) { setRepetir(v); await supabase.from('ajustes').upsert({ clave: CLAVE_R, valor: JSON.stringify(v) }, { onConflict: 'clave' }) }
+  async function guardarRepetir(v: string[]) { setRepetir(v); await supabase.from('ajustes_registro').upsert({ clave: CLAVE_R, valor: JSON.stringify(v) }, { onConflict: 'clave' }) }
 
   // ✏️ Corregir la descripción del ejercicio (se guarda en la biblioteca y entra en el mensaje).
   function editar(id: string) { setEditando(editando === id ? null : id); setTextoEd(porId[id]?.descripcion || '') }
@@ -122,7 +122,7 @@ export default function Ilustraciones() {
     const ids = Object.keys(m).sort((a, b) => familia(porId[a]).localeCompare(familia(porId[b]), 'es') || String(porId[a].nombre).localeCompare(porId[b].nombre, 'es'))
     const t: string[][] = []; for (let i = 0; i < ids.length; i += 9) t.push(ids.slice(i, i + 9))
     setTandas(t); setMotivo(m); setRevisando(null)
-    await supabase.from('ajustes').upsert({ clave: CLAVE_T, valor: JSON.stringify({ tandas: t, motivo: m }) }, { onConflict: 'clave' })
+    await supabase.from('ajustes_registro').upsert({ clave: CLAVE_T, valor: JSON.stringify({ tandas: t, motivo: m }) }, { onConflict: 'clave' })
   }
 
   // Solo lo que falta de la tanda (las ya guardadas no se vuelven a pedir).
@@ -158,7 +158,7 @@ export default function Ilustraciones() {
       if (e2) { setMsg('No se pudo poner en ' + e.nombre + ': ' + e2.message); continue }
       h[url] = e.imagen_url || ''; nuevos[e.id] = url
     }
-    await supabase.from('ajustes').upsert({ clave: CLAVE_H, valor: JSON.stringify(h) }, { onConflict: 'clave' })
+    await supabase.from('ajustes_registro').upsert({ clave: CLAVE_H, valor: JSON.stringify(h) }, { onConflict: 'clave' })
     if (repetir.some(id => nuevos[id])) await guardarRepetir(repetir.filter(id => !nuevos[id]))
     setHechos(h); setEjs(xs => (xs || []).map(x => nuevos[x.id] ? { ...x, imagen_url: nuevos[x.id] } : x))
     setCortes(null); setMsg(`✓ Guardadas ${Object.keys(nuevos).length}. Las que no marcaste siguen en la tanda para repetirlas.`)
@@ -171,7 +171,7 @@ export default function Ilustraciones() {
       const { error } = await supabase.from('ejercicios').update({ imagen_url: vieja || null }).eq('imagen_url', nueva)
       if (!error) delete resto[nueva]
     }
-    await supabase.from('ajustes').upsert({ clave: CLAVE_H, valor: JSON.stringify(resto) }, { onConflict: 'clave' })
+    await supabase.from('ajustes_registro').upsert({ clave: CLAVE_H, valor: JSON.stringify(resto) }, { onConflict: 'clave' })
     setHechos(resto); alert('Hecho. Recarga la página.')
   }
 
@@ -200,7 +200,7 @@ export default function Ilustraciones() {
     const t = [...tandas]; for (let i = 0; i < ids.length; i += 9) t.push(ids.slice(i, i + 9))
     const m = { ...motivo }; ids.forEach(id => { m[id] = porId[id]?.imagen_url ? 'foto' : 'falta' })
     setTandas(t); setMotivo(m)
-    await supabase.from('ajustes').upsert({ clave: CLAVE_T, valor: JSON.stringify({ tandas: t, motivo: m }) }, { onConflict: 'clave' })
+    await supabase.from('ajustes_registro').upsert({ clave: CLAVE_T, valor: JSON.stringify({ tandas: t, motivo: m }) }, { onConflict: 'clave' })
     setRepaso(null); setMarcadas([]); setMsg(`✓ Añadidas ${ids.length} en ${Math.ceil(ids.length / 9)} tandas nuevas, al final.`)
   }
   // El panel de una tanda abierta (mensaje, subir hoja, cortes y guardar). También para «Para repetir».

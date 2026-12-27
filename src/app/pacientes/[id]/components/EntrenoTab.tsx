@@ -1,5 +1,6 @@
 'use client'
 import { finalizarSesion, reactivarSesion, diasActiva, avisoDias, AVISO_DIAS_DEFECTO, partesEnFecha } from '@/lib/sesionViva'
+import { catalogoEjercicios } from '@/lib/catalogoEjercicios'
 import { VeloFinalizar } from '@/components/SustituirSesion'
 import { traerTodo } from '@/lib/paginar'
 import { useEffect, useRef, useState } from 'react'
@@ -426,7 +427,7 @@ export default function EntrenoTab({ pacienteId, nombrePaciente, sesiones, onRef
   async function cargarBiblioteca() {
     if (ejerciciosBib.length>0) return
     const [{ data: ejs },{ data: ets }] = await Promise.all([
-      traerTodo((d, h) => supabase.from('ejercicios').select('*').order('nombre').order('id').range(d, h)).then(r => ({ data: r.filas })),
+      catalogoEjercicios().then(r => ({ data: r.filas })),
       supabase.from('etiquetas').select('*').order('categoria').order('nombre'),
     ])
     setEjerciciosBib(ejs||[]); setEtiquetasBib(ets||[])
@@ -435,7 +436,7 @@ export default function EntrenoTab({ pacienteId, nombrePaciente, sesiones, onRef
   async function abrirEditor(sesion:any) {
     if (ejerciciosBib.length===0) {
       const [{ data: ejs },{ data: ets }] = await Promise.all([
-        traerTodo((d, h) => supabase.from('ejercicios').select('*').order('nombre').order('id').range(d, h)).then(r => ({ data: r.filas })),
+        catalogoEjercicios().then(r => ({ data: r.filas })),
         supabase.from('etiquetas').select('*').order('categoria').order('nombre'),
       ])
       setEjerciciosBib(ejs||[]); setEtiquetasBib(ets||[])

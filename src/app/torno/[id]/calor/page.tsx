@@ -1,5 +1,6 @@
 'use client'
 import { fasesDelCiclo, aplicarCiclo } from '@/lib/faseMomento'
+import { catalogoEjercicios } from '@/lib/catalogoEjercicios'
 import { Ic } from '@/lib/icons'
 import CicloMesa from './CicloMesa'
 import ModalEditarSesion from '@/app/entrenamiento/components/ModalEditarSesion'
@@ -401,7 +402,7 @@ export default function CalorPage({ params }: { params: { id: string } }) {
     if (!ids.length) { alert('No encuentro las sesiones de esta fase.'); return }
     const [{ data: ses }, r] = await Promise.all([
       supabase.from('sesiones').select('id,nombre,partes').in('id', ids),
-      traerTodo<any>((d, h) => supabase.from('ejercicios').select('*').order('nombre').order('id').range(d, h)),
+      catalogoEjercicios(),
     ])
     const enOrden = ids.map(id => (ses || []).find((x: any) => x.id === id)).filter(Boolean) as any[]
     if (!enOrden.length) { alert('Las sesiones de esta fase ya no existen.'); return }

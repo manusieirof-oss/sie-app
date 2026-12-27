@@ -1,5 +1,6 @@
 'use client'
 import { useEffect, useState } from 'react'
+import { catalogoEjercicios } from '@/lib/catalogoEjercicios'
 import { useRouter } from 'next/navigation'
 import { supabase } from '@/lib/supabase'
 import { Ic } from '@/lib/icons'
@@ -21,7 +22,7 @@ export default function AmasarElegir() {
 
   useEffect(() => {
     Promise.all([
-      traerTodo((d, h) => supabase.from('ejercicios').select('*').order('nombre').order('id').range(d, h)),
+      catalogoEjercicios(),
       traerTodo((d, h) => supabase.from('etiquetas').select('*').order('id').range(d, h)),
     ]).then(([a, b]) => { setEjs(a.filas); setEts(b.filas); setCargando(false) })
   }, [])

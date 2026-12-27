@@ -1,5 +1,6 @@
 'use client'
 import FormaFicha from './FormaFicha'
+import { catalogoEjercicios } from '@/lib/catalogoEjercicios'
 import ProgramaPaciente from '@/components/ficha/ProgramaPaciente'
 import { traerTodo } from '@/lib/paginar'
 import { HorarioDeseado } from '@/components/AgendaHuecos'
@@ -138,7 +139,7 @@ export default function FichaTab({ pac, bono, recuperaciones, editando, form, se
     const ses = (sesionesPac||[]).find((x:any)=>x.id===sesionId)
     if (ses == null) return
     if (ejerciciosLib.length === 0) {
-      const { data } = await traerTodo((d, h) => supabase.from('ejercicios').select('*').order('nombre').order('id').range(d, h)).then(r => ({ data: r.filas }))
+      const { data } = await catalogoEjercicios().then(r => ({ data: r.filas }))
       setEjerciciosLib(data||[])
     }
     setVerSesion(ses)

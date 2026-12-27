@@ -1,5 +1,6 @@
 'use client'
 import { apuntarHistorial, resumenCambios } from '@/lib/sesionViva'
+import { catalogoEjercicios } from '@/lib/catalogoEjercicios'
 import { useConfigTrabajo, nombresEjecucion, nombresCapacidad, sugerenciaCapacidad } from '@/lib/usarTrabajo'
 import { ejecucionPorTiempo, segundosDeEjecucion } from '@/lib/trabajo'
 import { useState, useEffect, useRef, useMemo } from 'react'
@@ -312,7 +313,7 @@ export default function ModalEditarSesion({ sesion, ejercicios, etiquetas = [], 
   const [frescos, setFrescos] = useState<any[] | null>(null)
   const cfgTrabajo = useConfigTrabajo()
   useEffect(() => {
-    traerTodo((d, h) => supabase.from('ejercicios').select('*').order('nombre').order('id').range(d, h))
+    catalogoEjercicios()
       .then(r => { if (!r.error) setFrescos(r.filas) })
   }, [])
   const base = frescos ?? (ejercicios || [])

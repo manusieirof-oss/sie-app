@@ -29,7 +29,7 @@ export default function MismoTamano() {
       r.filas.forEach((e: any) => { const u = String(e.imagen_url || '').trim(); if (u && !u.includes('/ejercicios-tamano/')) por.set(u, [...(por.get(u) || []), e.nombre]) })
       setItems(Array.from(por.entries()).map(([url, nombres]) => ({ url, nombres })))
     })
-    supabase.from('ajustes').select('valor').eq('clave', CLAVE).maybeSingle().then(({ data }) => { try { setCambios(JSON.parse(data?.valor || '{}')) } catch {} })
+    supabase.from('ajustes_registro').select('valor').eq('clave', CLAVE).maybeSingle().then(({ data }) => { try { setCambios(JSON.parse(data?.valor || '{}')) } catch {} })
   }, [])
 
   async function preparar() {
@@ -62,10 +62,10 @@ export default function MismoTamano() {
       lista[i] = { ...it, hecha: true }
       k++; setN(k)
       // Se apunta cada 10 (y al final) para poder deshacer aunque se corte a medias.
-      if (k % 10 === 0) await supabase.from('ajustes').upsert({ clave: CLAVE, valor: JSON.stringify(hechos) }, { onConflict: 'clave' })
+      if (k % 10 === 0) await supabase.from('ajustes_registro').upsert({ clave: CLAVE, valor: JSON.stringify(hechos) }, { onConflict: 'clave' })
       if (k % 5 === 0) setItems([...lista])
     }
-    await supabase.from('ajustes').upsert({ clave: CLAVE, valor: JSON.stringify(hechos) }, { onConflict: 'clave' })
+    await supabase.from('ajustes_registro').upsert({ clave: CLAVE, valor: JSON.stringify(hechos) }, { onConflict: 'clave' })
     setCambios(hechos); setItems(lista); setFase('fin')
   }
 
@@ -76,7 +76,7 @@ export default function MismoTamano() {
       const { error } = await supabase.from('ejercicios').update({ imagen_url: vieja }).eq('imagen_url', nueva)
       if (!error) delete resto[nueva]
     }
-    await supabase.from('ajustes').upsert({ clave: CLAVE, valor: JSON.stringify(resto) }, { onConflict: 'clave' })
+    await supabase.from('ajustes_registro').upsert({ clave: CLAVE, valor: JSON.stringify(resto) }, { onConflict: 'clave' })
     setCambios(resto); alert('Hecho. Recarga la página para verlas.')
   }
 

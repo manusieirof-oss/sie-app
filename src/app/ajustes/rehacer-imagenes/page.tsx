@@ -52,7 +52,7 @@ export default function RehacerImagenes() {
   useEffect(() => {
     Promise.all([
       traerTodo<any>((d, h) => supabase.from('ejercicios').select('id,nombre,imagen_url').not('imagen_url', 'is', null).order('id').range(d, h)),
-      supabase.from('ajustes').select('clave,valor').in('clave', ['fondos_blancos', 'colores_iguales', CLAVE]),
+      supabase.from('ajustes_registro').select('clave,valor').in('clave', ['fondos_blancos', 'colores_iguales', CLAVE]),
     ]).then(([r, { data }]) => {
       const m: Record<string, Record<string, string>> = {}
       ;(data || []).forEach((x: any) => { try { m[x.clave] = JSON.parse(x.valor || '{}') } catch { m[x.clave] = {} } })
@@ -118,10 +118,10 @@ export default function RehacerImagenes() {
       if (e2) { lista[i] = { ...it, error: 'no se pudo cambiar en el ejercicio: ' + e2.message }; continue }
       lista[i] = { ...it, hecha: true }
       k++; setN(k)
-      if (k % 10 === 0) await supabase.from('ajustes').upsert({ clave: CLAVE, valor: JSON.stringify(hechos) }, { onConflict: 'clave' })
+      if (k % 10 === 0) await supabase.from('ajustes_registro').upsert({ clave: CLAVE, valor: JSON.stringify(hechos) }, { onConflict: 'clave' })
       if (k % 5 === 0) setItems([...lista])
     }
-    await supabase.from('ajustes').upsert({ clave: CLAVE, valor: JSON.stringify(hechos) }, { onConflict: 'clave' })
+    await supabase.from('ajustes_registro').upsert({ clave: CLAVE, valor: JSON.stringify(hechos) }, { onConflict: 'clave' })
     setCambios(hechos); setItems(lista); setFase('fin')
   }
 
@@ -132,7 +132,7 @@ export default function RehacerImagenes() {
       const { error } = await supabase.from('ejercicios').update({ imagen_url: vieja }).eq('imagen_url', nueva)
       if (!error) delete resto[nueva]
     }
-    await supabase.from('ajustes').upsert({ clave: CLAVE, valor: JSON.stringify(resto) }, { onConflict: 'clave' })
+    await supabase.from('ajustes_registro').upsert({ clave: CLAVE, valor: JSON.stringify(resto) }, { onConflict: 'clave' })
     setCambios(resto); alert('Hecho.')
   }
 

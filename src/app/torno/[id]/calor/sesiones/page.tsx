@@ -1,5 +1,6 @@
 'use client'
 import { ampliarPrevios } from '@/lib/ejercicios'
+import { catalogoEjercicios } from '@/lib/catalogoEjercicios'
 import { sesionesAFaseCiclo } from '@/lib/faseMomento'
 import ModalEditarSesion from '@/app/entrenamiento/components/ModalEditarSesion'
 import { reglasDeFase, encajaEn, type ReglasFase } from '@/lib/reglasFase'
@@ -96,7 +97,7 @@ export default function SesionesCalorPage({ params }: { params: { id: string } }
         supabase.from('etiquetas').select('id,nombre,categoria,padre_id'),
         supabase.from('pacientes_objetivos').select('logrado,nombre,objetivo_id,objetivos(id,nombre,articulacion_id,etiquetas,movimientos,busca)').eq('paciente_id', pid),
         // Con desempate por id: si dos se llamaran igual, el corte entre páginas podía repetir uno y saltarse otro.
-        traerTodo((d, h) => supabase.from('ejercicios').select('*').order('nombre').order('id').range(d, h)),
+        catalogoEjercicios(),
         // Lo que ha hecho, para poder preferir lo nuevo o lo que menos hace.
         traerTodo((d, h) => supabase.from('registros_ejercicio').select('ejercicio_id,fecha').eq('paciente_id', pid).order('id').range(d, h)),
         // Los objetivos de la biblioteca: en la mesa se pueden elegir también los que no son

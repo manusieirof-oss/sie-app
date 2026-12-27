@@ -1,5 +1,6 @@
 'use client'
 import CaraPaciente from '@/components/CaraPaciente'
+import { catalogoEjercicios } from '@/lib/catalogoEjercicios'
 import ImagenEjercicio from '@/components/ImagenEjercicio'
 import { useEffect, useMemo, useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
@@ -79,7 +80,7 @@ export default function CitasTorno({ params }: { params: { id: string } }) {
   async function abrirLibre() {
     if (!bibLibre.ejs.length) {
       const [{ filas }, { data: ets }] = await Promise.all([
-        traerTodo((d, h) => supabase.from('ejercicios').select('*').order('nombre').order('id').range(d, h)),
+        catalogoEjercicios(),
         supabase.from('etiquetas').select('*').order('categoria').order('nombre'),
       ])
       setBibLibre({ ejs: filas || [], ets: ets || [] })
