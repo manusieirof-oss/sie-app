@@ -1,4 +1,4 @@
-import type { Angulos, Apoyo, Clave, Movimiento, Pose, Prop } from './tipos'
+import type { Angulos, Animacion, Apoyo, Clave, Movimiento, Pose, Prop } from './tipos'
 import { generico, masaje, core, flexionBrazos, varios, patron } from './generador'
 
 /**
@@ -46,14 +46,17 @@ const conLadoH = (hs: string[], p: Record<string, string>) => ladoDe(p) === 'I' 
 // Cada carga es una postura de brazos y las piezas que la acompañan. `inclina` es
 // cuánto se inclina el tronco en esa clave: los brazos que cuelgan la compensan
 // para seguir verticales (las mancuernas caen a plomo).
-type Carga = { brazos: (inclina: number) => Pose, props: Prop[] }
+type Carga = { brazos: (inclina: number) => Pose, props: Prop[], manosEn?: Animacion['manosEn'] }
 const CARGAS: Record<string, Carga> = {
   ninguna: { brazos: () => ({}), props: [] },
   mancuernas: { brazos: k => sim('brazo', [k, 0, 6]), props: [{ tipo: 'mancuerna', en: 'manoD' }, { tipo: 'mancuerna', en: 'manoI' }] },
   goblet_kettlebell: { brazos: () => une(sim('brazo', [-36, -48, -8]), sim('antebrazo', [-112, 0, 0])), props: [{ tipo: 'kettlebell', entre: ['manoD', 'manoI'], off: [0, -2, 2] }] },
   goblet_mancuerna: { brazos: () => une(sim('brazo', [-36, -48, -8]), sim('antebrazo', [-112, 0, 0])), props: [{ tipo: 'mancuerna', entre: ['manoD', 'manoI'], off: [0, -3, 2], rot: [90, 0, 0] }] },
   goblet_disco: { brazos: () => une(sim('brazo', [-36, -48, -8]), sim('antebrazo', [-112, 0, 0])), props: [{ tipo: 'disco', entre: ['manoD', 'manoI'], off: [0, -2, 2] }] },
-  barra_trasera: { brazos: () => une(sim('brazo', [25, 0, 70]), sim('antebrazo', [0, 0, 70])), props: [{ tipo: 'barra', entre: ['manoD', 'manoI'] }] },
+  // BARRA A LA ESPALDA: codos abiertos y abajo, manos a lo ancho sobre los trapecios. Las
+  // muñecas van a su sitio respecto al cuello (manosEn), sea cual sea el muñeco.
+  barra_trasera: { brazos: () => une(sim('brazo', [10, 0, 62]), sim('antebrazo', [-20, 0, 120])), props: [{ tipo: 'barra', entre: ['manoD', 'manoI'] }],
+    manosEn: { D: { h: 'cuello', off: [17, -1, -5] }, I: { h: 'cuello', off: [-17, -1, -5] } } },
   barra_frontal: { brazos: () => une(sim('brazo', [-86, 0, 24]), sim('antebrazo', [-138, 0, 0])), props: [{ tipo: 'barra', entre: ['manoD', 'manoI'], off: [0, 1, 0] }] },
   barra_colgando: { brazos: k => une(sim('brazo', [k, 0, 4])), props: [{ tipo: 'barra', entre: ['manoD', 'manoI'] }] },
   manos_nuca: { brazos: () => une(sim('brazo', [10, 0, 62]), sim('antebrazo', [-20, 0, 125])), props: [] },
@@ -131,7 +134,7 @@ const sentadilla: Movimiento = {
     const apoyo = { a: una ? conLadoH(['pieD'], p) : ['pieD', 'pieI'] }
     return {
       dur: est ? 4 : tipo === 'silla' ? 4.4 : 3.4, claves: conLado(claves, p), apoyo,
-      cam: { alto: 12, dist: 245, y: 42 }, props: conLadoProps(props, p),
+      cam: { alto: 12, dist: 245, y: 42 }, props: conLadoProps(props, p), manosEn: carga.manosEn,
       musculos: [['cuadriceps', 'Cuádriceps'], ['gluteo', 'Glúteo mayor'], ['aductores', 'Aductores'], ['core', 'Core']],
     }
   },
@@ -152,7 +155,7 @@ const zancada: Movimiento = {
     const brazosBase: Pose = cargaId === 'ninguna' ? sim('brazo', [0, 0, 10]) : carga.brazos(0)
     const props: Prop[] = [...carga.props]
     const mus: [string, string][] = [['cuadriceps', 'Cuádriceps'], ['gluteo', 'Glúteo mayor'], ['isquios', 'Isquiotibiales'], ['aductores', 'Aductores']]
-    let claves: Clave[], apoyo: Apoyo = { a: ['pieD'] }, ikBulgara = false
+    let claves: Clave[], apoyo: Apoyo = { a: ['pieD'] }, ikBulgara = false, ikZancada = false, ajusteLat = false
     // Abajo en split: delantera (D) muslo horizontal, trasera (I) rodilla casi al suelo.
     const splitArr: Pose = { musloD: [-28, 0, 3], piernaD: [28, 0, 0], musloI: [22, 0, -3], piernaI: [14, 0, 0], pieI: [-8, 0, 0] }
     const splitAb: Pose = { musloD: [-84, 0, 3], piernaD: [86, 0, 0], pieD: [-2, 0, 0], musloI: [14, 0, -3], piernaI: [86, 0, 0], pieI: [-32, 0, 0] }
@@ -161,6 +164,8 @@ const zancada: Movimiento = {
     if (tipo === 'estatica') {
       claves = rep(une(splitArr, brazosBase), une(splitAb, brazosBase, rot, brazosRot), '⬇️ Baja la rodilla de atrás', '⬆️ Sube con el talón de delante')
       if (p.elevado === 'si') props.push({ tipo: 'cajon', bajo: 'pieD', clave: 0, hueco: 4, alto: 8 })
+      // El pie de atrás se queda en el suelo, de puntillas, mientras se baja (sea cual sea el largo de pierna).
+      ikZancada = true
     } else if (tipo === 'atras' || tipo === 'adelante') {
       // De pie con los pies juntos, da el paso, baja, y vuelve. El pie que se queda
       // quieto es el apoyo: el de delante si el paso es atrás, el de atrás si es adelante.
@@ -200,17 +205,21 @@ const zancada: Movimiento = {
       const desl = tipo === 'deslizador_lateral'
       const arr: Pose = desl ? une(brazosBase, { musloI: [0, 0, -4] }) : une({ musloD: [0, 0, 22], musloI: [0, 0, -22], pieD: [0, 0, -22], pieI: [0, 0, 22] }, brazosBase)
       const brazosAb = cargaId === 'ninguna' ? sim('brazo', [-70, 0, -4]) : carga.brazos(30)
-      const ab: Pose = une({ raiz: [34, 0, 0], musloD: [-86, -8, 34], piernaD: [96, 0, 0], pieD: [-18, 0, -30], musloI: [-36, 0, -40], piernaI: [4, 0, 0], pieI: [0, 0, 44], cabeza: [-18, 0, 0] }, brazosAb)
+      // Abajo: la D se dobla con la cadera atrás; la I, estirada y abierta de lado (no hacia
+      // delante: antes se levantaba al frente y el cuerpo se tumbaba de lado para bajarla).
+      const ab: Pose = une({ raiz: [22, 0, 0], lumbar: [6, 0, 0], musloD: [-78, -6, 26], piernaD: [92, 0, 0], pieD: [-14, 0, -26], musloI: [-8, 0, -44], piernaI: [0, 0, 0], pieI: [0, 0, 44], cabeza: [-14, 0, 0] }, brazosAb)
       claves = rep(arr, ab, desl ? '↔️ Desliza el pie hacia fuera' : '↔️ Paso lateral, cadera atrás', '⬆️ Vuelve al centro')
-      apoyo = { a: ['pieD'], b: ['pieI'], bY: 4.2, bEje: 'z' }
+      // Sin inclinar el cuerpo: la pierna estirada se abre lo justo para tocar el suelo (ajuste).
+      apoyo = { a: ['pieD'] }; ajusteLat = true
       if (desl) props.push({ tipo: 'deslizador', en: 'pieI', off: [0, -4, 4] })
       mus.splice(2, 2, ['aductores', 'Aductores'], ['isquios', 'Isquiotibiales'])
     }
     return {
       dur: tipo === 'atras' || tipo === 'adelante' ? 4.2 : 3.6, claves: conLado(claves, p),
       apoyo: { ...apoyo, a: conLadoH(apoyo.a, p), b: apoyo.b ? conLadoH(apoyo.b, p) : undefined },
-      cam: { alto: 12, dist: 250, y: 42 }, props: conLadoProps(props, p), musculos: mus,
-      ik: ikBulgara ? [{ pierna: ladoDe(p) === 'I' ? 'D' : 'I', pie: 190 }] : undefined,
+      cam: { alto: 12, dist: 250, y: 42 }, props: conLadoProps(props, p), musculos: mus, manosEn: carga.manosEn,
+      ajuste: ajusteLat ? (([h, pie, con]) => ({ hueso: h, eje: 'z' as const, pie, con }))(conLadoH(['musloI', 'pieI', 'pieD'], p)) : undefined,
+      ik: ikBulgara ? [{ pierna: ladoDe(p) === 'I' ? 'D' : 'I', pie: 190 }] : ikZancada ? [{ pierna: ladoDe(p) === 'I' ? 'D' : 'I', pie: -40, suelo: true }] : undefined,
     }
   },
 }

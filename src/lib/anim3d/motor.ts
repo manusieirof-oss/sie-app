@@ -379,7 +379,7 @@ export async function crearVisor(el: HTMLElement, eventos: { fase?: (t: string) 
 
   // ── Estado ──
   let anim: Animacion | null = null
-  let tabla: { pos: THREE.Vector3, rx: number, rz: number, ik?: Record<string, number> }[] = []
+  let tabla: { pos: THREE.Vector3, rx: number, rz: number, ik?: Record<string, number>, aj?: number }[] = []
   /** Hueso y cuánto sobresale el cuerpo por debajo de su articulación (para no atravesar el suelo). */
   const RADIOS: [string, number][] = [['cabeza', 9], ['manoD', 1.5], ['manoI', 1.5], ['antebrazoD', 3], ['antebrazoI', 3], ['piernaD', 3], ['piernaI', 3], ['pieD', 3.2], ['pieI', 3.2], ['cadera', 6], ['pecho', 7]]
   /** Lo que avanza el cuerpo en una repetición (solo si la animación se desplaza) y en cuál va. */
@@ -416,6 +416,7 @@ export async function crearVisor(el: HTMLElement, eventos: { fase?: (t: string) 
       for (const L of ['D', 'I'] as const) if (hs.includes('mano' + L) && !['banco', 'cajon', 'silla', 'pared', 'esterilla', 'camilla', 'fitball', 'bosu', 'plataforma', 'taco', 'roller'].includes(pr.tipo)) manos[L] = 'agarre'
     }
   }
+
   /**
    * Coloca la raíz a lo largo de toda la repetición para que los apoyos no resbalen.
    * Se recorre en orden: el pie que apoya se queda donde está; si cambia de apoyo
@@ -424,6 +425,18 @@ export async function crearVisor(el: HTMLElement, eventos: { fase?: (t: string) 
    * altura. Al final se reparte el pequeño desfase para que el bucle cierre y se
    * centra el cuerpo en el origen.
    */
+  /** Gira `ajuste.hueso` (búsqueda por bisección) hasta que su pie quede a la altura del otro. */
+  function ajusta(a: Animacion): number | undefined {
+    const J = a.ajuste; if (!J) return undefined
+    const b = hueso[J.hueso], pie = hueso[J.pie], con = hueso[J.con]; if (!b || !pie || !con) return undefined
+    const base = b.rotation[J.eje], _p = new THREE.Vector3(), _c = new THREE.Vector3()
+    const dif = (v: number) => { b.rotation[J.eje] = v; esq.updateMatrixWorld(true); return pie.getWorldPosition(_p).y - con.getWorldPosition(_c).y }
+    // Busca a un lado y a otro del ángulo de la pose el que deja el pie en el suelo.
+    let lo = base - rad(60), hi = base + rad(60), flo = dif(lo), fhi = dif(hi)
+    if (flo * fhi > 0) { b.rotation[J.eje] = base; esq.updateMatrixWorld(true); return base }
+    for (let i = 0; i < 24; i++) { const m = (lo + hi) / 2, fm = dif(m); if (fm * flo > 0) { lo = m; flo = fm } else hi = m }
+    const v = (lo + hi) / 2; dif(v); return v
+  }
   function prepara(a: Animacion) {
     estadoManos(a)
     const N = 160
@@ -433,11 +446,12 @@ export async function crearVisor(el: HTMLElement, eventos: { fase?: (t: string) 
     for (let s = 0; s <= N; s++) {
       const u = s / N, { p } = poseEn(a.claves, u)
       aplica(p)
+      const aj = ajusta(a)
       // 'alto' no es un hueso: sube o baja todo el cuerpo (ponerse de puntillas, saltar).
       const sube = p.alto?.[0] || 0
       // 'avance' tampoco es un hueso: desplaza todo el cuerpo (un paso, un salto al cajón).
       const av = p.avance || [0, 0, 0]
-      if (!A) { const q = H0.cadera.clone(); q.y += sube; q.x += av[0]; q.z += av[2]; tabla.push({ pos: q, rx: 0, rz: 0 }); continue }
+      if (!A) { const q = H0.cadera.clone(); q.y += sube; q.x += av[0]; q.z += av[2]; tabla.push({ pos: q, rx: 0, rz: 0, aj }); continue }
       const eje = A.bEje === 'z' ? 'z' : 'x'
       const base = eje === 'x' ? raiz.rotation.x : raiz.rotation.z
       const coloca = (d: number) => {
@@ -468,7 +482,7 @@ export async function crearVisor(el: HTMLElement, eventos: { fase?: (t: string) 
       raiz.position.y -= bajo
       anclaPrev = A.a.join()
       prev = raiz.position.clone()
-      tabla.push({ pos: raiz.position.clone(), rx: eje === 'x' ? d : 0, rz: eje === 'z' ? d : 0, ik: ikPierna(a, s) })
+      tabla.push({ pos: raiz.position.clone(), rx: eje === 'x' ? d : 0, rz: eje === 'z' ? d : 0, ik: ikPierna(a, s), aj })
     }
     // Que el bucle cierre (en horizontal) y centrar en el origen.
     const des = tabla[N].pos.clone().sub(tabla[0].pos); des.y = 0
@@ -495,7 +509,11 @@ export async function crearVisor(el: HTMLElement, eventos: { fase?: (t: string) 
     const out: Record<string, number> = {}
     for (const k of a.ik) {
       const L = k.pierna, mu = hueso['muslo' + L], pi = hueso['pierna' + L], pe = hueso['pie' + L]
-      if (s === 0) objetivosIk[L] = pe.getWorldPosition(new THREE.Vector3())
+      if (s === 0) {
+        objetivosIk[L] = pe.getWorldPosition(new THREE.Vector3())
+        // En el suelo: a la altura del tobillo del otro pie (el que apoya), no donde caiga la pose.
+        if (k.suelo) { const otro = hueso['pie' + (L === 'D' ? 'I' : 'D')]; if (otro) objetivosIk[L].y = otro.getWorldPosition(new THREE.Vector3()).y }
+      }
       const T = objetivosIk[L], H = mu.getWorldPosition(new THREE.Vector3())
       const q = new THREE.Quaternion(); raiz.getWorldQuaternion(q)
       const d = T.clone().sub(H).applyQuaternion(q.invert())
@@ -562,6 +580,12 @@ export async function crearVisor(el: HTMLElement, eventos: { fase?: (t: string) 
       lr.normalize()
       brazoA('D', m.clone().addScaledVector(lr, 2.4)); brazoA('I', m.clone().addScaledVector(lr, -2.4))
     }
+    // Muñecas con sitio fijo respecto al cuerpo (la barra en la espalda…).
+    const me = anim?.manosEn
+    if (me) for (const L of ['D', 'I'] as const) {
+      const o = me[L]; const b = o && hueso[o.h]; if (!b) continue
+      brazoA(L, b.localToWorld(new THREE.Vector3(...o.off)))
+    }
     for (const L of ['D', 'I']) {
       const c = clavoMano[L]; if (!c) continue
       const w = hueso['mano' + L].getWorldPosition(_t)
@@ -583,7 +607,8 @@ export async function crearVisor(el: HTMLElement, eventos: { fase?: (t: string) 
         const y = enB ? (A.bY ?? 2.2) : (A.aY ?? 2.2)
         alturaApoyoMano = y
         const w = hueso['mano' + L].getWorldPosition(new THREE.Vector3())
-        if (w.y < y + 4) clavoMano[L] = new THREE.Vector3(w.x, y, w.z)
+        // Solo apoyos bajos (suelo, banco, pared): colgado de una barra lo resuelve la raíz.
+        if (y < 40 && w.y < y + 4) clavoMano[L] = new THREE.Vector3(w.x, y, w.z)
       }
     }
     manosListas = true
@@ -596,6 +621,7 @@ export async function crearVisor(el: HTMLElement, eventos: { fase?: (t: string) 
     raiz.rotation.x += A.rx + (B.rx - A.rx) * k
     raiz.rotation.z += A.rz + (B.rz - A.rz) * k
     if (A.ik && B.ik) for (const n in A.ik) hueso[n].rotation.x = A.ik[n] + (B.ik[n] - A.ik[n]) * k
+    if (anim?.ajuste && A.aj != null && B.aj != null && hueso[anim.ajuste.hueso]) hueso[anim.ajuste.hueso].rotation[anim.ajuste.eje] = A.aj + (B.aj - A.aj) * k
     esq.updateMatrixWorld(true)
     ikManos()
   }

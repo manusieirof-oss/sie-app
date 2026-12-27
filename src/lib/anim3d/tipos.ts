@@ -73,9 +73,17 @@ export interface Animacion {
   suelo?: boolean                                    // ejercicio tumbado/a cuatro patas: cámara alta y esterilla
   cam?: { alto?: number, dist?: number, y?: number }
   props?: Prop[]
-  ik?: { pierna: 'D' | 'I', pie?: number }[]          // piernas cuyo pie se queda clavado (pie = ángulo del pie en el mundo)
+  ik?: { pierna: 'D' | 'I', pie?: number, suelo?: boolean }[]  // piernas cuyo pie se queda clavado (pie = ángulo del pie en el mundo; suelo = clavado a la altura del otro pie, en el suelo)
   musculos: [string, string][]                       // [id del músculo en el modelo, nombre]; los 2 primeros, principales
   desplaza?: number                                  // se desplaza (pose 'avance'): cada cuántas repeticiones vuelve al sitio
+  /** Dónde tiene que acabar cada muñeca, respecto a un hueso del cuerpo (x hacia el lado D,
+      y arriba, z al frente, en los ejes de ese hueso). El brazo se corrige para llegar,
+      sea cual sea el muñeco (motor.ts, ikManos). Ej.: la barra apoyada en la espalda. */
+  /** Un hueso que se gira lo justo (en su eje) para que un pie llegue a la altura del otro,
+      el que apoya. Ej.: en la zancada lateral, la pierna estirada se abre hasta tocar el
+      suelo, con las medidas del muñeco que haya (motor.ts, ajusta). */
+  ajuste?: { hueso: string, eje: 'x' | 'z', pie: string, con: string }
+  manosEn?: Partial<Record<'D' | 'I', { h: string, off: [number, number, number] }>>
 }
 
 export interface Parametro {
