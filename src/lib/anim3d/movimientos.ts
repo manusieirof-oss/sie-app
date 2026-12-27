@@ -722,6 +722,8 @@ const facePull: Movimiento = {
     const tira = une(sim('brazo', [-90, 0, 84]), sim('antebrazo', [-90, 0, 0]))
     return {
       dur: 3.2, claves: rep(ext, tira, '⬅️ Tira hacia la cara abriendo los codos', '➡️ Estira despacio', .12), apoyo: DOS_PIES, cam: CAM_PIE,
+      // La polea delante, a la altura de la cara (antes no se dibujaba nada).
+      props: [{ tipo: 'polea', desde: 'manoD', hacia: [-8, 4, 70] }],
       musculos: [['deltoides', 'Deltoides posterior'], ['trapecio', 'Trapecio y romboides']],
     }
   },
@@ -765,7 +767,8 @@ const abduccionPie: Movimiento = {
     return {
       dur: 2.8, claves: conLado(rep(base, fin, ext ? '⬅️ Lleva la pierna atrás sin arquear' : '↔️ Abre la pierna sin inclinarte', '⬇️ Vuelve despacio'), p),
       apoyo: { a: conLadoH(['pieI'], p) }, cam: CAM_PIE, props: conLadoProps(props, p),
-      musculos: [['gluteo', 'Glúteo medio y mayor'], ['core', 'Core']],
+      // Solo el glúteo: con el core encendido, de frente lo que se veía era el abdomen.
+      musculos: [['gluteo', 'Glúteo medio y mayor']],
     }
   },
 }
@@ -812,7 +815,7 @@ const swing: Movimiento = {
     const arriba = une(sim('brazo', [-90, 0, -4]))
     return {
       dur: 2.4, claves: [{ t: 0, fase: '💥 Empuja la cadera adelante', p: abajo }, { t: .42, p: arriba }, { t: .52, fase: '⬇️ Deja caer y cadera atrás', p: arriba }, { t: 1, p: abajo }],
-      apoyo: DOS_PIES, cam: CAM_PIE, props: [{ tipo: 'kettlebell', entre: ['manoD', 'manoI'], off: [0, -5, 0] }],
+      apoyo: DOS_PIES, cam: CAM_PIE, props: [{ tipo: 'kettlebell', entre: ['manoD', 'manoI'], off: [0, -1.5, 1] }],
       musculos: [['gluteo', 'Glúteo mayor'], ['isquios', 'Isquiotibiales'], ['erectores', 'Erectores'], ['core', 'Core']],
     }
   },
