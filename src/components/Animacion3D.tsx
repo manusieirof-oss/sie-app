@@ -167,8 +167,8 @@ export default function Animacion3D({ anim, foto, alto = 420, musculos = true, l
           {animacion.musculos.map(([id, nom], i) => (
             <button key={id} type="button" onClick={() => { const n = solo === id ? null : id; setSolo(n); visor.current?.soloMusculo(n) }}
               style={{ fontFamily: 'inherit', fontSize: 11.5, padding: '3px 9px', borderRadius: 99, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 5,
-                border: `1px solid ${solo === id ? '#F2784B' : 'var(--bd)'}`, background: solo === id ? '#FDECE8' : 'var(--w)', color: 'var(--n)' }}>
-              <i style={{ width: 7, height: 7, borderRadius: '50%', background: '#F2784B', opacity: i < 2 ? 1 : .5 }} />{nom}
+                border: `1px solid ${solo === id ? '#D4A24E' : 'var(--bd)'}`, background: solo === id ? '#FBF1DC' : 'var(--w)', color: 'var(--n)' }}>
+              <i style={{ width: 7, height: 7, borderRadius: '50%', background: '#D4A24E', opacity: i < 2 ? 1 : .5 }} />{nom}
             </button>
           ))}
         </div>

@@ -167,7 +167,10 @@ export async function crearVisor(el: HTMLElement, eventos: { fase?: (t: string) 
       vN = normalize(normalMatrix*objectNormal); vV = normalize(-mv.xyz);
       vAct = max(uM[int(mid + .5)] * mm, uH[int(skinIndex.x + .5)] * skinWeight.x + uH[int(skinIndex.y + .5)] * skinWeight.y + uH[int(skinIndex.z + .5)] * skinWeight.z + uH[int(skinIndex.w + .5)] * skinWeight.w);
       gl_Position = projectionMatrix*mv; }`
-  const ACT = new THREE.Color('#F2784B')
+  /* La zona que trabaja, en el mismo amarillo que las ilustraciones de los ejercicios (Manu,
+     27 dic). Antes era un naranja rojizo. Se pasa a sRGB como el color plano: el shader no
+     convierte la salida. */
+  const ACT = new THREE.Color('#D4A24E').convertLinearToSRGB()
   /* `plano` (0–1): cuánto se aplana la luz. Con 1 el cuerpo es casi una silueta de un
      solo color, como los muñecos de las posturas (public/postura/*.svg); con 0, el
      modelado de siempre. */
@@ -388,11 +391,31 @@ export async function crearVisor(el: HTMLElement, eventos: { fase?: (t: string) 
   const _v = new THREE.Vector3()
   const media = (ns: string[]) => { const m = new THREE.Vector3(); ns.forEach(n => m.add(hueso[n].getWorldPosition(_v))); return m.divideScalar(ns.length) }
 
+  /* LAS MANOS (Manu, 27 dic: «los apoyos y los agarres con la mano no se ven nada bien»).
+     El cuerpo trae dedos (dedos, dedos2 y pulgar por mano). Si la mano lleva material
+     (mancuerna, barra, kettlebell, cuerda, polea…) se cierra agarrándolo; si apoya en el
+     suelo, el banco o la pared, se abre plana; si no, queda relajada. La palma mira hacia
+     el cuerpo en reposo, así que doblar los dedos es girar en z (hacia dentro). */
+  const manos: Record<'D' | 'I', 'agarre' | 'apoyo' | 'suelta'> = { D: 'suelta', I: 'suelta' }
+  const DEDOS = { agarre: [-80, -95, -35], apoyo: [12, 8, 10], suelta: [-12, -18, -5] }
   function aplica(p: Pose) {
     huesos.forEach(b => { b.rotation.set(0, 0, 0); b.position.copy(H0[b.name]) })
     for (const [n, v] of Object.entries(p)) { const b = n === 'raiz' ? raiz : hueso[n]; if (b) b.rotation.set(rad(v[0]), rad(v[1]), rad(v[2])) }
+    for (const L of ['D', 'I'] as const) {
+      const d = DEDOS[manos[L]], s = L === 'D' ? 1 : -1
+      ;(['dedos', 'dedos2', 'pulgar'] as const).forEach((n, k) => { const b = hueso[n + L]; if (b && !p[n + L]) b.rotation.set(0, 0, rad(d[k] * s)) })
+    }
   }
-
+  /** Qué hace cada mano en esta animación: agarra material, apoya, o va suelta. */
+  function estadoManos(a: Animacion) {
+    manos.D = manos.I = 'suelta'
+    const ap = [...(a.apoyo?.a || []), ...(a.apoyo?.b || [])]
+    for (const L of ['D', 'I'] as const) if (ap.includes('mano' + L)) manos[L] = 'apoyo'
+    for (const pr of a.props || []) {
+      const hs = [pr.en, pr.desde, ...(pr.entre || []), ...(pr.ruta || []).flatMap(q => [q.en, ...(q.entre || [])])]
+      for (const L of ['D', 'I'] as const) if (hs.includes('mano' + L) && !['banco', 'cajon', 'silla', 'pared', 'esterilla', 'camilla', 'fitball', 'bosu', 'plataforma', 'taco', 'roller'].includes(pr.tipo)) manos[L] = 'agarre'
+    }
+  }
   /**
    * Coloca la raíz a lo largo de toda la repetición para que los apoyos no resbalen.
    * Se recorre en orden: el pie que apoya se queda donde está; si cambia de apoyo
@@ -402,6 +425,7 @@ export async function crearVisor(el: HTMLElement, eventos: { fase?: (t: string) 
    * centra el cuerpo en el origen.
    */
   function prepara(a: Animacion) {
+    estadoManos(a)
     const N = 160
     tabla = []
     const A = a.apoyo

@@ -42,12 +42,17 @@ def mapa(n):
       if b.startswith('clavicle'): return 'pecho'
       if b=='upperarm' or b.startswith('upperarm_twist'): return 'brazo'+L
       if b=='lowerarm' or b.startswith('lowerarm_twist'): return 'antebrazo'+L
-      if b=='hand' or any(b.startswith(x) for x in('index','middle','ring','pinky','thumb')): return 'mano'+L
+      if b.startswith('thumb'): return 'pulgar'+L
+      if any(b.startswith(x) for x in('index','middle','ring','pinky')): return ('dedos' if b.endswith('_01') else 'dedos2')+L
+      if b=='hand': return 'mano'+L
       if b=='thigh' or b.startswith('thigh_twist'): return 'muslo'+L
       if b=='calf' or b.startswith('calf_twist'): return 'pierna'+L
       if b in('foot','ball'): return 'pie'+L
   return {'Root':'cadera','pelvis':'cadera','spine_01':'lumbar','spine_02':'pecho','spine_03':'pecho','neck_01':'cuello','head':'cabeza'}.get(n,'cabeza' if n.startswith(('eye','jaw','tongue','teeth','brow','lip','cheek','nose','ear')) else None)
-VIEJO=json.load(open('nuevo2.json')); NOM=[h['n'] for h in VIEJO['huesos']]; IX={n:i for i,n in enumerate(NOM)}
+VIEJO=json.load(open('nuevo2.json')); NOM=[h['n'] for h in VIEJO['huesos']]
+# DEDOS (para agarrar y apoyar la mano plana): tres huesos por mano, al final de la lista.
+EXTRA=[('dedosD','manoD'),('dedos2D','dedosD'),('pulgarD','manoD'),('dedosI','manoI'),('dedos2I','dedosI'),('pulgarI','manoI')]
+NOM=NOM+[e[0] for e in EXTRA]; IX={n:i for i,n in enumerate(NOM)}
 sin=[n for n in jn if mapa(n) is None]; print('sin mapa',sin)
 M=np.zeros((len(jn),len(NOM)))
 for i,n in enumerate(jn): M[i,IX[mapa(n) or 'cadera']]=1
@@ -60,6 +65,10 @@ J={'muslo'+'D':JW['thigh_'+L],'muslo'+'I':JW['thigh_'+R],'pierna'+'D':JW['calf_'
    'antebrazo'+'D':JW['lowerarm_'+L],'antebrazo'+'I':JW['lowerarm_'+R],'mano'+'D':JW['hand_'+L],'mano'+'I':JW['hand_'+R],
    'lumbar':JW['spine_01'],'pecho':JW['spine_03'],'cuello':JW['neck_01'],'cabeza':JW['head']}
 J['cadera']=(J['musloD']+J['musloI'])/2*np.array([0,1,1])
+for Ld,s_ in (('D',L),('I',R)):
+  J['dedos'+Ld]=np.mean([JW[f+'_01_'+s_] for f in ('index','middle','ring','pinky')],0)
+  J['dedos2'+Ld]=np.mean([JW[f+'_02_'+s_] for f in ('index','middle','ring','pinky')],0)
+  J['pulgar'+Ld]=JW['thumb_01_'+s_]
 # A escala del cuerpo actual (alto ~95) y pies en el suelo
 s=95.3/(P[:,1].max()-P[:,1].min()); y0=P[:,1].min()
 tr=lambda v:(v-np.array([0,y0,0]))*s
@@ -75,7 +84,8 @@ def rodr(u,v):
   ax/=sn; K=np.array([[0,-ax[2],ax[1]],[ax[2],0,-ax[0]],[-ax[1],ax[0],0]]); return np.eye(3)+sn*K+(1-c)*K@K
 cadena={}
 for Ld in 'DI':
-  cadena['brazo'+Ld]=['brazo'+Ld,'antebrazo'+Ld,'mano'+Ld]; cadena['antebrazo'+Ld]=['antebrazo'+Ld,'mano'+Ld]
+  dd=['dedos'+Ld,'dedos2'+Ld,'pulgar'+Ld]
+  cadena['brazo'+Ld]=['brazo'+Ld,'antebrazo'+Ld,'mano'+Ld]+dd; cadena['antebrazo'+Ld]=['antebrazo'+Ld,'mano'+Ld]+dd
   cadena['muslo'+Ld]=['muslo'+Ld,'pierna'+Ld,'pie'+Ld]; cadena['pierna'+Ld]=['pierna'+Ld,'pie'+Ld]
 sig={'brazo':'antebrazo','antebrazo':'mano','muslo':'pierna','pierna':'pie'}
 for Ld in 'DI':
@@ -120,7 +130,7 @@ hijo={'cadera':None,'lumbar':'pecho','pecho':'cuello','cuello':'cabeza','cabeza'
 for Ld in 'DI': hijo.update({'brazo'+Ld:'antebrazo'+Ld,'antebrazo'+Ld:'mano'+Ld,'mano'+Ld:None,'muslo'+Ld:'pierna'+Ld,'pierna'+Ld:'pie'+Ld,'pie'+Ld:None})
 POm=np.zeros_like(PO)
 for k in range(4):
-  for bi,n in enumerate(NOM):
+  for bi,n in enumerate(NOM[:17]):
     sel=SIo[:,k]==bi
     if not sel.any(): continue
     a0,a1=Jv[n],J[n]; c=hijo[n]
@@ -144,6 +154,6 @@ o=np.argsort(-W,1)[:,:4]; w4=np.take_along_axis(W,o,1); w4/=w4.sum(1,keepdims=Tr
 out=dict(VIEJO)
 enc=lambda a,t:base64.b64encode(np.ascontiguousarray(a).astype(t).tobytes()).decode()
 out.update(pos=enc(P,np.float32),nor=enc(N,np.float32),idx=enc(T,np.uint16),si=enc(o,np.uint16),sw=enc(w4,np.float32),mid=enc(mid,np.float32),mm=enc(mm,np.float32))
-out['huesos']=[{'n':h['n'],'p':h['p'],'x':[round(float(v),3) for v in J[h['n']]]} for h in VJ]
+out['huesos']=[{'n':h['n'],'p':h['p'],'x':[round(float(v),3) for v in J[h['n']]]} for h in VJ]+[{'n':n,'p':IX[p_],'x':[round(float(v),3) for v in J[n]]} for n,p_ in EXTRA]
 json.dump(out,open('mh-rig.json','w'),separators=(',',':'))
 print('verts',len(P),'tris',len(T)); [print(h['n'],h['x']) for h in out['huesos']]
