@@ -539,7 +539,14 @@ export async function crearVisor(el: HTMLElement, eventos: { fase?: (t: string) 
         escena.add(obj); props.push({ def, obj }); continue
       }
       if (def.entre && def.rot) obj.rotation.set(rad(def.rot[0]), rad(def.rot[1]), rad(def.rot[2]))
-      if (def.en && hueso[def.en]) { hueso[def.en].add(obj); if (def.off) obj.position.add(new THREE.Vector3(...def.off)); if (def.rot) obj.rotation.set(rad(def.rot[0]), rad(def.rot[1]), rad(def.rot[2])) }
+      if (def.en && hueso[def.en]) {
+        hueso[def.en].add(obj); if (def.off) obj.position.add(new THREE.Vector3(...def.off)); if (def.rot) obj.rotation.set(rad(def.rot[0]), rad(def.rot[1]), rad(def.rot[2]))
+        /* EN LA PALMA, no en la muñeca: las medidas del material se hicieron con la mano
+           pequeña del primer muñeco (palma a 3,6 de la muñeca). Con la mano de verdad se baja
+           lo que mida de más, para que la mancuerna quede dentro del puño. */
+        const L = def.en.startsWith('mano') ? def.en.slice(4) : ''
+        if (L && H0['dedos' + L]) obj.position.y -= Math.max(0, H0['dedos' + L].length() * .85 - 3.6)
+      }
       else if (def.bajo && hueso[def.bajo]) {
         const k = Math.max(0, Math.min(a.claves.length - 1, def.clave ?? 0)), u = a.claves[k].t
         aplica(poseEn(a.claves, u).p); colocaEn(u)
@@ -568,6 +575,14 @@ export async function crearVisor(el: HTMLElement, eventos: { fase?: (t: string) 
   }
   // Los props "entre" (barra con las dos manos, banda entre rodillas) se recolocan cada fotograma.
   const _a = new THREE.Vector3(), _b = new THREE.Vector3()
+  /** Dónde está un hueso; si es una mano y se pide, el centro de su palma (entre muñeca y nudillos). */
+  function palma(n: string, out: THREE.Vector3, enPalma = true) {
+    hueso[n].getWorldPosition(out)
+    const d = n.startsWith('mano') && enPalma ? hueso['dedos' + n.slice(4)] : null
+    if (d) out.lerp(d.getWorldPosition(_v2), .8)
+    return out
+  }
+  const _v2 = new THREE.Vector3()
   function propsEntre(u = 0) {
     for (const { def, obj } of props) {
       /* RUTA: el material va de un punto a otro a lo largo de la repetición (una pelota que
@@ -615,7 +630,8 @@ export async function crearVisor(el: HTMLElement, eventos: { fase?: (t: string) 
         continue
       }
       if (!def.entre) continue
-      hueso[def.entre[0]].getWorldPosition(_a); hueso[def.entre[1]].getWorldPosition(_b)
+      // Cogido con las dos manos (barra): por las palmas, no por las muñecas (si no trae su propio ajuste).
+      palma(def.entre[0], _a, !def.off); palma(def.entre[1], _b, !def.off)
       obj.position.copy(_a).add(_b).multiplyScalar(.5)
       // El bastón (pica) también se orienta de una mano a la otra: en diagonal a la espalda, o en la barra de dominadas.
       if (def.tipo === 'barra' || def.tipo === 'banda' || def.tipo === 'baston' || def.tipo === 'rueda' || def.tipo === 'saco' || def.tipo === 'rodillo') {
