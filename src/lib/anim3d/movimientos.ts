@@ -155,7 +155,7 @@ const zancada: Movimiento = {
     const brazosBase: Pose = cargaId === 'ninguna' ? sim('brazo', [0, 0, 10]) : carga.brazos(0)
     const props: Prop[] = [...carga.props]
     const mus: [string, string][] = [['cuadriceps', 'Cuádriceps'], ['gluteo', 'Glúteo mayor'], ['isquios', 'Isquiotibiales'], ['aductores', 'Aductores']]
-    let claves: Clave[], apoyo: Apoyo = { a: ['pieD'] }, ikBulgara = false, ikZancada = false, ajusteLat = false
+    let claves: Clave[], apoyo: Apoyo = { a: ['pieD'] }, ikBulgara = false, ikZancada = false, ajusteLat = false, ajusteAtras = false
     // Abajo en split: delantera (D) muslo horizontal, trasera (I) rodilla casi al suelo.
     const splitArr: Pose = { musloD: [-28, 0, 3], piernaD: [28, 0, 0], musloI: [22, 0, -3], piernaI: [14, 0, 0], pieI: [-8, 0, 0] }
     const splitAb: Pose = { musloD: [-84, 0, 3], piernaD: [86, 0, 0], pieD: [-2, 0, 0], musloI: [14, 0, -3], piernaI: [86, 0, 0], pieI: [-32, 0, 0] }
@@ -180,6 +180,8 @@ const zancada: Movimiento = {
         { t: 1, p: pie },
       ]
       apoyo = { a: tipo === 'atras' ? ['pieD'] : ['pieI'] }
+      // Abajo, la rodilla de atrás se dobla lo justo para que ese pie quede en el suelo.
+      ajusteAtras = tipo === 'atras'
       
     } else if (tipo === 'bulgara') {
       // Pie de atrás encima del banco (empeine apoyado). Se busca la inclinación que lo
@@ -218,7 +220,8 @@ const zancada: Movimiento = {
       dur: tipo === 'atras' || tipo === 'adelante' ? 4.2 : 3.6, claves: conLado(claves, p),
       apoyo: { ...apoyo, a: conLadoH(apoyo.a, p), b: apoyo.b ? conLadoH(apoyo.b, p) : undefined },
       cam: { alto: 12, dist: 250, y: 42 }, props: conLadoProps(props, p), musculos: mus, manosEn: carga.manosEn,
-      ajuste: ajusteLat ? (([h, pie, con]) => ({ hueso: h, eje: 'z' as const, pie, con }))(conLadoH(['musloI', 'pieI', 'pieD'], p)) : undefined,
+      ajuste: ajusteLat ? (([h, pie, con]) => ({ hueso: h, eje: 'z' as const, pie, con }))(conLadoH(['musloI', 'pieI', 'pieD'], p))
+        : ajusteAtras ? (([h, pie, con]) => ({ hueso: h, eje: 'x' as const, pie, con, hasta: 9 }))(conLadoH(['piernaI', 'pieI', 'pieD'], p)) : undefined,
       ik: ikBulgara ? [{ pierna: ladoDe(p) === 'I' ? 'D' : 'I', pie: 190 }] : ikZancada ? [{ pierna: ladoDe(p) === 'I' ? 'D' : 'I', pie: -40, suelo: true }] : undefined,
     }
   },
@@ -396,9 +399,12 @@ const SILLA: Prop = { tipo: 'silla', bajo: 'cadera', clave: 0, hueco: 8, off: [0
 const inclinado = (inc: number): Pose => une({ raiz: [inc, 0, 0], cabeza: [-inc * .5, 0, 0] }, sim('muslo', [-inc - 10, 0, 4]), sim('pierna', [18, 0, 0]), sim('pie', [-8, 0, 0]))
 /** Tumbado boca arriba en un banco plano, pies en el suelo. */
 const EN_BANCO: Pose = une({ raiz: [-90, 0, 0] }, sim('muslo', [30, 0, 10]), sim('pierna', [60, 0, 0]))
-const APOYO_BANCO: Apoyo = { a: ['pieD', 'pieI'], aY: 4, b: ['pecho'], bY: 32 }
+// Tumbado en el banco: cadera y pecho a la altura del banco (el cuerpo recto, no arqueado),
+// con las rodillas dobladas y los pies en el suelo.
+const APOYO_BANCO: Apoyo = { a: ['cadera'], aY: 31, b: ['pecho'], bY: 32 }
 // A lo largo del cuerpo (antes iba cruzado y la espalda quedaba en el aire).
-const BANCO_ESPALDA: Prop = { tipo: 'banco', bajo: 'pecho', clave: 0, hueco: 9, off: [0, 0, 12] }
+// Más hacia la cabeza que antes: con el muñeco nuevo la cabeza quedaba fuera del banco.
+const BANCO_ESPALDA: Prop = { tipo: 'banco', bajo: 'pecho', clave: 0, hueco: 9, off: [0, 0, -2] }
 /** A cuatro patas: rodillas bajo la cadera, manos bajo los hombros. */
 const CUATRO: Pose = une({ raiz: [90, 0, 0] }, sim('muslo', [-90, 0, 0]), sim('pierna', [90, 0, 0]), sim('pie', [80, 0, 0]), sim('brazo', [-90, 0, 0]), sim('mano', [-90, 0, 0]))
 /** Plancha: el cuerpo recto boca abajo. */
@@ -583,7 +589,7 @@ const pressBanca: Movimiento = {
     // DECLINADO: la cabeza más baja que la cadera y las rodillas enganchadas arriba.
     const cuerpo: Pose = banco === 'inclinado' ? une({ raiz: [-50, 0, 0] }, sim('muslo', [-40, 0, 10]), sim('pierna', [88, 0, 0]))
       : banco === 'declinado' ? une({ raiz: [-104, 0, 0] }, sim('muslo', [-28, 0, 8]), sim('pierna', [96, 0, 0]), sim('pie', [10, 0, 0])) : EN_BANCO
-    const empuje = banco === 'inclinado' ? -112 : banco === 'declinado' ? -72 : -90
+    const empuje = banco === 'inclinado' ? -112 : banco === 'declinado' ? -72 : -82
     const ab = (s: 'D' | 'I'): Pose => ({ ['brazo' + s]: [-6, 0, (s === 'D' ? 1 : -1) * 72], ['antebrazo' + s]: [-90, 0, 0] })
     const ar = (s: 'D' | 'I'): Pose => ({ ['brazo' + s]: [empuje, 0, (s === 'D' ? 1 : -1) * (barra ? 14 : 6)], ['antebrazo' + s]: [-2, 0, 0] })
     const claves = p.brazos === 'alterno'
@@ -661,7 +667,8 @@ const crunch: Movimiento = {
     const manos = p.manos || 'nuca', oblicuo = p.giro === 'si'
     const br: Pose = manos === 'nuca' ? CARGAS.manos_nuca.brazos(0) : manos === 'pecho' ? une(sim('brazo', [-28, 0, -16]), sim('antebrazo', [-100, 0, -62])) : sim('brazo', [-40, 0, 8])
     const ab = une(SUPINO_RODILLAS, br, { cabeza: [6, 0, 0] })
-    const ar = une(SUPINO_RODILLAS, br, oblicuo ? { lumbar: [18, -12, 0], pecho: [16, -18, 0], cabeza: [14, -6, 0] } : { lumbar: [20, 0, 0], pecho: [18, 0, 0], cabeza: [14, 0, 0] }, manos === 'rodillas' ? sim('brazo', [-60, 0, 8]) : {})
+    // Solo despegar los hombros (unos 30-35°): antes subía casi a sentarse, como un sit-up.
+    const ar = une(SUPINO_RODILLAS, br, oblicuo ? { lumbar: [8, -10, 0], pecho: [14, -16, 0], cabeza: [12, -6, 0] } : { lumbar: [8, 0, 0], pecho: [16, 0, 0], cabeza: [12, 0, 0] }, manos === 'rodillas' ? sim('brazo', [-60, 0, 8]) : {})
     return {
       dur: 2.8, claves: rep(ab, ar, '⬆️ Despega los hombros, ombligo dentro', '⬇️ Baja despacio'),
       suelo: true, cam: { alto: 24, dist: 210, y: 12 }, apoyo: { a: ['cadera'], aY: 9 },

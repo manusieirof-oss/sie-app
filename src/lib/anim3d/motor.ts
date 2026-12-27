@@ -432,6 +432,7 @@ export async function crearVisor(el: HTMLElement, eventos: { fase?: (t: string) 
     const base = b.rotation[J.eje], _p = new THREE.Vector3(), _c = new THREE.Vector3()
     const dif = (v: number) => { b.rotation[J.eje] = v; esq.updateMatrixWorld(true); return pie.getWorldPosition(_p).y - con.getWorldPosition(_c).y }
     // Busca a un lado y a otro del ángulo de la pose el que deja el pie en el suelo.
+    if (J.hasta != null && dif(base) > J.hasta) { dif(base); return base }
     let lo = base - rad(60), hi = base + rad(60), flo = dif(lo), fhi = dif(hi)
     if (flo * fhi > 0) { b.rotation[J.eje] = base; esq.updateMatrixWorld(true); return base }
     for (let i = 0; i < 24; i++) { const m = (lo + hi) / 2, fm = dif(m); if (fm * flo > 0) { lo = m; flo = fm } else hi = m }
@@ -504,6 +505,8 @@ export async function crearVisor(el: HTMLElement, eventos: { fase?: (t: string) 
    * la altura de la cadera. Dos huesos en el plano de la pierna (ley del coseno).
    */
   const objetivosIk: Record<string, THREE.Vector3> = {}
+  // Altura del tobillo de pie en el suelo (la del muñeco en reposo).
+  const tobilloSuelo = RIG.huesos.find(h => h.n === 'pieD')?.x[1] ?? 3.8
   function ikPierna(a: Animacion, s: number): Record<string, number> | undefined {
     if (!a.ik?.length) return undefined
     const out: Record<string, number> = {}
@@ -512,7 +515,7 @@ export async function crearVisor(el: HTMLElement, eventos: { fase?: (t: string) 
       if (s === 0) {
         objetivosIk[L] = pe.getWorldPosition(new THREE.Vector3())
         // En el suelo: a la altura del tobillo del otro pie (el que apoya), no donde caiga la pose.
-        if (k.suelo) { const otro = hueso['pie' + (L === 'D' ? 'I' : 'D')]; if (otro) objetivosIk[L].y = otro.getWorldPosition(new THREE.Vector3()).y }
+        if (k.suelo) objetivosIk[L].y = tobilloSuelo
       }
       const T = objetivosIk[L], H = mu.getWorldPosition(new THREE.Vector3())
       const q = new THREE.Quaternion(); raiz.getWorldQuaternion(q)
