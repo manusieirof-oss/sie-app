@@ -1468,17 +1468,21 @@ const curlBanco: Movimiento = {
     LADO,
   ],
   crear(p) {
-    const scott = p.tipo === 'scott', inc = scott ? 26 : 52, brazos = p.brazos || 'alterno'
-    const base = inclinado(inc)
-    const brazo0 = scott ? -inc - 50 : -inc + 2
+    const scott = p.tipo === 'scott', inc = 52, brazos = p.brazos || 'alterno'
+    // SCOTT: sentado en el banco Scott, los brazos sobre el atril (antes salía de pie, sin banco).
+    // ARAÑA: de pie, inclinado con el pecho apoyado en un banco inclinado y los brazos colgando.
+    const base = scott ? une(sim('muslo', [-88, 0, 9]), sim('pierna', [84, 0, 0]), { raiz: [10, 0, 0] }) : inclinado(inc)
+    const brazo0 = scott ? -58 : -inc + 2
     const ab = (s: 'D' | 'I'): Pose => ({ ['brazo' + s]: [brazo0, 0, s === 'D' ? 8 : -8], ['antebrazo' + s]: [-8, 0, 0] })
     const ar = (s: 'D' | 'I'): Pose => ({ ['brazo' + s]: [brazo0, 0, s === 'D' ? 8 : -8], ['antebrazo' + s]: [-128, 0, 0] })
     let claves: Clave[]
     if (brazos === 'alterno') claves = alterna(une(base, ab('D'), ab('I')), ar('D'), ar('I'), '⬆️ Sube un brazo sin mover el codo', '⬆️ Ahora el otro')
     else claves = rep(une(base, ab('D'), brazos === 'una' ? ab('I') : ab('I')), une(base, ar('D'), brazos === 'una' ? ab('I') : ar('I')), '⬆️ Sube sin mover el codo', '⬇️ Baja despacio')
     const props: Prop[] = p.carga === 'goma' ? [] : brazos === 'una' ? [{ tipo: 'mancuerna', en: 'manoD' }] : [...MANCUERNAS]
+    props.unshift(scott ? { tipo: 'maquina', modelo: 'scott', bajo: 'cadera', clave: 0, hueco: 8 }
+      : { tipo: 'maquina', modelo: 'romano45', bajo: 'pecho', clave: 0, hueco: 7, off: [0, 0, 2] })
     return {
-      dur: brazos === 'alterno' ? 4.2 : 3, claves: conLado(claves, p), apoyo: DOS_PIES, cam: CAM_PIE, props: conLadoProps(props, p),
+      dur: brazos === 'alterno' ? 4.2 : 3, claves: conLado(claves, p), apoyo: scott ? PIES_SENTADO : DOS_PIES, cam: scott ? { alto: 10, dist: 250, y: 42 } : CAM_PIE, props: conLadoProps(props, p),
       musculos: [['biceps', 'Bíceps']],
     }
   },
