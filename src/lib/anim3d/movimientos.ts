@@ -2053,7 +2053,9 @@ const guiada: Movimiento = {
   params: [{ id: 'base', nombre: 'Ejercicio', opciones: [['sentadilla', 'Sentadilla'], ['press_banca', 'Press de banca'], ['press_hombros', 'Press militar'], ['zancada', 'Zancada'], ['peso_muerto', 'Peso muerto'], ['puente', 'Hip thrust'], ['remo', 'Remo']] }],
   crear(p) {
     const base = MOVIMIENTOS[p.base || 'sentadilla'] || sentadilla
-    const a = base.crear(p)
+    // En el multipower siempre hay barra: sin esto la sentadilla salía con los brazos al frente.
+    const conBarra: Record<string, Record<string, string>> = { sentadilla: { carga: 'barra_trasera' }, zancada: { carga: 'barra_trasera' }, press_hombros: { carga: 'barra' }, puente: { tipo: 'hip_thrust', carga: 'barra' }, remo: { tipo: 'barra' }, press_banca: { carga: 'barra' }, peso_muerto: { carga: 'barra' } }
+    const a = base.crear({ ...paramsPorDefecto(base.id), ...(conBarra[base.id] || {}), ...p })
     return { ...a, props: [...(a.props || []), { tipo: 'maquina', modelo: 'multipower', bajo: 'pecho', clave: 0 }] }
   },
 }
