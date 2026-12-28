@@ -1,5 +1,6 @@
 'use client'
-import { useState } from 'react'
+import { Fragment, useState } from 'react'
+import { CabezaGrupo, Tabla } from './Piezas'
 import { Ic } from '@/lib/icons'
 import { MODOS_PARTE, TIPOS_TIEMPO } from '@/lib/sesiones'
 import {
@@ -74,93 +75,90 @@ export default function MetodosCard({ ajustes, set }: { ajustes: Record<string, 
 
 
 
+  /* MISMA VISTA QUE INTENSIDADES (Manu, 28 dic): filas con raya de color, el dibujo, el
+     nombre y su descripción (se abre al tocarla) y los valores a la derecha. Los métodos
+     propios, por grupos según su base; cada uno se puede dejar en uso o apagar. */
+  const COLS = '6px 70px minmax(180px,260px) 1fr 30px'
+  const fila = (id: string, base: string, nombre: string, sub: string, desc: { como: string, para: string }, valores: React.ReactNode, extra?: React.ReactNode, punteado?: boolean, apagado?: boolean) => (<>
+    <span style={{ alignSelf: 'stretch', borderRadius: 3, background: punteado ? `repeating-linear-gradient(${COLOR[base]} 0 6px, transparent 6px 10px)` : COLOR[base] }}/>
+    <span style={{ opacity: apagado ? .45 : 1 }}><Dibujo base={base} color={COLOR[base] || '#999'}/></span>
+    <div style={{ minWidth: 0, padding: '6px 0', opacity: apagado ? .55 : 1 }}>
+      <div style={{ fontSize: 14, fontWeight: 600, padding: '0 6px' }}>{nombre}</div>
+      {sub && <div style={{ fontSize: 11, color: 'var(--grl)', padding: '0 6px' }}>{sub}</div>}
+      <button type="button" onClick={() => setAbierto(a => a === id ? null : id)}
+        style={{ display: 'block', textAlign: 'left', border: 0, background: 'none', padding: '2px 6px 0', cursor: 'pointer', fontFamily: 'inherit', fontSize: 11.5, color: 'var(--gr)', lineHeight: 1.35 }}>
+        {abierto === id ? '▴ cerrar' : desc.como ? (desc.como.length > 80 ? desc.como.slice(0, 80) + '… ▾' : desc.como + ' ▾') : '+ Añadir descripción'}</button>
+    </div>
+    <div style={{ padding: '6px 0', opacity: apagado ? .55 : 1 }}>{valores}</div>
+    {extra || <span/>}
+  </>)
+  const grupos = MODOS_PARTE.map(md => ({ md, l: propios.map((p, i) => ({ p, i })).filter(x => x.p.base === md.id) })).filter(g => g.l.length)
+
   return (
     <div className="card">
       <div className="card-title" style={{ justifyContent: 'space-between' }}>
         <span className="ct-l"><Ic name="reloj"/> Métodos de trabajo</span>
-        <button className="btn btn-t btn-sm" onClick={() => { if (confirm('¿Volver a los valores y textos de partida? Los métodos propios se quedan.')) guardar(t => ({ ...METODOS_DEFECTO, _propios: t._propios || [] })) }}>Restaurar</button>
+        <button className="btn btn-t btn-sm" onClick={() => { if (confirm('¿Volver a los valores y textos de partida? Los métodos propios se quedan.')) guardar(t => ({ ...METODOS_DEFECTO, _propios: t._propios || propios })) }}>Restaurar</button>
       </div>
       <div style={{ fontSize: 12, color: 'var(--gr)', marginBottom: 12, lineHeight: 1.5 }}>
-        Cómo se recorren los ejercicios de una parte. Los valores son con los que arranca cada método al ponérselo a una parte en el taller o en el editor; la descripción es la que ve el cliente en la app. Los descansos, en segundos.
+        Cómo se recorren los ejercicios de una parte. Los valores son con los que arranca cada método al ponérselo a una parte en el taller o en el editor;
+        la descripción es la que ve el cliente en la app. Los descansos, en segundos.
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(300px,1fr))', gap: 10 }}>
-        {MODOS_PARTE.map(md => {
-          const col = COLOR[md.id] || 'var(--g)', ab = abierto === md.id
-          return (
-            <div key={md.id} style={{ background: '#fff', border: '1px solid var(--bd)', borderRadius: 14, padding: '12px 14px', boxShadow: '0 1px 5px rgba(38,40,37,.06)', borderTop: `4px solid ${col}` }}>
-              <div style={{ display: 'flex', gap: 12, alignItems: 'center', marginBottom: 8 }}>
-                <Dibujo base={md.id} color={col}/>
-                <div style={{ flex: 1, minWidth: 0 }}>
-                  <div style={{ fontSize: 14, fontWeight: 600, color: 'var(--n)' }}>{md.nombre}</div>
-                  <div style={{ fontSize: 11.5, color: 'var(--gr)', lineHeight: 1.35 }}>{md.ayuda}</div>
-                </div>
-              </div>
-              <Valores base={md.id} v={m[md.id] || {}} on={(k, x) => ponValor(md.id, k, x)}/>
-              {ab ? (
-                <div style={{ display: 'grid', gap: 8, marginTop: 10 }}>
-                  <label><span style={etq}>Cómo es</span><textarea className="input" style={area} value={info[md.id]?.como || ''} onChange={e => ponInfo(md.id, 'como', e.target.value)}/></label>
-                  <label><span style={etq}>Para qué</span><textarea className="input" style={area} value={info[md.id]?.para || ''} onChange={e => ponInfo(md.id, 'para', e.target.value)}/></label>
-                  <div style={{ display: 'flex', gap: 6 }}>
-                    <button className="btn btn-t btn-sm" onClick={() => guardar(t => ({ ...t, _info: { ...(t._info || {}), [md.id]: { ...INFO_DEFECTO[md.id] } } }))}>Texto de partida</button>
-                    <button className="btn btn-s btn-sm" style={{ marginLeft: 'auto' }} onClick={() => setAbierto(null)}>Listo</button>
-                  </div>
-                </div>
-              ) : (
-                <button type="button" onClick={() => setAbierto(md.id)} style={{ display: 'block', width: '100%', textAlign: 'left', marginTop: 10, background: 'var(--bl)', border: 0, borderRadius: 10, padding: '8px 10px', cursor: 'pointer', fontFamily: 'inherit', fontSize: 12, color: 'var(--gr)', lineHeight: 1.45 }}>
-                  <b style={{ color: 'var(--n)', fontWeight: 600 }}>Cómo es:</b> {info[md.id]?.como}<br/>
-                  <b style={{ color: 'var(--n)', fontWeight: 600 }}>Para qué:</b> {info[md.id]?.para}
-                  <span style={{ display: 'block', marginTop: 4, color: 'var(--gd)', fontWeight: 600 }}><Ic name="editar" size={11}/> Editar descripción</span>
-                </button>
-              )}
-            </div>
-          )
-        })}
+      <div style={{ marginBottom: 18 }}>
+        <CabezaGrupo t="Métodos de base" ayuda="Los cinco con los que se monta cualquier parte."/>
+        <Tabla cols={COLS} cabeceras={['', 'Método', 'Valores de partida']} ancho={720}>
+          {MODOS_PARTE.map(md => (<Fragment key={md.id}>
+            {fila(md.id, md.id, md.nombre, md.ayuda, info[md.id] || { como: '', para: '' }, <Valores base={md.id} v={m[md.id] || {}} on={(k, x) => ponValor(md.id, k, x)}/>)}
+            {abierto === md.id && <div style={{ gridColumn: '2 / -1', display: 'grid', gap: 8, padding: '4px 0 12px' }}>
+              <label><span style={etq}>Cómo es</span><textarea className="input" style={area} value={info[md.id]?.como || ''} onChange={e => ponInfo(md.id, 'como', e.target.value)}/></label>
+              <label><span style={etq}>Para qué</span><textarea className="input" style={area} value={info[md.id]?.para || ''} onChange={e => ponInfo(md.id, 'para', e.target.value)}/></label>
+              <div style={{ display: 'flex' }}><button className="btn btn-t btn-sm" style={{ marginLeft: 'auto' }} onClick={() => guardar(t => ({ ...t, _info: { ...(t._info || {}), [md.id]: { ...INFO_DEFECTO[md.id] } } }))}>Texto de partida</button></div>
+            </div>}
+          </Fragment>))}
+        </Tabla>
       </div>
 
-      {/* LOS PROPIOS */}
-      <div style={{ display: 'flex', alignItems: 'center', margin: '18px 0 8px' }}>
-        <div style={{ flex: 1, fontSize: 13, fontWeight: 600, color: 'var(--n)' }}>Métodos propios {propios.length > 0 && <span style={{ color: 'var(--grl)', fontWeight: 400 }}>· {propios.length}</span>}</div>
+      {/* LOS PROPIOS, por su base. «En uso» = sale al elegir método en el editor y el taller. */}
+      <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, margin: '6px 0 6px' }}>
+        <b style={{ fontSize: 15, flex: 1 }}>Métodos propios <span style={{ color: 'var(--grl)', fontWeight: 400, fontSize: 12 }}>· {propios.filter(p => p.activo !== false).length} en uso de {propios.length}</span></b>
         {!nuevo && <button className="btn btn-p btn-sm" onClick={() => setNuevo(true)}><Ic name="mas" size={12}/> Nuevo método</button>}
       </div>
-      {nuevo && <NuevoMetodo onCancelar={() => setNuevo(false)} onCrear={p => { ponPropios([...propios, p]); setNuevo(false); setAbierto(p.id) }} existentes={propios.map(x => x.nombre)}/>}
-      {propios.length === 0 && !nuevo && <div style={{ fontSize: 12, color: 'var(--grl)' }}>Aún no hay. Crea uno desde un método conocido (pirámide, Tabata, escalera…) o desde cero.</div>}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(300px,1fr))', gap: 10 }}>
-        {propios.map((p, i) => {
-          const col = COLOR[p.base] || 'var(--g)', ab = abierto === p.id
-          const cambia = (x: Partial<MetodoPropio>) => ponPropios(propios.map((y, j) => j === i ? { ...y, ...x } : y))
-          return (
-            <div key={p.id} style={{ background: '#fff', border: '1px solid var(--bd)', borderRadius: 14, padding: '12px 14px', boxShadow: '0 1px 5px rgba(38,40,37,.06)', borderTop: `4px dashed ${col}` }}>
-              <div style={{ display: 'flex', gap: 12, alignItems: 'center', marginBottom: 8 }}>
-                <Dibujo base={p.base} color={col}/>
-                <div style={{ flex: 1, minWidth: 0 }}>
-                  {ab ? <input className="input" style={{ fontSize: 13.5, fontWeight: 600, padding: '4px 7px' }} value={p.nombre} onChange={e => cambia({ nombre: e.target.value })}/>
-                    : <div style={{ fontSize: 14, fontWeight: 600, color: 'var(--n)' }}>{p.nombre}</div>}
-                  <div style={{ fontSize: 11.5, color: 'var(--gr)' }}>Sobre «{MODOS_PARTE.find(x => x.id === p.base)?.nombre}»{textoProgresion(p.progresion, p.base) ? ' · ' + textoProgresion(p.progresion, p.base) : ''}</div>
-                </div>
-              </div>
-              {ab ? (
-                <div style={{ display: 'grid', gap: 10 }}>
-                  <Valores base={p.base} v={p.valores} on={(k, x) => cambia({ valores: { ...p.valores, [k]: k === 'tipo_tiempo' ? x : seg(x) } })}/>
+      <div style={{ fontSize: 12, color: 'var(--gr)', marginBottom: 10 }}>Los que están <b>en uso</b> salen al elegir el método de una parte (editor de sesiones y taller). Apágalos si no los quieres ver; se quedan guardados.</div>
+      {nuevo && <NuevoMetodo onCancelar={() => setNuevo(false)} onCrear={p => { ponPropios([...propios, { ...p, activo: true }]); setNuevo(false); setAbierto(p.id) }} existentes={propios.map(x => x.nombre)}/>}
+      {grupos.map(({ md, l }) => (
+        <div key={md.id} style={{ marginBottom: 16 }}>
+          <CabezaGrupo t={`Sobre «${md.nombre}»`} ayuda={md.ayuda}/>
+          <Tabla cols={COLS} cabeceras={['', 'Método', 'Valores y progresión', '']} ancho={720}>
+            {l.map(({ p, i }) => {
+              const cambia = (x: Partial<MetodoPropio>) => ponPropios(propios.map((y, j) => j === i ? { ...y, ...x } : y))
+              const usa = p.activo !== false
+              return (<Fragment key={p.id}>
+                {fila(p.id, p.base, p.nombre, textoProgresion(p.progresion, p.base), { como: p.como, para: p.para },
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+                    <Valores base={p.base} v={p.valores} on={(k, x) => cambia({ valores: { ...p.valores, [k]: k === 'tipo_tiempo' ? x : seg(x) } })}/>
+                    <span style={{ display: 'flex', gap: 4, alignItems: 'center' }}>
+                      <span style={{ fontSize: 11, color: 'var(--grl)' }}>En uso</span>
+                      <button type="button" className={`chip-sel ${usa ? 'on' : ''}`} onClick={() => cambia({ activo: true })}>Sí</button>
+                      <button type="button" className={`chip-sel ${!usa ? 'on' : ''}`} onClick={() => cambia({ activo: false })}>No</button>
+                    </span>
+                  </div>,
+                  <button type="button" title="Editar" onClick={() => setAbierto(a => a === p.id ? null : p.id)} style={{ border: 0, background: 'none', cursor: 'pointer', color: 'var(--grl)' }}><Ic name="editar" size={13}/></button>,
+                  true, !usa)}
+                {abierto === p.id && <div style={{ gridColumn: '2 / -1', display: 'grid', gap: 8, padding: '4px 0 12px' }}>
+                  <label><span style={etq}>Nombre</span><input className="input" style={{ fontSize: 13.5, fontWeight: 600, padding: '4px 7px', maxWidth: 320 }} value={p.nombre} onChange={e => cambia({ nombre: e.target.value })}/></label>
                   <EditorProgresion base={p.base} p={p.progresion} on={pr => cambia({ progresion: pr })}/>
                   <label><span style={etq}>Cómo es</span><textarea className="input" style={area} value={p.como} onChange={e => cambia({ como: e.target.value })}/></label>
                   <label><span style={etq}>Para qué</span><textarea className="input" style={area} value={p.para} onChange={e => cambia({ para: e.target.value })}/></label>
-                  <div style={{ display: 'flex', gap: 6 }}>
-                    <button className="btn btn-t btn-sm" style={{ color: 'var(--red)' }} onClick={() => { if (confirm(`¿Quitar el método «${p.nombre}»?`)) ponPropios(propios.filter((_, j) => j !== i)) }}><Ic name="papelera" size={11}/> Quitar</button>
-                    <button className="btn btn-s btn-sm" style={{ marginLeft: 'auto' }} onClick={() => setAbierto(null)}>Listo</button>
+                  <div style={{ display: 'flex' }}>
+                    <button className="btn btn-t btn-sm" style={{ color: 'var(--red)' }} onClick={() => { if (confirm(`¿Borrar el método «${p.nombre}»? Si solo no lo quieres ver, mejor «En uso: No».`)) ponPropios(propios.filter((_, j) => j !== i)) }}><Ic name="papelera" size={11}/> Borrar</button>
                   </div>
-                </div>
-              ) : (
-                <button type="button" onClick={() => setAbierto(p.id)} style={{ display: 'block', width: '100%', textAlign: 'left', background: 'var(--bl)', border: 0, borderRadius: 10, padding: '8px 10px', cursor: 'pointer', fontFamily: 'inherit', fontSize: 12, color: 'var(--gr)', lineHeight: 1.45 }}>
-                  <b style={{ color: 'var(--n)', fontWeight: 600 }}>Cómo es:</b> {p.como || '—'}<br/>
-                  <b style={{ color: 'var(--n)', fontWeight: 600 }}>Para qué:</b> {p.para || '—'}
-                  <span style={{ display: 'block', marginTop: 4, color: 'var(--gd)', fontWeight: 600 }}><Ic name="editar" size={11}/> Editar</span>
-                </button>
-              )}
-            </div>
-          )
-        })}
-      </div>
+                </div>}
+              </Fragment>)
+            })}
+          </Tabla>
+        </div>
+      ))}
     </div>
   )
 }

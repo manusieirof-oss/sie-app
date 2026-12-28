@@ -125,7 +125,9 @@ export const INFO_DEFECTO: Record<string, InfoMetodo> = {
 
 /** Cómo cambia de una serie (o vuelta) a la siguiente. Vacío = no cambia. */
 export type Progresion = { reps?: number, carga?: number, ejercicios?: number, descanso?: number }
-export type MetodoPropio = { id: string, nombre: string, base: string, como: string, para: string, valores: ValoresMetodo, progresion: Progresion }
+export type MetodoPropio = { id: string, nombre: string, base: string, como: string, para: string, valores: ValoresMetodo, progresion: Progresion
+  /** false = creado pero sin usar: no sale al elegir método (Manu, 28 dic). */
+  activo?: boolean }
 
 /** Métodos conocidos para empezar uno nuevo desde ellos. */
 export const CONOCIDOS: Omit<MetodoPropio, 'id'>[] = [
@@ -160,8 +162,12 @@ export function leerInfo(ajustes: Record<string, string>): Record<string, InfoMe
   Object.keys(INFO_DEFECTO).forEach(m => { out[m] = { ...INFO_DEFECTO[m], ...(g[m] || {}) } })
   return out
 }
+/** Los conocidos ya creados de serie (todos en uso), con un id fijo por nombre. */
+export const PROPIOS_DE_SERIE = (): MetodoPropio[] => CONOCIDOS.map(c => ({ ...JSON.parse(JSON.stringify(c)),
+  id: 'k-' + c.nombre.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-'), activo: true }))
+/** Todos los métodos propios (también los apagados). Si nunca se han guardado, los conocidos. */
 export function leerPropios(ajustes: Record<string, string>): MetodoPropio[] {
-  try { const p = JSON.parse(ajustes[CLAVE_METODOS] || '{}')?._propios; return Array.isArray(p) ? p : [] } catch { return [] }
+  try { const p = JSON.parse(ajustes[CLAVE_METODOS] || '{}')?._propios; return Array.isArray(p) ? p : PROPIOS_DE_SERIE() } catch { return PROPIOS_DE_SERIE() }
 }
 /** Todo lo guardado (los cuatro, _info y _propios), para cambiar una cosa y guardar el resto. */
 export function leerTodoMetodos(ajustes: Record<string, string>): any {
@@ -196,7 +202,8 @@ export function cargarPropios(): Promise<MetodoPropio[]> {
   if (!propiosCache) propiosCache = (async () => {
     const { data, error } = await supabase.from('ajustes').select('clave,valor').eq('clave', CLAVE_METODOS).maybeSingle()
     if (error) { propiosCache = null; return [] }
-    return leerPropios(data ? { [CLAVE_METODOS]: (data as any).valor || '' } : {})
+    // Solo los que están en uso: los apagados no salen al elegir método.
+    return leerPropios(data ? { [CLAVE_METODOS]: (data as any).valor || '' } : {}).filter(m => m.activo !== false)
   })()
   return propiosCache
 }
