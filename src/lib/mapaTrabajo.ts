@@ -1,3 +1,4 @@
+import { ejercicioEnFecha } from './historiaEjercicios'
 /**
  * EL MAPA DE TRABAJO DE UN PACIENTE: cuánto de lo que hace va a cada zona del cuerpo.
  *
@@ -141,7 +142,7 @@ export function calcularMapa(regs: Registro[], ejercicios: Record<string, any>, 
   const m: Mapa = { total: 0, estimado: 0, liberacion: 0, sinAnatomia: 0, zonas: {}, musculos: {}, musculosDet: {}, porInt: {}, porEje: {}, porCuenta: {}, sesiones: 0 }
   const ses = new Set<string>()
   for (const r of regs) {
-    const ej = r.ejercicio_id ? ejercicios[r.ejercicio_id] : null
+    const ej = ejercicioEnFecha(r.ejercicio_id, (r as any).fecha, r.ejercicio_id ? ejercicios[r.ejercicio_id] : null)
     if (!ej || !Array.isArray(r.series)) continue
     const t = trabajoDe(ej), a = anatomiaDe(ej)
     // "Concéntrico" es lo que la sesión pone por defecto: no dice nada. Cualquier otro
@@ -208,7 +209,7 @@ export function cargaSemanal(regs: Registro[], ejercicios: Record<string, any>, 
   const hoy = new Date(); hoy.setHours(0, 0, 0, 0)
   const min = new Array(semanas).fill(0), kg = new Array(semanas).fill(0)
   for (const r of regs) {
-    const ej = r.ejercicio_id ? ejercicios[r.ejercicio_id] : null
+    const ej = ejercicioEnFecha(r.ejercicio_id, (r as any).fecha, r.ejercicio_id ? ejercicios[r.ejercicio_id] : null)
     if (!ej || !Array.isArray(r.series)) continue
     const d = Math.floor((hoy.getTime() - new Date(r.fecha + 'T00:00:00').getTime()) / 86400000)
     const w = Math.floor(d / 7)
@@ -240,7 +241,7 @@ export function intensidadesPorEjercicio(regs: { ejercicio_id: string | null, se
   ejercicios: Record<string, any>, cfg: ConfigTrabajo): Record<string, { nombre: string, n: number, color: string }[]> {
   const cuenta: Record<string, Record<string, number>> = {}
   for (const r of regs) {
-    const ej = r.ejercicio_id ? ejercicios[r.ejercicio_id] : null
+    const ej = ejercicioEnFecha(r.ejercicio_id, (r as any).fecha, r.ejercicio_id ? ejercicios[r.ejercicio_id] : null)
     if (!ej || !Array.isArray(r.series)) continue
     const t = trabajoDe(ej)
     const reg = (r.regimen || '').trim()

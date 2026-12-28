@@ -1,4 +1,5 @@
 import { supabase } from './supabase'
+import { cargarHistoria } from '@/lib/historiaEjercicios'
 import { traerTodo } from './paginar'
 import { ampliarPrevios } from './ejercicios'
 import { indices, calcularMapa } from './mapaTrabajo'
@@ -58,6 +59,7 @@ export async function datosMontaje(pacienteId: string, cfg: ConfigTrabajo): Prom
   // Solo los ejercicios que hizo, para calcular su trabajo real por clase.
   const ids = Array.from(new Set(regs.map((r: any) => r.ejercicio_id).filter(Boolean))) as string[]
   const ej: Record<string, any> = {}
+  await cargarHistoria().catch(() => {})
   for (let i = 0; i < ids.length; i += 200) {
     const { data } = await supabase.from('ejercicios').select('id,trabajo,anatomia,tipo_medida,etiquetas').in('id', ids.slice(i, i + 200))
     ;(data || []).forEach((e: any) => { ej[e.id] = e })

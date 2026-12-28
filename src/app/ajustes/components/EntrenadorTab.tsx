@@ -98,6 +98,8 @@ export default function EntrenadorTab({ ajustes, set }: { ajustes: Record<string
       <Alcance k={sub}/>
       <div style={{ display: 'grid', gap: 14 }}>
       {sub === 'metodos' && <MetodosCard ajustes={ajustes} set={set}/>}
+      {sub === 'intensidades' && <a href="/entrenamiento/revisar-medida" className="card" style={{ display: 'flex', alignItems: 'center', gap: 8, textDecoration: 'none', color: 'var(--n)', fontSize: 13 }}>
+        <Ic name="lista" size={14}/> <span style={{ flex: 1 }}><b>Revisar cómo se mide cada ejercicio</b> · los que se apuntan al revés de como están marcados</span> ›</a>}
       {sub === 'intensidades' && <>
       <div className="card">
         <div className="card-title" style={{ justifyContent: 'space-between' }}>

@@ -1,5 +1,6 @@
 'use client'
 import { ampliarPrevios } from '@/lib/ejercicios'
+import { cargarHistoria } from '@/lib/historiaEjercicios'
 import { catalogoEjercicios } from '@/lib/catalogoEjercicios'
 import { sesionesAFaseCiclo } from '@/lib/faseMomento'
 import ModalEditarSesion from '@/app/entrenamiento/components/ModalEditarSesion'
@@ -89,6 +90,7 @@ export default function SesionesCalorPage({ params }: { params: { id: string } }
     ;(async () => {
       // Cómo le gusta entrenar (ficha): llega a la vez que lo demás, antes de montar.
       leerPrefPaciente(pid).then(x => { if (vivo) setPref(x) })
+      await cargarHistoria().catch(() => {})
       const [pl, p, ci, aj, et, po, ej, rg, ol, rr, sa, sl] = await Promise.all([
         supabase.from('planes_calor').select('id,datos').eq('paciente_id', pid).order('actualizado', { ascending: false }).limit(1),
         supabase.from('pacientes').select('nombre,apellidos,nombre_clinica,fecha_nacimiento,sexo').eq('id', pid).maybeSingle(),

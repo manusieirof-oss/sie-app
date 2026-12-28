@@ -1,5 +1,6 @@
 'use client'
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { cargarHistoria } from '@/lib/historiaEjercicios'
 import { supabase } from '@/lib/supabase'
 import { traerTodo } from '@/lib/paginar'
 import { textoSegundos } from '@/lib/trabajo'
@@ -28,6 +29,7 @@ export default function MapaCalorMini({ pacienteId }: { pacienteId: string }) {
       ])
       const ids = Array.from(new Set((filas || []).map((r: any) => r.ejercicio_id).filter(Boolean)))
       const mapa: Record<string, any> = {}
+      await cargarHistoria().catch(() => {})
       for (let i = 0; i < ids.length; i += 200) {
         const { data } = await supabase.from('ejercicios').select('id,nombre,trabajo,anatomia,tipo_medida').in('id', ids.slice(i, i + 200))
         ;(data || []).forEach((e: any) => { mapa[e.id] = e })

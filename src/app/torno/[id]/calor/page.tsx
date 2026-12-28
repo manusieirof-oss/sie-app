@@ -1,5 +1,6 @@
 'use client'
 import { fasesDelCiclo, aplicarCiclo } from '@/lib/faseMomento'
+import { cargarHistoria } from '@/lib/historiaEjercicios'
 import { catalogoEjercicios } from '@/lib/catalogoEjercicios'
 import { Ic } from '@/lib/icons'
 import CicloMesa from './CicloMesa'
@@ -130,6 +131,7 @@ export default function CalorPage({ params }: { params: { id: string } }) {
       const filas = rg.filas || []
       const ids = Array.from(new Set(filas.map((r: any) => r.ejercicio_id).filter(Boolean)))
       const mapa: Record<string, any> = {}
+      await cargarHistoria().catch(() => {})
       for (let i = 0; i < ids.length; i += 200) {
         const { data } = await supabase.from('ejercicios').select('id,nombre,trabajo,anatomia,tipo_medida,etiquetas').in('id', ids.slice(i, i + 200))
         ;(data || []).forEach((e: any) => { mapa[e.id] = e })
@@ -165,6 +167,7 @@ export default function CalorPage({ params }: { params: { id: string } }) {
       const ids = Array.from(new Set((filas || []).map((r: any) => r.ejercicio_id).filter(Boolean))) as string[]
       const pids = Array.from(new Set((filas || []).map((r: any) => r.paciente_id).filter(Boolean))) as string[]
       const ej: Record<string, any> = {}, pa: Record<string, any> = {}
+      await cargarHistoria().catch(() => {})
       for (let i = 0; i < ids.length; i += 200) { const { data } = await supabase.from('ejercicios').select('id,trabajo,anatomia,tipo_medida').in('id', ids.slice(i, i + 200)); (data || []).forEach((e: any) => { ej[e.id] = e }) }
       for (let i = 0; i < pids.length; i += 200) { const { data } = await supabase.from('pacientes').select('id,fecha_nacimiento,sexo').in('id', pids.slice(i, i + 200)); (data || []).forEach((p: any) => { pa[p.id] = p }) }
       // Una sesión = un paciente un día. Su trabajo / la duración de la clase.
