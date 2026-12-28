@@ -124,7 +124,7 @@ export default function AjustesPage() {
     <div>
       <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',marginBottom:12}}>
         <div style={{display:'flex',gap:2,background:'var(--bl)',border:'1px solid var(--bd)',borderRadius:'var(--r)',padding:3}}>
-          {(!perfilActual ? [] : !esDireccion ? [['cuenta','candado','Mi cuenta']] as const : [['clinica','clinica','Clínica'],['valoracion','entreno','Clases'],['bonos','etiqueta','Servicios'],['entrenador','regla','Entrenador'],['horarios','calendario','Horarios'],['cuenta','candado','Mi cuenta'],['usuarios','pacientes','Equipo']] as const).map(([k,ic,l])=>(
+          {(!perfilActual ? [] : !esDireccion ? [['cuenta','candado','Mi cuenta']] as const : [['clinica','clinica','Clínica'],['valoracion','entreno','Clases'],['appcli','telefono','App'],['bonos','etiqueta','Servicios'],['entrenador','regla','Entrenador'],['horarios','calendario','Horarios'],['cuenta','candado','Mi cuenta'],['usuarios','pacientes','Equipo']] as const).map(([k,ic,l])=>(
             <button key={k} onClick={()=>setTab(k as any)}
               style={{fontSize:11,padding:'7px 10px',borderRadius:6,border:'none',cursor:'pointer',fontFamily:'system-ui',background:padre(vista)===k?'var(--w)':'transparent',color:padre(vista)===k?'var(--n)':'var(--grl)',fontWeight:padre(vista)===k?500:400,boxShadow:padre(vista)===k?'0 1px 3px rgba(0,0,0,.08)':'none',display:'flex',alignItems:'center',gap:5}}>
               <Ic name={ic} size={13}/> {l}
@@ -137,7 +137,7 @@ export default function AjustesPage() {
       </div>
 
       {/* AGRUPADO (Manu, 24 dic): Recuperaciones y Rondas van dentro de Clínica; Descuentos dentro de Servicios. */}
-      {padre(vista)==='clinica'&&<Subs vista={vista} setTab={setTab} ops={[['clinica','clinica','Datos'],['festivos','calendario','Festivos y vacaciones'],['recuperaciones','recuperar','Recuperaciones'],['appcli','telefono','App de clientes'],['rondas','checkbox','Rondas']]}/>}
+      {padre(vista)==='clinica'&&<Subs vista={vista} setTab={setTab} ops={[['clinica','clinica','Datos'],['festivos','calendario','Festivos y vacaciones'],['recuperaciones','recuperar','Recuperaciones'],['rondas','checkbox','Rondas']]}/>}
       {(vista==='bonos'||vista==='tarifas')&&<Subs vista={vista} setTab={setTab} ops={[['bonos','etiqueta','Servicios'],['tarifas','euro','Descuentos']]}/>}
       {vista==='clinica'&&<ClinicaTab ajustes={ajustes} set={set}/>}
       {vista==='valoracion'&&<ValoracionTab ajustes={ajustes} set={set} comoNosConocio={comoNosConocio} setComoNosConocio={setComoNosConocio} tiposClase={tiposClase} setTiposClase={setTiposClase} tiposJornada={tiposJornada} setTiposJornada={setTiposJornada} tiposPlantilla={tiposPlantilla} setTiposPlantilla={setTiposPlantilla} deportesLista={deportesLista} setDeportesLista={setDeportesLista} nuevoComoNos={nuevoComoNos} setNuevoComoNos={setNuevoComoNos} nuevoJornada={nuevoJornada} setNuevoJornada={setNuevoJornada} nuevoPlantilla={nuevoPlantilla} setNuevoPlantilla={setNuevoPlantilla} nuevoDeporte={nuevoDeporte} setNuevoDeporte={setNuevoDeporte}/>}
@@ -156,7 +156,7 @@ export default function AjustesPage() {
 }
 
 /** La pestaña de arriba que se enciende: las agrupadas cuelgan de Clínica o de Servicios. */
-const padre = (v: string) => ['recuperaciones','rondas','festivos','appcli'].includes(v) ? 'clinica' : v === 'tarifas' ? 'bonos' : v
+const padre = (v: string) => ['recuperaciones','rondas','festivos'].includes(v) ? 'clinica' : v === 'tarifas' ? 'bonos' : v
 function Subs({ vista, setTab, ops }: { vista: string, setTab: (t: any) => void, ops: [string, string, string][] }) {
   return (
     <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 12 }}>

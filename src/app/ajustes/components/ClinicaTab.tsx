@@ -48,7 +48,7 @@ export default function ClinicaTab({ ajustes, set }: any) {
   const campo = (k: string, label: string, def = '', extra: any = {}) => (
     <div className="field" style={extra.ancho ? { gridColumn: '1/-1' } : undefined}>
       <label>{label}</label>
-      <input className="input" type={extra.type || 'text'} value={ajustes[k] ?? def} placeholder={extra.ph} inputMode={extra.im}
+      <input className="input" type={extra.type || 'text'} value={ajustes[k] || def} placeholder={extra.ph} inputMode={extra.im}
         onChange={e => set(k, e.target.value)}/>
       {extra.donde && <div style={DONDE}>{extra.donde}</div>}
     </div>)

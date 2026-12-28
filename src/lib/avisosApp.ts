@@ -17,7 +17,7 @@ export async function procesarAvisosApp(): Promise<number> {
   andando = true
   let hechos = 0
   try {
-    const { data, error } = await supabase.from('app_avisos').select('id,paciente_id,cita_id,texto')
+    const { data, error } = await supabase.from('app_avisos').select('*')
       .eq('estado', 'pendiente').eq('tipo', 'falta').order('creado').limit(20)
     if (error || !data?.length) return 0
     for (const a of data) {
@@ -29,11 +29,13 @@ export async function procesarAvisosApp(): Promise<number> {
         await supabase.from('app_avisos').update({ estado: 'hecho', resultado: c ? `La cita ya estaba ${c.estado}` : 'La cita ya no existe' }).eq('id', a.id)
         continue
       }
-      const r = await cambiarEstadoDeCita(a.cita_id, 'cancelada')
+      // Avisó tarde (fuera del plazo de Ajustes): cuenta como FALTA, no se recupera.
+      const nuevo = a.tarde ? 'falta' : 'cancelada'
+      const r = await cambiarEstadoDeCita(a.cita_id, nuevo)
       if (r.ok === false) { await supabase.from('app_avisos').update({ estado: 'error', resultado: r.error }).eq('id', a.id); continue }
-      await supabase.from('app_avisos').update({ estado: 'hecho', resultado: r.aviso || 'Cancelada' }).eq('id', a.id)
+      await supabase.from('app_avisos').update({ estado: 'hecho', resultado: r.aviso || (a.tarde ? 'Falta (aviso tarde)' : 'Cancelada') }).eq('id', a.id)
       await supabase.from('eventos_paciente').insert({ paciente_id: a.paciente_id, tipo: 'cita', fecha: hoyISO(),
-        titulo: `Avisó desde la app que no viene (${c.fecha} ${String(c.hora || '').slice(0, 5)}): cancelada`, descripcion: a.texto || r.aviso || null })
+        titulo: `Avisó desde la app que no viene (${c.fecha} ${String(c.hora || '').slice(0, 5)}): ${a.tarde ? 'falta, avisó tarde' : 'cancelada'}`, descripcion: a.texto || r.aviso || null })
       hechos++
     }
   } catch { /* sin la tabla (falta el SQL) o sin red: se reintenta luego */ } finally { andando = false }

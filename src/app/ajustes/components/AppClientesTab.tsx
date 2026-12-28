@@ -20,7 +20,7 @@ export default function AppClientesTab({ ajustes, set }: any) {
         <div className="field" style={{ padding: '10px 0', borderBottom: '1px solid var(--bl)' }}>
           <label>Hasta cuántas horas antes de la clase</label>
           <input className="input" type="number" min={0} value={ajustes.app_falta_horas ?? '2'} onChange={e => set('app_falta_horas', e.target.value)} style={{ maxWidth: 140 }}/>
-          <div style={NOTA}>0 = hasta la hora de la clase. Más tarde, la app les dice que llamen al centro.</div>
+          <div style={NOTA}>Si avisan antes, la clase queda Cancelada (con aviso). Si avisan más tarde, cuenta como Falta y no se recupera. 0 = siempre a tiempo hasta la hora de la clase.</div>
         </div>
       )}
       <div style={FILA}>

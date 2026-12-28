@@ -21,6 +21,8 @@ export function NoPuedoIr({ cita, horas, onHecho, onCerrar }: { cita: { id: stri
   const [estado, setEstado] = useState<'' | 'enviando' | 'ok'>('')
   const [error, setError] = useState('')
   const [voy, setVoy] = useState(false)
+  // Fuera del plazo de aviso: se puede avisar igual, pero cuenta como falta.
+  const tarde = horas > 0 && new Date(`${cita.fecha}T${cita.hora}:00`).getTime() - horas * 3600000 < Date.now()
   const marco = useRef<HTMLIFrameElement>(null)
   const mejorVoy = () => { setVoy(true); marco.current?.contentWindow?.postMessage({ tipo: 'sie-mejorvoy' }, location.origin); setTimeout(onCerrar, 2600) }
   async function avisar() {
@@ -29,12 +31,14 @@ export function NoPuedoIr({ cita, horas, onHecho, onCerrar }: { cita: { id: stri
     if (error || data !== 'ok') { setError(error ? 'No se ha podido avisar. Inténtalo otra vez.' : String(data)); setEstado(''); return }
     setEstado('ok'); onHecho()
   }
-  if (estado === 'ok') return <section className="capp-aviso-ok"><b>✓ Avisado</b><p>Cancelada tu clase {queClase(cita.fecha)} a las {cita.hora}. Solo esa: tus demás clases siguen igual.</p></section>
+  if (estado === 'ok') return <section className="capp-aviso-ok"><b>✓ Avisado</b><p>{tarde ? 'Tu clase' : 'Cancelada tu clase'} {queClase(cita.fecha)} a las {cita.hora}{tarde ? ' cuenta como falta' : ''}. Solo esa: tus demás clases siguen igual.</p></section>
   return (
     <section className="capp-avisar">
       <iframe ref={marco} className="capp-avisar-cel" title="Tu célula" src="/app-avatar/celula.html?modo=app&mini=1&escena=1&pena=1&pct=60"/>
       <h3>¿Seguro que no puedes venir?</h3>
-      <p>Se cancelará solo tu clase <b>{queClase(cita.fecha)} a las {cita.hora}</b>, con aviso, como si llamaras al centro.{horas > 0 ? ` Se puede avisar hasta ${horas} h antes.` : ''}</p>
+      {tarde
+        ? <p>Ya han pasado las {horas} h de aviso: tu clase <b>{queClase(cita.fecha)} a las {cita.hora}</b> contará como <b>falta</b> y no se podrá recuperar.</p>
+        : <p>Se cancelará solo tu clase <b>{queClase(cita.fecha)} a las {cita.hora}</b>, con aviso, como si llamaras al centro.{horas > 0 ? ` Se puede avisar hasta ${horas} h antes.` : ''}</p>}
       <textarea className="capp-campo" rows={2} value={texto} onChange={e => setTexto(e.target.value)} placeholder="Si quieres, déjanos una nota…"/>
       {error && <p style={{ color: 'var(--mora)' }}>{error}</p>}
       <button type="button" className="capp-boton" disabled={estado === 'enviando'} onClick={avisar}>{estado === 'enviando' ? 'Avisando…' : 'Sí, no puedo ir'}</button>

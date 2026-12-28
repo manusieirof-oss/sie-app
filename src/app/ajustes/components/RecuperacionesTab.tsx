@@ -1,6 +1,6 @@
 'use client'
 import { Ic } from '@/lib/icons'
-import { CabezaGrupo, SiNo } from './Piezas'
+import { SiNo } from './Piezas'
 
 // AJUSTES › CLÍNICA › RECUPERACIONES. «Las sesiones corren con las citas» ya no se toca
 // aquí (Manu, 28 dic): queda siempre encendido; el candado 🔒 y la estrella lo controlan.
@@ -37,13 +37,6 @@ export default function RecuperacionesTab({ ajustes, set }: any) {
         </div>
       )}
 
-      <div style={{ marginTop: 18 }}/>
-      <CabezaGrupo t="Sesiones muy largas" ayuda="Un recordatorio, no cambia nada solo."/>
-      <div className="field">
-        <label>Avisar cuando una sesión lleve activa (días)</label>
-        <input className="input" type="number" min={7} value={ajustes.sesion_aviso_dias || '90'} onChange={e => set('sesion_aviso_dias', e.target.value)} style={{ maxWidth: 140 }}/>
-        <div style={NOTA}>En la ficha, en Entreno, la sesión sale con «⏱ N días». Finalizarla lo decides tú.</div>
-      </div>
     </div>
   )
 }
