@@ -2,7 +2,7 @@
 import { Fragment, useState } from 'react'
 import { Ic } from '@/lib/icons'
 import { DESCUENTOS_POR_DEFECTO, type Descuento } from '@/lib/tarifas'
-import { CabezaGrupo, Tabla } from './Piezas'
+import { BotonBorrar, CabezaGrupo, PuntoColor, Tabla } from './Piezas'
 
 // Los descuentos que aplicas a menudo, guardados para no teclearlos.
 //
@@ -71,7 +71,7 @@ export default function TarifasTab({ ajustes, set }: any) {
                       onChange={e => { const v = parseFloat(e.target.value.replace(',', '.')); if (!isNaN(v)) pon(i, { valor: v }) }}/>
                     <span style={{ fontSize: 11.5, color: 'var(--grl)' }}>{T.unidad}</span>
                   </span>
-                  <button className="btn btn-t btn-sm" style={{ padding: '4px 7px' }} title="Quitar" onClick={() => { if (confirm(`¿Quitar «${d.nombre}»? Quien ya lo tenga en su plan lo sigue teniendo.`)) setDescuentos(descuentos.filter((_, j) => j !== i)) }}><Ic name="cerrar" size={11}/></button>
+                  <BotonBorrar onClick={() => { if (confirm(`¿Quitar «${d.nombre}»? Quien ya lo tenga en su plan lo sigue teniendo.`)) setDescuentos(descuentos.filter((_, j) => j !== i)) }}/>
                 </Fragment>))}
               </Tabla>
             )}

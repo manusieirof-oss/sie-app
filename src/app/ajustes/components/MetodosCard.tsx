@@ -1,6 +1,6 @@
 'use client'
 import { Fragment, useState } from 'react'
-import { CabezaGrupo, Tabla } from './Piezas'
+import { CabezaGrupo, Tabla, BotonEditar } from './Piezas'
 import { Ic } from '@/lib/icons'
 import { MODOS_PARTE, TIPOS_TIEMPO } from '@/lib/sesiones'
 import {
@@ -138,7 +138,7 @@ export default function MetodosCard({ ajustes, set }: { ajustes: Record<string, 
                       <button type="button" className={`chip-sel ${!usa ? 'on' : ''}`} onClick={() => cambia({ activo: false })}>No</button>
                     </span>
                   </div>,
-                  <button type="button" title="Editar" onClick={() => setAbierto(a => a === p.id ? null : p.id)} style={{ border: 0, background: 'none', cursor: 'pointer', color: 'var(--grl)' }}><Ic name="editar" size={13}/></button>,
+                  <BotonEditar onClick={() => setAbierto(a => a === p.id ? null : p.id)}/>,
                   true, !usa)}
                 {abierto === p.id && <div style={{ gridColumn: '2 / -1', display: 'grid', gap: 8, padding: '4px 0 12px' }}>
                   <label><span style={etq}>Nombre</span><input className="input" style={{ fontSize: 13.5, fontWeight: 600, padding: '4px 7px', maxWidth: 320 }} value={p.nombre} onChange={e => cambia({ nombre: e.target.value })}/></label>

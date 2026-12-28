@@ -3,7 +3,7 @@ import { Fragment, useEffect, useState } from 'react'
 import { Ic } from '@/lib/icons'
 import { supabase } from '@/lib/supabase'
 import { ESCALAS_BANDA, ESFUERZOS, COLOR_BANDA, leerAjustesMedida, type MaterialRes, type NivelMaterial } from '@/lib/medida'
-import { CabezaGrupo, Tabla, SiNo, NombreDesc } from './Piezas'
+import { BotonBorrar, CabezaGrupo, NombreDesc, PuntoColor, SiNo, Tabla } from './Piezas'
 import { PREGUNTAS_SESION, CLAVE_PERCEPCION, leerPercepcion } from '@/lib/percepcion'
 
 // ---------------------------------------------------------------------------
@@ -81,7 +81,7 @@ export default function MedidasTab({ ajustes, set }: { ajustes: Record<string, s
             {i === 0 && <span style={{ fontSize: 11, color: 'var(--grl)' }}>· el de por defecto</span>}
             <span style={{ flex: 1 }}/>
             {i > 0 && <button className="btn btn-t btn-sm" title="Ponerlo el primero (el de por defecto)" onClick={() => guardar([m, ...materiales.filter((_, j) => j !== i)])}>↑ Primero</button>}
-            {materiales.length > 1 && <button className="btn btn-t btn-sm" onClick={() => { if (confirm(`¿Quitar «${m.nombre}»? Lo ya apuntado no cambia.`)) guardar(materiales.filter((_, j) => j !== i)) }}><Ic name="cerrar" size={11}/></button>}
+            {materiales.length > 1 && <BotonBorrar onClick={() => { if (confirm(`¿Quitar «${m.nombre}»? Lo ya apuntado no cambia.`)) guardar(materiales.filter((_, j) => j !== i)) }}/>}
           </div>
           {!m.niveles.length && (
             <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center', marginBottom: 6 }}>
@@ -102,8 +102,8 @@ export default function MedidasTab({ ajustes, set }: { ajustes: Record<string, s
                   <button className="btn btn-t btn-sm" style={{ padding: '2px 9px' }} disabled={k === 0} onClick={() => mover(i, k, -1)} title="Más suave">↑</button>
                   <button className="btn btn-t btn-sm" style={{ padding: '2px 9px' }} disabled={k === m.niveles.length - 1} onClick={() => mover(i, k, 1)} title="Más duro">↓</button>
                 </span>
-                <input type="color" value={n.color || COLOR_BANDA[n.n] || '#c9ccc5'} onChange={e => ponNivel(i, k, { color: e.target.value })} style={{ width: 34, height: 28, border: 'none', background: 'none', padding: 0 }}/>
-                <button className="btn btn-t btn-sm" style={{ padding: '4px 7px' }} title="Quitar" onClick={() => ponMat(i, { niveles: m.niveles.filter((_, j) => j !== k) })}><Ic name="cerrar" size={11}/></button>
+                <PuntoColor color={n.color || COLOR_BANDA[n.n] || '#c9ccc5'} onColor={c => ponNivel(i, k, { color: c })}/>
+                <BotonBorrar onClick={() => ponMat(i, { niveles: m.niveles.filter((_, j) => j !== k) })}/>
               </Fragment>))}
             </Tabla>
           )}

@@ -9,7 +9,7 @@ import {
   type ConfigTrabajo, type Intensidad, type FamiliaIntensidad, DESC_INTENSIDAD, CUENTAS, cuentaDe, type Cuenta, DESC_EJECUCION, DESC_LADO, type Ejecucion, ORDEN_DEFECTO, PESADAS, GRUPOS_DEFECTO, type GrupoIntensidad,
 } from '@/lib/trabajo'
 import MetodosCard from './MetodosCard'
-import { CabezaGrupo, Tabla, NombreDesc, DescAbierta, SiNo } from './Piezas'
+import { BotonBorrar, CabezaGrupo, DescAbierta, NombreDesc, PuntoColor, SiNo, Tabla } from './Piezas'
 import MedidasTab, { EsfuerzoSala } from './MedidasTab'
 import { COLOR_LADO } from '@/lib/mapaTrabajo'
 import { MODOS_PARTE } from '@/lib/sesiones'
@@ -154,9 +154,8 @@ export default function EntrenadorTab({ ajustes, set }: { ajustes: Record<string
                       onChange={e => updInt(i, { cuenta: e.target.value as Cuenta, carga: e.target.value !== 'ninguno' })}>
                       {CUENTAS.map(c => <option key={c.id} value={c.id}>{c.nombre}</option>)}
                     </select>
-                    <input type="color" value={x.color} onChange={e => updInt(i, { color: e.target.value })} style={{ width: 34, height: 28, border: 'none', background: 'none', padding: 0 }}/>
-                    <button className="btn btn-t btn-sm" title="Quitar" style={{ padding: '4px 7px' }}
-                      onClick={() => { if (confirm(`¿Quitar «${x.nombre}»?`)) poner({ ...cfg, intensidades: cfg.intensidades.filter((_, j) => j !== i) }) }}><Ic name="cerrar" size={11}/></button>
+                    <PuntoColor color={x.color} onColor={c => updInt(i, { color: c })}/>
+                    <BotonBorrar onClick={() => { if (confirm(`¿Quitar «${x.nombre}»?`)) poner({ ...cfg, intensidades: cfg.intensidades.filter((_, j) => j !== i) }) }}/>
                     {descAbierta === x.id && <div style={{ gridColumn: '2 / -1', display: 'grid', gap: 6, padding: '4px 0 10px' }}>
                       <textarea className="input" rows={3} style={{ fontSize: 12.5, lineHeight: 1.45 }} value={desc} onChange={e => updInt(i, { desc: e.target.value })} placeholder="Qué es, cómo se reconoce, ejemplos…"/>
                       <div style={{ display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap', fontSize: 12 }}>
@@ -209,9 +208,8 @@ export default function EntrenadorTab({ ajustes, set }: { ajustes: Record<string
                     value={x.segRep ?? ''} placeholder="–" onChange={e => updEje(x.id, { segRep: num(e.target.value) ?? 0 })}/>
                   <span style={{ fontSize: 11, color: 'var(--grl)' }}>s</span>
                 </span>
-                <input type="color" value={x.color || COLOR_EJE[g]} onChange={e => updEje(x.id, { color: e.target.value })} style={{ width: 34, height: 28, border: 'none', background: 'none', padding: 0 }}/>
-                <button className="btn btn-t btn-sm" title="Quitar" style={{ padding: '4px 7px' }}
-                  onClick={() => { if (confirm(`¿Quitar «${x.nombre}»?`)) poner({ ...cfg, ejecuciones: cfg.ejecuciones.filter(y => y.id !== x.id), quitadas: [...(cfg.quitadas || []), x.id] }) }}><Ic name="cerrar" size={11}/></button>
+                <PuntoColor color={x.color || COLOR_EJE[g]} onColor={c => updEje(x.id, { color: c })}/>
+                <BotonBorrar onClick={() => { if (confirm(`¿Quitar «${x.nombre}»?`)) poner({ ...cfg, ejecuciones: cfg.ejecuciones.filter(y => y.id !== x.id), quitadas: [...(cfg.quitadas || []), x.id] }) }}/>
                 {descAbierta === 'e' + x.id && <DescAbierta valor={x.desc ?? DESC_EJECUCION[x.id] ?? ''} onDesc={v => updEje(x.id, { desc: v })}
                   onPartida={DESC_EJECUCION[x.id] ? () => updEje(x.id, { desc: undefined }) : undefined}/>}
               </Fragment>))}

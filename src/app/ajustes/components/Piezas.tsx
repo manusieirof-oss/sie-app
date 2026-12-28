@@ -1,5 +1,6 @@
 'use client'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
+import { Ic } from '@/lib/icons'
 
 // ---------------------------------------------------------------------------
 // LAS PIEZAS COMUNES de Intensidades, Ejecución y lado y Tiempo de trabajo: así las tres
@@ -18,8 +19,8 @@ export function CabezaGrupo({ t, ayuda, onT, onAyuda, onQuitar }: { t: string, a
   return (
     <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, marginBottom: 4, flexWrap: 'wrap' }}>
       <b style={{ fontSize: 14 }}>{t}</b><span style={{ fontSize: 11.5, color: 'var(--gr)' }}>{ayuda}</span>
-      {onT && <button type="button" onClick={() => setEd(true)} title="Cambiar el nombre del grupo" style={{ border: 0, background: 'none', cursor: 'pointer', color: 'var(--grl)', fontSize: 12 }}>✎</button>}
-      {onQuitar && <button type="button" onClick={onQuitar} title="Quitar el grupo (está vacío)" style={{ border: 0, background: 'none', cursor: 'pointer', color: 'var(--grl)', fontSize: 12 }}>✕</button>}
+      {onT && <BotonEditar onClick={() => setEd(true)} title="Cambiar el nombre del grupo"/>}
+      {onQuitar && <BotonBorrar onClick={onQuitar} title="Quitar el grupo (está vacío)"/>}
     </div>)
 }
 
@@ -67,5 +68,24 @@ export function SiNo({ v, on }: { v: boolean, on: (v: boolean) => void }) {
     <span style={{ display: 'flex', gap: 4 }}>
       <button type="button" className={`chip-sel ${v ? 'on' : ''}`} onClick={() => on(true)}>Sí</button>
       <button type="button" className={`chip-sel ${!v ? 'on' : ''}`} onClick={() => on(false)}>No</button>
+    </span>)
+}
+
+/* LOS MISMOS BOTONES EN TODO AJUSTES (Manu, 28 dic): un lápiz gris para editar y una
+   papelera roja para quitar, como en Servicios. Nada de ✕ ni botones con borde. */
+export function BotonEditar({ onClick, title = 'Editar' }: { onClick: () => void, title?: string }) {
+  return <button type="button" onClick={onClick} title={title} style={{ color: 'var(--grl)', background: 'none', border: 'none', cursor: 'pointer', display: 'inline-flex', padding: 4 }}><Ic name="editar" size={14}/></button>
+}
+export function BotonBorrar({ onClick, title = 'Quitar' }: { onClick: () => void, title?: string }) {
+  return <button type="button" onClick={onClick} title={title} style={{ color: 'var(--red)', background: 'none', border: 'none', cursor: 'pointer', display: 'inline-flex', padding: 4 }}><Ic name="papelera" size={14}/></button>
+}
+/** El color como un punto redondo: al tocarlo se elige otro (sin el cuadrado del navegador). */
+export function PuntoColor({ color, onColor }: { color: string, onColor: (c: string) => void }) {
+  const ref = useRef<HTMLInputElement>(null)
+  return (
+    <span style={{ position: 'relative', display: 'inline-flex' }}>
+      <button type="button" title="Cambiar el color" onClick={() => ref.current?.click()}
+        style={{ width: 20, height: 20, borderRadius: 99, background: color, border: '2px solid #fff', boxShadow: '0 0 0 1px var(--bd)', cursor: 'pointer', padding: 0 }}/>
+      <input ref={ref} type="color" value={color} onChange={e => onColor(e.target.value)} style={{ position: 'absolute', opacity: 0, width: 0, height: 0, pointerEvents: 'none' }} tabIndex={-1}/>
     </span>)
 }

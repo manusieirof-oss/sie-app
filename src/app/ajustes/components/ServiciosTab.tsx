@@ -1,6 +1,6 @@
 'use client'
 import { Fragment, useEffect, useState } from 'react'
-import { CabezaGrupo, Tabla } from './Piezas'
+import { CabezaGrupo, Tabla, BotonEditar, BotonBorrar } from './Piezas'
 import { indicePlanes, precioFinalPlan, type Plan } from '@/lib/bonos'
 import { supabase } from '@/lib/supabase'
 import { Ic } from '@/lib/icons'
@@ -276,8 +276,9 @@ export default function ServiciosTab() {
                   {veoFinanzas && <button type="button" title="El precio se cambia en Finanzas › Planes" style={{ border: 0, background: 'none', cursor: 'pointer', color: 'var(--gd)', fontSize: 11.5, padding: 0, fontFamily: 'inherit' }}
                     onClick={() => { if (confirm('El precio se cambia en Finanzas › Planes. ¿Ir allí?')) window.location.href = '/finanzas?tab=planes' }}>cambiar</button>}
                 </span>
-                <button onClick={() => iniciarEdicion(b)} title="Editar" style={{ color: 'var(--grl)', background: 'none', border: 'none', cursor: 'pointer', display: 'inline-flex' }}><Ic name="editar" size={13}/></button>
-                <button onClick={() => toggleActivo(b)} title={b.activo ? 'Desactivar (no se borra)' : 'Volver a activar'} style={{ color: b.activo ? 'var(--red)' : 'var(--g)', background: 'none', border: 'none', cursor: 'pointer', display: 'inline-flex' }}>{b.activo ? <Ic name="papelera" size={13}/> : '↺'}</button>
+                <BotonEditar onClick={() => iniciarEdicion(b)}/>
+                {b.activo ? <BotonBorrar onClick={() => toggleActivo(b)} title="Desactivar (no se borra)"/>
+                  : <button onClick={() => toggleActivo(b)} title="Volver a activar" style={{ color: 'var(--g)', background: 'none', border: 'none', cursor: 'pointer', display: 'inline-flex', padding: 4 }}>↺</button>}
               </Fragment>)
             })}
             </Tabla>
