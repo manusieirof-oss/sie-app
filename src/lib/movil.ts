@@ -3,6 +3,7 @@ import { supabase } from '@/lib/supabase'
 import { horasDeAgenda } from '@/lib/generarHoras'
 import { parseTiposClase, TIPOS_CLASE_FALLBACK } from '@/lib/tipos'
 import { hoyISO } from '@/lib/fechas'
+import { aforo, ponerAforos } from '@/lib/aforo'
 
 /**
  * Lo que la versión móvil necesita de Ajustes: horas, salas, aforo y tipos de clase.
@@ -21,6 +22,7 @@ export async function configMovil(): Promise<ConfigMovil> {
   ;(data || []).forEach((a: any) => { map[a.clave] = a.valor || '' })
   let salas = ['A', 'B']
   try { const s = JSON.parse(map.clinica_salas || ''); if (Array.isArray(s) && s.length) salas = s } catch {}
+  ponerAforos(map)
   cache = {
     horas: horasDeAgenda(map),
     salas,

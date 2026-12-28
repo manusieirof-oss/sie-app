@@ -8,6 +8,7 @@ import { pacientesAgendables } from '@/lib/estadosPaciente'
 import { contiene } from '@/lib/texto'
 import { hoyISO } from '@/lib/fechas'
 import { configMovil, ConfigMovil, masDias, DIAS_CORTOS, iniciales, nombreDe, hhmm, aMin } from '@/lib/movil'
+import { aforo, ponerAforos } from '@/lib/aforo'
 
 /**
  * NUEVA CITA EN EL MÓVIL · una hoja que sube desde abajo.
@@ -114,7 +115,7 @@ export default function HojaCita({ pacienteId, fecha: fecha0, hora: hora0, sala:
         <div className="m-lbl">Hora · plazas libres</div>
         <div className="m-chips">
           {cfg?.horas.filter(h => aMin(h) > ahoraMin - 10).flatMap(h => cfg.salas.map(s => {
-            const libres = cfg.max - (ocupacion[h + '|' + s] || 0)
+            const libres = aforo(s, cfg.max) - (ocupacion[h + '|' + s] || 0)
             const on = hora === h && sala === s
             return (
               <button key={h + s} className={`m-chip ${on ? 'on' : ''} ${libres <= 0 ? 'llena' : ''}`}

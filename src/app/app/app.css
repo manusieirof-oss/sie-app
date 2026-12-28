@@ -744,7 +744,7 @@ main.capp-entra-izq{animation:capp-entra-izq .28s ease-out}
 
 /* Inicio (2): el logo del centro arriba, álbum y circuito como iconos, y abajo sin recuadros. */
 .capp-ini-top .marca{display:flex;align-items:center;min-width:0;height:48px}
-.capp-ini-top .marca img{max-height:48px;max-width:170px;object-fit:contain;background:rgba(255,255,255,.94);border-radius:12px;padding:5px 9px}
+.capp-ini-top .marca img{max-height:44px;max-width:170px;object-fit:contain;filter:drop-shadow(0 2px 0 rgba(14,52,57,.55))}
 .capp-ini-top .marca b{color:#fff;font:800 18px var(--f-titulo),system-ui;text-shadow:0 2px 0 #0E3439;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .capp-ini-top .grupo a{position:relative;width:44px;height:44px;border-radius:13px;background:rgba(255,255,255,.92);box-shadow:0 3px 0 rgba(14,52,57,.35);display:grid;place-items:center;font-size:21px;text-decoration:none}
 .capp-ini-top .grupo .capp-ico{width:1.2em;height:1.2em}

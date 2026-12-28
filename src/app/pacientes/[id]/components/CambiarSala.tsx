@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import { supabase } from '@/lib/supabase'
 import { Ic } from '@/lib/icons'
 import { hoyISO } from '@/lib/fechas'
+import { aforo, ponerAforos } from '@/lib/aforo'
 
 // ---------------------------------------------------------------------------
 // CAMBIAR DE SALA, en la ficha. Todas sus citas desde un día en adelante pasan a otra
@@ -26,10 +27,11 @@ export default function CambiarSala({ pacienteId, onCambiadas }: { pacienteId: s
 
   useEffect(() => {
     if (!abierto) return
-    supabase.from('ajustes').select('clave,valor').in('clave', ['clinica_salas', 'clinica_max_personas_sala']).then(({ data }) => {
+    supabase.from('ajustes').select('clave,valor').in('clave', ['clinica_salas', 'clinica_max_personas_sala', 'clinica_aforo_salas']).then(({ data }) => {
       const m = Object.fromEntries((data || []).map((x: any) => [x.clave, x.valor]))
       try { const s = JSON.parse(m.clinica_salas || ''); if (Array.isArray(s) && s.length) setSalas(s) } catch { /* A y B */ }
       setMax(parseInt(m.clinica_max_personas_sala || '6') || 6)
+      ponerAforos(m)
     })
   }, [abierto])
 
@@ -55,7 +57,7 @@ export default function CambiarSala({ pacienteId, onCambiadas }: { pacienteId: s
           .eq('sala', sala).neq('estado', 'cancelada').neq('paciente_id', pacienteId)
         ;(data || []).forEach((c: any) => { const k = c.fecha + '|' + String(c.hora).slice(0, 5); cuenta[k] = (cuenta[k] || 0) + 1 })
       }
-      if (vivo) setLlenas(new Set(aCambiar.filter(c => (cuenta[c.fecha + '|' + String(c.hora).slice(0, 5)] || 0) >= max).map(c => c.id)))
+      if (vivo) setLlenas(new Set(aCambiar.filter(c => (cuenta[c.fecha + '|' + String(c.hora).slice(0, 5)] || 0) >= aforo(sala, max)).map(c => c.id)))
     })()
     return () => { vivo = false }
   }, [sala, citas, max]) // eslint-disable-line react-hooks/exhaustive-deps

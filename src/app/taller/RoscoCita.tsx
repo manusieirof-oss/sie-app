@@ -5,6 +5,7 @@ import { supabase } from '@/lib/supabase'
 import { ocupacionPorSala } from '@/lib/citas'
 import CaraPaciente from '@/components/CaraPaciente'
 import { BloqueAlertas, cambiarEstado, maxPorSala, CSS_CITA } from './GestionCita'
+import { aforo, ponerAforos } from '@/lib/aforo'
 
 // ---------------------------------------------------------------------------
 // EL ROSCO DE LA CITA, EN EL TALLER. Tocar el nombre del paciente abría una lista
@@ -79,7 +80,7 @@ export default function RoscoCita({ item, fecha, salas, nombre, sesion, soloFalt
   }
   async function ponerSala(s: string) {
     if (s === item.sala || ocupado) return
-    if ((ocup[s] || 0) >= max && !confirm(`La sala ${s} ya tiene ${ocup[s]} a esta hora (máximo ${max}). ¿Cambiar igualmente?`)) return
+    if ((ocup[s] || 0) >= aforo(s, max) && !confirm(`La sala ${s} ya tiene ${ocup[s]} a esta hora (máximo ${aforo(s, max)}). ¿Cambiar igualmente?`)) return
     setOcupado(true); setMsg('')
     const { error } = await supabase.from('citas').update({ sala: s }).eq('id', item.citaId)
     setOcupado(false)
@@ -133,7 +134,7 @@ export default function RoscoCita({ item, fecha, salas, nombre, sesion, soloFalt
               <p className="rc-sub">Solo esta clase. Para cambiarle todas las citas, desde su ficha.</p>
               <div className="rc-chips">{salas.map(s => (
                 <button key={s} disabled={ocupado} className={item.sala === s ? 'on' : ''} onClick={() => ponerSala(s)}>
-                  Sala {s}<small>{(ocup[s] || 0) - (item.sala === s ? 1 : 0)}/{max}</small></button>
+                  Sala {s}<small>{(ocup[s] || 0) - (item.sala === s ? 1 : 0)}/{aforo(s, max)}</small></button>
               ))}</div>
             </>}
             {abierto === 'alerta' && <><h2>Alerta y anamnesis</h2><BloqueAlertas pacienteId={item.paciente.id} onCambio={onAlertas}/></>}

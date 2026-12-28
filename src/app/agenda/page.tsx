@@ -32,6 +32,7 @@ import { porRecuperar } from '@/lib/recuperaciones'
 import { pacientesAgendables } from '@/lib/estadosPaciente'
 import { usePuede } from '@/lib/permisos'
 import { LENTES_AGENDA, type LenteAgenda } from '@/lib/lenteAgenda'
+import { aforo, ponerAforos } from '@/lib/aforo'
 
 const HORAS = ['08:30','09:30','10:30','11:30','15:30','16:30','17:30','18:30','19:30','20:30','21:30']
 const DIAS_SEMANA = ['Lun','Mar','Mié','Jue','Vie','Sáb']
@@ -151,6 +152,7 @@ export default function AgendaPage() {
       setPausaFin(pFin)
       setDescanso(descanso)
       setMaxPersonas(parseInt(map.clinica_max_personas_sala || '6'))
+      ponerAforos(map)
       setHoras(horasDeAgenda(map))
       if (map.tipos_cita) setTiposCita(JSON.parse(map.tipos_cita))
       setTiposClase(parseTiposClase(map.tipos_clase))

@@ -7,6 +7,7 @@ import AvisoTareas from './AvisoTareas'
 import { Ic } from '@/lib/icons'
 import { iconTipoClase } from '@/lib/tipos'
 import { responsableDe } from '@/lib/turnos'
+import { aforo, ponerAforos } from '@/lib/aforo'
 
 export default function VistaSemana({ fecha, hoy, citas, getFechasSemana, setFecha, setVista, setNuevaCita, setModal, abrirPanel, horas, pausaInicio, pausaFin, tiposCita=[], tiposClase=[], maxPersonas=6, setEditandoCita, alertasPaciente=[], setVerAlertasCita, soloHueco=false, semaforo=false, salas=['A','B'], turnos=[], tareas=[], perfiles=[], completarTarea }: {
   /** Huecos por colores (lib/semaforoAgenda). */
@@ -39,7 +40,7 @@ export default function VistaSemana({ fecha, hoy, citas, getFechasSemana, setFec
   const HORAS = horas && horas.length > 0 ? horas : ['08:30','09:30','10:30','11:30','15:30','16:30','17:30','18:30','19:30','20:30','21:30']
   const PAUSA_INICIO = pausaInicio || '12:30'
   const PAUSA_FIN = pausaFin || '15:30'
-  const MAX = maxPersonas || 6
+  const MAX0 = maxPersonas || 6
   const fs = getFechasSemana()
   const dn = ['Lun','Mar','Mié','Jue','Vie','Sáb']
 
@@ -56,6 +57,7 @@ export default function VistaSemana({ fecha, hoy, citas, getFechasSemana, setFec
   // Lo mismo que en la vista de día: tarjeta suave por clase, aforo en barrita y el
   // tipo de clase como un punto de color. Sin bordes de celda ni rayas.
   function SubCelda({ cd, sala, f, h }: { cd:any[], sala:string, f:string, h:string }) {
+    const MAX = aforo(sala, MAX0)
     const n = cd.length
     // Quien se hace cargo. Si nadie esta asignado a esta sala, el que este a esa
     // hora, en cursiva: es deduccion, no decision. Ver `lib/turnos`.

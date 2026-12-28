@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Ic } from '@/lib/icons'
 import { iconTipoClase } from '@/lib/tipos'
 import { ocupacionPorSala } from '@/lib/citas'
+import { aforo } from '@/lib/aforo'
 
 export default function ModalEditarCitas({ citas, pacienteNombre, pacienteId, horas=[], salas=['A','B'], tiposClase=[], maxPersonas=6, guardando, onGuardar, onEstado, onEliminar, onCrear, onCerrar }: any) {
   const [rows, setRows] = useState<any[]>(
@@ -101,7 +102,7 @@ export default function ModalEditarCitas({ citas, pacienteNombre, pacienteId, ho
     if (datos === null) return <span style={{fontSize:9,color:'var(--grl)'}}>Mirando la ocupación…</span>
     return salas.map((sa:string) => {
       const n = datos[sa] || 0
-      const lleno = n >= maxPersonas
+      const lleno = n >= aforo(sa, maxPersonas)
       return (
         <span key={sa} onClick={()=>elegirSala(sa)}
           style={{fontSize:10,cursor:'pointer',padding:'2px 9px',borderRadius:99,
@@ -109,7 +110,7 @@ export default function ModalEditarCitas({ citas, pacienteNombre, pacienteId, ho
                   background:salaSel===sa?'var(--gl)':'var(--w)',
                   color:lleno?'var(--red)':'var(--gr)',fontWeight:lleno?600:400}}>
           Sala {sa} <strong style={{color:lleno?'var(--red)':'var(--n)'}}>{n}</strong>
-          <span style={{color:'var(--grl)',fontWeight:400}}>/{maxPersonas}</span>
+          <span style={{color:'var(--grl)',fontWeight:400}}>/{aforo(sa, maxPersonas)}</span>
           {lleno && ' · llena'}
         </span>
       )

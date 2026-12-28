@@ -15,6 +15,7 @@ import { responsableDe } from '@/lib/turnos'
 import { asistencias, cuotas, TXT_CUOTA, type LenteAgenda, type Asistencia, type EstadoCuota } from '@/lib/lenteAgenda'
 import { colorHueco } from '@/lib/semaforoAgenda'
 import { LBL_ALERTA } from '@/lib/alertas'
+import { aforo, ponerAforos } from '@/lib/aforo'
 
 export default function VistaDia({ fecha, hoy, fechaDisplay, citas, totalPersonas, clases, abrirPanel, setNuevaCita, setModal, horas, pausaInicio, pausaFin, descanso, maxPersonas, tiposCita=[], tiposClase=[], setEditandoCita, abrirDatosCita, abrirEntrenoCita, setVerAlertasCita, alertasPaciente=[], tareas=[], completarTarea, setModalTareas, salaFiltro='ambas', tiposFiltro=[], salas=['A','B'], turnos=[], perfiles=[], onTurnos, consulta=false, tocaTurnos=true, miUserId, lente='normal', semaforo=false }: {
   /** Huecos por colores (lib/semaforoAgenda). */
@@ -61,7 +62,7 @@ export default function VistaDia({ fecha, hoy, fechaDisplay, citas, totalPersona
   const router = useRouter()
   const puedeFichas = usePuede()('pacientes')
   const DESCANSO = descanso || 10
-  const MAX = maxPersonas || 6
+  const MAX0 = maxPersonas || 6
   const HORAS = horas && horas.length > 0 ? horas : ['08:30','09:30','10:30','11:30','15:30','16:30','17:30','18:30','19:30','20:30','21:30']
   const PAUSA_INICIO = pausaInicio || '12:30'
   const PAUSA_FIN = pausaFin || '15:30'
@@ -245,6 +246,7 @@ export default function VistaDia({ fecha, hoy, fechaDisplay, citas, totalPersona
             <div className={`ag-fila ag-sep ${horaVacia?'ag-compacta':''}`} style={{gridTemplateColumns:GT}}>
               <div className="ag-hora">{h}{!horaVacia&&<small>{finDe(h)===PAUSA_FIN?PAUSA_INICIO:finDe(h)}</small>}</div>
               {SALAS.map(sala=>{
+                const MAX = aforo(sala, MAX0)
                 const scAll=getCitasSlot(h,sala)
                 const scActivas=scAll.filter((c:any)=>c.estado!=='cancelada').sort((a:any,b:any)=>(a.estado==='falta'?1:0)-(b.estado==='falta'?1:0))
                 const scCancAll=scAll.filter((c:any)=>c.estado==='cancelada')

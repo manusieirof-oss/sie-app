@@ -7,6 +7,7 @@ import { horasDeAgenda } from '@/lib/generarHoras'
 import { parseTiposClase } from '@/lib/tipos'
 import { DIAS_SEMANA, planDeFechas, finDePeriodo, crearCitasPlan } from '@/lib/citas'
 import { horarioDe, nombreDia, ocupacionEnFechas, type Hueco } from '@/lib/horarioFavorito'
+import { aforo, ponerAforos } from '@/lib/aforo'
 
 // ---------------------------------------------------------------------------
 // SU HORARIO, en la ficha. Los días y horas a los que viene de verdad (ver
@@ -43,6 +44,7 @@ export default function HorarioFavorito({ pacienteId, tipoClase, onCreadas, hast
       const m: Record<string, string> = {}; (data || []).forEach((a: any) => { m[a.clave] = a.valor || '' })
       let salas = ['A', 'B']; try { const s = JSON.parse(m.clinica_salas || ''); if (Array.isArray(s) && s.length) salas = s } catch {}
       const tipos = parseTiposClase(m.tipos_clase)
+      ponerAforos(m)
       setConf({ horas: horasDeAgenda(m), salas, max: parseInt(m.clinica_max_personas_sala || '6') || 6,
         duracion: (tipos.find((t: any) => t.valor === tipoClase) as any)?.duracion || 50 })
     })
@@ -57,7 +59,7 @@ export default function HorarioFavorito({ pacienteId, tipoClase, onCreadas, hast
       const fechas = planDeFechas(desde, hasta, [DIAS_SEMANA[f.dia]])
       if (!fechas.length) return { total: 0, llenas: [] }
       const o = await ocupacionEnFechas(fechas, f.hora, f.sala)
-      return { total: fechas.length, llenas: fechas.filter(x => (o[x] || 0) >= conf.max) }
+      return { total: fechas.length, llenas: fechas.filter(x => (o[x] || 0) >= aforo(f.sala, conf.max)) }
     })).then(r => { if (vivo) setOcup(r) })
     return () => { vivo = false }
   }, [abierto, JSON.stringify(filas), desde, hasta, conf.max]) // eslint-disable-line react-hooks/exhaustive-deps

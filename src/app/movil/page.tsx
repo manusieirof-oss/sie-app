@@ -7,6 +7,7 @@ import { Ic } from '@/lib/icons'
 import { hoyISO } from '@/lib/fechas'
 import { cargarTurnos, nombresDe, Turno } from '@/lib/turnos'
 import { configMovil, ConfigMovil, semanaDe, masDias, DIAS_CORTOS, textoFecha, hhmm, iniciales, franjaActual, aMin } from '@/lib/movil'
+import { aforo, ponerAforos } from '@/lib/aforo'
 
 /**
  * HOY · la pantalla de entrada en el móvil.
@@ -63,7 +64,7 @@ export default function MovilHoy() {
   const nombreTipo = (t: string) => cfg?.tiposClase.find((x: any) => x.valor === t)?.nombre || 'Clase'
 
   const Clase = ({ c, destacada }: { c: any, destacada?: boolean }) => {
-    const n = c.citas.length, max = cfg?.max || 6
+    const n = c.citas.length, max = aforo(c.sala, cfg?.max || 6)
     const quien = nombresDe(turnos, fecha, c.hora, c.sala).join(' · ')
     return (
       <Link href={`/movil/clase?f=${fecha}&h=${c.hora}&s=${encodeURIComponent(c.sala)}`}

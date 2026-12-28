@@ -7,6 +7,8 @@ import ValoracionTab from './components/ValoracionTab'
 import ServiciosTab from './components/ServiciosTab'
 import TarifasTab from './components/TarifasTab'
 import RecuperacionesTab from './components/RecuperacionesTab'
+import FestivosTab from './components/FestivosTab'
+import AppClientesTab from './components/AppClientesTab'
 import RondasTab from './components/RondasTab'
 import UsuariosTab from './components/UsuariosTab'
 import CuentaTab from './components/CuentaTab'
@@ -15,7 +17,7 @@ import EntrenadorTab from './components/EntrenadorTab'
 import { Ic } from '@/lib/icons'
 
 export default function AjustesPage() {
-  const [tab, setTab] = useState<'clinica'|'valoracion'|'bonos'|'tarifas'|'recuperaciones'|'rondas'|'mantenimiento'|'usuarios'|'horarios'|'cuenta'|'sala'|'entrenador'>('clinica')
+  const [tab, setTab] = useState<'clinica'|'valoracion'|'bonos'|'tarifas'|'recuperaciones'|'rondas'|'festivos'|'appcli'|'mantenimiento'|'usuarios'|'horarios'|'cuenta'|'sala'|'entrenador'>('clinica')
   const [perfilActual, setPerfilActual] = useState<any>(null)
   const [ajustes, setAjustes] = useState<Record<string,string>>({})
   const [guardando, setGuardando] = useState(false)
@@ -135,13 +137,15 @@ export default function AjustesPage() {
       </div>
 
       {/* AGRUPADO (Manu, 24 dic): Recuperaciones y Rondas van dentro de Clínica; Descuentos dentro de Servicios. */}
-      {(vista==='clinica'||vista==='recuperaciones'||vista==='rondas')&&<Subs vista={vista} setTab={setTab} ops={[['clinica','clinica','Datos, festivos y cierres'],['recuperaciones','recuperar','Recuperaciones'],['rondas','checkbox','Rondas']]}/>}
+      {padre(vista)==='clinica'&&<Subs vista={vista} setTab={setTab} ops={[['clinica','clinica','Datos'],['festivos','calendario','Festivos y vacaciones'],['recuperaciones','recuperar','Recuperaciones'],['appcli','telefono','App de clientes'],['rondas','checkbox','Rondas']]}/>}
       {(vista==='bonos'||vista==='tarifas')&&<Subs vista={vista} setTab={setTab} ops={[['bonos','etiqueta','Servicios'],['tarifas','euro','Descuentos']]}/>}
       {vista==='clinica'&&<ClinicaTab ajustes={ajustes} set={set}/>}
       {vista==='valoracion'&&<ValoracionTab ajustes={ajustes} set={set} comoNosConocio={comoNosConocio} setComoNosConocio={setComoNosConocio} tiposClase={tiposClase} setTiposClase={setTiposClase} tiposJornada={tiposJornada} setTiposJornada={setTiposJornada} tiposPlantilla={tiposPlantilla} setTiposPlantilla={setTiposPlantilla} deportesLista={deportesLista} setDeportesLista={setDeportesLista} nuevoComoNos={nuevoComoNos} setNuevoComoNos={setNuevoComoNos} nuevoJornada={nuevoJornada} setNuevoJornada={setNuevoJornada} nuevoPlantilla={nuevoPlantilla} setNuevoPlantilla={setNuevoPlantilla} nuevoDeporte={nuevoDeporte} setNuevoDeporte={setNuevoDeporte}/>}
       {vista==='bonos'&&<ServiciosTab/>}
       {vista==='tarifas'&&<TarifasTab ajustes={ajustes} set={set}/>}
       {vista==='recuperaciones'&&<RecuperacionesTab ajustes={ajustes} set={set}/>}
+      {vista==='festivos'&&<FestivosTab ajustes={ajustes} set={set}/>}
+      {vista==='appcli'&&<AppClientesTab ajustes={ajustes} set={set}/>}
       {vista==='usuarios'&&<UsuariosTab perfilActual={perfilActual}/>}
       {vista==='rondas'&&<RondasTab/>}
       {vista==='entrenador'&&<EntrenadorTab ajustes={ajustes} set={set}/>}
@@ -152,7 +156,7 @@ export default function AjustesPage() {
 }
 
 /** La pestaña de arriba que se enciende: las agrupadas cuelgan de Clínica o de Servicios. */
-const padre = (v: string) => v === 'recuperaciones' || v === 'rondas' ? 'clinica' : v === 'tarifas' ? 'bonos' : v
+const padre = (v: string) => ['recuperaciones','rondas','festivos','appcli'].includes(v) ? 'clinica' : v === 'tarifas' ? 'bonos' : v
 function Subs({ vista, setTab, ops }: { vista: string, setTab: (t: any) => void, ops: [string, string, string][] }) {
   return (
     <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 12 }}>

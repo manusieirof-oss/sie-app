@@ -11,6 +11,7 @@ import { cargarTurnos, nombresDe } from '@/lib/turnos'
 import { configMovil, ConfigMovil, iniciales, nombreDe, textoFecha } from '@/lib/movil'
 import HojaCita from '../components/HojaCita'
 import { usePuede } from '@/lib/permisos'
+import { aforo, ponerAforos } from '@/lib/aforo'
 
 /**
  * PASAR LISTA desde el móvil.
@@ -96,7 +97,7 @@ export default function MovilClase() {
   if (!p) return null
   const activas = citas.filter(c => c.estado !== 'cancelada')
   const bajas = citas.filter(c => c.estado === 'cancelada')
-  const max = cfg?.max || 6
+  const max = aforo(activas[0]?.sala || citas[0]?.sala, cfg?.max || 6)
   const nombreTipo = cfg?.tiposClase.find((x: any) => x.valor === activas[0]?.tipo)?.nombre || 'Clase'
 
   return (

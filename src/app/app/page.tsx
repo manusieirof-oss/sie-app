@@ -1,4 +1,5 @@
 'use client'
+import { useLogoBlanco } from '@/lib/logoBlanco'
 import { RETOS_ABIERTOS } from './retos/datos'
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
@@ -41,6 +42,7 @@ export default function InicioApp() {
   const [hoja, setHoja] = useState<null | 'avisos' | 'menu' | 'esfuerzo' | 'nopuedo' | 'duele' | 'agenda' | 'sobre'>(null)
   // EL LOGO DE SU CENTRO (Ajustes → Clínica), guardado en el móvil para que salga al momento.
   const [logo, setLogo] = useState(() => { try { return localStorage.getItem('capp_logo') || '' } catch { return '' } })
+  const logoB = useLogoBlanco(logo)
   useEffect(() => { supabase.rpc('app_marca').then(({ data }) => { const l = (data as any)?.logo || ''; setLogo(l); try { localStorage.setItem('capp_logo', l) } catch {} }) }, [])
 
   useEffect(() => {
@@ -101,7 +103,7 @@ export default function InicioApp() {
         <div className="capp-ini-top">
           <div className="marca">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            {logo ? <img src={logo} alt={yo.centro || 'Tu centro'}/> : <b>{yo.centro || 'Tu centro'}</b>}
+            {logo ? (logoB ? <img src={logoB} alt={yo.centro || 'Tu centro'}/> : null) : <b>{yo.centro || 'Tu centro'}</b>}
           </div>
           <div className="grupo">
             {tiene(yo.activas, 'avisos') && <button type="button" onClick={() => setHoja('avisos')} aria-label="Avisos"><Ico n="avisos"/></button>}

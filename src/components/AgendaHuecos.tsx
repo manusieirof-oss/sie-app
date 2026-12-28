@@ -6,6 +6,7 @@ import { parseTiposClase } from '@/lib/tipos'
 import { festivoDe } from '@/lib/festivos'
 import { crearCitasPlan } from '@/lib/citas'
 import { hoyISO } from '@/lib/fechas'
+import { aforo, ponerAforos } from '@/lib/aforo'
 
 // ---------------------------------------------------------------------------
 // AGENDA DE HUECOS. Lo que hace falta al dar citas a alguien (tras la valoracion, o
@@ -40,9 +41,10 @@ export function cerradoEn(f: string, eventos: any[]) {
  * lo demas (bono, no repetir hora) lo hace crearCitasPlan como en la agenda.
  */
 export async function agendarHuecos(pacienteId: string, base: { fecha: string, hora: string, sala: string }[], semanas: number, tipoClase?: string) {
-  const { data } = await supabase.from('ajustes').select('clave,valor').in('clave', ['clinica_max_personas_sala', 'eventos_calendario', 'tipos_clase'])
+  const { data } = await supabase.from('ajustes').select('clave,valor').in('clave', ['clinica_max_personas_sala', 'clinica_aforo_salas', 'eventos_calendario', 'tipos_clase'])
   const m: Record<string, string> = Object.fromEntries((data || []).map((x: any) => [x.clave, x.valor || '']))
   const max = parseInt(m.clinica_max_personas_sala || '6') || 6
+  ponerAforos(m)
   let eventos: any[] = []; try { const e = JSON.parse(m.eventos_calendario || '[]'); if (Array.isArray(e)) eventos = e } catch {}
   let tipoPac = tipoClase || ''
   if (!tipoPac) { const { data: p } = await supabase.from('pacientes').select('tipo_clase').eq('id', pacienteId).maybeSingle(); tipoPac = (p as any)?.tipo_clase || '' }
@@ -59,7 +61,7 @@ export async function agendarHuecos(pacienteId: string, base: { fecha: string, h
   // Solo se saltan los dias cerrados (festivo o cierre), que no hay clase.
   const libres = pedidos.filter(p => !cerradoEn(p.fecha, eventos))
   const saltadas = pedidos.length - libres.length
-  const llenas = libres.filter(p => (c2[`${p.fecha}|${p.hora}|${p.sala}`] || 0) >= max)
+  const llenas = libres.filter(p => (c2[`${p.fecha}|${p.hora}|${p.sala}`] || 0) >= aforo(p.sala, max))
     .sort((a, b) => (a.fecha + a.hora).localeCompare(b.fecha + b.hora))
   const fmtL = (x: { fecha: string, hora: string, sala: string }) =>
     `${new Date(x.fecha + 'T12:00:00').toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric', month: 'short' })} ${x.hora} sala ${x.sala}`
@@ -117,6 +119,7 @@ export default function AgendaHuecos({ pacienteId, nombre, onCambio, preferencia
       const m: Record<string, string> = Object.fromEntries((data || []).map((x: any) => [x.clave, x.valor || '']))
       let salas = ['A', 'B']; try { const s = JSON.parse(m.clinica_salas || ''); if (Array.isArray(s) && s.length) salas = s } catch {}
       let eventos: any[] = []; try { const e = JSON.parse(m.eventos_calendario || '[]'); if (Array.isArray(e)) eventos = e } catch {}
+      ponerAforos(m)
       setCfg({ horas: horasDeAgenda(m), salas, max: parseInt(m.clinica_max_personas_sala || '6') || 6, eventos, tipos: parseTiposClase(m.tipos_clase) })
     })
     if (pacienteId) supabase.from('pacientes').select('*').eq('id', pacienteId).maybeSingle().then(({ data }) => {
@@ -214,12 +217,12 @@ export default function AgendaHuecos({ pacienteId, nombre, onCambio, preferencia
                     : pasado ? <span className="ah-off">·</span>
                     : cer ? <span className="ah-off" title={cer}>Cerrado</span>
                     : salasVer.map(s => {
-                      const n = cuenta[`${f}|${h}|${s}`] || 0, lib = cfg.max - n, k = `${f}|${h}|${s}`
+                      const n = cuenta[`${f}|${h}|${s}`] || 0, lib = aforo(s, cfg.max) - n, k = `${f}|${h}|${s}`
                       if (modoPref) {
                         const dia = fechas.indexOf(f), pr = prefKey(dia, h, s)
                         return (
                           <button key={s} className={`ah-b ${pr ? (pr.espera ? 'espera' : 'on') : lib <= 0 ? 'llena' : lib <= 2 ? 'poca' : ''}`}
-                            title={lib <= 0 ? `Sala ${s} llena (${n} de ${cfg.max}): si la marcas, va con uno más` : `Sala ${s}: ${n} de ${cfg.max}`}
+                            title={lib <= 0 ? `Sala ${s} llena (${n} de ${aforo(s, cfg.max)}): si la marcas, va con uno más` : `Sala ${s}: ${n} de ${aforo(s, cfg.max)}`}
                             onClick={() => alternarPref(dia, h, s, lib <= 0)}>
                             {pr ? (pr.espera ? '⏳ ' : '✓ ') : ''}{salasVer.length > 1 ? s + ' ' : ''}{pr?.espera ? 'deseada' : lib <= 0 ? 'llena' : lib}
                           </button>
@@ -235,7 +238,7 @@ export default function AgendaHuecos({ pacienteId, nombre, onCambio, preferencia
                       )
                       return (
                         <button key={s} className={`ah-b ${on ? 'on' : lib <= 0 ? 'llena' : lib <= 2 ? 'poca' : ''} ${des && !on ? 'des' : ''}`}
-                          title={`Sala ${s}: ${n} de ${cfg.max}${lib <= 0 ? ' · llena: si la marcas, va con uno más' : ''}${des ? ' · la tiene como deseada' : ''}`} onClick={() => alternar(k)}>
+                          title={`Sala ${s}: ${n} de ${aforo(s, cfg.max)}${lib <= 0 ? ' · llena: si la marcas, va con uno más' : ''}${des ? ' · la tiene como deseada' : ''}`} onClick={() => alternar(k)}>
                           {on ? '✓ ' : des ? '⏳ ' : ''}{salasVer.length > 1 ? s + ' ' : ''}{lib <= 0 ? 'llena' : lib}
                         </button>
                       )

@@ -14,6 +14,7 @@ import { recuperacionAlCambiarEstado } from '@/lib/recuperaciones'
 import { pacientesAgendables } from '@/lib/estadosPaciente'
 import { parseTiposClase } from '@/lib/tipos'
 import { horasDeAgenda } from '@/lib/generarHoras'
+import { aforo, ponerAforos } from '@/lib/aforo'
 
 // ---------------------------------------------------------------------------
 // LA CITA DESDE EL TALLER. En la sala pasa lo que pasa: uno no viene, otro avisa,
@@ -30,8 +31,10 @@ const ESTADOS = [
 ]
 
 export async function maxPorSala() {
-  const { data } = await supabase.from('ajustes').select('valor').eq('clave', 'clinica_max_personas_sala').maybeSingle()
-  return parseInt((data as any)?.valor || '6') || 6
+  const { data } = await supabase.from('ajustes').select('clave,valor').in('clave', ['clinica_max_personas_sala', 'clinica_aforo_salas'])
+  const m: Record<string, string> = Object.fromEntries((data || []).map((x: any) => [x.clave, x.valor || '']))
+  ponerAforos(m)
+  return parseInt(m.clinica_max_personas_sala || '6') || 6
 }
 
 /** Cambia el estado igual que la agenda: cancelada suelta el bono y genera (o no) recuperacion. */
@@ -319,7 +322,7 @@ export function VeloCita({ item, fecha, salas, nombre, onCerrar, onHecho, soloFa
   }
   async function ponerSala(s: string) {
     if (s === item.sala || ocupado) return
-    if ((ocup[s] || 0) >= max && !confirm(`La sala ${s} ya tiene ${ocup[s]} a esta hora (máximo ${max}). ¿Cambiar igualmente?`)) return
+    if ((ocup[s] || 0) >= aforo(s, max) && !confirm(`La sala ${s} ya tiene ${ocup[s]} a esta hora (máximo ${aforo(s, max)}). ¿Cambiar igualmente?`)) return
     setOcupado(true)
     const { error } = await supabase.from('citas').update({ sala: s }).eq('id', item.citaId)
     setOcupado(false)
@@ -343,7 +346,7 @@ export function VeloCita({ item, fecha, salas, nombre, onCerrar, onHecho, soloFa
           <div className="gc-lbl">Grupo</div>
           <div className="gc-chips">{salas.map(s => (
             <button key={s} disabled={ocupado} className={item.sala === s ? 'on' : ''} onClick={() => ponerSala(s)}>
-              Sala {s}<small>{(ocup[s] || 0) - (item.sala === s ? 1 : 0)}/{max}</small></button>
+              Sala {s}<small>{(ocup[s] || 0) - (item.sala === s ? 1 : 0)}/{aforo(s, max)}</small></button>
           ))}</div>
           <div className="gc-nota">Solo esta clase. Para cambiarle todas las citas, desde su ficha.</div>
         </>}
