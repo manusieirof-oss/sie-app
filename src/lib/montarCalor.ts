@@ -36,11 +36,20 @@ export interface ParteEst { n: string, p: number, i: string[], org: Org, g: numb
   cuantos?: Record<string, number> }
 /** Lo que vale como descanso activo: control, equilibrio, movilidad o respiración. */
 export const LIGERAS = ['ctrl', 'equi', 'mov', 'resp']
-export const EST_DEFECTO = (): ParteEst[] => [
-  { n: 'Activación', p: 15, i: ['mov'], org: 'ejercicio', g: 3 },
-  { n: 'Parte principal', p: 65, i: ['fuerza', 'hiper'], org: 'ejercicio', g: 3 },
-  { n: 'Vuelta a la calma', p: 20, i: ['est', 'resp'], org: 'ejercicio', g: 3 },
-]
+/** Lo que puede mandar en la parte principal cuando la fase pide «Más» o le gusta trabajarlo. */
+const CARGA_CENTRO = ['fmax', 'fuerza', 'hiper', 'fres', 'res', 'expl']
+/* LAS PARTES DE PARTIDA. Sus intensidades salen de Ajustes › Orden y montaje (Manu, 28 dic):
+   Ajustes da los valores de partida y lo que se cambie en el torno manda. Ya no es un
+   segundo filtro por encima del torno. */
+export const EST_DEFECTO = (ord?: { inicio: string[], centro: string[], final: string[] } | null): ParteEst[] => {
+  const o = ord || ORDEN_DEFECTO
+  const o2 = (l: string[], d: string[]) => (l && l.length ? [...l] : d)
+  return [
+    { n: 'Activación', p: 15, i: o2(o.inicio, ['mov']), org: 'ejercicio', g: 3 },
+    { n: 'Parte principal', p: 65, i: o2(o.centro, ['fuerza', 'hiper']), org: 'ejercicio', g: 3 },
+    { n: 'Vuelta a la calma', p: 20, i: o2(o.final, ['est', 'resp']), org: 'ejercicio', g: 3 },
+  ]
+}
 export type Lado = 'Bilateral' | 'Unilateral' | 'Alterno'
 export const LADOS: Lado[] = ['Bilateral', 'Unilateral', 'Alterno']
 /** Unilateral cuenta los dos lados; alterno se va cambiando, más rápido. */
@@ -71,7 +80,7 @@ export interface ConfigSes { E: Record<string, ParteEst[]>, MIX: Record<string, 
   igual?: number | null
   /** DIFICULTAD de la sesión: tope de estrellas (esfuerzo y control). baja ≤2, media ≤3, alta sin tope. */
   dif?: 'baja' | 'media' | 'alta' }
-export const configVacia = (): ConfigSes => ({ E: { todas: EST_DEFECTO() }, MIX: {} })
+export const configVacia = (ord?: { inicio: string[], centro: string[], final: string[] } | null): ConfigSes => ({ E: { todas: EST_DEFECTO(ord) }, MIX: {} })
 
 // ---------------------------------------------------------------------------
 // CATÁLOGO: lo que cubre cada ejercicio de la biblioteca, preparado una vez.
@@ -345,7 +354,7 @@ export function montarSesion(o: {
   /* LO QUE MÁS SE QUIERE TRABAJAR MANDA EN LA PARTE PRINCIPAL. Si la fase pide «Más:
      Fuerza-resistencia», la parte principal es de fuerza-resistencia (13-20 reps, descanso
      corto) y no de fuerza + hipertrofia como venía por defecto (aviso de Sara, 9 dic). */
-  const capsMas = reglasMas.filter(esCap).map(k => k.slice(4)).filter(i => (cfg.orden || ORDEN_DEFECTO).centro.includes(i))
+  const capsMas = reglasMas.filter(esCap).map(k => k.slice(4)).filter(i => CARGA_CENTRO.includes(i))
   const pideObj = (c: EjCat) => pide.some(x => x.el.capa === 'obj' && cubre(c, x.el))
   /* EJERCICIOS CLÍNICOS (aviso de Manu, 18 dic: a Begoña le salía «movilidad de ciático» y
      «abrazo al bebé» en el calentamiento). Los marcados como específicos y los de familias
@@ -395,18 +404,18 @@ export function montarSesion(o: {
   const rolDe = (pi: number): 'inicio' | 'centro' | 'final' => partes.length >= 3
     ? (pi === 0 ? 'inicio' : pi === partes.length - 1 ? 'final' : 'centro')
     : partes.length === 2 ? (pi === 0 ? 'centro' : 'final') : 'centro'
-  const encaja = (c: EjCat, r: 'inicio' | 'centro' | 'final') => {
-    const adm = (ids: string[]) => ids.some(i => admite(c, i, cfg))
-    if (r === 'centro') return adm(ord.centro)
-    return adm(ord[r]) && !PESADAS.some(i => c.int.includes(i))
-  }
+  /* AL PRINCIPIO Y AL FINAL, MEJOR LO QUE NO ES DE CARGA (salían sentadillas con peso al
+     calentar). Ya no es una regla escondida: si el entrenador pone fuerza, hipertrofia o
+     potencia en esa parte, entran. Y si no hay otra cosa, también. */
+  const encaja = (c: EjCat, r: 'inicio' | 'centro' | 'final', pi: string[]) =>
+    r === 'centro' || pi.some(i => PESADAS.includes(i)) || !PESADAS.some(i => c.int.includes(i))
   /* SE MONTAN PRIMERO LAS PARTES PRINCIPALES: así el calentamiento sabe qué zonas se van
      a trabajar (activa esas) y la vuelta a la calma estira lo trabajado. Se devuelven en su orden. */
   const hacer = (p0: ParteEst, pi: number) => {
     const rol = rolDe(pi)
     const deMas = p0.i.filter(i => capsMas.includes(i))
     // Sin capacidades de la fase, las que le gustan (de las que pueden ir en la principal).
-    const capsG = capsMas.length ? [] : gC.filter(i => (cfg.orden || ORDEN_DEFECTO).centro.includes(i))
+    const capsG = capsMas.length ? [] : gC.filter(i => CARGA_CENTRO.includes(i))
     // Se SUMAN a las de la parte (no las quitan): la parte sigue pudiendo llevar lo suyo.
     const p: ParteEst = rol === 'centro' && capsMas.length ? { ...p0, i: deMas.length ? deMas : capsMas }
       : rol === 'centro' && capsG.length ? { ...p0, i: Array.from(new Set([...capsG, ...p0.i])) } : p0
@@ -457,7 +466,7 @@ export function montarSesion(o: {
          medias con «no hay más ejercicios», habiendo muchos que encajaban. */
       const l0 = cat.filter(c => !c.evitar && !prohibido(c) && !especificoNo(c) && dentroDif(c) && !usados.has(c.id) && !(lista || []).includes(c.id) && p.i.some(i => admite(c, i, cfg)))
       // Solo los que encajan en el sitio de la parte; si ninguno encaja, como antes.
-      const enSitio = l0.filter(c => encaja(c, rol))
+      const enSitio = l0.filter(c => encaja(c, rol, p.i))
       const l1 = enSitio.length ? enSitio : l0
       /* LA ACTIVACIÓN PREPARA LO QUE VIENE (modelo RAMP; Fradkin 2010): movilidad y activación
          de las zonas que trabaja la parte principal. Antes solo se les daba preferencia y
@@ -621,12 +630,16 @@ export function montarSesion(o: {
       lista = []
       /* LA VUELTA A LA CALMA LLEVA UN ESTIRAMIENTO DE LO TRABAJADO: de los que estiran, el
          que más zonas comparte con lo que ya lleva la sesión. */
+      /* Y CON MASAJE, SI ASÍ SE ELIGE (Ajustes › Orden y montaje › «Vuelta a la calma sobre lo
+         trabajado», Manu 28 dic): un estiramiento y/o un masaje de lo trabajado. */
       if (rol === 'final' && ord.estirarFinal) {
         const trabajadas = new Set(yaEnSesion.flatMap(x => x.zonas))
         const comun = (c: EjCat) => c.zonas.filter(z => trabajadas.has(z)).length
-        const est = cat.filter(c => !c.evitar && !prohibido(c) && !especificoNo(c) && dentroDif(c) && !usados.has(c.id) && (c.int.includes('est') || (!c.int.length && admite(c, 'est', cfg))) && !casiIgual(c))
-          .sort((a, b) => comun(b) - comun(a) || azar(a.id) - azar(b.id))[0]
-        if (est) { lista.push(est.id); yaEnSesion.push(est); nTot++; if (esPrevio(est.id)) nRep++ }
+        for (const que of (ord.calmaCon?.length ? ord.calmaCon : ['est'])) {
+          const est = cat.filter(c => !c.evitar && !prohibido(c) && !especificoNo(c) && dentroDif(c) && !usados.has(c.id) && !lista!.includes(c.id) && (c.int.includes(que) || (!c.int.length && admite(c, que, cfg))) && !casiIgual(c))
+            .sort((a, b) => comun(b) - comun(a) || azar(a.id) - azar(b.id))[0]
+          if (est) { lista.push(est.id); yaEnSesion.push(est); nTot++; if (esPrevio(est.id)) nRep++ }
+        }
       }
       // se llena hasta su tiempo con lo que más cubre de lo que falta
       /* TOPE DE EJERCICIOS: 8 por parte se quedaba corto en la principal con dosis cortas

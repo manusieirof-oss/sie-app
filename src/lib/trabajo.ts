@@ -95,13 +95,18 @@ export const GRUPOS_DEFECTO: GrupoIntensidad[] = [
  */
 export interface OrdenSesion { inicio: string[], centro: string[], final: string[], estirarFinal: boolean
   /** El calentamiento activa las zonas que se trabajan en la parte principal. */
-  activarInicio?: boolean }
+  activarInicio?: boolean
+  /** Con qué se vuelve a la calma sobre lo trabajado: estiramiento y/o masaje (Manu, 28 dic). */
+  calmaCon?: ('est' | 'lib')[] }
+/* Lo de partida de cada parte (Manu, 28 dic): igual que las partes de siempre del torno,
+   para que las sesiones automáticas no cambien hasta que se toque. */
 export const ORDEN_DEFECTO: OrdenSesion = {
-  inicio: ['mov', 'equi', 'resp', 'ctrl'],
-  centro: ['fmax', 'fuerza', 'hiper', 'fres', 'res', 'expl'],
-  final: ['mov', 'est', 'resp', 'lib'],
+  inicio: ['mov'],
+  centro: ['fuerza', 'hiper'],
+  final: ['est', 'resp'],
   estirarFinal: true,
   activarInicio: true,
+  calmaCon: ['est'],
 }
 /** Lo que nunca va al inicio ni al final. */
 export const PESADAS = ['fmax', 'fuerza', 'hiper', 'expl']

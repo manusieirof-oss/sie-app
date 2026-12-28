@@ -247,7 +247,7 @@ export default function SesionesCalorPage({ params }: { params: { id: string } }
   const apartados = cat.filter(c => c.evitar)
 
   // ---------------- configuración de las sesiones (se guarda en el plan) ----------------
-  const ses: ConfigSes = (mesa as any)?.ses || ultima || configVacia()
+  const ses: ConfigSes = (mesa as any)?.ses || ultima || configVacia(cfg.orden)
   /* LO QUE MANDA AL MONTAR: lo del centro (Ajustes) y, si lo tiene activado, lo suyo
      (ficha › Cómo le gusta entrenar). Lo cambiado aquí a mano en una parte manda sobre eso. */
   const estilo = estiloFinal(cfg.estilo, pref)
@@ -280,7 +280,7 @@ export default function SesionesCalorPage({ params }: { params: { id: string } }
   const guardaSes = (fn: (s: ConfigSes) => void, afecta: string[]) => {
     afecta.forEach(L => { const si = LETRA.indexOf(L); Object.keys(elegido.current).filter(k => k.startsWith(si + '-')).forEach(k => delete elegido.current[k]) })
     setPlan(p => {
-      const q = clonar(p!); const m: any = q.porFase[q.faseAct]; const s = m.ses ? m.ses : (m.ses = clonar(ultima || configVacia())); fn(s)
+      const q = clonar(p!); const m: any = q.porFase[q.faseAct]; const s = m.ses ? m.ses : (m.ses = clonar(ultima || configVacia(cfg.orden))); fn(s)
       try { localStorage.setItem('calor_ses_ultima', JSON.stringify(s)) } catch { /* sin almacenamiento: solo no se recuerda */ }
       return q
     })

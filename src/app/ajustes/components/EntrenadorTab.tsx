@@ -266,37 +266,10 @@ export default function EntrenadorTab({ ajustes, set }: { ajustes: Record<string
       <div className="card">
         <div className="card-title"><span className="ct-l"><Ic name="lista"/> Orden y montaje</span></div>
         <div style={{ fontSize: 12, color: 'var(--gr)', marginBottom: 12, lineHeight: 1.5 }}>
-          Cómo se montan solas las sesiones (mapa de calor y sesiones automáticas). Lo que no esté marcado no entra en esa parte.
+          Cómo se montan solas las sesiones (mapa de calor y sesiones automáticas). Esto es <b>lo de partida</b>: al crear una sesión,
+          cada parte empieza con lo marcado aquí; lo que cambies después en el torno manda.
         </div>
-        {(() => {
-          const ord = cfg.orden || ORDEN_DEFECTO
-          const pesadas = cfg.intensidades.filter(x => PESADAS.includes(x.id)).map(x => x.nombre.toLowerCase()).join(', ')
-          const fila = (k: 'inicio' | 'centro' | 'final', t: string, d: string, color: string) => (<Fragment key={k}>
-            <span style={{ alignSelf: 'stretch', background: color, borderRadius: 3 }}/>
-            <NombreDesc nombre={t} desc={d}/>
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 5, padding: '6px 0' }}>
-              {cfg.intensidades.filter(x => k === 'centro' || !PESADAS.includes(x.id)).map(x => { const on = ord[k].includes(x.id)
-                return <button key={x.id} type="button" className={`chip-sel ${on ? 'on' : ''}`}
-                  onClick={() => poner({ ...cfg, orden: { ...ord, [k]: on ? ord[k].filter(y => y !== x.id) : [...ord[k], x.id] } })}>{x.nombre}</button> })}
-            </div>
-          </Fragment>)
-          return <>
-            <div style={{ marginBottom: 16 }}>
-              <CabezaGrupo t="Qué entra en cada parte" ayuda={`Al principio y al final nunca entra ${pesadas}.`}/>
-              <Tabla cols={COLS_ORDEN} cabeceras={['Parte', 'Intensidades que pueden entrar']} ancho={620}>
-                {fila('inicio', 'Al principio', 'La primera parte: el calentamiento.', '#E8A33D')}
-                {fila('centro', 'En el centro', 'Las partes de en medio: lo principal.', '#B23A3A')}
-                {fila('final', 'Al final', 'La última parte: la vuelta a la calma.', '#4FAE6A')}
-                <span style={{ alignSelf: 'stretch', background: '#8B9DA5', borderRadius: 3 }}/>
-                <NombreDesc nombre="Estirar al final" desc="La última parte lleva siempre un estiramiento de lo trabajado en la sesión."/>
-                <SiNo v={!!ord.estirarFinal} on={v => poner({ ...cfg, orden: { ...ord, estirarFinal: v } })}/>
-                <span style={{ alignSelf: 'stretch', background: '#8B9DA5', borderRadius: 3 }}/>
-                <NombreDesc nombre="Activar lo que se va a trabajar" desc="El calentamiento activa las zonas que se trabajan en la parte principal."/>
-                <SiNo v={ord.activarInicio !== false} on={v => poner({ ...cfg, orden: { ...ord, activarInicio: v } })}/>
-              </Tabla>
-            </div>
-          </>
-        })()}
+        <QueEntra cfg={cfg} poner={poner}/>
         {/* CÓMO MONTA EL CENTRO: lo estándar. Cada paciente puede tener lo suyo en su ficha
             (Cómo le gusta entrenar). Ver lib/estiloEntreno. */}
         {(() => {
@@ -364,3 +337,68 @@ const COLS_EJE = '6px minmax(170px,240px) 210px 150px 44px 30px'
 const COLS_TIEMPO = '6px minmax(220px,340px) 160px'
 const COLOR_EJE: Record<string, string> = { fuerza: '#5A969E', estiramiento: '#4fae6a' }
 const COLS_ORDEN = '6px minmax(200px,260px) 1fr'
+
+/* QUÉ ENTRA EN CADA PARTE (Manu, 28 dic): todas las intensidades en cada parte, y el
+   entrenador marca las que quiere (nada prohibido de antemano). «Ver todo junto» enseña
+   las tres partes a la vez, cada una con su color. */
+const PARTES_ORDEN: { k: 'inicio' | 'centro' | 'final', t: string, d: string, color: string }[] = [
+  { k: 'inicio', t: 'Al principio', d: 'La primera parte: la activación.', color: '#E8A33D' },
+  { k: 'centro', t: 'En el centro', d: 'Las partes de en medio: lo principal.', color: '#B23A3A' },
+  { k: 'final', t: 'Al final', d: 'La última parte: la vuelta a la calma.', color: '#4FAE6A' },
+]
+function QueEntra({ cfg, poner }: { cfg: ConfigTrabajo, poner: (c: ConfigTrabajo) => void }) {
+  const [todo, setTodo] = useState(false)
+  const ord = { ...ORDEN_DEFECTO, ...(cfg.orden || {}) }
+  const pon = (o: Partial<typeof ord>) => poner({ ...cfg, orden: { ...ord, ...o } })
+  const tog = (k: 'inicio' | 'centro' | 'final', id: string) => pon({ [k]: ord[k].includes(id) ? ord[k].filter(y => y !== id) : [...ord[k], id] } as any)
+  const calma = ord.calmaCon?.length ? ord.calmaCon : ['est']
+  const chip = (on: boolean, color: string): React.CSSProperties => on
+    ? { background: color, borderColor: color, color: '#fff', fontWeight: 600 } : {}
+  return (
+    <div style={{ marginBottom: 16 }}>
+      <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, flexWrap: 'wrap' }}>
+        <div style={{ flex: 1 }}><CabezaGrupo t="Qué entra en cada parte" ayuda="Todas las intensidades están en todas las partes: marca las que quieras en cada una."/></div>
+        <button type="button" className={`chip-sel ${todo ? 'on' : ''}`} onClick={() => setTodo(v => !v)}>{todo ? 'Ver por partes' : 'Ver todo junto'}</button>
+      </div>
+      {!todo ? (
+        <Tabla cols={'6px minmax(170px,220px) 1fr'} cabeceras={['Parte', 'Intensidades']} ancho={620}>
+          {PARTES_ORDEN.map(P => (<Fragment key={P.k}>
+            <span style={{ alignSelf: 'stretch', background: P.color, borderRadius: 3 }}/>
+            <NombreDesc nombre={P.t} desc={P.d}/>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 5, padding: '6px 0' }}>
+              {cfg.intensidades.map(x => { const on = ord[P.k].includes(x.id)
+                return <button key={x.id} type="button" className="chip-sel" style={chip(on, P.color)} onClick={() => tog(P.k, x.id)}>{x.nombre}</button> })}
+            </div>
+          </Fragment>))}
+        </Tabla>
+      ) : (
+        <Tabla cols={'6px minmax(170px,240px) 110px 110px 110px'} cabeceras={PARTES_ORDEN.map(P => P.t).reduce((a, t) => [...a, t], ['Intensidad'] as string[])} ancho={600}>
+          {cfg.intensidades.map(x => (<Fragment key={x.id}>
+            <span style={{ alignSelf: 'stretch', background: x.color, borderRadius: 3 }}/>
+            <div style={{ fontSize: 13.5, fontWeight: 600, padding: '6px' }}>{x.nombre}</div>
+            {PARTES_ORDEN.map(P => { const on = ord[P.k].includes(x.id)
+              return <button key={P.k} type="button" onClick={() => tog(P.k, x.id)} title={`${on ? 'Quitar de' : 'Poner en'} «${P.t}»`}
+                style={{ width: 26, height: 26, borderRadius: 99, cursor: 'pointer', border: `2px solid ${on ? P.color : 'var(--bd)'}`, background: on ? P.color : '#fff', color: '#fff', fontSize: 13 }}>{on ? '✓' : ''}</button> })}
+          </Fragment>))}
+        </Tabla>
+      )}
+      <div style={{ height: 10 }}/>
+      <Tabla cols={'6px minmax(200px,260px) 1fr'} cabeceras={['Sobre lo que se trabaja', '']} ancho={620}>
+        <span style={{ alignSelf: 'stretch', background: '#E8A33D', borderRadius: 3 }}/>
+        <NombreDesc nombre="Activación sobre lo que se va a trabajar" desc="La primera parte activa las zonas que se trabajan en la parte principal."/>
+        <SiNo v={ord.activarInicio !== false} on={v => pon({ activarInicio: v })}/>
+        <span style={{ alignSelf: 'stretch', background: '#4FAE6A', borderRadius: 3 }}/>
+        <NombreDesc nombre="Vuelta a la calma sobre lo trabajado" desc="La última parte lleva siempre algo de lo trabajado en la sesión: un estiramiento, un masaje o los dos."/>
+        <span style={{ display: 'flex', gap: 4, flexWrap: 'wrap', alignItems: 'center' }}>
+          <SiNo v={!!ord.estirarFinal} on={v => pon({ estirarFinal: v })}/>
+          {ord.estirarFinal && <>
+            <span style={{ fontSize: 11.5, color: 'var(--gr)', marginLeft: 6 }}>con</span>
+            {([['est', 'Estiramiento'], ['lib', 'Masaje']] as const).map(([k, t]) => { const on = calma.includes(k)
+              return <button key={k} type="button" className={`chip-sel ${on ? 'on' : ''}`}
+                onClick={() => { const l = on ? calma.filter(x => x !== k) : [...calma, k]; if (l.length) pon({ calmaCon: l as any }) }}>{t}</button> })}
+          </>}
+        </span>
+      </Tabla>
+    </div>
+  )
+}
