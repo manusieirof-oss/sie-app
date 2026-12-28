@@ -123,23 +123,44 @@ export const ESFUERZOS = [
   { id: 'dolor', nombre: 'Dolor', ayuda: 'Dolor durante el ejercicio, de 0 a 10', min: 0, max: 10 },
 ] as const
 
-export type AjustesMedida = { bandas: string[], esfuerzo: string[] }
-const PREDETERMINADO: AjustesMedida = { bandas: ESCALAS_BANDA.gomas, esfuerzo: [] }
+/* EL MATERIAL DE RESISTENCIA (Manu, 28 dic): gomas, mini band, Thera-Band, aro… Cada uno
+   con sus niveles, de más suave a más duro, y si se sabe, cuántos kg viene a ser. Se enlaza
+   con su etiqueta de material: un ejercicio con la etiqueta «Mini band» ofrece en el taller
+   los niveles de la mini band; si no tiene ninguna, los del primero (las gomas). */
+export type NivelMaterial = { n: string, kg?: string, color?: string }
+export type MaterialRes = { id: string, nombre: string, etiqueta?: string, niveles: NivelMaterial[] }
+export type AjustesMedida = { bandas: string[], esfuerzo: string[], materiales: MaterialRes[], etiquetasMat: Record<string, string> }
+const PREDETERMINADO: AjustesMedida = { bandas: ESCALAS_BANDA.gomas, esfuerzo: [], materiales: [{ id: 'goma', nombre: 'Goma', etiqueta: 'Goma', niveles: ESCALAS_BANDA.gomas.map(n => ({ n })) }], etiquetasMat: {} }
 
-/** Lee de los ajustes `medida_bandas` (lista JSON) y `medida_esfuerzo` (lista JSON). */
-export function leerAjustesMedida(m: Record<string, string>): AjustesMedida {
+/** Lee de los ajustes `medida_materiales`, `medida_bandas` (lo de antes) y `medida_esfuerzo`. */
+export function leerAjustesMedida(m: Record<string, string>, etiquetasMat: Record<string, string> = {}): AjustesMedida {
   const lista = (v: string | undefined, def: string[]) => { try { const x = JSON.parse(v || ''); return Array.isArray(x) ? x.map(String) : def } catch { return def } }
-  const bandas = lista(m.medida_bandas, PREDETERMINADO.bandas).filter(Boolean)
-  return { bandas: bandas.length ? bandas : PREDETERMINADO.bandas, esfuerzo: lista(m.medida_esfuerzo, []) }
+  const bandas0 = lista(m.medida_bandas, PREDETERMINADO.bandas).filter(Boolean)
+  let materiales: MaterialRes[] = []
+  try { const x = JSON.parse(m.medida_materiales || ''); if (Array.isArray(x)) materiales = x.filter((y: any) => y && Array.isArray(y.niveles)) } catch {}
+  if (!materiales.length) materiales = [{ id: 'goma', nombre: 'Goma', etiqueta: 'Goma', niveles: (bandas0.length ? bandas0 : PREDETERMINADO.bandas).map(n => ({ n })) }]
+  // `bandas` = los niveles del primero: lo que usaban hasta ahora Resultados y los objetivos.
+  const bandas = materiales[0].niveles.map(x => x.n).filter(Boolean)
+  return { bandas: bandas.length ? bandas : PREDETERMINADO.bandas, esfuerzo: lista(m.medida_esfuerzo, []), materiales, etiquetasMat }
+}
+
+/** El material de un ejercicio, por sus etiquetas (ids); si no tiene, el primero. */
+export function materialDe(etiquetas: string[] | null | undefined, aj: AjustesMedida | null): MaterialRes | null {
+  if (!aj?.materiales?.length) return null
+  const nombres = (etiquetas || []).map(id => (aj.etiquetasMat[id] || '').toLowerCase()).filter(Boolean)
+  return aj.materiales.find(x => x.etiqueta && nombres.includes(x.etiqueta.toLowerCase())) || aj.materiales[0]
 }
 
 // Una vez por página: el taller los pide desde cada casilla.
 let pedido: Promise<AjustesMedida> | null = null
 export function ajustesMedida(): Promise<AjustesMedida> {
   if (!pedido) pedido = (async () => {
-    const { data } = await supabase.from('ajustes').select('clave,valor').in('clave', ['medida_bandas', 'medida_esfuerzo'])
+    const [{ data }, { data: ets }] = await Promise.all([
+      supabase.from('ajustes').select('clave,valor').in('clave', ['medida_bandas', 'medida_esfuerzo', 'medida_materiales']),
+      supabase.from('etiquetas').select('id,nombre').eq('categoria', 'material'),
+    ])
     const m: Record<string, string> = {}; (data || []).forEach((a: any) => { m[a.clave] = a.valor || '' })
-    return leerAjustesMedida(m)
+    return leerAjustesMedida(m, Object.fromEntries((ets || []).map((e: any) => [e.id, e.nombre])))
   })().catch(() => PREDETERMINADO)
   return pedido
 }

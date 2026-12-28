@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import Flotante from './Flotante'
 import { useConfigTrabajo } from '@/lib/usarTrabajo'
 import { ejecucionPorTiempo } from '@/lib/trabajo'
-import { camposDelEjercicio, ajustesMedida, ESFUERZOS, UNIDAD, COLOR_BANDA, type AjustesMedida } from '@/lib/medida'
+import { camposDelEjercicio, ajustesMedida, ESFUERZOS, UNIDAD, COLOR_BANDA, materialDe, type AjustesMedida, type NivelMaterial } from '@/lib/medida'
 
 // ---------------------------------------------------------------------------
 // LO QUE SE ESCRIBE EN LA SALA
@@ -48,7 +48,10 @@ export default function CasillaSeries({ pacienteId, ej, ei, mutarSerie, desmarca
   const campos: string[] = camposDelEjercicio(ej, isometrico)
   // El esfuerzo no va en la chapa: se apunta en el detalle si está encendido en Ajustes.
   const esfuerzos = ESFUERZOS.filter(x => (aj?.esfuerzo || []).includes(x.id))
-  const bandas = aj?.bandas || []
+  // Los niveles del material de ESTE ejercicio (goma, mini band, Thera-Band…), de Ajustes › Material.
+  const mat = materialDe(ej.etiquetas || ej._anat?.etiquetas, aj)
+  const niveles = mat?.niveles?.length ? mat.niveles : (aj?.bandas || []).map(n => ({ n } as NivelMaterial))
+  const bandas = niveles.map(x => x.n)
   const porTiempo = campos.includes('segundos')
   const tm = campos.includes('reps') && campos.length > 1 ? 'peso_reps' : 'otro'
 
@@ -145,9 +148,11 @@ export default function CasillaSeries({ pacienteId, ej, ei, mutarSerie, desmarca
   const casilla = (c: string, valor: string, hueco: string, onChange: (v: string) => void, estilo: any, autoFocus?: boolean) => c === 'banda'
     ? (
       <select value={valor} onChange={e => onChange(e.target.value)} autoFocus={autoFocus}
-        style={{ ...estilo, width: 78, fontSize: 12, padding: '0 2px', borderLeft: `5px solid ${COLOR_BANDA[valor || hueco] || 'var(--bd)'}` }}>
-        <option value="">{hueco && hueco !== '—' ? hueco : 'goma'}</option>
-        {bandas.map(b => <option key={b} value={b}>{b}</option>)}
+        style={{ ...estilo, width: 78, fontSize: 12, padding: '0 2px', borderLeft: `5px solid ${niveles.find(x => x.n === (valor || hueco))?.color || COLOR_BANDA[valor || hueco] || 'var(--bd)'}` }}>
+        <option value="">{hueco && hueco !== '—' ? hueco : (mat?.nombre || 'goma').toLowerCase()}</option>
+        {/* Lo apuntado otro día con un nivel que ya no está, sigue saliendo. */}
+        {valor && !bandas.includes(valor) && <option value={valor}>{valor}</option>}
+        {niveles.map(b => <option key={b.n} value={b.n}>{b.n}{b.kg ? ` · ${b.kg} kg` : ''}</option>)}
       </select>
     )
     : (

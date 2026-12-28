@@ -10,7 +10,7 @@ import {
 } from '@/lib/trabajo'
 import MetodosCard from './MetodosCard'
 import { CabezaGrupo, Tabla, NombreDesc, DescAbierta, SiNo } from './Piezas'
-import MedidasTab from './MedidasTab'
+import MedidasTab, { EsfuerzoSala } from './MedidasTab'
 import { COLOR_LADO } from '@/lib/mapaTrabajo'
 import { MODOS_PARTE } from '@/lib/sesiones'
 
@@ -32,16 +32,16 @@ type Sub = 'metodos' | 'intensidades' | 'ejecuciones' | 'tiempo' | 'orden' | 'sa
 const SUBS: [Sub, string, string][] = [
   ['metodos', 'reloj', 'Métodos'], ['intensidades', 'fuerza', 'Intensidades'],
   ['ejecuciones', 'regla', 'Ejecución y lado'], ['orden', 'lista', 'Orden y montaje'],
-  ['sala', 'taller', 'Sala'],
+  ['sala', 'taller', 'Material'],
 ]  // Los retos de la app se pasaron al torno (Manu, 28 dic): /torno/retos
 /** A qué afecta cada pestaña. */
 const ALCANCE: Record<Sub, { donde: ('programa' | 'app' | 'sala')[], txt: string }> = {
-  metodos: { donde: ['programa', 'app'], txt: 'Los valores, en el editor y el taller; la descripción la ve el cliente en la app.' },
+  metodos: { donde: ['programa', 'app', 'sala'], txt: 'Los valores, en el editor y el taller; la descripción la ve el cliente en la app. El esfuerzo, en cada serie del taller.' },
   intensidades: { donde: ['programa', 'app'], txt: 'Repeticiones, tiempo y descanso: el editor, el mapa de calor y la app. La recámara, solo la app.' },
   ejecuciones: { donde: ['programa'], txt: 'Cómo se hace cada repetición, con qué lado y qué se supone si falta algo: el tiempo de trabajo y el mapa de calor.' },
   tiempo: { donde: ['programa'], txt: 'Lo que se supone cuando no está apuntado.' },
   orden: { donde: ['programa'], txt: 'Cómo se montan solas las sesiones (mapa de calor y sesiones automáticas).' },
-  sala: { donde: ['sala'], txt: 'Las gomas y el esfuerzo que se pregunta en el taller.' },
+  sala: { donde: ['sala'], txt: 'El material de resistencia (gomas, mini band…) y sus niveles, para apuntar en el taller.' },
   retos: { donde: ['app'], txt: 'Los retos de la app de clientes (ahora ocultos, «Próximamente»).' },
 }
 const ETQ: Record<string, [string, string]> = { programa: ['Todo el programa', '#5A969E'], app: ['App de clientes', '#B0708C'], sala: ['Sala / taller', '#C9A84C'] }
@@ -91,6 +91,7 @@ export default function EntrenadorTab({ ajustes, set }: { ajustes: Record<string
       <Alcance k={sub}/>
       <div style={{ display: 'grid', gap: 14 }}>
       {sub === 'metodos' && <MetodosCard ajustes={ajustes} set={set}/>}
+      {sub === 'metodos' && <EsfuerzoSala ajustes={ajustes} set={set}/>}
       {sub === 'intensidades' && <a href="/entrenamiento/revisar-medida" className="card" style={{ display: 'flex', alignItems: 'center', gap: 8, textDecoration: 'none', color: 'var(--n)', fontSize: 13 }}>
         <Ic name="lista" size={14}/> <span style={{ flex: 1 }}><b>Revisar cómo se mide cada ejercicio</b> · los que se apuntan al revés de como están marcados</span> ›</a>}
       {sub === 'intensidades' && <>
