@@ -31,8 +31,7 @@ const CAPS_IDS = ['fmax', 'fuerza', 'hiper', 'fres', 'res', 'expl']
 type Sub = 'metodos' | 'intensidades' | 'ejecuciones' | 'tiempo' | 'orden' | 'sala' | 'retos'
 const SUBS: [Sub, string, string][] = [
   ['metodos', 'reloj', 'Métodos'], ['intensidades', 'fuerza', 'Intensidades'],
-  ['ejecuciones', 'regla', 'Ejecución y lado'], ['orden', 'lista', 'Orden y montaje'],
-  ['sala', 'taller', 'Material'],
+  ['ejecuciones', 'regla', 'Ejecución y lado'], ['sala', 'taller', 'Material'],
 ]  // Los retos de la app se pasaron al torno (Manu, 28 dic): /torno/retos
 /** A qué afecta cada pestaña. */
 const ALCANCE: Record<Sub, { donde: ('programa' | 'app' | 'sala')[], txt: string }> = {
@@ -261,41 +260,6 @@ export default function EntrenadorTab({ ajustes, set }: { ajustes: Record<string
         <Ejemplo cfg={cfg}/>
       </div>
       </>}
-      {sub === 'orden' && <>
-      {/* MISMA VISTA QUE LAS DEMÁS (Manu, 28 dic). EL ORDEN DE UNA SESIÓN MONTADA SOLA (mapa de
-          calor): qué va al principio, en el centro y al final. Ver lib/trabajo y lib/montarCalor. */}
-      <div className="card">
-        <div className="card-title"><span className="ct-l"><Ic name="lista"/> Orden y montaje</span></div>
-        <div style={{ fontSize: 12, color: 'var(--gr)', marginBottom: 12, lineHeight: 1.5 }}>
-          Cómo se montan solas las sesiones (mapa de calor y sesiones automáticas). Esto es <b>lo de partida</b>: al crear una sesión,
-          cada parte empieza con lo marcado aquí; lo que cambies después en el torno manda.
-        </div>
-        <QueEntra cfg={cfg} poner={poner}/>
-        {/* CÓMO MONTA EL CENTRO: lo estándar. Cada paciente puede tener lo suyo en su ficha
-            (Cómo le gusta entrenar). Ver lib/estiloEntreno. */}
-        {(() => {
-          const es = { ...ESTILO_DEFECTO, ...(cfg.estilo || {}) }
-          const pon = (k: string, v: any) => poner({ ...cfg, estilo: { ...es, [k]: v } })
-          const seg = (k: string, t: string, d: string, ops: [any, string][]) => (<Fragment key={k}>
-            <span style={{ alignSelf: 'stretch', background: '#5A969E', borderRadius: 3 }}/>
-            <NombreDesc nombre={t} desc={d}/>
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 5, padding: '6px 0' }}>{ops.map(([v, n]) =>
-              <button key={String(v)} type="button" className={`chip-sel ${(es as any)[k] === v ? 'on' : ''}`} onClick={() => pon(k, v)}>{n}</button>)}</div>
-          </Fragment>)
-          return (
-            <div style={{ marginBottom: 6 }}>
-              <CabezaGrupo t="Cómo monta el centro las sesiones" ayuda="Lo estándar. Si un paciente tiene activado «Cómo le gusta entrenar» en su ficha, manda lo suyo."/>
-              <Tabla cols={COLS_ORDEN} cabeceras={['Qué', 'Cómo']} ancho={620}>
-                {seg('variedad', 'Variedad', 'Cuánto cambia de lo que ya hacía: poca (75 % igual), media o mucha (todo nuevo).', [['poca', 'Poca'], ['media', 'Media'], ['mucha', 'Mucha']])}
-                {seg('ritmo', 'Ritmo de la parte principal', 'Mezclado: una zona tras otra (pierna, abdomen, brazo…) y vuelta a empezar. Por bloques: todo lo de una zona y luego la siguiente.', [['mezcla', 'Mezclado'], ['bloques', 'Por bloques']])}
-                {seg('pareja', 'Descanso activo', 'Detrás de cada ejercicio principal, uno corto de control, equilibrio, movilidad o respiración (de otra zona si se puede).', [[true, 'Sí'], [false, 'No']])}
-                {seg('movInicio', 'Movilidad en el calentamiento', 'El calentamiento empieza con movilidad.', [[true, 'Sí'], [false, 'No']])}
-                {seg('org', 'Organización de la parte principal', 'El método con el que se monta lo principal.', [['ejercicio', 'Ejercicio a ejercicio'], ['superserie', 'Superserie'], ['circuito', 'Circuito']])}
-              </Tabla>
-            </div>)
-        })()}
-      </div>
-      </>}
       {sub === 'sala' && <MedidasTab ajustes={ajustes} set={set}/>}
       </div>
     </div>
@@ -402,4 +366,44 @@ function QueEntra({ cfg, poner }: { cfg: ConfigTrabajo, poner: (c: ConfigTrabajo
       </Tabla>
     </div>
   )
+}
+
+/* ORDEN Y MONTAJE (Manu, 28 dic): ya no está en Ajustes › Entrenador; vive en el torno
+   (/torno/montaje) mientras se monta allí la «mesa» de las sesiones automáticas. */
+export function OrdenMontaje({ cfg, poner }: { cfg: ConfigTrabajo, poner: (c: ConfigTrabajo) => void }) {
+  return (<>
+      {/* MISMA VISTA QUE LAS DEMÁS (Manu, 28 dic). EL ORDEN DE UNA SESIÓN MONTADA SOLA (mapa de
+          calor): qué va al principio, en el centro y al final. Ver lib/trabajo y lib/montarCalor. */}
+      <div className="card">
+        <div className="card-title"><span className="ct-l"><Ic name="lista"/> Orden y montaje</span></div>
+        <div style={{ fontSize: 12, color: 'var(--gr)', marginBottom: 12, lineHeight: 1.5 }}>
+          Cómo se montan solas las sesiones (mapa de calor y sesiones automáticas). Esto es <b>lo de partida</b>: al crear una sesión,
+          cada parte empieza con lo marcado aquí; lo que cambies después en el torno manda.
+        </div>
+        <QueEntra cfg={cfg} poner={poner}/>
+        {/* CÓMO MONTA EL CENTRO: lo estándar. Cada paciente puede tener lo suyo en su ficha
+            (Cómo le gusta entrenar). Ver lib/estiloEntreno. */}
+        {(() => {
+          const es = { ...ESTILO_DEFECTO, ...(cfg.estilo || {}) }
+          const pon = (k: string, v: any) => poner({ ...cfg, estilo: { ...es, [k]: v } })
+          const seg = (k: string, t: string, d: string, ops: [any, string][]) => (<Fragment key={k}>
+            <span style={{ alignSelf: 'stretch', background: '#5A969E', borderRadius: 3 }}/>
+            <NombreDesc nombre={t} desc={d}/>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 5, padding: '6px 0' }}>{ops.map(([v, n]) =>
+              <button key={String(v)} type="button" className={`chip-sel ${(es as any)[k] === v ? 'on' : ''}`} onClick={() => pon(k, v)}>{n}</button>)}</div>
+          </Fragment>)
+          return (
+            <div style={{ marginBottom: 6 }}>
+              <CabezaGrupo t="Cómo monta el centro las sesiones" ayuda="Lo estándar. Si un paciente tiene activado «Cómo le gusta entrenar» en su ficha, manda lo suyo."/>
+              <Tabla cols={COLS_ORDEN} cabeceras={['Qué', 'Cómo']} ancho={620}>
+                {seg('variedad', 'Variedad', 'Cuánto cambia de lo que ya hacía: poca (75 % igual), media o mucha (todo nuevo).', [['poca', 'Poca'], ['media', 'Media'], ['mucha', 'Mucha']])}
+                {seg('ritmo', 'Ritmo de la parte principal', 'Mezclado: una zona tras otra (pierna, abdomen, brazo…) y vuelta a empezar. Por bloques: todo lo de una zona y luego la siguiente.', [['mezcla', 'Mezclado'], ['bloques', 'Por bloques']])}
+                {seg('pareja', 'Descanso activo', 'Detrás de cada ejercicio principal, uno corto de control, equilibrio, movilidad o respiración (de otra zona si se puede).', [[true, 'Sí'], [false, 'No']])}
+                {seg('movInicio', 'Movilidad en el calentamiento', 'El calentamiento empieza con movilidad.', [[true, 'Sí'], [false, 'No']])}
+                {seg('org', 'Organización de la parte principal', 'El método con el que se monta lo principal.', [['ejercicio', 'Ejercicio a ejercicio'], ['superserie', 'Superserie'], ['circuito', 'Circuito']])}
+              </Tabla>
+            </div>)
+        })()}
+      </div>
+        </>)
 }

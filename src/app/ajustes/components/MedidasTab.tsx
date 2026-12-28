@@ -23,9 +23,23 @@ const PLANTILLAS: [string, string, NivelMaterial[]][] = [
 
 export default function MedidasTab({ ajustes, set }: { ajustes: Record<string, string>, set: (k: string, v: string) => void }) {
   const { materiales } = leerAjustesMedida(ajustes)
-  const [ets, setEts] = useState<string[]>([])
+  const [ets, setEts] = useState<{ id: string, nombre: string }[]>([])
+  const [usos, setUsos] = useState<Record<string, number>>({})
   const [nuevoNivel, setNuevoNivel] = useState<Record<string, string>>({})
-  useEffect(() => { supabase.from('etiquetas').select('nombre').eq('categoria', 'material').order('nombre').then(({ data }) => setEts((data || []).map((x: any) => x.nombre))) }, [])
+  const cargarEts = () => supabase.from('etiquetas').select('id,nombre').eq('categoria', 'material').order('nombre').then(({ data }) => setEts((data || []) as any))
+  useEffect(() => { cargarEts() }, [])
+  // Cuántos ejercicios llevan la etiqueta de cada material (para ver que está bien enlazado).
+  useEffect(() => {
+    const ids = materiales.map(m => ets.find(e => e.nombre.toLowerCase() === m.nombre.trim().toLowerCase())).filter(Boolean) as { id: string, nombre: string }[]
+    ids.forEach(e => supabase.from('ejercicios').select('id', { count: 'exact', head: true }).contains('etiquetas', [e.id])
+      .then(({ count }) => setUsos(u => ({ ...u, [e.nombre.toLowerCase()]: count || 0 }))))
+  }, [ets.length, materiales.map(m => m.nombre).join('|')]) // eslint-disable-line react-hooks/exhaustive-deps
+  const existe = (n: string) => ets.some(e => e.nombre.toLowerCase() === n.trim().toLowerCase())
+  async function crearEtiqueta(n: string) {
+    const t = n.trim(); if (!t || existe(t)) return
+    const { error } = await supabase.from('etiquetas').insert({ nombre: t, categoria: 'material' })
+    if (error) alert('No se ha podido crear la etiqueta: ' + error.message); else cargarEts()
+  }
 
   // Se guardan los materiales y, para lo de antes (Resultados, objetivos), los niveles del primero.
   const guardar = (l: MaterialRes[]) => {
@@ -46,21 +60,23 @@ export default function MedidasTab({ ajustes, set }: { ajustes: Record<string, s
     <div className="card">
       <div className="card-title" style={{ justifyContent: 'space-between' }}>
         <span className="ct-l"><Ic name="taller"/> Material</span>
-        <button className="btn btn-t btn-sm" onClick={() => guardar([...materiales, { id: nuevoId(), nombre: 'Material nuevo', etiqueta: '', niveles: [] }])}>+ Nuevo material</button>
+        <button className="btn btn-t btn-sm" onClick={() => guardar([...materiales, { id: nuevoId(), nombre: '', etiqueta: '', niveles: [] }])}>+ Nuevo material</button>
       </div>
       <div style={{ fontSize: 12, color: 'var(--gr)', marginBottom: 12, lineHeight: 1.5 }}>
-        El material de resistencia que tenéis (gomas, mini band, Thera-Band, aro…) con sus niveles, de más suave a más duro. Enlázalo con su
-        <b> etiqueta</b>: los ejercicios con esa etiqueta ofrecen en el taller los niveles de ese material. Los que no tengan ninguna, los del primero.
+        El material de resistencia que tenéis (gomas, mini band, banda elástica, aro…) con sus niveles, de más suave a más duro. El <b>nombre es
+        la etiqueta de material</b>: los ejercicios con esa etiqueta ofrecen en el taller los niveles de ese material (si no existe, se crea).
+        Los que no tengan ninguna, los del primero.
       </div>
       {materiales.map((m, i) => (
         <div key={m.id} style={{ marginBottom: 18 }}>
           <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', marginBottom: 6 }}>
-            <input className="input" style={{ fontSize: 14, fontWeight: 600, padding: '4px 6px', width: 200 }} value={m.nombre} onChange={e => ponMat(i, { nombre: e.target.value })}/>
-            <span style={{ fontSize: 11.5, color: 'var(--gr)' }}>Etiqueta:</span>
-            <select className="input" style={{ ...inp, width: 170 }} value={m.etiqueta || ''} onChange={e => ponMat(i, { etiqueta: e.target.value })}>
-              <option value="">— sin enlazar —</option>
-              {ets.map(n => <option key={n} value={n}>{n}</option>)}
-            </select>
+            {/* EL NOMBRE ES LA ETIQUETA (Manu, 28 dic): los ejercicios con la etiqueta de material
+                de este nombre usan estos niveles. Si no existe, se crea al salir del campo. */}
+            <input className="input" style={{ fontSize: 14, fontWeight: 600, padding: '4px 6px', width: 220 }} value={m.nombre}
+              onChange={e => ponMat(i, { nombre: e.target.value, etiqueta: e.target.value })} onBlur={() => crearEtiqueta(m.nombre)}/>
+            {m.nombre.trim() && (existe(m.nombre)
+              ? <span style={{ fontSize: 11.5, color: 'var(--gd)' }}>✓ etiqueta de material: {usos[m.nombre.trim().toLowerCase()] ?? '…'} ejercicios</span>
+              : <span style={{ fontSize: 11.5, color: '#B26A00' }}>Se creará la etiqueta de material «{m.nombre.trim()}»</span>)}
             {i === 0 && <span style={{ fontSize: 11, color: 'var(--grl)' }}>· el de por defecto</span>}
             <span style={{ flex: 1 }}/>
             {i > 0 && <button className="btn btn-t btn-sm" title="Ponerlo el primero (el de por defecto)" onClick={() => guardar([m, ...materiales.filter((_, j) => j !== i)])}>↑ Primero</button>}

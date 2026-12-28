@@ -148,7 +148,8 @@ export function leerAjustesMedida(m: Record<string, string>, etiquetasMat: Recor
 export function materialDe(etiquetas: string[] | null | undefined, aj: AjustesMedida | null): MaterialRes | null {
   if (!aj?.materiales?.length) return null
   const nombres = (etiquetas || []).map(id => (aj.etiquetasMat[id] || '').toLowerCase()).filter(Boolean)
-  return aj.materiales.find(x => x.etiqueta && nombres.includes(x.etiqueta.toLowerCase())) || aj.materiales[0]
+  // El nombre del material ES su etiqueta (Manu, 28 dic); `etiqueta` queda por lo de antes.
+  return aj.materiales.find(x => nombres.includes(String(x.nombre || '').trim().toLowerCase()) || (x.etiqueta && nombres.includes(x.etiqueta.toLowerCase()))) || aj.materiales[0]
 }
 
 // Una vez por página: el taller los pide desde cada casilla.
