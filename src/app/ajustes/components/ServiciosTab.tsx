@@ -1,5 +1,7 @@
 'use client'
-import { useEffect, useState } from 'react'
+import { Fragment, useEffect, useState } from 'react'
+import { CabezaGrupo, Tabla } from './Piezas'
+import { indicePlanes, precioFinalPlan, type Plan } from '@/lib/bonos'
 import { supabase } from '@/lib/supabase'
 import { Ic } from '@/lib/icons'
 import { cargarBonosTipos, BonoTipo } from '@/lib/bonos'
@@ -66,13 +68,15 @@ export default function ServiciosTab() {
   const [error, setError] = useState('')
   const [editaCats, setEditaCats] = useState(false)
   const [nuevaCat, setNuevaCat] = useState('')
+  const [planes, setPlanes] = useState<Record<string, Plan>>({})
 
   useEffect(() => { cargar() }, [])
 
   async function cargar() {
     setLoading(true)
-    const [bs, cs] = await Promise.all([cargarBonosTipos(false, true), cargarCategorias()])
+    const [bs, cs, { data: pl }] = await Promise.all([cargarBonosTipos(false, true), cargarCategorias(), supabase.from('planes').select('*')])
     setBonos(bs)
+    setPlanes(indicePlanes((pl || []) as Plan[]))
     setCategorias(cs.categorias)
     setLoading(false)
   }
@@ -82,6 +86,15 @@ export default function ServiciosTab() {
     const { error: err } = await supabase.from('ajustes')
       .upsert({ clave: CLAVE_CATEGORIAS, valor: JSON.stringify(lista) }, { onConflict: 'clave' })
     if (err) setError('No se han podido guardar las categorías: ' + err.message)
+  }
+
+  /** Cambiar el nombre de un grupo: la lista y los servicios que tiene dentro. */
+  async function renombrarGrupo(viejo: string, nuevo: string) {
+    const n = nuevo.trim(); if (!n || n === viejo || categorias.includes(n)) return
+    await guardarCategorias(categorias.map(c => c === viejo ? n : c))
+    const { error: err } = await supabase.from('bonos_tipos').update({ categoria: n }).eq('categoria', viejo)
+    if (err) setError('No se ha podido cambiar el grupo de los servicios: ' + err.message)
+    setBonos(bs => bs.map((b: any) => b.categoria === viejo ? { ...b, categoria: n } : b))
   }
 
   /** Los campos que la base espera según la modalidad. Mismo criterio al crear y al editar. */
@@ -166,61 +179,29 @@ export default function ServiciosTab() {
     .filter(c => !categorias.includes(c))
   const grupos = [...categorias, ...extras]
     .map(cat => ({ cat, items: bonos.filter((b: any) => (b.categoria || 'Sin categoría') === cat) }))
-    .filter(g => g.items.length > 0)
+    .filter(g => g.items.length > 0 || categorias.includes(g.cat))
 
   return (
     <div>
       <div className="card">
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 4 }}>
-          <div className="card-title" style={{ margin: 0 }}><span className="ct-l"><Ic name="etiqueta"/> Servicios</span></div>
-          <button className="btn btn-p btn-sm" onClick={() => { setNuevoBono({ ...VACIO, categoria: categorias[0] || '' }); setModalBono(true) }}>+ Nuevo servicio</button>
+        <div className="card-title" style={{ justifyContent: 'space-between' }}>
+          <span className="ct-l"><Ic name="etiqueta"/> Servicios</span>
+          <button className="btn btn-t btn-sm" onClick={() => { const n = prompt('Nombre del grupo nuevo (ej. Online, Empresas…)'); const v = (n || '').trim(); if (v && !categorias.includes(v)) guardarCategorias([...categorias, v]) }}>+ Nuevo grupo</button>
         </div>
-        <div style={{ fontSize: 9, color: 'var(--grl)', marginBottom: 12, lineHeight: 1.6 }}>
-          Aquí defines qué vendes. El precio se pone en Finanzas → Planes, para que no haya dos sitios donde cambiarlo.
+        <div style={{ fontSize: 12, color: 'var(--gr)', marginBottom: 12, lineHeight: 1.5 }}>
+          Lo que vendéis, por grupos. Se usa al asignar un plan o un bono (ficha, alta, valoración), para generar las cuotas y los cobros, y en las facturas.
+          El <b>precio</b> se ve aquí, pero se cambia en Finanzas › Planes.
         </div>
-
-        <div style={{ display: 'flex', alignItems: 'center', gap: 7, flexWrap: 'wrap', marginBottom: 14,
-                      paddingBottom: 12, borderBottom: '1px solid var(--bd)' }}>
-          <span style={{ fontSize: 9, color: 'var(--grl)', textTransform: 'uppercase', letterSpacing: .4 }}>Categorías</span>
-          {categorias.map(c => (
-            <span key={c} style={{ fontSize: 10, padding: '3px 9px', borderRadius: 99, background: 'var(--bl)',
-                                   border: '1px solid var(--bd)', display: 'inline-flex', alignItems: 'center', gap: 5 }}>
-              {c}
-              {editaCats && (
-                <button onClick={() => guardarCategorias(categorias.filter(x => x !== c))}
-                  title={bonos.some((b: any) => b.categoria === c) ? 'Tiene servicios dentro: quedarán al final de la lista' : 'Quitar'}
-                  style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--grl)', padding: 0, fontSize: 11 }}>✕</button>
-              )}
-            </span>
-          ))}
-          {editaCats ? (
-            <>
-              <input className="input" style={{ width: 130, padding: '3px 8px', fontSize: 10 }}
-                value={nuevaCat} onChange={e => setNuevaCat(e.target.value)} placeholder="ej. Online" autoFocus
-                onKeyDown={e => {
-                  if (e.key !== 'Enter') return
-                  const v = nuevaCat.trim()
-                  if (v && !categorias.includes(v)) guardarCategorias([...categorias, v])
-                  setNuevaCat('')
-                }}/>
-              <button className="btn btn-d btn-sm" onClick={() => { setEditaCats(false); setNuevaCat('') }}>Listo</button>
-            </>
-          ) : (
-            <button onClick={() => setEditaCats(true)}
-              style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--gd)', fontSize: 10, fontFamily: 'inherit' }}>
-              editar
-            </button>
-          )}
-        </div>
-
         {grupos.map(({ cat, items }) => (
-          <div key={cat} style={{ marginBottom: 14 }}>
-            <div style={{ fontSize: 8, fontWeight: 600, color: 'var(--grl)', textTransform: 'uppercase',
-                          letterSpacing: .5, marginBottom: 6 }}>{cat}</div>
+          <div key={cat} style={{ marginBottom: 16 }}>
+            <CabezaGrupo t={cat} ayuda={`${items.length} servicio${items.length === 1 ? '' : 's'}`}
+              onT={categorias.includes(cat) ? (v => renombrarGrupo(cat, v)) : undefined}
+              onQuitar={!items.length ? () => guardarCategorias(categorias.filter(x => x !== cat)) : undefined}/>
+            <Tabla cols={COLS_SERV} cabeceras={['Servicio', 'Qué es', 'Precio (con IVA)', '']} ancho={640}>
             {items.map((b: any) => {
               if (editando === b.id) {
                 return (
-                  <div key={b.id} style={{ padding: 14, borderRadius: 8, background: 'var(--gl)', border: '1px solid var(--gm)', marginBottom: 6, maxWidth: 420 }}>
+                  <div key={b.id} style={{ gridColumn: '1 / -1', padding: 14, borderRadius: 8, background: 'var(--gl)', border: '1px solid var(--gm)', margin: '4px 0', maxWidth: 460 }}>
                     <div className="field"><label>Nombre</label><input className="input" value={formEdit.nombre} onChange={e => setFormEdit(p => ({ ...p, nombre: e.target.value }))} autoFocus /></div>
 
                     <SelectorModalidad valor={formEdit.modalidad} onChange={m => setFormEdit(p => ({ ...p, modalidad: m }))} />
@@ -266,18 +247,23 @@ export default function ServiciosTab() {
                   </div>
                 )
               }
-              return (
-                <div key={b.id} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '9px 12px', borderRadius: 6, border: '1px solid var(--bd)', marginBottom: 6, background: b.activo ? 'var(--bl)' : 'var(--gl)', opacity: b.activo ? 1 : .55 }}>
-                  <div style={{ width: 10, height: 10, borderRadius: '50%', background: b.activo ? 'var(--g)' : 'var(--grl)', flexShrink: 0 }} />
-                  <div style={{ flex: 1, cursor: 'pointer' }} onClick={() => iniciarEdicion(b)}>
-                    <div style={{ fontSize: 11, fontWeight: 400, color: 'var(--n)' }}>{b.nombre}{!b.activo && ' (inactivo)'}</div>
-                    <div style={{ fontSize: 9, color: 'var(--grl)' }}>{(() => { const t = textoModalidad(b), d = String(b.descripcion || '').trim(); return !d || d === t || t.startsWith(d) ? t : `${d} · ${t}` })()}</div>
-                  </div>
-                  <button onClick={() => iniciarEdicion(b)} style={{ color: 'var(--grl)', background: 'none', border: 'none', cursor: 'pointer', display: 'inline-flex' }}><Ic name="editar" size={13}/></button>
-                  <button onClick={() => toggleActivo(b)} style={{ color: b.activo ? 'var(--red)' : 'var(--g)', background: 'none', border: 'none', cursor: 'pointer', display: 'inline-flex' }}>{b.activo ? <Ic name="papelera" size={13}/> : '↺'}</button>
+              const plan = planes[b.id]
+              return (<Fragment key={b.id}>
+                <span style={{ alignSelf: 'stretch', background: b.activo ? 'var(--g)' : 'var(--bm)', borderRadius: 3 }}/>
+                <div style={{ minWidth: 0, padding: '6px 0', cursor: 'pointer', opacity: b.activo ? 1 : .55 }} onClick={() => iniciarEdicion(b)}>
+                  <div style={{ fontSize: 14, fontWeight: 600, padding: '0 6px' }}>{b.nombre}{!b.activo && ' (inactivo)'}</div>
+                  {String(b.descripcion || '').trim() && String(b.descripcion).trim() !== textoModalidad(b) &&
+                    <div style={{ padding: '0 6px', fontSize: 11.5, color: 'var(--gr)', lineHeight: 1.35 }}>{b.descripcion}</div>}
                 </div>
-              )
+                <span style={{ fontSize: 12.5, color: 'var(--n)', opacity: b.activo ? 1 : .55 }}>{textoModalidad(b)}</span>
+                <span style={{ fontSize: 13, fontWeight: 600, color: plan ? 'var(--n)' : 'var(--amb)', opacity: b.activo ? 1 : .55 }} title={plan ? 'Se cambia en Finanzas › Planes' : 'Sin precio: ponlo en Finanzas › Planes'}>
+                  {plan ? precioFinalPlan(plan).toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €' : 'sin precio'}</span>
+                <button onClick={() => iniciarEdicion(b)} title="Editar" style={{ color: 'var(--grl)', background: 'none', border: 'none', cursor: 'pointer', display: 'inline-flex' }}><Ic name="editar" size={13}/></button>
+                <button onClick={() => toggleActivo(b)} title={b.activo ? 'Desactivar (no se borra)' : 'Volver a activar'} style={{ color: b.activo ? 'var(--red)' : 'var(--g)', background: 'none', border: 'none', cursor: 'pointer', display: 'inline-flex' }}>{b.activo ? <Ic name="papelera" size={13}/> : '↺'}</button>
+              </Fragment>)
             })}
+            </Tabla>
+            <button className="btn btn-t btn-sm" style={{ marginTop: 6 }} onClick={() => { setNuevoBono({ ...VACIO, categoria: cat }); setModalBono(true) }}>+ Añadir en {cat.toLowerCase()}</button>
           </div>
         ))}
         {bonos.length === 0 && <div style={{ fontSize: 11, color: 'var(--grl)', padding: 10 }}>Sin servicios</div>}
@@ -326,3 +312,5 @@ export default function ServiciosTab() {
     </div>
   )
 }
+
+const COLS_SERV = '6px minmax(180px,260px) 200px 120px 26px 26px'
