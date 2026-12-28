@@ -207,7 +207,7 @@ export default function ServiciosTab() {
             <CabezaGrupo t={cat} ayuda={`${items.length} servicio${items.length === 1 ? '' : 's'}`}
               onT={categorias.includes(cat) ? (v => renombrarGrupo(cat, v)) : undefined}
               onQuitar={!items.length ? () => guardarCategorias(categorias.filter(x => x !== cat)) : undefined}/>
-            <Tabla cols={COLS_SERV} cabeceras={['Servicio', 'Qué es', 'Precio (con IVA)', '']} ancho={640}>
+            <Tabla cols={COLS_SERV} cabeceras={['Servicio y descripción (sale en la factura)', 'Qué es', 'Precio (con IVA)', '']} ancho={780}>
             {items.map((b: any) => {
               if (editando === b.id) {
                 return (
@@ -260,10 +260,14 @@ export default function ServiciosTab() {
               const plan = planes[b.id]
               return (<Fragment key={b.id}>
                 <span style={{ alignSelf: 'stretch', background: b.activo ? 'var(--g)' : 'var(--bm)', borderRadius: 3 }}/>
-                <div style={{ minWidth: 0, padding: '6px 0', cursor: 'pointer', opacity: b.activo ? 1 : .55 }} onClick={() => iniciarEdicion(b)}>
-                  <div style={{ fontSize: 14, fontWeight: 600, padding: '0 6px' }}>{b.nombre}{!b.activo && ' (inactivo)'}</div>
-                  {String(b.descripcion || '').trim() && String(b.descripcion).trim() !== textoModalidad(b) &&
-                    <div style={{ padding: '0 6px', fontSize: 11.5, color: 'var(--gr)', lineHeight: 1.35 }}>{b.descripcion}</div>}
+                <div style={{ minWidth: 0, padding: '10px 0', opacity: b.activo ? 1 : .55 }}>
+                  <div style={{ fontSize: 14, fontWeight: 600, padding: '0 6px', cursor: 'pointer' }} onClick={() => iniciarEdicion(b)}>{b.nombre}{!b.activo && ' (inactivo)'}</div>
+                  {/* LA DESCRIPCIÓN, A LA VISTA Y EDITABLE AQUÍ: es la que sale en la factura detrás del nombre. */}
+                  <DescServicio valor={b.descripcion || ''} onGuardar={async v => {
+                    const { error: err } = await supabase.from('bonos_tipos').update({ descripcion: v || null }).eq('id', b.id)
+                    if (err) setError('No se ha podido guardar la descripción: ' + err.message)
+                    else setBonos(bs => bs.map((x: any) => x.id === b.id ? { ...x, descripcion: v || null } : x))
+                  }}/>
                 </div>
                 <span style={{ fontSize: 12.5, color: 'var(--n)', opacity: b.activo ? 1 : .55 }}>{textoModalidad(b)}</span>
                 <span style={{ display: 'flex', alignItems: 'center', gap: 6, opacity: b.activo ? 1 : .55 }}>
@@ -327,4 +331,17 @@ export default function ServiciosTab() {
   )
 }
 
-const COLS_SERV = '6px minmax(180px,260px) 200px 120px 26px 26px'
+const COLS_SERV = '6px minmax(240px,1fr) 230px 150px 28px 28px'
+
+/** La descripción de un servicio, editable en su sitio: se guarda al salir del campo. */
+function DescServicio({ valor, onGuardar }: { valor: string, onGuardar: (v: string) => void }) {
+  const [ed, setEd] = useState(false)
+  const [v, setV] = useState(valor)
+  useEffect(() => { setV(valor) }, [valor])
+  if (ed) return <input className="input" autoFocus style={{ fontSize: 12.5, padding: '4px 6px', margin: '3px 0 0 4px', width: 'calc(100% - 8px)' }} value={v}
+    placeholder="ej. 2 días por semana, en grupo reducido" onChange={e => setV(e.target.value)}
+    onBlur={() => { setEd(false); if (v.trim() !== valor.trim()) onGuardar(v.trim()) }} onKeyDown={e => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur() }}/>
+  return <button type="button" onClick={() => setEd(true)} title="Toca para escribirla"
+    style={{ display: 'block', textAlign: 'left', border: 0, background: 'none', padding: '3px 6px 0', cursor: 'pointer', fontFamily: 'inherit', fontSize: 12, color: valor ? 'var(--gr)' : 'var(--gd)', lineHeight: 1.4 }}>
+    {valor || '+ Añadir descripción'}</button>
+}

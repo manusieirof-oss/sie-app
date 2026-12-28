@@ -1,5 +1,6 @@
 'use client'
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
+import { textoModalidad } from '@/lib/bonoSesiones'
 import { Ic } from '@/lib/icons'
 import { supabase } from '@/lib/supabase'
 import { indicePlanes, precioFinalPlan, precioConDescuento, esVentaPuntual } from '@/lib/bonos'
@@ -61,6 +62,24 @@ export default function ModalCobro({ paciente, bono, planes, descuentos = [], pr
   const [lineas, setLineas] = useState<LineaCobro[]>(() =>
     bono ? [lineaDeBono(bono, plan, fraccionPropuesta, etiquetaPeriodo)] : []
   )
+  /* LA DESCRIPCIÓN DEL SERVICIO EN EL CONCEPTO: se lee del servicio (Ajustes › Servicios). Si
+     no tiene, en las cuotas mensuales sus días («2 días/semana»). Solo se pone si la línea no
+     se ha cambiado a mano. */
+  const [descTipo, setDescTipo] = useState<string>('')
+  useEffect(() => {
+    if (!bono?.tipo) return
+    supabase.from('bonos_tipos').select('*').eq('id', bono.tipo).maybeSingle().then(({ data }) => {
+      if (!data) return
+      const d = String((data as any).descripcion || '').trim() || (esVentaPuntual(bono) ? '' : textoModalidad(data))
+      if (!d) return
+      setDescTipo(d)
+      setLineas(ls => ls.map(l => {
+        if (!(l.bono_id && l.bono_id === bono.id)) return l
+        const auto = lineaDeBono(bono, plan, fraccion, etiquetaPeriodo).concepto
+        return l.concepto === auto ? { ...l, concepto: lineaDeBono(bono, plan, fraccion, etiquetaPeriodo, d).concepto } : l
+      }))
+    })
+  }, [bono?.id]) // eslint-disable-line react-hooks/exhaustive-deps
   /**
    * CUÁNDO SE COBRÓ DE VERDAD.
    *
@@ -131,7 +150,7 @@ export default function ModalCobro({ paciente, bono, planes, descuentos = [], pr
     // Solo se recalcula la línea de la cuota; lo añadido a mano no se toca.
     setLineas(ls => ls.map(l => {
       if (!(l.bono_id && bono && l.bono_id === bono.id)) return l
-      const nueva = lineaDeBono(bono, plan, f, etiquetaPeriodo)
+      const nueva = lineaDeBono(bono, plan, f, etiquetaPeriodo, descTipo)
       return { ...nueva, precioBase: nueva.total, descuento: null }
     }))
   }

@@ -81,8 +81,11 @@ export const LBL_FRACCION: Record<number, string> = {
  * cuota. Al revés (prorratear y luego restar el descuento entero) le regalaría
  * medio descuento de más, y solo se notaría con los descuentos de importe fijo.
  */
-export function lineaDeBono(bono: any, plan: Plan | undefined, fraccion = 1, etiquetaPeriodo?: string): LineaCobro {
-  const nombre = plan?.nombre || bono?.tipo || 'Cuota'
+export function lineaDeBono(bono: any, plan: Plan | undefined, fraccion = 1, etiquetaPeriodo?: string, desc?: string | null): LineaCobro {
+  /* QUÉ ES, EN LA FACTURA (Manu, 28 dic): «Bono reducido» solo no dice nada. Detrás del
+     nombre va la descripción del servicio (Ajustes › Servicios) o, si no tiene, sus días. */
+  const d = String(desc || '').trim()
+  const nombre = (plan?.nombre || bono?.tipo || 'Cuota') + (d ? ` (${d})` : '')
 
   // UN BONO DE SESIONES NO SE FRACCIONA Y NO ES UNA CUOTA.
   //
