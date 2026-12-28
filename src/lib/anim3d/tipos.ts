@@ -82,7 +82,9 @@ export interface Animacion {
   /** Un hueso que se gira lo justo (en su eje) para que un pie llegue a la altura del otro,
       el que apoya. Ej.: en la zancada lateral, la pierna estirada se abre hasta tocar el
       suelo, con las medidas del muñeco que haya (motor.ts, ajusta). */
-  ajuste?: { hueso: string, eje: 'x' | 'z', pie: string, con: string, hasta?: number }  // hasta: si la pose deja el pie más alto que esto, se respeta (lo levanta a propósito)
+  ajuste?: { hueso: string, eje: 'x' | 'z', pie: string, con: string, hasta?: number }
+  /** Pie que no se mueve del sitio en toda la repetición (zancada lateral): se giran cadera (x, z) y rodilla para que el tobillo se quede donde empezó. */
+  clavaPie?: 'D' | 'I'  // hasta: si la pose deja el pie más alto que esto, se respeta (lo levanta a propósito)
   manosEn?: Partial<Record<'D' | 'I', { h: string, off: [number, number, number] }>>
 }
 

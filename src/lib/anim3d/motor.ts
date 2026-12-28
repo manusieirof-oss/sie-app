@@ -379,7 +379,7 @@ export async function crearVisor(el: HTMLElement, eventos: { fase?: (t: string) 
 
   // ── Estado ──
   let anim: Animacion | null = null
-  let tabla: { pos: THREE.Vector3, rx: number, rz: number, ik?: Record<string, number>, aj?: number }[] = []
+  let tabla: { pos: THREE.Vector3, rx: number, rz: number, ik?: Record<string, number>, aj?: number, cl?: [number, number, number] }[] = []
   /** Hueso y cuánto sobresale el cuerpo por debajo de su articulación (para no atravesar el suelo). */
   const RADIOS: [string, number][] = [['cabeza', 9], ['manoD', 1.5], ['manoI', 1.5], ['antebrazoD', 3], ['antebrazoI', 3], ['piernaD', 3], ['piernaI', 3], ['pieD', 3.2], ['pieI', 3.2], ['cadera', 6], ['pecho', 7]]
   /* CONTACTOS CON EL SUELO: de cada hueso, los puntos de su piel más salientes (14
@@ -459,6 +459,7 @@ export async function crearVisor(el: HTMLElement, eventos: { fase?: (t: string) 
     const v = (lo + hi) / 2; dif(v); return v
   }
   function prepara(a: Animacion) {
+    if (a.clavaPie && modoClavo === null) { modoClavo = 'medir'; prepara(a); modoClavo = 'clavar'; prepara(a); modoClavo = null; return }
     estadoManos(a)
     const N = 160
     tabla = []
@@ -513,6 +514,7 @@ export async function crearVisor(el: HTMLElement, eventos: { fase?: (t: string) 
       // suelo (con el muñeco nuevo las espinillas son más largas), se dobla esa pierna lo justo
       // en vez de levantar todo el cuerpo (que lo dejaba flotando en el crunch).
       let ikS = ikPierna(a, s)
+      const cl = clavaPie(a, s)
       if (a.suelo) for (const L of ['D', 'I']) {
         if (['pie', 'pierna', 'muslo'].some(h => A.a.includes(h + L) || A.b?.includes(h + L)) || a.ik?.some(k => k.pierna === L)) continue
         // De rodillas o sentado sobre los talones no se toca (la rodilla ya está en el suelo).
@@ -530,7 +532,7 @@ export async function crearVisor(el: HTMLElement, eventos: { fase?: (t: string) 
       raiz.position.y -= bajo
       anclaPrev = A.a.join()
       prev = raiz.position.clone()
-      tabla.push({ pos: raiz.position.clone(), rx: eje === 'x' ? d : 0, rz: eje === 'z' ? d : 0, ik: ikS, aj })
+      tabla.push({ pos: raiz.position.clone(), rx: eje === 'x' ? d : 0, rz: eje === 'z' ? d : 0, ik: ikS, aj, cl })
     }
     // Que el bucle cierre (en horizontal) y centrar en el origen.
     const des = tabla[N].pos.clone().sub(tabla[0].pos); des.y = 0
@@ -554,6 +556,41 @@ export async function crearVisor(el: HTMLElement, eventos: { fase?: (t: string) 
   const objetivosIk: Record<string, THREE.Vector3> = {}
   // Altura del tobillo de pie en el suelo (la del muñeco en reposo).
   const tobilloSuelo = RIG.huesos.find(h => h.n === 'pieD')?.x[1] ?? 3.8
+  /* PIE CLAVADO (zancada lateral, Manu 28 dic): el pie de la pierna estirada se quedaba
+     resbalando por el suelo al bajar, porque la pose dice ángulos y la cadera se mueve. Aquí
+     se gira el muslo (adelante-atrás y de lado) para que el tobillo siga donde empezó, y si
+     aun así se hundiría, se dobla un poco la rodilla. */
+  const objetivoClavo = new THREE.Vector3()
+  let modoClavo: 'medir' | 'clavar' | null = null, yClavo = 0
+  function clavaPie(a: Animacion, s: number): [number, number, number] | undefined {
+    const L = a.clavaPie; if (!L) return undefined
+    const mu = hueso['muslo' + L], pi = hueso['pierna' + L], pe = hueso['pie' + L]
+    const _x = new THREE.Vector3()
+    const at = () => { esq.updateMatrixWorld(true); return pe.getWorldPosition(_x) }
+    // 1.ª pasada: solo se mira dónde pisa abajo (con el ajuste de altura). 2.ª: se clava ahí.
+    if (modoClavo === 'medir') { if (s === 80) { const q = at(); objetivoClavo.x = q.x; objetivoClavo.z = q.z } if (s === 0) yClavo = at().y; return undefined }
+    if (s === 0) objetivoClavo.y = yClavo
+    const T = objetivoClavo, h = 1e-3
+    for (let vuelta = 0; vuelta < 3; vuelta++) {
+      for (let it = 0; it < 6; it++) {
+        const p0 = at().clone(), ex = p0.x - T.x, ez = p0.z - T.z
+        if (Math.hypot(ex, ez) < .05) break
+        mu.rotation.x += h; const px = at().clone(); mu.rotation.x -= h
+        mu.rotation.z += h; const pz = at().clone(); mu.rotation.z -= h
+        const a11 = (px.x - p0.x) / h, a21 = (px.z - p0.z) / h, a12 = (pz.x - p0.x) / h, a22 = (pz.z - p0.z) / h
+        const det = a11 * a22 - a12 * a21; if (Math.abs(det) < 1e-6) break
+        const dx = (-ex * a22 + ez * a12) / det, dz = (-ez * a11 + ex * a21) / det
+        mu.rotation.x += Math.max(-.3, Math.min(.3, dx)); mu.rotation.z += Math.max(-.3, Math.min(.3, dz))
+      }
+      // Si el tobillo queda bajo el suelo, la rodilla se dobla lo justo.
+      if (at().y >= T.y - .05) break
+      let lo = pi.rotation.x, hi = pi.rotation.x + rad(70)
+      for (let i = 0; i < 18; i++) { const m = (lo + hi) / 2; pi.rotation.x = m; if (at().y < T.y) lo = m; else hi = m }
+      pi.rotation.x = hi
+    }
+    esq.updateMatrixWorld(true)
+    return [mu.rotation.x, mu.rotation.z, pi.rotation.x]
+  }
   function ikPierna(a: Animacion, s: number): Record<string, number> | undefined {
     if (!a.ik?.length) return undefined
     const out: Record<string, number> = {}
@@ -686,6 +723,10 @@ export async function crearVisor(el: HTMLElement, eventos: { fase?: (t: string) 
     raiz.rotation.z += A.rz + (B.rz - A.rz) * k
     if (A.ik && B.ik) for (const n in A.ik) hueso[n].rotation.x = A.ik[n] + (B.ik[n] - A.ik[n]) * k
     if (anim?.ajuste && A.aj != null && B.aj != null && hueso[anim.ajuste.hueso]) hueso[anim.ajuste.hueso].rotation[anim.ajuste.eje] = A.aj + (B.aj - A.aj) * k
+    if (anim?.clavaPie && A.cl && B.cl) { const L = anim.clavaPie
+      hueso['muslo' + L].rotation.x = A.cl[0] + (B.cl[0] - A.cl[0]) * k
+      hueso['muslo' + L].rotation.z = A.cl[1] + (B.cl[1] - A.cl[1]) * k
+      hueso['pierna' + L].rotation.x = A.cl[2] + (B.cl[2] - A.cl[2]) * k }
     esq.updateMatrixWorld(true)
     ikManos()
   }

@@ -155,7 +155,7 @@ const zancada: Movimiento = {
     const brazosBase: Pose = cargaId === 'ninguna' ? sim('brazo', [0, 0, 10]) : carga.brazos(0)
     const props: Prop[] = [...carga.props]
     const mus: [string, string][] = [['cuadriceps', 'Cuádriceps'], ['gluteo', 'Glúteo mayor'], ['isquios', 'Isquiotibiales'], ['aductores', 'Aductores']]
-    let claves: Clave[], apoyo: Apoyo = { a: ['pieD'] }, ikBulgara = false, ikZancada = false, ajusteLat = false, ajusteAtras = false
+    let claves: Clave[], apoyo: Apoyo = { a: ['pieD'] }, ikBulgara = false, ikZancada = false, ajusteLat = false, clavaLat = false, ajusteAtras = false
     // Abajo en split: delantera (D) muslo horizontal, trasera (I) rodilla casi al suelo.
     const splitArr: Pose = { musloD: [-28, 0, 3], piernaD: [28, 0, 0], musloI: [22, 0, -3], piernaI: [14, 0, 0], pieI: [-8, 0, 0] }
     const splitAb: Pose = { musloD: [-84, 0, 3], piernaD: [86, 0, 0], pieD: [-2, 0, 0], musloI: [14, 0, -3], piernaI: [86, 0, 0], pieI: [-32, 0, 0] }
@@ -205,14 +205,14 @@ const zancada: Movimiento = {
       // Lateral: la pierna D se dobla, la I se queda estirada. El cuerpo se inclina
       // de lado (eje z) lo justo para que la estirada siga en el suelo.
       const desl = tipo === 'deslizador_lateral'
-      const arr: Pose = desl ? une(brazosBase, { musloI: [0, 0, -4] }) : une({ musloD: [0, 0, 22], musloI: [0, 0, -22], pieD: [0, 0, -22], pieI: [0, 0, 22] }, brazosBase)
+      const arr: Pose = desl ? une(brazosBase, { musloI: [0, 0, -4] }) : une({ musloD: [0, 0, 31], musloI: [0, 0, -31], pieD: [0, 0, -31], pieI: [0, 0, 31] }, brazosBase)
       const brazosAb = cargaId === 'ninguna' ? sim('brazo', [-70, 0, -4]) : carga.brazos(30)
       // Abajo: la D se dobla con la cadera atrás; la I, estirada y abierta de lado (no hacia
       // delante: antes se levantaba al frente y el cuerpo se tumbaba de lado para bajarla).
       const ab: Pose = une({ raiz: [22, 0, 0], lumbar: [6, 0, 0], musloD: [-78, -6, 26], piernaD: [92, 0, 0], pieD: [-14, 0, -26], musloI: [-8, 0, -44], piernaI: [0, 0, 0], pieI: [0, 0, 44], cabeza: [-14, 0, 0] }, brazosAb)
       claves = rep(arr, ab, desl ? '↔️ Desliza el pie hacia fuera' : '↔️ Paso lateral, cadera atrás', '⬆️ Vuelve al centro')
       // Sin inclinar el cuerpo: la pierna estirada se abre lo justo para tocar el suelo (ajuste).
-      apoyo = { a: ['pieD'] }; ajusteLat = true
+      apoyo = { a: ['pieD'] }; ajusteLat = true; clavaLat = !desl
       if (desl) props.push({ tipo: 'deslizador', en: 'pieI', off: [0, -4, 4] })
       mus.splice(2, 2, ['aductores', 'Aductores'], ['isquios', 'Isquiotibiales'])
     }
@@ -220,6 +220,8 @@ const zancada: Movimiento = {
       dur: tipo === 'atras' || tipo === 'adelante' ? 4.2 : 3.6, claves: conLado(claves, p),
       apoyo: { ...apoyo, a: conLadoH(apoyo.a, p), b: apoyo.b ? conLadoH(apoyo.b, p) : undefined },
       cam: { alto: 12, dist: 250, y: 42 }, props: conLadoProps(props, p), musculos: mus, manosEn: carga.manosEn,
+      // Paso lateral: el pie de la estirada no se mueve del sitio (clavaPie), no solo a su altura.
+      clavaPie: clavaLat ? (ladoDe(p) === 'I' ? 'D' : 'I') as 'D' | 'I' : undefined,
       ajuste: ajusteLat ? (([h, pie, con]) => ({ hueso: h, eje: 'z' as const, pie, con }))(conLadoH(['musloI', 'pieI', 'pieD'], p))
         : ajusteAtras ? (([h, pie, con]) => ({ hueso: h, eje: 'x' as const, pie, con, hasta: 9 }))(conLadoH(['piernaI', 'pieI', 'pieD'], p)) : undefined,
       ik: ikBulgara ? [{ pierna: ladoDe(p) === 'I' ? 'D' : 'I', pie: 190 }] : ikZancada ? [{ pierna: ladoDe(p) === 'I' ? 'D' : 'I', pie: -40, suelo: true }] : undefined,
