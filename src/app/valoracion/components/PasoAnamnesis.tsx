@@ -181,12 +181,15 @@ function DatosTrabajo({ form, up, tiposJornada, anterior }: any) {
         <div style={{display:'flex',gap:5,flexWrap:'wrap',marginTop:4}}>
           {/* VARIAS A LA VEZ (sentado y con pantallas, conductor y esfuerzo...). Se guarda
               como texto "A, B" en la misma columna: en la ficha y el resumen se lee igual. */}
-          {(tiposJornada||[]).map((j:string)=>{
+          {Array.from(new Set([...(tiposJornada||[]), ...marcadas])).map((j:string)=>{
             const on = marcadas.includes(j), antes = previas.includes(j)
             return (
               <span key={j} title={antes?'Marcado la vez anterior':undefined} onClick={()=>up('tipo_jornada',(on?marcadas.filter((x:string)=>x!==j):[...marcadas,j]).join(', '))} style={{fontSize:10,padding:'4px 10px',borderRadius:99,border:`1px ${antes&&!on?'dashed':'solid'} ${on||antes?'var(--g)':'var(--bd)'}`,background:on?'var(--g)':'var(--w)',color:on?'#fff':antes?'var(--g)':'var(--gr)',cursor:'pointer'}}>{j}{antes?' ·':''}</span>
             )
           })}
+          {/* LA QUE NO ESTÉ, SE ESCRIBE (Manu, 28 dic): ya no hace falta tenerla antes en Ajustes. */}
+          <input className="input" placeholder="+ otra" style={{width:110,fontSize:10.5,padding:'3px 8px',borderRadius:99}}
+            onKeyDown={e=>{ const v=(e.target as HTMLInputElement).value.trim(); if(e.key==='Enter'&&v){ if(!marcadas.includes(v)) up('tipo_jornada',[...marcadas,v].join(', ')); (e.target as HTMLInputElement).value='' } }}/>
         </div>
         {antes(anterior?.tipo_jornada)}
       </div>

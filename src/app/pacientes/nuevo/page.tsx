@@ -97,10 +97,8 @@ export default function NuevoPacientePage() {
                   <div className="field"><label>Peso (kg)</label><input type="number" step="0.1" value={form.peso_kg} onChange={e => set('peso_kg', e.target.value)} placeholder="70" /></div>
                 </div>
                 <div className="field"><label>¿Cómo nos conoció?</label>
-                  <select value={form.como_nos_conocio} onChange={e => set('como_nos_conocio', e.target.value)}>
-                    <option value="">Sin especificar</option>
-                    {viasCaptacion.map(v => <option key={v} value={v}>{v}</option>)}
-                  </select>
+                  <input list="como-nos-conocio" value={form.como_nos_conocio} onChange={e => set('como_nos_conocio', e.target.value)} placeholder="Instagram, un amigo, pasó por aquí…"/>
+                  <datalist id="como-nos-conocio">{viasCaptacion.map(v => <option key={v} value={v}/>)}</datalist>
                 </div>
                 <div className="field"><label>Notas iniciales</label><textarea value={form.notas} onChange={e => set('notas', e.target.value)} rows={2} placeholder="Observaciones..." /></div>
               </div>

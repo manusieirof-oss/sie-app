@@ -110,10 +110,12 @@ export default function PasoPaciente({ foto, setFoto, form, up, pacientes, comoN
           <div className="field"><label>Peso (kg)</label><input className="input" type="number" value={form.peso_kg} onChange={e=>up('peso_kg',e.target.value)}/></div>
         </div>
         <div className="field"><label>¿Cómo nos conoció?</label>
-          <select className="input" value={form.como_nos_conocio} onChange={e=>up('como_nos_conocio',e.target.value)}>
-            <option value="">—</option>
-            {comoNosConocioOpts.map((o:string)=>(<option key={o} value={o}>{o}</option>))}
-          </select>
+          {/* ESCRITO, CON SUGERENCIAS (Manu, 28 dic): como en los objetivos. Si ya está en la lista
+              (o alguien lo dijo antes) sale para elegirlo; si no, se escribe y ya está. */}
+          <input className="input" list="como-nos-conocio" value={form.como_nos_conocio} onChange={e=>up('como_nos_conocio',e.target.value)} placeholder="Instagram, un amigo, pasó por aquí…"/>
+          <datalist id="como-nos-conocio">
+            {Array.from(new Set([...(comoNosConocioOpts||[]), ...((pacientes||[]).map((x:any)=>String(x.como_nos_conocio||'').trim()).filter(Boolean))])).map((o:string)=>(<option key={o} value={o}/>))}
+          </datalist>
         </div>
       </div>
 
