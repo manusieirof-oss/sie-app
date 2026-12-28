@@ -59,7 +59,7 @@ export interface ConfigTrabajo {
   aguantaSeg: number               // "aguanta lo que puedas" sin tiempo apuntado
   segRepDefecto: number            // reps sin ejecución elegida
   contarDescanso: boolean
-  /** UNILATERAL: si las series se hacen con cada lado, el trabajo cuenta doble (Manu, 24 dic). */
+  /** Ya no se usa: el unilateral cuenta SIEMPRE doble en el tiempo (lib/trabajo, factorLado). */
   unilateralDoble?: boolean
   /** Descripción editable de cada lado (Bilateral, Unilateral, Alterno). */
   ladosDesc?: Record<string, string>
@@ -258,18 +258,18 @@ export const DESC_INTENSIDAD: Record<string, string> = {
 
 export const DESC_EJECUCION: Record<string, string> = {
   conc: 'La fase en la que el músculo se acorta venciendo la carga (subir).',
-  exc: 'La fase en la que el músculo se alarga frenando la carga (bajar). Más lenta y controlada.',
+  exc: 'La fase en la que el músculo se alarga frenando la carga (bajar), controlada. Entre 2 y 4 s da la misma hipertrofia; más lenta (4-6 s) puede dar algo más de fuerza en entrenados y se usa en tendones, pero por encima de 8-10 s por repetición se pierde estímulo.',
   iso: 'Mantener la posición sin moverse: se mide por tiempo.',
   expl: 'Lo más rápido posible en la fase de empuje, con control al volver.',
   plio: 'Rebote: aterrizar y despegar al momento (saltos, botes).',
   eest: 'Mantener el estiramiento quieto, sin rebotes.',
-  efnp: 'Estirar, contraer el músculo contra resistencia unos segundos, soltar y estirar más.',
+  efnp: 'Contraer-relajar: estira hasta notar tensión 10-30 s; sin moverte, empuja contra la resistencia con el músculo estirado 3-6 s, suave (20-60 % de tu fuerza: más no da más rango); suelta 2-3 s y estira un poco más 10-30 s. 2 a 4 veces. Se mide por el tiempo total.',
   ebal: 'Estirar con rebotes o impulsos rápidos. Solo con buen control.',
   edin: 'Llevar la articulación por su recorrido de forma controlada, sin parar.',
 }
 export const DESC_LADO: Record<string, string> = {
   Bilateral: 'Los dos lados a la vez (sentadilla, press con barra).',
-  Unilateral: 'Un lado y después el otro (zancada, remo a una mano). Cada serie se hace con los dos lados.',
+  Unilateral: 'Un lado y después el otro (zancada, remo a una mano). Cada serie se hace con los dos lados: el tiempo de trabajo cuenta doble; cada músculo, una vez (el derecho uno y el izquierdo otro).',
   Alterno: 'Un lado y otro alternando dentro de la misma serie (curl alterno, zancadas alternas).',
 }
 
@@ -295,3 +295,7 @@ export function cuentaDe(i: Intensidad | undefined | null): Cuenta {
   if (i.familia === 'movilidad' || i.familia === 'estiramiento') return 'rango'
   return 'musculo'
 }
+
+/** UNILATERAL (Manu, 28 dic): primero un lado y luego el otro, así que en el TIEMPO de
+ *  trabajo cuenta doble. A cada músculo no: el derecho hace su serie y el izquierdo la suya. */
+export function factorLado(lado?: string | null): number { return /uni/i.test(lado || '') ? 2 : 1 }

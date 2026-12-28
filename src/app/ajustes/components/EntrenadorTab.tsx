@@ -229,12 +229,7 @@ export default function EntrenadorTab({ ajustes, set }: { ajustes: Record<string
               <NombreDesc nombre={l} desc={cfg.ladosDesc?.[l] ?? DESC_LADO[l]} abierta={descAbierta === 'l' + l}
                 onAbrir={() => setDescAbierta(d => d === 'l' + l ? null : 'l' + l)}
                 onDesc={v => poner({ ...cfg, ladosDesc: { ...(cfg.ladosDesc || {}), [l]: v } })}/>
-              {l === 'Unilateral'
-                ? <span style={{ display: 'flex', gap: 4 }} title="Si las series se hacen con cada lado, el trabajo cuenta doble en el mapa de calor y el tiempo de trabajo">
-                    <button type="button" className={`chip-sel ${!cfg.unilateralDoble ? 'on' : ''}`} onClick={() => poner({ ...cfg, unilateralDoble: false })}>Una vez</button>
-                    <button type="button" className={`chip-sel ${cfg.unilateralDoble ? 'on' : ''}`} onClick={() => poner({ ...cfg, unilateralDoble: true })}>Doble (cada lado)</button>
-                  </span>
-                : <span style={{ fontSize: 12, color: 'var(--grl)' }}>Una vez</span>}
+              <span style={{ fontSize: 12, color: 'var(--gr)', lineHeight: 1.35 }}>{l === 'Unilateral' ? <>Tiempo: <b>doble</b> · cada músculo: una vez</> : <>Tiempo: una vez · cada músculo: una vez</>}</span>
               <span/><span/><span/>
               {descAbierta === 'l' + l && <DescAbierta valor={cfg.ladosDesc?.[l] ?? DESC_LADO[l]} onDesc={v => poner({ ...cfg, ladosDesc: { ...(cfg.ladosDesc || {}), [l]: v } })}
                 onPartida={() => { const r = { ...(cfg.ladosDesc || {}) }; delete r[l]; poner({ ...cfg, ladosDesc: r }) }}/>}

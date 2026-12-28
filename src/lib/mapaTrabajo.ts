@@ -16,7 +16,7 @@ import { ejercicioEnFecha } from './historiaEjercicios'
  * ejercicio.
  */
 import { categoriaDe } from '@/lib/etiquetas'
-import { intensidadPorReps, segundosSerie, cuentaDe, type ConfigTrabajo, type Cuenta } from '@/lib/trabajo'
+import { intensidadPorReps, segundosSerie, cuentaDe, factorLado, type ConfigTrabajo, type Cuenta } from '@/lib/trabajo'
 import { trabajoDe, anatomiaDe } from '@/components/TrabajoEjercicio'
 
 /** Zonas del mapa: dónde se pintan (huesos del modelo) y qué articulaciones caen en cada una. */
@@ -157,7 +157,8 @@ export function calcularMapa(regs: Registro[], ejercicios: Record<string, any>, 
       if (f.medida === 'tiempo' && reps) continue
       const s0 = segundosSerie(cfg, { reps, segundos: segs, ejecuciones: ejes, aguanta: !reps && !segs && porTiempo })
       // Unilateral: la serie se hace con cada lado (si así se ha decidido en Ajustes).
-      const seg = s0.seg * (cfg.unilateralDoble && ladoNorm(r.lado) === 'Unilateral' ? 2 : 1), estimado = s0.estimado
+      // Al músculo, una serie (cada lado hace la suya); al TIEMPO, el unilateral cuenta doble.
+      const seg = s0.seg, estimado = s0.estimado, segT = seg * factorLado(r.lado)
       if (seg <= 0) continue
       // Hecho en una parte AERÓBICA: cuenta como aeróbico, sea el ejercicio que sea.
       const intId = r.capacidad === 'aer' && cfg.intensidades.some(i => i.id === 'aer') ? 'aer' : intensidadSerie(cfg, t.int, reps, segs, ejes)
@@ -166,19 +167,19 @@ export function calcularMapa(regs: Registro[], ejercicios: Record<string, any>, 
       const intCfg = cfg.intensidades.find(i => i.id === intId)
       if (r.sesion_id) ses.add(r.sesion_id + r.fecha)
       const cu = cuentaDe(intCfg)
-      suma(m.porCuenta, cu, seg)
+      suma(m.porCuenta, cu, segT)
       if (f.cuenta && cu !== f.cuenta) continue
       // Respiración y masaje van aparte: con «Todo» no suman ni pintan; al elegirlos, sí (cuánto y dónde).
-      if (cu === 'ninguno' || ((cu === 'respiracion' || cu === 'masaje') && !f.cuenta)) { m.liberacion += seg; continue }
-      m.total += seg; if (estimado) m.estimado += seg
-      suma(m.porInt, intId, seg); ejes.forEach(e => suma(m.porEje, e, seg / (ejes.length || 1)))
+      if (cu === 'ninguno' || ((cu === 'respiracion' || cu === 'masaje') && !f.cuenta)) { m.liberacion += segT; continue }
+      m.total += segT; if (estimado) m.estimado += segT
+      suma(m.porInt, intId, segT); ejes.forEach(e => suma(m.porEje, e, segT / (ejes.length || 1)))
 
       // Reparto entre articulaciones: principal 1, secundario 0,5 (solo en la combinada).
       const acc = a.acc.filter(x => idx.zonaDe[x.a])
       const usar = f.combinada ? acc : (acc.some(x => x.p) ? acc.filter(x => x.p) : acc)
       const peso = (p: boolean) => (f.combinada && !p ? 0.5 : 1)
       const tot = usar.reduce((n, x) => n + peso(x.p), 0)
-      if (!tot) { m.sinAnatomia += seg; continue }
+      if (!tot) { m.sinAnatomia += segT; continue }
       for (const x of usar) {
         const v = seg * peso(x.p) / tot
         const z = idx.zonaDe[x.a]!
@@ -218,7 +219,7 @@ export function cargaSemanal(regs: Registro[], ejercicios: Record<string, any>, 
     for (const s of r.series) {
       const reps = num(s?.reps), segs = num(s?.segundos)
       const { seg } = segundosSerie(cfg, { reps, segundos: segs, ejecuciones: t.eje, aguanta: !reps && !segs && /tiempo|seg|iso/i.test(ej.tipo_medida || '') })
-      min[w] += seg / 60
+      min[w] += seg * factorLado((r as any).lado) / 60
       kg[w] += num(s?.peso) * reps
     }
   }

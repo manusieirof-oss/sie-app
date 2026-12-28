@@ -1,5 +1,5 @@
 import { supabase } from './supabase'
-import { segundosSerie, type ConfigTrabajo } from './trabajo'
+import { segundosSerie, factorLado, type ConfigTrabajo } from './trabajo'
 
 // ---------------------------------------------------------------------------
 // CUÁNTO DURA UNA SESIÓN Y CUÁNTO DE ESO HACE DE VERDAD.
@@ -19,9 +19,10 @@ import { segundosSerie, type ConfigTrabajo } from './trabajo'
 
 const n = (v: any) => { const x = Number(String(v ?? '').replace(',', '.')); return Number.isFinite(x) ? x : 0 }
 
-export function segundosDeSeries(cfg: ConfigTrabajo, series: any[], regimen?: string | null, descanso?: number) {
+export function segundosDeSeries(cfg: ConfigTrabajo, series: any[], regimen?: string | null, descanso?: number, lado?: string | null) {
   const ejec = regimen ? [regimen] : []
-  return (series || []).reduce((t, s) => t + segundosSerie(cfg, { reps: s?.reps, segundos: s?.segundos ?? s?.tiempo, ejecuciones: ejec, descanso: descanso || 0 }).seg, 0)
+  // Unilateral: un lado y luego el otro, el tiempo cuenta doble.
+  return factorLado(lado) * (series || []).reduce((t, s) => t + segundosSerie(cfg, { reps: s?.reps, segundos: s?.segundos ?? s?.tiempo, ejecuciones: ejec, descanso: descanso || 0 }).seg, 0)
 }
 
 /** Lo previsto de cada ejercicio, desde las partes de la sesión (como se programa). */
@@ -30,7 +31,7 @@ export function previstoPorEjercicioPartes(cfg: ConfigTrabajo, partes: any[]): R
   ;(partes || []).forEach(p => (p?.ejercicios || []).forEach((ej: any) => {
     const nS = p?.modo === 'circuito' ? (n(p?.vueltas) || n(ej?.series) || 1) : (n(ej?.series) || 1)
     const serie = { reps: ej?.reps, segundos: ej?.tiempo ?? ej?.segundos }
-    const s = segundosDeSeries(cfg, Array.from({ length: nS }, () => serie), ej?.regimen, n(ej?.descanso))
+    const s = segundosDeSeries(cfg, Array.from({ length: nS }, () => serie), ej?.regimen, n(ej?.descanso), ej?.lado)
     const k = ej?.ejercicio_id || ej?.nombre
     if (k) m[k] = (m[k] || 0) + s
   }))
@@ -46,7 +47,7 @@ export function previstoPorEjercicioTaller(cfg: ConfigTrabajo, datos: any[]): Re
     const ult = Array.isArray(e.ultimo) && e.ultimo.some((x: any) => n(x?.reps) || n(x?.segundos)) ? e.ultimo : null
     const plan = (e.plan?.reps || e.plan?.tiempo) ? Array.from({ length: nS }, () => ({ reps: e.plan?.reps, segundos: e.plan?.tiempo })) : null
     const series = ult ? Array.from({ length: nS }, (_, i) => ult[i] || ult[ult.length - 1]) : plan || e.series || []
-    const s = segundosDeSeries(cfg, series, e.regimen || e.plan?.regimen, n(e.plan?.descanso ?? e.descanso))
+    const s = segundosDeSeries(cfg, series, e.regimen || e.plan?.regimen, n(e.plan?.descanso ?? e.descanso), e.lado || e.plan?.lado)
     const k = e.ejercicio_id || e.nombre
     if (k) m[k] = (m[k] || 0) + s
   })
@@ -68,7 +69,7 @@ export function segundosHechosHoy(cfg: ConfigTrabajo, datos: any[], noHechos: nu
     if (noHechos.includes(i)) return t
     const hoy = e?.hoy || {}
     const hechas = (e.series || []).filter((_: any, si: number) => hoy[`${si}.reps`] || hoy[`${si}.segundos`] || hoy[`${si}.metros`])
-    return t + segundosDeSeries(cfg, hechas, e.regimen || e.plan?.regimen, n(e.plan?.descanso ?? e.descanso))
+    return t + segundosDeSeries(cfg, hechas, e.regimen || e.plan?.regimen, n(e.plan?.descanso ?? e.descanso), e.lado || e.plan?.lado)
   }, 0)
 }
 
@@ -77,7 +78,7 @@ export type DiaSesion = { fecha: string, hecho: number, previsto: number, pct: n
 /** Cada vez que se hizo la sesión (antes de `antesDe`), con lo hecho y lo que tocaba. */
 export async function historialSesion(cfg: ConfigTrabajo, sesionId: string, previstoEj: Record<string, number>, descEj: Record<string, number>, antesDe?: string, pacienteId?: string): Promise<DiaSesion[]> {
   if (!sesionId) return []
-  let q = supabase.from('registros_ejercicio').select('fecha,paciente_id,ejercicio_id,ejercicio_nombre,variante,series,regimen,created_at')
+  let q = supabase.from('registros_ejercicio').select('fecha,paciente_id,ejercicio_id,ejercicio_nombre,variante,series,regimen,lado,created_at')
     .eq('sesion_id', sesionId).eq('finalizado', true).order('fecha', { ascending: false }).order('created_at', { ascending: false }).limit(1500)
   let qn = supabase.from('no_hechos').select('fecha,paciente_id,ejercicio_id,ejercicio_nombre').eq('sesion_id', sesionId).limit(1500)
   if (antesDe) { q = q.lt('fecha', antesDe); qn = qn.lt('fecha', antesDe) }
@@ -91,7 +92,7 @@ export async function historialSesion(cfg: ConfigTrabajo, sesionId: string, prev
     visto.add(kr)
     const k = r.paciente_id + '|' + r.fecha
     const d = dias[k] ||= { fecha: r.fecha, hecho: 0, previsto: 0 }
-    const hecho = segundosDeSeries(cfg, r.series || [], r.regimen, descEj[r.ejercicio_id] ?? descEj[r.ejercicio_nombre] ?? 0)
+    const hecho = segundosDeSeries(cfg, r.series || [], r.regimen, descEj[r.ejercicio_id] ?? descEj[r.ejercicio_nombre] ?? 0, r.lado)
     const tocaba = previstoEj[r.ejercicio_id] ?? previstoEj[r.ejercicio_nombre] ?? hecho
     d.hecho += Math.min(hecho, tocaba * 1.5)   // un día de más no tapa a los demás
     d.previsto += tocaba
@@ -117,7 +118,7 @@ export const minutos = (s: number) => Math.round(s / 60)
 export async function mediaDelPaciente(cfg: ConfigTrabajo, pacienteId: string, semanas = 6): Promise<{ seg: number, dias: number } | null> {
   if (!pacienteId) return null
   const desde = new Date(Date.now() - semanas * 7 * 864e5).toISOString().slice(0, 10)
-  const { data } = await supabase.from('registros_ejercicio').select('fecha,sesion_id,ejercicio_id,ejercicio_nombre,variante,series,regimen,created_at')
+  const { data } = await supabase.from('registros_ejercicio').select('fecha,sesion_id,ejercicio_id,ejercicio_nombre,variante,series,regimen,lado,created_at')
     .eq('paciente_id', pacienteId).eq('finalizado', true).gte('fecha', desde).limit(3000)
   if (!data?.length) return { seg: 0, dias: 0 }
   // El descanso de cada ejercicio, de la sesión en que lo hizo.
@@ -132,7 +133,7 @@ export async function mediaDelPaciente(cfg: ConfigTrabajo, pacienteId: string, s
     if (visto.has(k)) return
     visto.add(k)
     const d = desc[r.sesion_id] || {}
-    porDia[r.fecha] = (porDia[r.fecha] || 0) + segundosDeSeries(cfg, r.series || [], r.regimen, d[r.ejercicio_id] ?? d[r.ejercicio_nombre] ?? 0)
+    porDia[r.fecha] = (porDia[r.fecha] || 0) + segundosDeSeries(cfg, r.series || [], r.regimen, d[r.ejercicio_id] ?? d[r.ejercicio_nombre] ?? 0, r.lado)
   })
   const vals = Object.values(porDia).filter(v => v > 0)
   return { seg: vals.length ? vals.reduce((a, b) => a + b, 0) / vals.length : 0, dias: vals.length }
