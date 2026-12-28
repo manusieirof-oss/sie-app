@@ -124,8 +124,8 @@ export function EsfuerzoSala({ ajustes, set }: { ajustes: Record<string, string>
   const togEsf = (id: string) => set('medida_esfuerzo', JSON.stringify(esfuerzo.includes(id) ? esfuerzo.filter(x => x !== id) : [...esfuerzo, id]))
   return (
     <div className="card">
-      <div className="card-title"><span className="ct-l"><Ic name="regla"/> Esfuerzo en el taller</span></div>
-      <CabezaGrupo t="Qué se pregunta en cada serie" ayuda="Lo que actives sale como una casilla más en cada serie del taller. Nunca es obligatorio."/>
+      <div className="card-title"><span className="ct-l"><Ic name="pacientes"/> Percepción del cliente</span></div>
+      <CabezaGrupo t="En cada serie (taller)" ayuda="Lo que actives sale como una casilla más en cada serie del taller. Nunca es obligatorio."/>
       <Tabla cols={'6px minmax(200px,260px) 150px'} cabeceras={['Qué', 'En el taller']} ancho={440}>
         {ESFUERZOS.map(x => (<Fragment key={x.id}>
           <span style={{ alignSelf: 'stretch', background: '#8B9DA5', borderRadius: 3 }}/>

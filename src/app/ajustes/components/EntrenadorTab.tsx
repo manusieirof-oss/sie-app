@@ -28,14 +28,15 @@ const nuevoId = () => Math.random().toString(36).slice(2, 9)
 
 const CAPS_IDS = ['fmax', 'fuerza', 'hiper', 'fres', 'res', 'expl']
 
-type Sub = 'metodos' | 'intensidades' | 'ejecuciones' | 'tiempo' | 'orden' | 'sala' | 'retos'
+type Sub = 'metodos' | 'intensidades' | 'ejecuciones' | 'tiempo' | 'orden' | 'sala' | 'percepcion' | 'retos'
 const SUBS: [Sub, string, string][] = [
   ['metodos', 'reloj', 'Métodos'], ['intensidades', 'fuerza', 'Intensidades'],
-  ['ejecuciones', 'regla', 'Ejecución y lado'], ['sala', 'taller', 'Material'],
+  ['ejecuciones', 'regla', 'Ejecución y lado'], ['sala', 'taller', 'Material'], ['percepcion', 'pacientes', 'Percepción del cliente'],
 ]  // Los retos de la app se pasaron al torno (Manu, 28 dic): /torno/retos
 /** A qué afecta cada pestaña. */
 const ALCANCE: Record<Sub, { donde: ('programa' | 'app' | 'sala')[], txt: string }> = {
-  metodos: { donde: ['programa', 'app', 'sala'], txt: 'Los valores, en el editor y el taller; la descripción la ve el cliente en la app. El esfuerzo, en cada serie del taller.' },
+  metodos: { donde: ['programa', 'app'], txt: 'Los valores, en el editor y el taller; la descripción la ve el cliente en la app.' },
+  percepcion: { donde: ['sala'], txt: 'Lo que se le pregunta al cliente sobre cómo lo ha sentido: en cada serie del taller.' },
   intensidades: { donde: ['programa', 'app'], txt: 'Repeticiones, tiempo y descanso: el editor, el mapa de calor y la app. La recámara, solo la app.' },
   ejecuciones: { donde: ['programa'], txt: 'Cómo se hace cada repetición, con qué lado y qué se supone si falta algo: el tiempo de trabajo y el mapa de calor.' },
   tiempo: { donde: ['programa'], txt: 'Lo que se supone cuando no está apuntado.' },
@@ -90,7 +91,7 @@ export default function EntrenadorTab({ ajustes, set }: { ajustes: Record<string
       <Alcance k={sub}/>
       <div style={{ display: 'grid', gap: 14 }}>
       {sub === 'metodos' && <MetodosCard ajustes={ajustes} set={set}/>}
-      {sub === 'metodos' && <EsfuerzoSala ajustes={ajustes} set={set}/>}
+      {sub === 'percepcion' && <EsfuerzoSala ajustes={ajustes} set={set}/>}
       {sub === 'intensidades' && <a href="/entrenamiento/revisar-medida" className="card" style={{ display: 'flex', alignItems: 'center', gap: 8, textDecoration: 'none', color: 'var(--n)', fontSize: 13 }}>
         <Ic name="lista" size={14}/> <span style={{ flex: 1 }}><b>Revisar cómo se mide cada ejercicio</b> · los que se apuntan al revés de como están marcados</span> ›</a>}
       {sub === 'intensidades' && <>

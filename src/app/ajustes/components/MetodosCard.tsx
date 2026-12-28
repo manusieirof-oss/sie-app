@@ -92,49 +92,44 @@ export default function MetodosCard({ ajustes, set }: { ajustes: Record<string, 
     <div style={{ padding: '6px 0', opacity: apagado ? .55 : 1 }}>{valores}</div>
     {extra || <span/>}
   </>)
-  const grupos = MODOS_PARTE.map(md => ({ md, l: propios.map((p, i) => ({ p, i })).filter(x => x.p.base === md.id) })).filter(g => g.l.length)
 
   return (
     <div className="card">
       <div className="card-title" style={{ justifyContent: 'space-between' }}>
         <span className="ct-l"><Ic name="reloj"/> Métodos de trabajo</span>
-        <button className="btn btn-t btn-sm" onClick={() => { if (confirm('¿Volver a los valores y textos de partida? Los métodos propios se quedan.')) guardar(t => ({ ...METODOS_DEFECTO, _propios: t._propios || propios })) }}>Restaurar</button>
+        <span style={{ display: 'flex', gap: 6 }}>
+          {!nuevo && <button className="btn btn-p btn-sm" onClick={() => setNuevo(true)}><Ic name="mas" size={12}/> Nueva variante</button>}
+          <button className="btn btn-t btn-sm" onClick={() => { if (confirm('¿Volver a los valores y textos de partida? Las variantes se quedan.')) guardar(t => ({ ...METODOS_DEFECTO, _propios: t._propios || propios })) }}>Restaurar</button>
+        </span>
       </div>
       <div style={{ fontSize: 12, color: 'var(--gr)', marginBottom: 12, lineHeight: 1.5 }}>
-        Cómo se recorren los ejercicios de una parte. Los valores son con los que arranca cada método al ponérselo a una parte en el taller o en el editor;
-        la descripción es la que ve el cliente en la app. Los descansos, en segundos.
+        Cómo se recorren los ejercicios de una parte. Cada método tiene debajo sus <b>variantes</b> (pirámide, drop set, Tabata…): se hacen igual
+        pero cambian algo en cada serie o vuelta. Las que están <b>en uso</b> salen al elegir el método en el editor y en el taller.
+        Los valores son con los que arranca; la descripción es la que ve el cliente en la app. Los descansos, en segundos.
       </div>
 
-      <div style={{ marginBottom: 18 }}>
-        <CabezaGrupo t="Métodos de base" ayuda="Los cinco con los que se monta cualquier parte."/>
-        <Tabla cols={COLS} cabeceras={['', 'Método', 'Valores de partida']} ancho={720}>
-          {MODOS_PARTE.map(md => (<Fragment key={md.id}>
-            {fila(md.id, md.id, md.nombre, md.ayuda, info[md.id] || { como: '', para: '' }, <Valores base={md.id} v={m[md.id] || {}} on={(k, x) => ponValor(md.id, k, x)}/>)}
+      {/* CADA MÉTODO CON SUS VARIANTES (Manu, 28 dic): primero el método tal cual, con sus valores
+          de partida; debajo, sus variantes (pirámide, drop set, Tabata…). Las variantes «en uso»
+          salen al elegir el método de una parte, en el editor y en el taller. */}
+      {nuevo && <NuevoMetodo onCancelar={() => setNuevo(false)} onCrear={p => { ponPropios([...propios, { ...p, activo: true }]); setNuevo(false); setAbierto(p.id) }} existentes={propios.map(x => x.nombre)}/>}
+      {MODOS_PARTE.map(md => {
+        const l = propios.map((p, i) => ({ p, i })).filter(x => x.p.base === md.id)
+        const enUso = l.filter(x => x.p.activo !== false).length
+        return (
+        <div key={md.id} style={{ marginBottom: 18 }}>
+          <CabezaGrupo t={md.nombre} ayuda={l.length ? `${l.length} variante${l.length === 1 ? '' : 's'} · ${enUso} en uso` : 'sin variantes'}/>
+          <Tabla cols={COLS} cabeceras={['', 'Método y variantes', 'Valores de partida', '']} ancho={720}>
+            {fila(md.id, md.id, md.nombre, 'El método tal cual', info[md.id] || { como: '', para: '' }, <Valores base={md.id} v={m[md.id] || {}} on={(k, x) => ponValor(md.id, k, x)}/>)}
             {abierto === md.id && <div style={{ gridColumn: '2 / -1', display: 'grid', gap: 8, padding: '4px 0 12px' }}>
               <label><span style={etq}>Cómo es</span><textarea className="input" style={area} value={info[md.id]?.como || ''} onChange={e => ponInfo(md.id, 'como', e.target.value)}/></label>
               <label><span style={etq}>Para qué</span><textarea className="input" style={area} value={info[md.id]?.para || ''} onChange={e => ponInfo(md.id, 'para', e.target.value)}/></label>
               <div style={{ display: 'flex' }}><button className="btn btn-t btn-sm" style={{ marginLeft: 'auto' }} onClick={() => guardar(t => ({ ...t, _info: { ...(t._info || {}), [md.id]: { ...INFO_DEFECTO[md.id] } } }))}>Texto de partida</button></div>
             </div>}
-          </Fragment>))}
-        </Tabla>
-      </div>
-
-      {/* LOS PROPIOS, por su base. «En uso» = sale al elegir método en el editor y el taller. */}
-      <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, margin: '6px 0 6px' }}>
-        <b style={{ fontSize: 15, flex: 1 }}>Métodos propios <span style={{ color: 'var(--grl)', fontWeight: 400, fontSize: 12 }}>· {propios.filter(p => p.activo !== false).length} en uso de {propios.length}</span></b>
-        {!nuevo && <button className="btn btn-p btn-sm" onClick={() => setNuevo(true)}><Ic name="mas" size={12}/> Nuevo método</button>}
-      </div>
-      <div style={{ fontSize: 12, color: 'var(--gr)', marginBottom: 10 }}>Los que están <b>en uso</b> salen al elegir el método de una parte (editor de sesiones y taller). Apágalos si no los quieres ver; se quedan guardados.</div>
-      {nuevo && <NuevoMetodo onCancelar={() => setNuevo(false)} onCrear={p => { ponPropios([...propios, { ...p, activo: true }]); setNuevo(false); setAbierto(p.id) }} existentes={propios.map(x => x.nombre)}/>}
-      {grupos.map(({ md, l }) => (
-        <div key={md.id} style={{ marginBottom: 16 }}>
-          <CabezaGrupo t={`Sobre «${md.nombre}»`} ayuda={md.ayuda}/>
-          <Tabla cols={COLS} cabeceras={['', 'Método', 'Valores y progresión', '']} ancho={720}>
             {l.map(({ p, i }) => {
               const cambia = (x: Partial<MetodoPropio>) => ponPropios(propios.map((y, j) => j === i ? { ...y, ...x } : y))
               const usa = p.activo !== false
               return (<Fragment key={p.id}>
-                {fila(p.id, p.base, p.nombre, textoProgresion(p.progresion, p.base), { como: p.como, para: p.para },
+                {fila(p.id, p.base, p.nombre, textoProgresion(p.progresion, p.base) || 'Variante', { como: p.como, para: p.para },
                   <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
                     <Valores base={p.base} v={p.valores} on={(k, x) => cambia({ valores: { ...p.valores, [k]: k === 'tipo_tiempo' ? x : seg(x) } })}/>
                     <span style={{ display: 'flex', gap: 4, alignItems: 'center' }}>
@@ -151,14 +146,14 @@ export default function MetodosCard({ ajustes, set }: { ajustes: Record<string, 
                   <label><span style={etq}>Cómo es</span><textarea className="input" style={area} value={p.como} onChange={e => cambia({ como: e.target.value })}/></label>
                   <label><span style={etq}>Para qué</span><textarea className="input" style={area} value={p.para} onChange={e => cambia({ para: e.target.value })}/></label>
                   <div style={{ display: 'flex' }}>
-                    <button className="btn btn-t btn-sm" style={{ color: 'var(--red)' }} onClick={() => { if (confirm(`¿Borrar el método «${p.nombre}»? Si solo no lo quieres ver, mejor «En uso: No».`)) ponPropios(propios.filter((_, j) => j !== i)) }}><Ic name="papelera" size={11}/> Borrar</button>
+                    <button className="btn btn-t btn-sm" style={{ color: 'var(--red)' }} onClick={() => { if (confirm(`¿Borrar la variante «${p.nombre}»? Si solo no la quieres ver, mejor «En uso: No».`)) ponPropios(propios.filter((_, j) => j !== i)) }}><Ic name="papelera" size={11}/> Borrar</button>
                   </div>
                 </div>}
               </Fragment>)
             })}
           </Tabla>
-        </div>
-      ))}
+        </div>)
+      })}
     </div>
   )
 }
@@ -204,7 +199,7 @@ function NuevoMetodo({ onCrear, onCancelar, existentes }: { onCrear: (p: MetodoP
           </button>
         ))}
       </div>
-      <div style={{ fontSize: 12.5, fontWeight: 600, marginBottom: 6 }}>…o desde cero, sobre:</div>
+      <div style={{ fontSize: 12.5, fontWeight: 600, marginBottom: 6 }}>…o desde cero, como variante de:</div>
       <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
         {MODOS_PARTE.map(md => <button key={md.id} type="button" className="chip-sel" onClick={() => onCrear({ id: id(), nombre: 'Método nuevo', base: md.id, valores: { ...METODOS_DEFECTO[md.id] }, progresion: {}, como: '', para: '' })}>{md.nombre}</button>)}
         <button type="button" className="btn btn-t btn-sm" style={{ marginLeft: 'auto' }} onClick={onCancelar}>Cancelar</button>
