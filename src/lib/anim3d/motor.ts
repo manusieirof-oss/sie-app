@@ -472,7 +472,18 @@ export async function crearVisor(el: HTMLElement, eventos: { fase?: (t: string) 
       const sube = p.alto?.[0] || 0
       // 'avance' tampoco es un hueso: desplaza todo el cuerpo (un paso, un salto al cajón).
       const av = p.avance || [0, 0, 0]
-      if (!A) { const q = H0.cadera.clone(); q.y += sube; q.x += av[0]; q.z += av[2]; tabla.push({ pos: q, rx: 0, rz: 0, aj }); continue }
+      if (!A) {
+        const q = H0.cadera.clone(); q.y += sube; q.x += av[0]; q.z += av[2]
+        // SIN APOYO (burpee, saltos…): la altura sale de la pose ('alto'), calculada para el
+        // muñeco anterior. Con el nuevo el cuerpo atravesaba el suelo al agacharse o en la
+        // plancha: si algún punto de la piel queda bajo el suelo, se sube lo justo. Nunca baja
+        // (los saltos siguen en el aire).
+        raiz.position.copy(q); esq.updateMatrixWorld(true)
+        let bajo0 = 0
+        for (const c of contactos) for (const qq of c.p) { const y = _v.copy(qq).applyMatrix4(c.b.matrixWorld).y; if (y < bajo0) bajo0 = y }
+        q.y -= bajo0
+        tabla.push({ pos: q, rx: 0, rz: 0, aj }); continue
+      }
       const eje = A.bEje === 'z' ? 'z' : 'x'
       const base = eje === 'x' ? raiz.rotation.x : raiz.rotation.z
       const coloca = (d: number) => {
@@ -679,6 +690,35 @@ export async function crearVisor(el: HTMLElement, eventos: { fase?: (t: string) 
     ikManos()
   }
 
+  /* NADA ATRAVIESA LOS MUEBLES (Manu, 28 dic): el banco, el cajón, la silla, la camilla…
+     se tratan como el suelo. Si en algún momento un punto de la piel se mete en uno por
+     arriba (hasta 10 de hondo), el cuerpo sube lo justo para quedar encima. No toca el
+     material que se lleva en la mano ni las máquinas (su forma es más complicada). */
+  const MUEBLES = ['banco', 'cajon', 'silla', 'camilla', 'taco', 'plataforma', 'bosu', 'fitball', 'roller']
+  function sobreMuebles(a: Animacion) {
+    const cajas: THREE.Box3[] = []
+    for (const { def, obj } of props) {
+      if (!MUEBLES.includes(def.tipo) || def.en || def.entre || def.desde || def.ruta) continue
+      obj.updateMatrixWorld(true)
+      obj.traverse(o => { if ((o as THREE.Mesh).isMesh) cajas.push(new THREE.Box3().setFromObject(o)) })
+    }
+    if (!cajas.length || !tabla.length) return
+    const N = tabla.length - 1, w = new THREE.Vector3()
+    for (let s = 0; s <= N; s++) {
+      const u = s / N
+      aplica(poseEn(a.claves, u).p); colocaEn(u)
+      let sube = 0
+      for (const c of contactos) for (const q of c.p) {
+        w.copy(q).applyMatrix4(c.b.matrixWorld)
+        for (const b of cajas) {
+          if (w.x < b.min.x || w.x > b.max.x || w.z < b.min.z || w.z > b.max.z) continue
+          const d = b.max.y - w.y
+          if (d > 0 && d < 10 && d > sube) sube = d
+        }
+      }
+      if (sube > 0) tabla[s].pos.y += sube
+    }
+  }
   function poner(a: Animacion) {
     anim = a; t0 = performance.now() / 1000; reps = -1; vuelta = 0
     props.forEach(p => p.obj.parent?.remove(p.obj)); props = []
@@ -722,6 +762,7 @@ export async function crearVisor(el: HTMLElement, eventos: { fase?: (t: string) 
       } else { escena.add(obj); if (def.pos) obj.position.set(...def.pos) }
       props.push({ def, obj })
     }
+    sobreMuebles(a)
     // Suelo y cámara según el ejercicio.
     aplica(poseEn(a.claves, 0).p); colocaEn(0)
     const c = media(['cadera', 'pecho'])
