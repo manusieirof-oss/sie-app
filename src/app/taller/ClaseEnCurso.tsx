@@ -4,6 +4,7 @@ import { COLOR_MOMENTO } from '@/lib/momento'
 import ChipPulso, { NombrePulso } from '@/components/ChipPulso'
 import CaraPaciente from '@/components/CaraPaciente'
 import MetodoParte from './MetodoParte'
+import PercepcionSesion from './PercepcionSesion'
 import RoscoProgreso from './RoscoProgreso'
 import BotonRotar from './BotonRotar'
 import { usePlegarAcabadas } from './plegarSolo'
@@ -184,6 +185,8 @@ export default function ClaseEnCurso(p: any) {
             {act.sesionId && (act.datos||[]).length > 0 && (
               <RoscoProgreso key={act.paciente.id + act.sesionId} pacienteId={act.paciente.id} sesionId={act.sesionId} datos={act.datos} fecha={fecha} noHechos={leerNoHechos(act.paciente.id, act.sesionId)}/>
             )}
+            {/* AL ACABAR, CÓMO LO HA SENTIDO (Ajustes › Percepción del cliente): solo si hay preguntas encendidas. */}
+            {act.sesionId && <PercepcionSesion key={'per' + act.paciente.id} pacienteId={act.paciente.id} fecha={act.fechaClase || fecha} citaId={act.citaId} sesionId={act.sesionId}/>}
               <div style={{ display:'flex', alignItems:'center', gap:8, flexWrap:'wrap', marginTop:8 }}>
                 {act.sesionId && !hojaAct && cambiaEj && (
               <BotonRotar key={act.sesionId} sesionId={act.sesionId} pacienteId={act.paciente.id} citaId={act.citaId}

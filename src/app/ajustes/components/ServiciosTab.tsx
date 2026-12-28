@@ -331,7 +331,7 @@ export default function ServiciosTab() {
   )
 }
 
-const COLS_SERV = '6px minmax(240px,1fr) 230px 150px 28px 28px'
+const COLS_SERV = '6px minmax(240px,380px) 200px 140px 28px 28px'
 
 /** La descripción de un servicio, editable en su sitio: se guarda al salir del campo. */
 function DescServicio({ valor, onGuardar }: { valor: string, onGuardar: (v: string) => void }) {

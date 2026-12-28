@@ -4,6 +4,7 @@ import { Ic } from '@/lib/icons'
 import { supabase } from '@/lib/supabase'
 import { ESCALAS_BANDA, ESFUERZOS, COLOR_BANDA, leerAjustesMedida, type MaterialRes, type NivelMaterial } from '@/lib/medida'
 import { CabezaGrupo, Tabla, SiNo, NombreDesc } from './Piezas'
+import { PREGUNTAS_SESION, CLAVE_PERCEPCION, leerPercepcion } from '@/lib/percepcion'
 
 // ---------------------------------------------------------------------------
 // MATERIAL (antes «Sala»; Manu, 28 dic): el material de resistencia del centro —gomas,
@@ -122,6 +123,8 @@ export default function MedidasTab({ ajustes, set }: { ajustes: Record<string, s
 export function EsfuerzoSala({ ajustes, set }: { ajustes: Record<string, string>, set: (k: string, v: string) => void }) {
   const { esfuerzo } = leerAjustesMedida(ajustes)
   const togEsf = (id: string) => set('medida_esfuerzo', JSON.stringify(esfuerzo.includes(id) ? esfuerzo.filter(x => x !== id) : [...esfuerzo, id]))
+  const per = leerPercepcion(ajustes)
+  const ponPer = (id: string, p: { taller?: boolean, app?: boolean }) => set(CLAVE_PERCEPCION, JSON.stringify({ ...per, [id]: { ...(per[id] || {}), ...p } }))
   return (
     <div className="card">
       <div className="card-title"><span className="ct-l"><Ic name="pacientes"/> Percepción del cliente</span></div>
@@ -133,6 +136,18 @@ export function EsfuerzoSala({ ajustes, set }: { ajustes: Record<string, string>
           <SiNo v={esfuerzo.includes(x.id)} on={v => { if (v !== esfuerzo.includes(x.id)) togEsf(x.id) }}/>
         </Fragment>))}
       </Tabla>
+      <div style={{ height: 16 }}/>
+      <CabezaGrupo t="Al acabar la sesión" ayuda="Cómo ha sentido la sesión entera. En el taller sale debajo de «Sesión de hoy»; en la app, al terminar (lo podrá encender o apagar el cliente)."/>
+      <Tabla cols={'6px minmax(220px,300px) 150px 150px'} cabeceras={['Qué', 'En el taller', 'En la app']} ancho={600}>
+        {PREGUNTAS_SESION.map(x => { const c = per[x.id] || {}
+          return (<Fragment key={x.id}>
+            <span style={{ alignSelf: 'stretch', background: '#5A969E', borderRadius: 3 }}/>
+            <NombreDesc nombre={x.nombre} desc={x.ayuda}/>
+            <SiNo v={!!c.taller} on={v => ponPer(x.id, { taller: v })}/>
+            <SiNo v={!!c.app} on={v => ponPer(x.id, { app: v })}/>
+          </Fragment>) })}
+      </Tabla>
+      <div style={{ fontSize: 11.5, color: 'var(--grl)', marginTop: 8 }}>El esfuerzo de la sesión por los minutos que dura da la carga de la sesión, para ver cómo va la carga semana a semana.</div>
     </div>
   )
 }

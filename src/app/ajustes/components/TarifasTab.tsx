@@ -22,7 +22,7 @@ const TIPOS: { id: string, t: string, ayuda: string, unidad: string, ej: string 
   { id: 'fijo', t: 'Importe fijo', ayuda: 'Unos euros menos cada mes.', unidad: '€ menos', ej: '8' },
   { id: 'precio', t: 'Precio pactado', ayuda: 'Paga una cantidad cerrada y punto: evita los céntimos (en vez de un 12 % que deja 55,44 €, paga 55 €).', unidad: '€', ej: '55' },
 ]
-const COLS = '6px minmax(240px,1fr) 160px 28px'
+const COLS = '6px minmax(240px,380px) 150px 28px'
 
 export default function TarifasTab({ ajustes, set }: any) {
   const leer = <T,>(clave: string, porDefecto: T[]): T[] => {
