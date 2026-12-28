@@ -464,8 +464,8 @@ export default function TornoPage() {
                 ))}
                   <div style={{ borderTop: '1px solid var(--bl)', margin: '4px 0' }}/>
                   <div className="t-menu-it" onClick={() => { setMenu(false); router.push('/torno/montaje') }}>
-                    <div style={{ fontSize: 12.5 }}>Orden y montaje</div>
-                    <div style={{ fontSize: 10.5, color: 'var(--grl)', marginTop: 1 }}>Lo de partida de las sesiones automáticas</div>
+                    <div style={{ fontSize: 12.5 }}>Ajustes de las sesiones</div>
+                    <div style={{ fontSize: 10.5, color: 'var(--grl)', marginTop: 1 }}>Orden y montaje de las automáticas, y aviso de sesiones muy largas</div>
                   </div>
                   <div className="t-menu-it" onClick={() => { setMenu(false); router.push('/torno/retos') }}>
                     <div style={{ fontSize: 12.5 }}>Retos de la app</div>

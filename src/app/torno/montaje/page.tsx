@@ -12,10 +12,18 @@ export default function MontajeTorno() {
   const router = useRouter()
   const [cfg, setCfg] = useState<ConfigTrabajo | null>(null)
   const [msg, setMsg] = useState('')
+  const [aviso, setAviso] = useState('90')
   useEffect(() => {
     supabase.from('ajustes').select('clave,valor').eq('clave', CLAVE_AJUSTE).maybeSingle()
       .then(({ data }) => setCfg(leerConfigTrabajo(data ? { [CLAVE_AJUSTE]: (data as any).valor || '' } : {})))
+    supabase.from('ajustes').select('valor').eq('clave', 'sesion_aviso_dias').maybeSingle().then(({ data }) => { if ((data as any)?.valor) setAviso((data as any).valor) })
   }, [])
+  // SESIONES MUY LARGAS (lib/sesionViva): antes en Ajustes (Manu, 28 dic). Se guarda al salir del campo.
+  async function guardarAviso() {
+    const n = Math.max(7, parseInt(aviso) || 90); setAviso(String(n)); setMsg('Guardando…')
+    const { error } = await supabase.from('ajustes').upsert({ clave: 'sesion_aviso_dias', valor: String(n) }, { onConflict: 'clave' })
+    setMsg(error ? 'No se ha podido guardar: ' + error.message : '✓ Guardado')
+  }
   async function poner(c: ConfigTrabajo) {
     setCfg(c); setMsg('Guardando…')
     const { data } = await supabase.from('ajustes').select('valor').eq('clave', CLAVE_AJUSTE).maybeSingle()
@@ -31,6 +39,14 @@ export default function MontajeTorno() {
         <span style={{ fontSize: 12, color: 'var(--gr)' }}>{msg}</span>
       </div>
       {cfg ? <OrdenMontaje cfg={cfg} poner={poner}/> : <div style={{ color: 'var(--gr)' }}>Cargando…</div>}
+      <div className="card" style={{ marginTop: 14 }}>
+        <div className="card-title"><span className="ct-l">Sesiones muy largas</span></div>
+        <div className="field">
+          <label>Avisar cuando una sesión lleve activa (días)</label>
+          <input className="input" type="number" min={7} value={aviso} onChange={e => setAviso(e.target.value)} onBlur={guardarAviso} style={{ maxWidth: 140 }}/>
+          <div style={{ fontSize: 11.5, color: 'var(--grl)', marginTop: 3, lineHeight: 1.45 }}>En la ficha, en Entreno, la sesión sale con «⏱ N días» para que te acuerdes de cambiarla. Solo avisa: finalizarla lo decides tú.</div>
+        </div>
+      </div>
     </div>
   )
 }

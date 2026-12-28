@@ -91,16 +91,6 @@ export default function EntrenadorTab({ ajustes, set }: { ajustes: Record<string
       <Alcance k={sub}/>
       <div style={{ display: 'grid', gap: 14 }}>
       {sub === 'metodos' && <MetodosCard ajustes={ajustes} set={set}/>}
-      {/* SESIONES MUY LARGAS (lib/sesionViva): antes estaba en Recuperaciones (Manu, 28 dic). */}
-      {sub === 'metodos' && (
-        <div className="card">
-          <div className="card-title"><span className="ct-l"><Ic name="reloj"/> Sesiones muy largas</span></div>
-          <div className="field">
-            <label>Avisar cuando una sesión lleve activa (días)</label>
-            <input className="input" type="number" min={7} value={ajustes.sesion_aviso_dias || '90'} onChange={e => set('sesion_aviso_dias', e.target.value)} style={{ maxWidth: 140 }}/>
-            <div style={{ fontSize: 11.5, color: 'var(--grl)', marginTop: 3, lineHeight: 1.45 }}>En la ficha, en Entreno, la sesión sale con «⏱ N días» para que te acuerdes de cambiarla. Solo avisa: finalizarla lo decides tú.</div>
-          </div>
-        </div>)}
       {sub === 'percepcion' && <EsfuerzoSala ajustes={ajustes} set={set}/>}
       {sub === 'intensidades' && <a href="/entrenamiento/revisar-medida" className="card" style={{ display: 'flex', alignItems: 'center', gap: 8, textDecoration: 'none', color: 'var(--n)', fontSize: 13 }}>
         <Ic name="lista" size={14}/> <span style={{ flex: 1 }}><b>Revisar cómo se mide cada ejercicio</b> · los que se apuntan al revés de como están marcados</span> ›</a>}
