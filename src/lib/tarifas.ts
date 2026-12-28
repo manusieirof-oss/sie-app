@@ -13,7 +13,7 @@ import { supabase } from './supabase'
 // solo estuvieran en la pantalla, se verían allí pero no en el modal de cobro
 // hasta que alguien pulsara Guardar. Que es exactamente lo que pasaba.
 
-export type Descuento = { nombre: string, tipo: string, valor: number }
+export type Descuento = { nombre: string, tipo: string, valor: number, /** Para quién es (Ajustes › Descuentos). */ desc?: string }
 
 export const DESCUENTOS_POR_DEFECTO: Descuento[] = []
 
