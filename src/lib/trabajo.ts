@@ -61,6 +61,8 @@ export interface ConfigTrabajo {
   contarDescanso: boolean
   /** Ya no se usa: el unilateral cuenta SIEMPRE doble en el tiempo (lib/trabajo, factorLado). */
   unilateralDoble?: boolean
+  /** Ejecuciones de serie quitadas a propósito (para no volver a añadirlas). */
+  quitadas?: string[]
   /** Descripción editable de cada lado (Bilateral, Unilateral, Alterno). */
   ladosDesc?: Record<string, string>
   /** Qué va al principio, en el centro y al final de una sesión montada sola. */
@@ -132,6 +134,9 @@ export const CONFIG_DEFECTO: ConfigTrabajo = {
   ejecuciones: [
     { id: 'conc', nombre: 'Concéntrico', grupo: 'fuerza', segRep: 2 },
     { id: 'exc', nombre: 'Excéntrico', grupo: 'fuerza', segRep: 4 },
+    // Más hincapié en la bajada (Manu, 28 dic). Con el concéntrico (2 s) la repetición queda en 8 s:
+    // el tope a partir del cual la bibliografía ve que se pierde estímulo (8-10 s).
+    { id: 'excl', nombre: 'Excéntrico lento', grupo: 'fuerza', segRep: 6 },
     { id: 'iso', nombre: 'Isométrico', grupo: 'fuerza', segRep: null },
     { id: 'expl', nombre: 'Explosivo', grupo: 'fuerza', segRep: 1 },
     { id: 'plio', nombre: 'Pliométrico', grupo: 'fuerza', segRep: 0.5 },
@@ -150,6 +155,8 @@ const clonar = <T,>(x: T): T => JSON.parse(JSON.stringify(x))
 export const CLAVE_AJUSTE = 'trabajo_config'
 
 /** Lo guardado en ajustes, completado con los valores de partida si falta algo. */
+/** Ejecuciones añadidas de serie después de que el centro guardara las suyas. */
+const NUEVAS_EJE = ['excl']
 export function leerConfigTrabajo(ajustes: Record<string, string> | null | undefined): ConfigTrabajo {
   let g: any = null
   try { g = ajustes?.[CLAVE_AJUSTE] ? JSON.parse(ajustes[CLAVE_AJUSTE]) : null } catch { g = null }
@@ -158,7 +165,10 @@ export function leerConfigTrabajo(ajustes: Record<string, string> | null | undef
     ...clonar(CONFIG_DEFECTO),
     ...g,
     intensidades: Array.isArray(g.intensidades) ? g.intensidades : clonar(CONFIG_DEFECTO.intensidades),
-    ejecuciones: Array.isArray(g.ejecuciones) ? g.ejecuciones : clonar(CONFIG_DEFECTO.ejecuciones),
+    // Las ejecuciones nuevas de serie se añaden a lo guardado (salvo que se quitaran a propósito).
+    ejecuciones: Array.isArray(g.ejecuciones)
+      ? [...g.ejecuciones, ...CONFIG_DEFECTO.ejecuciones.filter(e => NUEVAS_EJE.includes(e.id) && !g.ejecuciones.some((x: any) => x.id === e.id) && !(g.quitadas || []).includes(e.id))]
+      : clonar(CONFIG_DEFECTO.ejecuciones),
     orden: { ...clonar(ORDEN_DEFECTO), ...(g.orden || {}) },
   }
 }
@@ -258,6 +268,7 @@ export const DESC_INTENSIDAD: Record<string, string> = {
 
 export const DESC_EJECUCION: Record<string, string> = {
   conc: 'La fase en la que el músculo se acorta venciendo la carga (subir).',
+  excl: 'Bajada lenta y controlada, unos 6 s, para hacer hincapié en la fase excéntrica (control, tendones, técnica). Con la subida normal la repetición dura unos 8 s: más lento ya no suma estímulo de fuerza.',
   exc: 'La fase en la que el músculo se alarga frenando la carga (bajar), controlada. Entre 2 y 4 s da la misma hipertrofia; más lenta (4-6 s) puede dar algo más de fuerza en entrenados y se usa en tendones, pero por encima de 8-10 s por repetición se pierde estímulo.',
   iso: 'Mantener la posición sin moverse: se mide por tiempo.',
   expl: 'Lo más rápido posible en la fase de empuje, con control al volver.',

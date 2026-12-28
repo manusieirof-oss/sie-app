@@ -210,7 +210,7 @@ export default function EntrenadorTab({ ajustes, set }: { ajustes: Record<string
                 </span>
                 <input type="color" value={x.color || COLOR_EJE[g]} onChange={e => updEje(x.id, { color: e.target.value })} style={{ width: 34, height: 28, border: 'none', background: 'none', padding: 0 }}/>
                 <button className="btn btn-t btn-sm" title="Quitar" style={{ padding: '4px 7px' }}
-                  onClick={() => { if (confirm(`¿Quitar «${x.nombre}»?`)) poner({ ...cfg, ejecuciones: cfg.ejecuciones.filter(y => y.id !== x.id) }) }}><Ic name="cerrar" size={11}/></button>
+                  onClick={() => { if (confirm(`¿Quitar «${x.nombre}»?`)) poner({ ...cfg, ejecuciones: cfg.ejecuciones.filter(y => y.id !== x.id), quitadas: [...(cfg.quitadas || []), x.id] }) }}><Ic name="cerrar" size={11}/></button>
                 {descAbierta === 'e' + x.id && <DescAbierta valor={x.desc ?? DESC_EJECUCION[x.id] ?? ''} onDesc={v => updEje(x.id, { desc: v })}
                   onPartida={DESC_EJECUCION[x.id] ? () => updEje(x.id, { desc: undefined }) : undefined}/>}
               </Fragment>))}
