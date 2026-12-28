@@ -271,7 +271,7 @@ export default function ServiciosTab() {
                   <div style={{ width: 10, height: 10, borderRadius: '50%', background: b.activo ? 'var(--g)' : 'var(--grl)', flexShrink: 0 }} />
                   <div style={{ flex: 1, cursor: 'pointer' }} onClick={() => iniciarEdicion(b)}>
                     <div style={{ fontSize: 11, fontWeight: 400, color: 'var(--n)' }}>{b.nombre}{!b.activo && ' (inactivo)'}</div>
-                    <div style={{ fontSize: 9, color: 'var(--grl)' }}>{b.descripcion}{b.descripcion && ' · '}{textoModalidad(b)}</div>
+                    <div style={{ fontSize: 9, color: 'var(--grl)' }}>{(() => { const t = textoModalidad(b), d = String(b.descripcion || '').trim(); return !d || d === t || t.startsWith(d) ? t : `${d} · ${t}` })()}</div>
                   </div>
                   <button onClick={() => iniciarEdicion(b)} style={{ color: 'var(--grl)', background: 'none', border: 'none', cursor: 'pointer', display: 'inline-flex' }}><Ic name="editar" size={13}/></button>
                   <button onClick={() => toggleActivo(b)} style={{ color: b.activo ? 'var(--red)' : 'var(--g)', background: 'none', border: 'none', cursor: 'pointer', display: 'inline-flex' }}>{b.activo ? <Ic name="papelera" size={13}/> : '↺'}</button>

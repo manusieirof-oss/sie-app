@@ -65,22 +65,44 @@ export default function AjustesPage() {
       if (map.deportes_lista) setDeportesLista(JSON.parse(map.deportes_lista))
       else setDeportesLista(['Fútbol','Pádel','Tenis','Natación','Ciclismo','Running','CrossFit','Yoga','Pilates','Gimnasio','Golf','Baloncesto','Senderismo','Otro'])
     }
+    setFoto(true)
   }
 
   function set(clave: string, valor: string) {
     setAjustes(p => ({ ...p, [clave]: valor }))
   }
 
+  /* LO QUE HAY SIN GUARDAR (Manu, 28 dic). Antes «Guardar» reescribía TODOS los ajustes,
+     también los que no habías tocado: si otra persona cambiaba algo a la vez (u otra
+     pantalla, como los métodos), lo pisaba con lo viejo. Ahora se guarda solo lo que ha
+     cambiado desde que se abrió, y si sales sin guardar te avisa. */
+  const [original, setOriginal] = useState<Record<string, string>>({})
+  const datosActuales = (): Record<string, string> => ({
+    ...ajustes,
+    como_nos_conocio: JSON.stringify(comoNosConocio),
+    tipos_clase: JSON.stringify(tiposClase),
+    tipos_jornada: JSON.stringify(tiposJornada),
+    tipos_plantilla: JSON.stringify(tiposPlantilla),
+    deportes_lista: JSON.stringify(deportesLista),
+  })
+  const cambiados = (): [string, string][] => {
+    if (!Object.keys(original).length) return []
+    return Object.entries(datosActuales()).map(([k, v]) => [k, String(v ?? '')] as [string, string]).filter(([k, v]) => (original[k] ?? '') !== v)
+  }
+  const nSinGuardar = cambiados().length
+  // Al cargar: lo leído (con las listas ya puestas) es lo guardado.
+  const [foto, setFoto] = useState(false)
+  useEffect(() => { if (foto) { setOriginal(datosActuales()); setFoto(false) } }, [foto])
+  useEffect(() => {
+    if (!nSinGuardar) return
+    const aviso = (e: BeforeUnloadEvent) => { e.preventDefault(); e.returnValue = '' }
+    window.addEventListener('beforeunload', aviso)
+    return () => window.removeEventListener('beforeunload', aviso)
+  }, [nSinGuardar])
+
   async function guardar() {
     setGuardando(true)
-    const datos = {
-      ...ajustes,
-      como_nos_conocio: JSON.stringify(comoNosConocio),
-      tipos_clase: JSON.stringify(tiposClase),
-      tipos_jornada: JSON.stringify(tiposJornada),
-      tipos_plantilla: JSON.stringify(tiposPlantilla),
-      deportes_lista: JSON.stringify(deportesLista),
-    }
+    const datos = Object.fromEntries(cambiados())
     // Decia «Guardado» aunque algun ajuste no entrara (sin conexion, o sin permiso de
     // direccion): al recargar volvia el valor de antes y parecia que se habia borrado.
     const fallos: string[] = []
@@ -89,6 +111,8 @@ export default function AjustesPage() {
       if (error) fallos.push(`${clave}: ${error.message}`)
     }
     setGuardando(false)
+    // Lo que sí ha entrado pasa a ser lo guardado.
+    setOriginal(o => ({ ...o, ...Object.fromEntries(Object.entries(datos).filter(([k]) => !fallos.some(f => f.startsWith(k + ':')))) }))
     if (fallos.length) { alert(`ATENCIÓN: ${fallos.length} ${fallos.length === 1 ? 'ajuste NO se ha guardado' : 'ajustes NO se han guardado'}.\n\n${fallos.slice(0, 6).join('\n')}`); return }
     setGuardado(true)
     setTimeout(() => setGuardado(false), 2000)
@@ -105,8 +129,8 @@ export default function AjustesPage() {
             </button>
           ))}
         </div>
-        {esDireccion && <button className="btn btn-p" onClick={guardar} disabled={guardando}>
-          {guardando?'Guardando…':guardado?'✓ Guardado':<><Ic name="guardar" size={13}/> Guardar cambios</>}
+        {esDireccion && <button className="btn btn-p" onClick={guardar} disabled={guardando || (!nSinGuardar && !guardado)} title={nSinGuardar ? 'Hay cambios sin guardar' : 'No hay nada que guardar'}>
+          {guardando?'Guardando…':guardado?'✓ Guardado':<><Ic name="guardar" size={13}/> {nSinGuardar ? `Guardar ${nSinGuardar} cambio${nSinGuardar === 1 ? '' : 's'}` : 'Guardar cambios'}</>}
         </button>}
       </div>
 

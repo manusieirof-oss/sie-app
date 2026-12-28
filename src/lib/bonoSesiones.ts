@@ -81,7 +81,7 @@ export function textoModalidad(tipo: any): string {
   }
   const n = tipo?.sesiones || tipo?.sesiones_totales || 0
   const cad = tipo?.caduca_meses
-  return `${n} sesiones` + (cad ? ` · caduca a los ${cad} ${cad === 1 ? 'mes' : 'meses'}` : ' · sin caducidad')
+  return `${n} ${n === 1 ? 'sesión' : 'sesiones'}` + (cad ? ` · caduca a los ${cad} ${cad === 1 ? 'mes' : 'meses'}` : ' · sin caducidad')
 }
 
 /**
