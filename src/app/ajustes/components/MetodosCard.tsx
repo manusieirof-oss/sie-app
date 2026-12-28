@@ -4,8 +4,7 @@ import { Ic } from '@/lib/icons'
 import { MODOS_PARTE, TIPOS_TIEMPO } from '@/lib/sesiones'
 import {
   CLAVE_METODOS, CAMPOS_METODO, METODOS_DEFECTO, INFO_DEFECTO, CONOCIDOS, leerMetodos, leerInfo, leerPropios, leerTodoMetodos,
-  textoProgresion, type ValoresMetodo, type MetodoPropio, type Progresion,
-} from '@/lib/metodos'
+  textoProgresion, type ValoresMetodo, type MetodoPropio, type Progresion, olvidarPropios } from '@/lib/metodos'
 
 /**
  * MÉTODOS DE TRABAJO (Manu, 24 dic). Cada método en su tarjeta, con su dibujo (cómo se
@@ -66,7 +65,7 @@ function Valores({ base, v, on }: { base: string, v: ValoresMetodo, on: (k: keyo
 
 export default function MetodosCard({ ajustes, set }: { ajustes: Record<string, string>, set: (k: string, v: string) => void }) {
   const m = leerMetodos(ajustes), info = leerInfo(ajustes), propios = leerPropios(ajustes)
-  const guardar = (cambio: (t: any) => any) => set(CLAVE_METODOS, JSON.stringify(cambio({ ...leerTodoMetodos(ajustes) })))
+  const guardar = (cambio: (t: any) => any) => { olvidarPropios(); return set(CLAVE_METODOS, JSON.stringify(cambio({ ...leerTodoMetodos(ajustes) }))) }
   const ponValor = (modo: string, k: keyof ValoresMetodo, v: string) => guardar(t => ({ ...t, [modo]: { ...m[modo], ...(t[modo] || {}), [k]: k === 'tipo_tiempo' ? v : seg(v) } }))
   const ponInfo = (modo: string, k: 'como' | 'para', v: string) => guardar(t => ({ ...t, _info: { ...(t._info || {}), [modo]: { ...info[modo], ...((t._info || {})[modo] || {}), [k]: v } } }))
   const ponPropios = (l: MetodoPropio[]) => guardar(t => ({ ...t, _propios: l }))

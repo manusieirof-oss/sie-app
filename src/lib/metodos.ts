@@ -14,6 +14,8 @@ export const CLAVE_METODOS = 'metodos_defecto'
 
 /** `grupos`: en superseries, la letra de cada ejercicio en orden ("AABBC"). */
 export type ValoresMetodo = { series?: string, vueltas?: string, transicion?: string, descanso?: string, minutos?: string, tipo_tiempo?: string, grupos?: string, trabajo?: string, pausa?: string, rondas?: string }
+/** Lo mismo y, si se eligió, el método propio (null = quitarlo). */
+export type ValoresMetodoP = ValoresMetodo & { propio?: PropioEnParte | null }
 
 /** Las letras para N ejercicios agrupados de `tam` en `tam`: 5 de 2 en 2 → "AABBC". */
 export function letrasGrupos(n: number, tam: number): string {
@@ -86,13 +88,16 @@ export function valoresDeParte(parte: any): ValoresMetodo {
  * Lo que queda de una parte al aplicarle un modo y unos valores. Devuelve una copia.
  * Las series se ponen a TODOS los ejercicios de la parte: es lo que se cambia aquí.
  */
-export function aplicarMetodo(parte: any, modo: string, v: ValoresMetodo): any {
+export function aplicarMetodo(parte: any, modo: string, v: ValoresMetodoP): any {
   const p = { ...parte, modo }
   ;(['vueltas', 'transicion', 'descanso', 'minutos', 'tipo_tiempo', 'trabajo', 'pausa', 'rondas'] as const).forEach(k => { if (v[k] !== undefined) p[k] = v[k] })
   if (v.series !== undefined && v.series !== '' && modo !== 'circuito') {
     p.ejercicios = (p.ejercicios || []).map((e: any) => ({ ...e, series: v.series }))
   }
   // Superseries: la letra de grupo de cada ejercicio, por orden.
+  // MÉTODO PROPIO: la parte se queda con una copia (nombre, progresión, cómo), para que
+  // borrarlo o cambiarlo en Ajustes no cambie las sesiones ya montadas.
+  if (v.propio !== undefined) { if (v.propio) p.propio = v.propio; else delete p.propio }
   if (modo === 'superserie' && v.grupos) {
     p.ejercicios = (p.ejercicios || []).map((e: any, i: number) => ({ ...e, grupo: v.grupos![i] || v.grupos![v.grupos!.length - 1] || 'A' }))
   }
@@ -172,4 +177,54 @@ export function textoProgresion(p: Progresion, base: string) {
   if (p.ejercicios) t.push(`${sg(p.ejercicios)} ejercicio${Math.abs(p.ejercicios) === 1 ? '' : 's'}`)
   if (p.descanso) t.push(`${sg(p.descanso)} s de descanso`)
   return t.length ? `${t.join(' · ')} ${cada}` : ''
+}
+
+// ---------------------------------------------------------------------------
+// LOS MÉTODOS PROPIOS EN LAS SESIONES (Manu, 28 dic). Se eligen donde se elige el modo
+// (editor de sesiones y lápiz del taller). La parte se recorre con su modo de base y guarda
+// una copia del método: `parte.propio`.
+// ---------------------------------------------------------------------------
+export type PropioEnParte = { id: string, nombre: string, base: string, progresion: Progresion, como: string }
+
+export function propioEnParte(m: MetodoPropio): PropioEnParte {
+  return { id: m.id, nombre: m.nombre, base: m.base, progresion: { ...(m.progresion || {}) }, como: m.como || '' }
+}
+
+let propiosCache: Promise<MetodoPropio[]> | null = null
+/** Los métodos propios de Ajustes → Entrenador. Una vez por visita. */
+export function cargarPropios(): Promise<MetodoPropio[]> {
+  if (!propiosCache) propiosCache = (async () => {
+    const { data, error } = await supabase.from('ajustes').select('clave,valor').eq('clave', CLAVE_METODOS).maybeSingle()
+    if (error) { propiosCache = null; return [] }
+    return leerPropios(data ? { [CLAVE_METODOS]: (data as any).valor || '' } : {})
+  })()
+  return propiosCache
+}
+/** Tras guardar en Ajustes, para que se vuelvan a leer. */
+export function olvidarPropios() { propiosCache = null }
+
+/** Lo que el método propio cambia al elegirlo: su modo de base, sus números y la copia. */
+export function valoresDePropio(m: MetodoPropio): ValoresMetodoP {
+  return { ...(m.valores || {}), propio: propioEnParte(m) }
+}
+
+/**
+ * LA PROGRESIÓN SOBRE LAS CASILLAS DEL TALLER. Pirámide 12-10-8-6, +5 % de carga cada
+ * serie… Solo si las series están todas iguales (recién sacadas del plan, o la última vez
+ * se hizo sin progresión): si ya vienen distintas, es lo que se hizo y manda.
+ * Parte de la PRIMERA serie. Las cargas, redondeadas a 0,5.
+ */
+export function seriesConProgresion(series: any[], prog?: Progresion | null): any[] {
+  if (!prog || !Array.isArray(series) || series.length < 2 || (!prog.reps && !prog.carga)) return series
+  const num = (x: any) => Number(String(x ?? '').replace(',', '.'))
+  const iguales = series.every(s => String(s?.reps ?? '') === String(series[0]?.reps ?? '') && String(s?.peso ?? '') === String(series[0]?.peso ?? ''))
+  if (!iguales) return series
+  const r0 = num(series[0]?.reps), p0 = num(series[0]?.peso)
+  return series.map((s, k) => {
+    if (k === 0) return s
+    const out = { ...s }
+    if (prog.reps && r0 > 0) out.reps = String(Math.max(1, Math.round(r0 + prog.reps * k)))
+    if (prog.carga && p0 > 0) out.peso = String(Math.max(0, Math.round(p0 * (1 + prog.carga * k / 100) * 2) / 2)).replace('.', ',')
+    return out
+  })
 }

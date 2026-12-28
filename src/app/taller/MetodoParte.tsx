@@ -1,10 +1,10 @@
 'use client'
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Ic } from '@/lib/icons'
 import Flotante from './Flotante'
 import { MODOS_PARTE, modoParte } from '@/lib/sesiones'
 import { textoDescanso } from '@/lib/capacidades'
-import { CAMPOS_METODO, valoresDeParte, letrasGrupos, type ValoresMetodo } from '@/lib/metodos'
+import { CAMPOS_METODO, valoresDeParte, letrasGrupos, cargarPropios, propioEnParte, textoProgresion, type ValoresMetodo, type ValoresMetodoP, type MetodoPropio, type PropioEnParte } from '@/lib/metodos'
 
 // ---------------------------------------------------------------------------
 // EL MÉTODO DE UNA PARTE, SOBRE SU FRANJA
@@ -34,7 +34,7 @@ export default function MetodoParte({ parte, puede, defectos, onAplicar, soloHoy
   /** Nivel 2: solo se cambia la clase de hoy, sin «Para siempre». */
   soloHoy?: boolean
   defectos: Record<string, ValoresMetodo>
-  onAplicar: (modo: string, v: ValoresMetodo, alcance: 'hoy' | 'siempre') => Promise<void> | void
+  onAplicar: (modo: string, v: ValoresMetodoP, alcance: 'hoy' | 'siempre') => Promise<void> | void
 }) {
   const ancla = useRef<HTMLSpanElement>(null)
   const [abierto, setAbierto] = useState(false)
@@ -43,6 +43,10 @@ export default function MetodoParte({ parte, puede, defectos, onAplicar, soloHoy
   const [modo, setModo] = useState<string>(modo0)
   const [v, setV] = useState<ValoresMetodo>(actuales)
   const [guardando, setGuardando] = useState(false)
+  // LOS MÉTODOS PROPIOS (Ajustes → Entrenador): se eligen aquí igual que los de base.
+  const [propios, setPropios] = useState<MetodoPropio[]>([])
+  const [propio, setPropio] = useState<PropioEnParte | null>(parte?.propio || null)
+  useEffect(() => { cargarPropios().then(setPropios).catch(() => {}) }, [])
   /* SUPERSERIES: de cuántos en cuántos van los ejercicios, por orden (2 = parejas A A B B,
      3 = tríos…). Sale de cómo están agrupados ahora; si no lo están, por parejas. */
   const nEj = (parte?.ejercicios || []).length
@@ -56,10 +60,14 @@ export default function MetodoParte({ parte, puede, defectos, onAplicar, soloHoy
   const abrir = (e: React.MouseEvent) => {
     e.stopPropagation()
     if (!puede) return
-    setModo(modo0); setV(valoresDeParte(parte)); setTamGrupo(tamActual()); setAbierto(a => !a)
+    setModo(modo0); setV(valoresDeParte(parte)); setPropio(parte?.propio || null); setTamGrupo(tamActual()); setAbierto(a => !a)
+  }
+  const elegirPropio = (m: MetodoPropio) => {
+    setModo(m.base); setPropio(propioEnParte(m))
+    setV({ ...valoresDeParte(parte), ...Object.fromEntries(Object.entries(m.valores || {}).filter(([, x]) => x !== '' && x != null)) })
   }
   const cambiarModo = (m: string) => {
-    setModo(m)
+    setModo(m); setPropio(null)
     // Al suyo, con lo que traía; a otro, con los de partida de Ajustes (lo que haya
     // en blanco en los de partida se queda como estaba).
     if (m === modo0) setV(valoresDeParte(parte))
@@ -73,10 +81,11 @@ export default function MetodoParte({ parte, puede, defectos, onAplicar, soloHoy
     setGuardando(true)
     // Solo los campos de ESE modo: lo demás no se toca.
     const campos = CAMPOS_METODO[modo] || []
-    const out: ValoresMetodo = {}
+    const out: ValoresMetodoP = {}
     campos.forEach(c => { out[c.k] = v[c.k] ?? '' })
     if (modo === 'tiempo') out.tipo_tiempo = v.tipo_tiempo || 'emom'
     if (modo === 'superserie') out.grupos = letrasGrupos(nEj, tamGrupo)
+    out.propio = propio
     await onAplicar(modo, out, alcance)
     setGuardando(false); setAbierto(false)
   }
@@ -92,7 +101,8 @@ export default function MetodoParte({ parte, puede, defectos, onAplicar, soloHoy
   return (
     <>
       <span style={{ fontSize: 13, color: 'var(--gr)' }}>
-        {md0.nombre}
+        <span title={parte?.propio?.como || ''}>{parte?.propio?.nombre || md0.nombre}</span>
+        {parte?.propio && textoProgresion(parte.propio.progresion || {}, parte.propio.base) && <span> · {textoProgresion(parte.propio.progresion || {}, parte.propio.base)}</span>}
         {numeros.map(c => <span key={c.k}> · <b style={{ color: 'var(--n)', fontWeight: 500 }}>{actuales[c.k]} {c.nombre.toLowerCase()}</b></span>)}
         {pausas.map(c => <span key={c.k}> · <b style={{ color: 'var(--n)', fontWeight: 500 }}>{textoDescanso(actuales[c.k] || '')}</b> {c.nombre.toLowerCase()}</span>)}
         {hayPausas && pausas.length === 0 && <span> · sin pausas</span>}
@@ -110,14 +120,27 @@ export default function MetodoParte({ parte, puede, defectos, onAplicar, soloHoy
         <div onClick={e => e.stopPropagation()}>
           <div style={{ fontSize: 10, fontWeight: 600, color: 'var(--grl)', textTransform: 'uppercase', letterSpacing: .4, marginBottom: 6 }}>Método</div>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 5, marginBottom: 10 }}>
-            {MODOS_PARTE.map(m => (
+            {MODOS_PARTE.map(m => { const on = !propio && modo === m.id; return (
               <button key={m.id} onClick={() => cambiarModo(m.id)} title={m.ayuda}
-                style={{ ...chip, cursor: 'pointer', border: `1.5px solid ${modo === m.id ? 'var(--gd)' : 'var(--bd)'}`,
-                  background: modo === m.id ? 'var(--gl)' : 'var(--w)', color: modo === m.id ? 'var(--gd)' : 'var(--gr)', fontWeight: modo === m.id ? 600 : 400 }}>
+                style={{ ...chip, cursor: 'pointer', border: `1.5px solid ${on ? 'var(--gd)' : 'var(--bd)'}`,
+                  background: on ? 'var(--gl)' : 'var(--w)', color: on ? 'var(--gd)' : 'var(--gr)', fontWeight: on ? 600 : 400 }}>
                 <Ic name={m.icono} size={12}/> {m.nombre}
               </button>
-            ))}
+            ) })}
           </div>
+          {propios.length > 0 && (<>
+            <div style={{ fontSize: 10, fontWeight: 600, color: 'var(--grl)', textTransform: 'uppercase', letterSpacing: .4, marginBottom: 6 }}>Métodos del centro</div>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 5, marginBottom: 10 }}>
+              {propios.map(m => { const on = propio?.id === m.id; return (
+                <button key={m.id} onClick={() => elegirPropio(m)} title={[m.como, textoProgresion(m.progresion || {}, m.base)].filter(Boolean).join(' · ')}
+                  style={{ ...chip, cursor: 'pointer', border: `1.5px solid ${on ? 'var(--gd)' : 'var(--bd)'}`,
+                    background: on ? 'var(--gl)' : 'var(--w)', color: on ? 'var(--gd)' : 'var(--gr)', fontWeight: on ? 600 : 400 }}>
+                  {m.nombre}
+                </button>
+              ) })}
+            </div>
+            {propio && <div style={{ fontSize: 11.5, color: 'var(--gr)', marginBottom: 8 }}>{propio.como}{textoProgresion(propio.progresion || {}, propio.base) ? ` · ${textoProgresion(propio.progresion || {}, propio.base)}` : ''}</div>}
+          </>)}
           {(CAMPOS_METODO[modo] || []).map(c => (
             <div key={c.k} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '5px 0', borderTop: '1px solid var(--bl)' }}>
               <span style={{ flex: 1, fontSize: 12.5, color: 'var(--n)' }}>{c.nombre}</span>

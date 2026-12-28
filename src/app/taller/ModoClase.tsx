@@ -3,7 +3,7 @@ import ChipPulso, { NombrePulso } from '@/components/ChipPulso'
 import { catalogoEjercicios } from '@/lib/catalogoEjercicios'
 import CaraPaciente from '@/components/CaraPaciente'
 import MetodoParte from './MetodoParte'
-import { cargarMetodos, aplicarMetodo, METODOS_DEFECTO, type ValoresMetodo } from '@/lib/metodos'
+import { cargarMetodos, aplicarMetodo, METODOS_DEFECTO, seriesConProgresion, type ValoresMetodo, type ValoresMetodoP } from '@/lib/metodos'
 import { pulsoActivo, hayPulso } from '@/lib/pulsoVivo'
 import { apuntarHistorial } from '@/lib/sesionViva'
 import { avisosDeCondiciones } from '@/lib/avisosZona'
@@ -1009,7 +1009,7 @@ export default function ModoClase({ solo }: { solo?: SoloTaller } = {}) {
    * de su cita (lib/ajustesCita, `partes`): el plan no se toca. «Para siempre» cambia su
    * sesión y quita el ajuste de hoy de esa parte, para que no tape el cambio.
    */
-  async function aplicarMetodoParte(pid: string, pi: number, modo: string, v: ValoresMetodo, alcance: 'hoy' | 'siempre') {
+  async function aplicarMetodoParte(pid: string, pi: number, modo: string, v: ValoresMetodoP, alcance: 'hoy' | 'siempre') {
     avisarGuia('metodo')
     const item = seleccion.find((x:any) => x.paciente.id === pid)
     if (!item?.sesionId) return
@@ -1017,14 +1017,14 @@ export default function ModoClase({ solo }: { solo?: SoloTaller } = {}) {
        última vez que lo hizo (para no volver al plan si se quitaron en la sala), así que
        cambiar aquí de 1 a 4 no se notaba. Tras aplicar, esa parte queda con las nuevas. */
     const nNuevas = parseInt(modo === 'circuito' ? (v.vueltas || '') : (v.series || '')) || 0
-    const conSeries = (datos: any[]) => !nNuevas ? datos : datos.map((e: any) => {
+    const conSeries = (datos: any[]) => !nNuevas && !v.propio?.progresion ? datos : datos.map((e: any) => {
       if (String(e.pos || '').split('.')[0] !== String(pi)) return e
       const molde = e.series?.[e.series.length - 1] || { peso: '', reps: '', segundos: '' }
-      const series = e.series.length >= nNuevas ? e.series.slice(0, nNuevas)
+      const series = !nNuevas ? e.series : e.series.length >= nNuevas ? e.series.slice(0, nNuevas)
         : [...e.series, ...Array.from({ length: nNuevas - e.series.length }, () => ({ ...molde }))]
-      return { ...e, series }
+      return { ...e, series: v.propio?.progresion ? seriesConProgresion(series, v.propio.progresion) : series }
     })
-    const ajustarSeries = () => { if (nNuevas) setSeleccion(prev => prev.map((x:any) => x.paciente.id !== pid ? x : { ...x, datos: conSeries(x.datos || []) })) }
+    const ajustarSeries = () => { if (nNuevas || v.propio?.progresion) setSeleccion(prev => prev.map((x:any) => x.paciente.id !== pid ? x : { ...x, datos: conSeries(x.datos || []) })) }
     const fechaC = item.fechaClase || fecha
     const { data: c } = item.citaId ? await supabase.from('citas').select('ajustes').eq('id', item.citaId).maybeSingle() : { data: null as any }
     const aj: any = c?.ajustes ? { v: 1, ejercicios: {}, ...c.ajustes } : { v: 1, ejercicios: {} }
@@ -1530,6 +1530,9 @@ export default function ModoClase({ solo }: { solo?: SoloTaller } = {}) {
               e.hoy = hoy
             }
           }
+          // MÉTODO PROPIO CON PROGRESIÓN (pirámide, +carga…): cada serie con lo suyo.
+          // No toca lo que ya se apuntó hoy.
+          if (e.parteObj?.propio?.progresion && !(e.hoy && Object.keys(e.hoy).length)) e.series = seriesConProgresion(e.series, e.parteObj.propio.progresion)
           const c = cursoMap[e.ejercicio_id + '|' + partePos(e)] || cursoMap[e.ejercicio_id + '|']
           if (c) {
             if (Array.isArray(c.series)) {

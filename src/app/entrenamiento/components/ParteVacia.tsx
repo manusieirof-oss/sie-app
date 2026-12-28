@@ -22,6 +22,7 @@ import { objetivosDeEjercicio, cruceObjetivo } from '@/lib/ejercicioObjetivos'
 import { camposSerie, ajustesMedida, COLOR_BANDA, partesMedida, idMedida } from '@/lib/medida'
 import CapaBiblioteca from './CapaBiblioteca'
 import ParteEjercicios from './ParteEjercicios'
+import { usePropios, opcionesMetodo } from '@/lib/usePropios'
 import { ChipMenu } from './ModalEditarSesion'
 
 // Trozo de pantalla sacado de ModalEditarSesion.tsx tal cual (misma logica, mismos datos):
@@ -29,15 +30,11 @@ import { ChipMenu } from './ModalEditarSesion'
 // por props desde alli.
 export default function ParteVacia(p: any) {
   const { conLetras, editarParte, formSesion, parte, parteActiva, setFormSesion, setParteActiva } = p
+  const propios = usePropios()
   return (<>{formSesion.partes.length>0 && (parte?.ejercicios||[]).length===0 && (
               <div className="parte-bar">
-                <ChipMenu valor={modoParte(parte?.modo).nombre}
-                  opciones={MODOS_PARTE.map(m=>m.nombre)}
-                  titulo={modoParte(parte?.modo).ayuda}
-                  onElegir={n=>{
-                    const m = MODOS_PARTE.find(x=>x.nombre===n)
-                    if (m) editarParte({modo:m.id})
-                  }}/>
+                <ChipMenu {...(({ valor, opciones, titulo }) => ({ valor, opciones, titulo }))(opcionesMetodo(parte, propios))}
+                  onElegir={n=>{ const c = opcionesMetodo(parte, propios).cambios(n); if (c) editarParte(c) }}/>
 
                 {parte?.modo==='circuito' && (
                   <label className="par-in" title="Cuántas veces se recorre el bloque entero">

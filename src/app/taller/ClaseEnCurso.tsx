@@ -350,7 +350,7 @@ export default function ClaseEnCurso(p: any) {
                 <span style={{fontSize:14,fontWeight:600,color:'var(--n)'}}>{ej.parte}</span>
                 {/* EL MÉTODO, SUS SERIES Y SUS DESCANSOS, sobre la franja y tocables (nivel 2+). */}
                 {ej.parteObj && (ej.pos != null
-                  ? <MetodoParte key={JSON.stringify([ej.parteObj.modo, ej.parteObj.vueltas, ej.parteObj.descanso, ej.parteObj.transicion, ej.parteObj.ejercicios?.[0]?.series])}
+                  ? <MetodoParte key={JSON.stringify([ej.parteObj.modo, ej.parteObj.propio?.id, ej.parteObj.vueltas, ej.parteObj.descanso, ej.parteObj.transicion, ej.parteObj.ejercicios?.[0]?.series])}
                       parte={ej.parteObj} puede={cambiaEj} soloHoy={!editaPlan} defectos={metodos}
                       onAplicar={(m, v, alc) => aplicarMetodoParte(act.paciente.id, Number(String(ej.pos).split('.')[0]), m, v, alc)}/>
                   : <span style={{fontSize:12.5,color:'var(--gd)',display:'inline-flex',alignItems:'center',gap:5}}>

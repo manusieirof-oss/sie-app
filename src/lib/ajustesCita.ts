@@ -49,7 +49,7 @@ export type AjusteEj = Partial<Record<CampoAjustable, string>> & { nombre?: stri
  * EL MÉTODO DE UNA PARTE ESE DÍA (desde la franja de la parte en el taller): el modo,
  * vueltas, pausas y las series de todos sus ejercicios. Va por número de parte.
  */
-export type AjusteParte = { modo?: string, vueltas?: string, transicion?: string, descanso?: string, minutos?: string, tipo_tiempo?: string, series?: string, grupos?: string, nombre?: string }
+export type AjusteParte = { modo?: string, vueltas?: string, transicion?: string, descanso?: string, minutos?: string, tipo_tiempo?: string, series?: string, grupos?: string, nombre?: string, propio?: any }
 /**
  * `extras`: ejercicios AÑADIDOS solo ese día al final de una parte (la sesión se quedaba
  * corta). Van por número de parte y ya con sus series y reps: el plan no se toca.
@@ -79,7 +79,7 @@ export function aplicarAjustes(sesion: any, ajustes?: AjustesCita | null): any {
   const partes = (sesion.partes || []).map((p0: any, pi: number) => {
     // Primero el método de la parte ese día; luego, encima, lo de cada ejercicio.
     const ap = ajustes!.partes?.[String(pi)]
-    const p = ap ? { ...p0,
+    const p = ap ? { ...(ap.propio === undefined ? p0 : ap.propio ? { ...p0, propio: ap.propio } : (({ propio, ...r }: any) => r)(p0)),
       ...Object.fromEntries((['modo', 'vueltas', 'transicion', 'descanso', 'minutos', 'tipo_tiempo'] as const).filter(k => ap[k] !== undefined).map(k => [k, ap[k]])),
       ejercicios: (p0.ejercicios || []).map((e: any, i: number) => ({ ...e,
         // `series_hoy`: el taller respeta este número aunque la última vez hiciera otro.

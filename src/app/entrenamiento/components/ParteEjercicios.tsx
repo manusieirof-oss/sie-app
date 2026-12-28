@@ -23,6 +23,7 @@ import { leerHoja, hojaVacia, objetivosDeHoja, type Hoja } from '@/lib/hoja'
 import { objetivosDeEjercicio, cruceObjetivo } from '@/lib/ejercicioObjetivos'
 import { camposSerie, ajustesMedida, COLOR_BANDA, partesMedida, idMedida } from '@/lib/medida'
 import CapaBiblioteca from './CapaBiblioteca'
+import { usePropios, opcionesMetodo } from '@/lib/usePropios'
 import { ChipMenu, SelectorVariante } from './ModalEditarSesion'
 
 // Trozo de pantalla sacado de ModalEditarSesion.tsx tal cual (misma logica, mismos datos):
@@ -30,6 +31,7 @@ import { ChipMenu, SelectorVariante } from './ModalEditarSesion'
 // por props desde alli.
 export default function ParteEjercicios(p: any) {
   const { arrEj, bandas, catPorId, catalogo, cfgTrabajo, conLetras, contra, editarEjercicio, editarParte, ejsHover, etiquetas, formSesion, fotoDe, medida, modoCita, moverEjercicio, notasAbiertas, objHover, objsAbiertos, objsDeEj, objsSesion, parte, parteActiva, quitarEjercicio, setAbrirBib, setArrEj, setCambiarEj, setFormSesion, setNotasAbiertas, setObjsAbiertos, setParteActiva, setSelBib, setSobreEj, sobreEj, sugeridoDe, variantesDe } = p
+  const propios = usePropios()
   return (<>{(formSesion.partes[parteActiva]?.ejercicios||[]).length===0?(
               <div style={{textAlign:'center',padding:30,color:'var(--gr)',fontSize:13,border:'1.5px dashed var(--bm)',borderRadius:'var(--rl)'}}>
                 Sin ejercicios todavía
@@ -71,8 +73,8 @@ export default function ParteEjercicios(p: any) {
                       {/* EL MÉTODO DE LA PARTE, en la columna del ejercicio. Lo propio de cada
                           modo (grupos de la superserie, minutos del «por tiempo») al lado. */}
                       <div className="ej-nom" style={{paddingLeft:10,display:'flex',alignItems:'center',gap:8,flexWrap:'wrap'}}>
-                        <ChipMenu valor={modoParte(parte?.modo).nombre} opciones={MODOS_PARTE.map(m=>m.nombre)} titulo={modoParte(parte?.modo).ayuda}
-                          onElegir={n=>{ const m = MODOS_PARTE.find(x=>x.nombre===n); if (m) editarParte({modo:m.id}) }}/>
+                        <ChipMenu {...(({ valor, opciones, titulo }) => ({ valor, opciones, titulo }))(opcionesMetodo(parte, propios))}
+                          onElegir={n=>{ const c = opcionesMetodo(parte, propios).cambios(n); if (c) editarParte(c) }}/>
                         {parte?.modo==='superserie' && (
                           <span style={{display:'inline-flex',alignItems:'center',gap:3}} title="Cuántos ejercicios forman cada grupo; con un número, las letras van solas">
                             {([2,3,4,0] as const).map(n=>{

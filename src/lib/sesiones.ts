@@ -64,13 +64,13 @@ export function textoModo(parte: any): string {
 
   if (m.id === 'tiempo') {
     const t = TIPOS_TIEMPO.find(x => x.id === (parte?.tipo_tiempo || 'emom'))
-    trozos.push(t?.nombre || m.nombre)
+    trozos.push(parte?.propio?.nombre || t?.nombre || m.nombre)
     if (parte?.minutos) trozos.push(`${parte.minutos} min`)
     if (parte?.intervalo) trozos.push(`${parte.intervalo}s`)
     return trozos.join(' · ')
   }
 
-  trozos.push(m.nombre)
+  trozos.push(parte?.propio?.nombre || m.nombre)
   if (m.id === 'circuito' && parte?.vueltas) trozos.push(`${parte.vueltas} vueltas`)
   return trozos.join(' · ')
 }
