@@ -69,6 +69,16 @@ export default function ServiciosTab() {
   const [editaCats, setEditaCats] = useState(false)
   const [nuevaCat, setNuevaCat] = useState('')
   const [planes, setPlanes] = useState<Record<string, Plan>>({})
+  /* EL PRECIO SE CAMBIA EN FINANZAS (Manu, 28 dic): por seguridad. Desde aquí, quien tiene
+     Finanzas puede ir directo a Planes; quien no, solo lo ve. */
+  const [veoFinanzas, setVeoFinanzas] = useState(false)
+  useEffect(() => { (async () => {
+    const { data: { user } } = await supabase.auth.getUser()
+    if (!user) return
+    const { data: pf } = await supabase.from('perfiles').select('rol,permisos').eq('user_id', user.id).maybeSingle()
+    const p: any = pf || {}
+    setVeoFinanzas((p.rol === 'admin' && p.permisos?.sin_finanzas !== true) || (p.rol !== 'admin' && p.permisos?.finanzas === true))
+  })() }, [])
 
   useEffect(() => { cargar() }, [])
 
@@ -190,7 +200,7 @@ export default function ServiciosTab() {
         </div>
         <div style={{ fontSize: 12, color: 'var(--gr)', marginBottom: 12, lineHeight: 1.5 }}>
           Lo que vendéis, por grupos. Se usa al asignar un plan o un bono (ficha, alta, valoración), para generar las cuotas y los cobros, y en las facturas.
-          El <b>precio</b> se ve aquí, pero se cambia en Finanzas › Planes.
+          El <b>precio</b> se ve aquí, pero por seguridad se cambia en Finanzas › Planes (solo quien tiene Finanzas).
         </div>
         {grupos.map(({ cat, items }) => (
           <div key={cat} style={{ marginBottom: 16 }}>
@@ -256,8 +266,12 @@ export default function ServiciosTab() {
                     <div style={{ padding: '0 6px', fontSize: 11.5, color: 'var(--gr)', lineHeight: 1.35 }}>{b.descripcion}</div>}
                 </div>
                 <span style={{ fontSize: 12.5, color: 'var(--n)', opacity: b.activo ? 1 : .55 }}>{textoModalidad(b)}</span>
-                <span style={{ fontSize: 13, fontWeight: 600, color: plan ? 'var(--n)' : 'var(--amb)', opacity: b.activo ? 1 : .55 }} title={plan ? 'Se cambia en Finanzas › Planes' : 'Sin precio: ponlo en Finanzas › Planes'}>
-                  {plan ? precioFinalPlan(plan).toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €' : 'sin precio'}</span>
+                <span style={{ display: 'flex', alignItems: 'center', gap: 6, opacity: b.activo ? 1 : .55 }}>
+                  <span style={{ fontSize: 13, fontWeight: 600, color: plan ? 'var(--n)' : 'var(--amb)' }}>
+                    {plan ? precioFinalPlan(plan).toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €' : 'sin precio'}</span>
+                  {veoFinanzas && <button type="button" title="El precio se cambia en Finanzas › Planes" style={{ border: 0, background: 'none', cursor: 'pointer', color: 'var(--gd)', fontSize: 11.5, padding: 0, fontFamily: 'inherit' }}
+                    onClick={() => { if (confirm('El precio se cambia en Finanzas › Planes. ¿Ir allí?')) window.location.href = '/finanzas?tab=planes' }}>cambiar</button>}
+                </span>
                 <button onClick={() => iniciarEdicion(b)} title="Editar" style={{ color: 'var(--grl)', background: 'none', border: 'none', cursor: 'pointer', display: 'inline-flex' }}><Ic name="editar" size={13}/></button>
                 <button onClick={() => toggleActivo(b)} title={b.activo ? 'Desactivar (no se borra)' : 'Volver a activar'} style={{ color: b.activo ? 'var(--red)' : 'var(--g)', background: 'none', border: 'none', cursor: 'pointer', display: 'inline-flex' }}>{b.activo ? <Ic name="papelera" size={13}/> : '↺'}</button>
               </Fragment>)

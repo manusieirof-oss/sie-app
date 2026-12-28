@@ -35,6 +35,8 @@ const MESES = ['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto'
 
 export default function FinanzasPage() {
   const [tab, setTab] = useState<'resumen'|'planes'|'gastos'|'ingresos'|'impuestos'|'beneficio'|'rentabilidad'|'prevision'|'simulador'>('resumen')
+  // Desde Ajustes › Servicios («cambiar precio») se llega con ?tab=planes.
+  useEffect(() => { try { const t = new URLSearchParams(window.location.search).get('tab'); if (t === 'planes') setTab('planes') } catch {} }, [])
   // Mes que se está mirando, 'YYYY-MM'. Arranca en el actual.
   const [mesRef, setMesRef] = useState(mesISO)
   const [planes, setPlanes] = useState<any[]>([])
