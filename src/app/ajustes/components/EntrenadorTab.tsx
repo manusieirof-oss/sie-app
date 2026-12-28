@@ -31,14 +31,14 @@ const CAPS_IDS = ['fmax', 'fuerza', 'hiper', 'fres', 'res', 'expl']
 type Sub = 'metodos' | 'intensidades' | 'ejecuciones' | 'tiempo' | 'orden' | 'sala' | 'retos'
 const SUBS: [Sub, string, string][] = [
   ['metodos', 'reloj', 'Métodos'], ['intensidades', 'fuerza', 'Intensidades'],
-  ['ejecuciones', 'regla', 'Ejecución y lado'], ['tiempo', 'reloj', 'Tiempo de trabajo'], ['orden', 'lista', 'Orden y montaje'],
+  ['ejecuciones', 'regla', 'Ejecución y lado'], ['orden', 'lista', 'Orden y montaje'],
   ['sala', 'taller', 'Sala'],
 ]  // Los retos de la app se pasaron al torno (Manu, 28 dic): /torno/retos
 /** A qué afecta cada pestaña. */
 const ALCANCE: Record<Sub, { donde: ('programa' | 'app' | 'sala')[], txt: string }> = {
   metodos: { donde: ['programa', 'app'], txt: 'Los valores, en el editor y el taller; la descripción la ve el cliente en la app.' },
   intensidades: { donde: ['programa', 'app'], txt: 'Repeticiones, tiempo y descanso: el editor, el mapa de calor y la app. La recámara, solo la app.' },
-  ejecuciones: { donde: ['programa'], txt: 'Cómo se hace cada repetición y con qué lado: el tiempo de trabajo y el mapa de calor.' },
+  ejecuciones: { donde: ['programa'], txt: 'Cómo se hace cada repetición, con qué lado y qué se supone si falta algo: el tiempo de trabajo y el mapa de calor.' },
   tiempo: { donde: ['programa'], txt: 'Lo que se supone cuando no está apuntado.' },
   orden: { donde: ['programa'], txt: 'Cómo se montan solas las sesiones (mapa de calor y sesiones automáticas).' },
   sala: { donde: ['sala'], txt: 'Las gomas y el esfuerzo que se pregunta en el taller.' },
@@ -182,7 +182,7 @@ export default function EntrenadorTab({ ajustes, set }: { ajustes: Record<string
           descripción debajo (se abre al tocarla), columnas fijas y cabecera por bloque. */}
       <div className="card">
         <div className="card-title" style={{ justifyContent: 'space-between' }}>
-          <span className="ct-l"><Ic name="regla"/> Ejecución y lado</span>
+          <span className="ct-l"><Ic name="regla"/> Ejecución, lado y tiempo de trabajo</span>
           <button className="btn btn-t btn-sm" onClick={() => { if (confirm('¿Volver a las ejecuciones de partida?')) poner({ ...cfg, ejecuciones: CONFIG_DEFECTO.ejecuciones }) }}>Restaurar</button>
         </div>
         <div style={{ fontSize: 12, color: 'var(--gr)', marginBottom: 12, lineHeight: 1.5 }}>
@@ -236,19 +236,8 @@ export default function EntrenadorTab({ ajustes, set }: { ajustes: Record<string
             </Fragment>))}
           </Tabla>
         </div>
-      </div>
-      </>}
-      {sub === 'tiempo' && <>
-      <div className="card">
-        <div className="card-title" style={{ justifyContent: 'space-between' }}>
-          <span className="ct-l"><Ic name="reloj"/> Tiempo de trabajo</span>
-          <button className="btn btn-t btn-sm" onClick={() => { if (confirm('¿Volver a los valores de partida?')) poner({ ...cfg, aguantaSeg: CONFIG_DEFECTO.aguantaSeg, segRepDefecto: CONFIG_DEFECTO.segRepDefecto, contarDescanso: CONFIG_DEFECTO.contarDescanso }) }}>Restaurar</button>
-        </div>
-        <div style={{ fontSize: 12, color: 'var(--gr)', marginBottom: 12, lineHeight: 1.5 }}>
-          Lo que se usa cuando no está apuntado. Lo calculado con estos valores sale marcado como <b>estimado</b>.
-        </div>
         <div style={{ marginBottom: 16 }}>
-          <CabezaGrupo t="Cómo se calcula" ayuda="Para sumar los minutos de trabajo de una sesión, del mapa de calor y de la semana."/>
+          <CabezaGrupo t="Tiempo de trabajo" ayuda="Cada serie cuenta lo apuntado en el taller: sus segundos, o sus repeticiones × los segundos de su ejecución. Cuando falta algo, se usa esto (y sale como «estimado»)."/>
           <Tabla cols={COLS_TIEMPO} cabeceras={['Qué', 'Valor']} ancho={520}>
             {([
               ['aguanta', '«Aguanta lo que puedas»', 'Ejercicio por tiempo (plancha, isométrico…) sin segundos apuntados en el taller: cada serie cuenta estos segundos, marcado como estimado.', 'seg', cfg.aguantaSeg, (v: number) => poner({ ...cfg, aguantaSeg: v })],
