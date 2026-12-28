@@ -454,7 +454,7 @@ export default function TornoPage() {
                     <div style={{ fontSize: 12.5, color: soloIncompletos ? 'var(--gd)' : 'var(--n)' }}>{soloIncompletos ? '✓ ' : ''}Por completar</div>
                     <div style={{ fontSize: 10.5, color: 'var(--grl)', marginTop: 1 }}>Los que les falta foto, etiquetas, descripción…</div>
                   </div>
-                </>) : CAMINOS.map(c => (
+                </>) : (<>{CAMINOS.map(c => (
                   <div key={c.valor} className="t-menu-it" onClick={() => abrir(c.valor)}>
                     <div style={{ fontSize: 12.5, color: camino === c.valor ? 'var(--gd)' : 'var(--n)' }}>
                       {camino === c.valor ? '✓ ' : ''}{c.nombre}
@@ -462,6 +462,12 @@ export default function TornoPage() {
                     <div style={{ fontSize: 10.5, color: 'var(--grl)', marginTop: 1 }}>{c.ayuda}</div>
                   </div>
                 ))}
+                  <div style={{ borderTop: '1px solid var(--bl)', margin: '4px 0' }}/>
+                  <div className="t-menu-it" onClick={() => { setMenu(false); router.push('/torno/retos') }}>
+                    <div style={{ fontSize: 12.5 }}>Retos de la app</div>
+                    <div style={{ fontSize: 10.5, color: 'var(--grl)', marginTop: 1 }}>Planes de varias semanas que el cliente activa desde su app</div>
+                  </div>
+                </>)}
               </div>
             )}
           </div>

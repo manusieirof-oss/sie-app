@@ -132,13 +132,13 @@ export const CONFIG_DEFECTO: ConfigTrabajo = {
   // Los nombres de fuerza coinciden con REGIMENES (capacidades.ts): es lo que ya llevan
   // los ejercicios de las sesiones en `regimen`.
   ejecuciones: [
-    { id: 'conc', nombre: 'Concéntrico', grupo: 'fuerza', segRep: 2 },
-    { id: 'exc', nombre: 'Excéntrico', grupo: 'fuerza', segRep: 4 },
-    // Más hincapié en la bajada (Manu, 28 dic). Con el concéntrico (2 s) la repetición queda en 8 s:
-    // el tope a partir del cual la bibliografía ve que se pierde estímulo (8-10 s).
-    { id: 'excl', nombre: 'Excéntrico lento', grupo: 'fuerza', segRep: 6 },
+    { id: 'conc', nombre: 'Concéntrico', grupo: 'fuerza', segRep: 3 },
+    { id: 'exc', nombre: 'Excéntrico', grupo: 'fuerza', segRep: 6 },
+    // Más hincapié en la bajada (Manu, 28 dic): 2 s subir + 6 s bajar = 8 s, el tope a partir del
+    // cual la bibliografía ve que se pierde estímulo (8-10 s por repetición).
+    { id: 'excl', nombre: 'Excéntrico lento', grupo: 'fuerza', segRep: 8 },
     { id: 'iso', nombre: 'Isométrico', grupo: 'fuerza', segRep: null },
-    { id: 'expl', nombre: 'Explosivo', grupo: 'fuerza', segRep: 1 },
+    { id: 'expl', nombre: 'Explosivo', grupo: 'fuerza', segRep: 2 },
     { id: 'plio', nombre: 'Pliométrico', grupo: 'fuerza', segRep: 0.5 },
     { id: 'eest', nombre: 'Estático', grupo: 'estiramiento', segRep: null },
     { id: 'efnp', nombre: 'Isométrico (FNP)', grupo: 'estiramiento', segRep: null },
@@ -189,9 +189,16 @@ export function intensidadPorReps(cfg: ConfigTrabajo, reps: number): Intensidad 
 }
 
 /** Segundos que dura una repetición con esas ejecuciones (se suman: son fases). */
+/**
+ * LO QUE DURA UNA REPETICIÓN ENTERA (subir y bajar) con SU ejecución (Manu, 28 dic). Una serie
+ * se hace de una sola forma: antes, si llegaban varias (las que admite el ejercicio), se
+ * sumaban (2 + 4 + 1… s) y una repetición normal salía larguísima. Ahora vale una: la
+ * normal (concéntrico) si está entre ellas, y si no la primera que se mida por repetición.
+ */
 export function segundosPorRep(cfg: ConfigTrabajo, ejecuciones: string[]): number {
-  const s = (ejecuciones || []).map(e => ejecucionDe(cfg, e)?.segRep).filter((x): x is number => typeof x === 'number' && x > 0)
-  return s.length ? s.reduce((a, b) => a + b, 0) : cfg.segRepDefecto
+  const l = (ejecuciones || []).map(e => ejecucionDe(cfg, e)).filter(Boolean) as Ejecucion[]
+  const una = l.find(e => e.id === 'conc' && e.segRep) || l.find(e => typeof e.segRep === 'number' && e.segRep > 0)
+  return una?.segRep || cfg.segRepDefecto
 }
 
 /**
@@ -267,11 +274,11 @@ export const DESC_INTENSIDAD: Record<string, string> = {
 }
 
 export const DESC_EJECUCION: Record<string, string> = {
-  conc: 'La fase en la que el músculo se acorta venciendo la carga (subir).',
-  excl: 'Bajada lenta y controlada, unos 6 s, para hacer hincapié en la fase excéntrica (control, tendones, técnica). Con la subida normal la repetición dura unos 8 s: más lento ya no suma estímulo de fuerza.',
-  exc: 'La fase en la que el músculo se alarga frenando la carga (bajar), controlada. Entre 2 y 4 s da la misma hipertrofia; más lenta (4-6 s) puede dar algo más de fuerza en entrenados y se usa en tendones, pero por encima de 8-10 s por repetición se pierde estímulo.',
+  conc: 'La repetición normal: subir venciendo la carga y bajar controlando (unos 1-2 s cada fase). Los segundos son la repetición entera.',
+  excl: 'Hincapié en la bajada: subir normal (2 s) y bajar muy lento (unos 6 s). Unos 8 s por repetición: más lento ya no suma estímulo de fuerza. Para control, tendones y técnica.',
+  exc: 'Bajada más lenta que la subida: subir 2 s y bajar unos 4 s. Bajar entre 2 y 4 s da la misma hipertrofia; algo más lento puede dar un poco más de fuerza en gente entrenada.',
   iso: 'Mantener la posición sin moverse: se mide por tiempo.',
-  expl: 'Lo más rápido posible en la fase de empuje, con control al volver.',
+  expl: 'Subir lo más rápido posible y bajar controlado (unos 2 s la repetición).',
   plio: 'Rebote: aterrizar y despegar al momento (saltos, botes).',
   eest: 'Mantener el estiramiento quieto, sin rebotes.',
   efnp: 'Contraer-relajar: estira hasta notar tensión 10-30 s; sin moverte, empuja contra la resistencia con el músculo estirado 3-6 s, suave (20-60 % de tu fuerza: más no da más rango); suelta 2-3 s y estira un poco más 10-30 s. 2 a 4 veces. Se mide por el tiempo total.',

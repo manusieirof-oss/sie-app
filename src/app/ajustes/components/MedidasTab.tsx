@@ -1,5 +1,6 @@
 'use client'
-import { useState } from 'react'
+import { Fragment, useState } from 'react'
+import { CabezaGrupo, Tabla, NombreDesc, SiNo } from './Piezas'
 import { Ic } from '@/lib/icons'
 import { ESCALAS_BANDA, ESFUERZOS, COLOR_BANDA, leerAjustesMedida } from '@/lib/medida'
 
@@ -24,66 +25,54 @@ export default function MedidasTab({ ajustes, set }: { ajustes: Record<string, s
   const escalaActual = Object.keys(ESCALAS_BANDA).find(k => JSON.stringify(ESCALAS_BANDA[k]) === JSON.stringify(bandas))
   const togEsf = (id: string) => set('medida_esfuerzo', JSON.stringify(esfuerzo.includes(id) ? esfuerzo.filter(x => x !== id) : [...esfuerzo, id]))
 
-  const interruptor = (on: boolean, fn: () => void) => (
-    <button onClick={fn} style={{ width: 40, height: 22, borderRadius: 99, background: on ? 'var(--g)' : 'var(--bm)', border: 'none',
-      cursor: 'pointer', transition: 'background .2s', position: 'relative', flexShrink: 0 }}>
-      <div style={{ width: 16, height: 16, borderRadius: '50%', background: '#fff', position: 'absolute', top: 3, transition: 'left .2s',
-        left: on ? '21px' : '3px', boxShadow: '0 1px 3px rgba(0,0,0,.2)' }}/>
-    </button>
-  )
 
+  const COLS = '6px minmax(200px,260px) 150px 30px'
   return (
-    <div style={{ display: 'grid', gap: 14 }}>
-      <div className="card">
-        <div className="card-title"><span className="ct-l"><Ic name="fuerza"/> Gomas</span></div>
-        <div style={{ fontSize: 12, color: 'var(--gr)', marginBottom: 10 }}>
-          Las que tenéis, de la más suave a la más dura. Salen en los ejercicios que se miden con goma.
-        </div>
-        <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 12 }}>
+    // MISMA VISTA QUE LAS DEMÁS PESTAÑAS (Manu, 28 dic): bloques con raya, nombre y explicación.
+    <div className="card">
+      <div className="card-title"><span className="ct-l"><Ic name="taller"/> Sala</span></div>
+      <div style={{ fontSize: 12, color: 'var(--gr)', marginBottom: 12, lineHeight: 1.5 }}>
+        Cómo se apunta en el taller lo que no son kilos: las gomas que tenéis y el esfuerzo que se pregunta en cada serie.
+      </div>
+
+      <div style={{ marginBottom: 16 }}>
+        <CabezaGrupo t="Gomas" ayuda="De la más suave a la más dura: el orden dice si alguien ha progresado de goma. Salen en los ejercicios que se miden con goma."/>
+        <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center', margin: '4px 0 8px' }}>
+          <span style={{ fontSize: 11.5, color: 'var(--gr)' }}>Escala:</span>
           {([['gomas', 'Por niveles (Goma 1…)'], ['theraband', 'Thera-Band'], ['resistencia', 'Por resistencia'], ['kg', 'Por kg']] as const).map(([k, t]) => (
-            <span key={k} className={`chip-sel ${escalaActual === k ? 'on' : ''}`} style={{ fontSize: 12 }}
-              onClick={() => ponerBandas(ESCALAS_BANDA[k])}>{t}</span>
+            <button key={k} type="button" className={`chip-sel ${escalaActual === k ? 'on' : ''}`} onClick={() => ponerBandas(ESCALAS_BANDA[k])}>{t}</button>
           ))}
-          {!escalaActual && <span className="chip-sel on" style={{ fontSize: 12, cursor: 'default' }}>Propia</span>}
+          {!escalaActual && <span className="chip-sel on" style={{ cursor: 'default' }}>Propia</span>}
         </div>
-        <div style={{ display: 'grid', gap: 5, maxWidth: 380 }}>
-          {bandas.map((b, i) => (
-            <div key={b + i} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '6px 10px', borderRadius: 10,
-              background: '#fff', boxShadow: '0 1px 5px rgba(38,40,37,.08)' }}>
-              <span style={{ width: 14, height: 14, borderRadius: 99, background: COLOR_BANDA[b] || 'var(--bm)', flexShrink: 0 }}/>
-              <span style={{ fontSize: 11, color: 'var(--grl)', width: 14 }}>{i + 1}</span>
-              <span style={{ flex: 1, fontSize: 13 }}>{b}</span>
-              <button className="btn btn-t btn-sm" style={{ padding: '1px 7px' }} disabled={i === 0} onClick={() => mover(i, -1)} title="Más suave">↑</button>
-              <button className="btn btn-t btn-sm" style={{ padding: '1px 7px' }} disabled={i === bandas.length - 1} onClick={() => mover(i, 1)} title="Más dura">↓</button>
-              <button className="btn btn-t btn-sm" style={{ padding: '1px 7px' }} disabled={bandas.length <= 1}
-                onClick={() => ponerBandas(bandas.filter((_, j) => j !== i))} title="Quitar"><Ic name="cerrar" size={11}/></button>
-            </div>
-          ))}
-          <div style={{ display: 'flex', gap: 6, marginTop: 4 }}>
-            <input className="input" value={nueva} placeholder="Añadir una banda…" onChange={e => setNueva(e.target.value)}
-              onKeyDown={e => { if (e.key === 'Enter' && nueva.trim()) { ponerBandas([...bandas, nueva.trim()]); setNueva('') } }}/>
-            <button className="btn btn-s btn-sm" disabled={!nueva.trim()} onClick={() => { ponerBandas([...bandas, nueva.trim()]); setNueva('') }}>Añadir</button>
-          </div>
+        <Tabla cols={COLS} cabeceras={['Goma', 'Orden', '']} ancho={480}>
+          {bandas.map((b, i) => (<Fragment key={b + i}>
+            <span style={{ alignSelf: 'stretch', background: COLOR_BANDA[b] || 'var(--bm)', borderRadius: 3 }}/>
+            <NombreDesc nombre={b} desc={i === 0 ? 'La más suave' : i === bandas.length - 1 ? 'La más dura' : `Nivel ${i + 1}`}/>
+            <span style={{ display: 'flex', gap: 4 }}>
+              <button className="btn btn-t btn-sm" style={{ padding: '2px 9px' }} disabled={i === 0} onClick={() => mover(i, -1)} title="Más suave">↑</button>
+              <button className="btn btn-t btn-sm" style={{ padding: '2px 9px' }} disabled={i === bandas.length - 1} onClick={() => mover(i, 1)} title="Más dura">↓</button>
+            </span>
+            <button className="btn btn-t btn-sm" style={{ padding: '4px 7px' }} disabled={bandas.length <= 1}
+              onClick={() => ponerBandas(bandas.filter((_, j) => j !== i))} title="Quitar"><Ic name="cerrar" size={11}/></button>
+          </Fragment>))}
+        </Tabla>
+        <div style={{ display: 'flex', gap: 6, marginTop: 8, maxWidth: 420 }}>
+          <input className="input" value={nueva} placeholder="Añadir una goma…" onChange={e => setNueva(e.target.value)}
+            onKeyDown={e => { if (e.key === 'Enter' && nueva.trim()) { ponerBandas([...bandas, nueva.trim()]); setNueva('') } }}/>
+          <button className="btn btn-t btn-sm" disabled={!nueva.trim()} onClick={() => { ponerBandas([...bandas, nueva.trim()]); setNueva('') }}>+ Añadir</button>
         </div>
       </div>
 
-      <div className="card">
-        <div className="card-title"><span className="ct-l"><Ic name="regla"/> Esfuerzo en la sala</span></div>
-        <div style={{ fontSize: 12, color: 'var(--gr)', marginBottom: 10 }}>
-          Lo que enciendas sale como una casilla más en cada serie del taller. Nunca es obligatorio.
-        </div>
-        <div style={{ display: 'grid', gap: 8, maxWidth: 480 }}>
-          {ESFUERZOS.map(x => (
-            <div key={x.id} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, padding: '10px 12px',
-              background: 'var(--bl)', borderRadius: 'var(--rl)', border: '1px solid var(--bd)' }}>
-              <div>
-                <div style={{ fontSize: 13, color: 'var(--n)' }}>{x.nombre}</div>
-                <div style={{ fontSize: 11, color: 'var(--grl)' }}>{x.ayuda}</div>
-              </div>
-              {interruptor(esfuerzo.includes(x.id), () => togEsf(x.id))}
-            </div>
-          ))}
-        </div>
+      <div style={{ marginBottom: 6 }}>
+        <CabezaGrupo t="Esfuerzo en la sala" ayuda="Lo que actives sale como una casilla más en cada serie del taller. Nunca es obligatorio."/>
+        <Tabla cols={COLS} cabeceras={['Qué se pregunta', 'En el taller', '']} ancho={480}>
+          {ESFUERZOS.map(x => (<Fragment key={x.id}>
+            <span style={{ alignSelf: 'stretch', background: '#8B9DA5', borderRadius: 3 }}/>
+            <NombreDesc nombre={x.nombre} desc={x.ayuda}/>
+            <SiNo v={esfuerzo.includes(x.id)} on={v => { if (v !== esfuerzo.includes(x.id)) togEsf(x.id) }}/>
+            <span/>
+          </Fragment>))}
+        </Tabla>
       </div>
     </div>
   )

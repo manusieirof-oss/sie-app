@@ -1,7 +1,6 @@
 'use client'
 import { CLAVE_APP_ESTIMULOS } from './EstimulosApp'
 import { tablaDe } from '@/lib/dosisCap'
-import RetosApp from './RetosApp'
 import { Fragment, useState } from 'react'
 import { Ic } from '@/lib/icons'
 import { ESTILO_DEFECTO } from '@/lib/estiloEntreno'
@@ -10,6 +9,7 @@ import {
   type ConfigTrabajo, type Intensidad, type FamiliaIntensidad, DESC_INTENSIDAD, CUENTAS, cuentaDe, type Cuenta, DESC_EJECUCION, DESC_LADO, type Ejecucion, ORDEN_DEFECTO, PESADAS, GRUPOS_DEFECTO, type GrupoIntensidad,
 } from '@/lib/trabajo'
 import MetodosCard from './MetodosCard'
+import { CabezaGrupo, Tabla, NombreDesc, DescAbierta, SiNo } from './Piezas'
 import MedidasTab from './MedidasTab'
 import { COLOR_LADO } from '@/lib/mapaTrabajo'
 import { MODOS_PARTE } from '@/lib/sesiones'
@@ -32,8 +32,8 @@ type Sub = 'metodos' | 'intensidades' | 'ejecuciones' | 'tiempo' | 'orden' | 'sa
 const SUBS: [Sub, string, string][] = [
   ['metodos', 'reloj', 'Métodos'], ['intensidades', 'fuerza', 'Intensidades'],
   ['ejecuciones', 'regla', 'Ejecución y lado'], ['tiempo', 'reloj', 'Tiempo de trabajo'], ['orden', 'lista', 'Orden y montaje'],
-  ['sala', 'taller', 'Sala'], ['retos', 'trofeo', 'Retos'],
-]
+  ['sala', 'taller', 'Sala'],
+]  // Los retos de la app se pasaron al torno (Manu, 28 dic): /torno/retos
 /** A qué afecta cada pestaña. */
 const ALCANCE: Record<Sub, { donde: ('programa' | 'app' | 'sala')[], txt: string }> = {
   metodos: { donde: ['programa', 'app'], txt: 'Los valores, en el editor y el taller; la descripción la ve el cliente en la app.' },
@@ -192,7 +192,7 @@ export default function EntrenadorTab({ ajustes, set }: { ajustes: Record<string
         {(['fuerza', 'estiramiento'] as const).map(g => (
           <div key={g} style={{ marginBottom: 16 }}>
             <CabezaGrupo t={g === 'fuerza' ? 'Fuerza y control' : 'Estiramientos'} ayuda={g === 'fuerza' ? 'Cómo se mueve la carga en cada repetición.' : 'Cómo se mantiene o se mueve el estiramiento.'}/>
-            <Tabla cols={COLS_EJE} cabeceras={['Ejecución', 'Cómo se mide', 'Segundos por repetición', 'Color']} ancho={620}>
+            <Tabla cols={COLS_EJE} cabeceras={['Ejecución', 'Cómo se mide', 'Segundos por repetición (entera)', 'Color']} ancho={620}>
               {cfg.ejecuciones.filter(x => x.grupo === g).map(x => (<Fragment key={x.id}>
                 <span style={{ alignSelf: 'stretch', background: x.color || COLOR_EJE[g], borderRadius: 3 }}/>
                 <NombreDesc nombre={x.nombre} desc={x.desc ?? DESC_EJECUCION[x.id] ?? ''} abierta={descAbierta === 'e' + x.id}
@@ -248,12 +248,12 @@ export default function EntrenadorTab({ ajustes, set }: { ajustes: Record<string
           Lo que se usa cuando no está apuntado. Lo calculado con estos valores sale marcado como <b>estimado</b>.
         </div>
         <div style={{ marginBottom: 16 }}>
-          <CabezaGrupo t="Cuando no está apuntado" ayuda="Valores para calcular el tiempo de trabajo."/>
+          <CabezaGrupo t="Cómo se calcula" ayuda="Para sumar los minutos de trabajo de una sesión, del mapa de calor y de la semana."/>
           <Tabla cols={COLS_TIEMPO} cabeceras={['Qué', 'Valor']} ancho={520}>
             {([
-              ['aguanta', '«Aguanta lo que puedas»', 'Una serie sin tiempo apuntado en un ejercicio que se mide por tiempo (planchas, isométricos…).', 'seg', cfg.aguantaSeg, (v: number) => poner({ ...cfg, aguantaSeg: v })],
-              ['rep', 'Repetición sin ejecución elegida', 'Lo que dura una repetición si el ejercicio no tiene ejecución (concéntrico, excéntrico…).', 'seg', cfg.segRepDefecto, (v: number) => poner({ ...cfg, segRepDefecto: v })],
-              ['desc', 'Contar también el descanso', 'Si el descanso entre series suma al tiempo de trabajo.', 'si', cfg.contarDescanso, null],
+              ['aguanta', '«Aguanta lo que puedas»', 'Ejercicio por tiempo (plancha, isométrico…) sin segundos apuntados en el taller: cada serie cuenta estos segundos, marcado como estimado.', 'seg', cfg.aguantaSeg, (v: number) => poner({ ...cfg, aguantaSeg: v })],
+              ['rep', 'Repetición sin ejecución elegida', 'Ejercicio por repeticiones sin ejecución, ni en el taller ni en la biblioteca: cada repetición cuenta estos segundos.', 'seg', cfg.segRepDefecto, (v: number) => poner({ ...cfg, segRepDefecto: v })],
+              ['desc', 'Contar también el descanso', 'Sí: el descanso entre series también suma (los minutos se parecen a lo que dura la sesión). No: solo cuenta el tiempo moviéndose.', 'si', cfg.contarDescanso, null],
             ] as const).map(([k, n, d, tipo, val, pon]) => (<Fragment key={k}>
               <span style={{ alignSelf: 'stretch', background: '#8B9DA5', borderRadius: 3 }}/>
               <NombreDesc nombre={n} desc={d}/>
@@ -272,64 +272,68 @@ export default function EntrenadorTab({ ajustes, set }: { ajustes: Record<string
       </div>
       </>}
       {sub === 'orden' && <>
-      {/* EL ORDEN DE UNA SESIÓN MONTADA SOLA (mapa de calor): qué va al principio, en el
-          centro y al final. Ver lib/trabajo (OrdenSesion) y lib/montarCalor. */}
+      {/* MISMA VISTA QUE LAS DEMÁS (Manu, 28 dic). EL ORDEN DE UNA SESIÓN MONTADA SOLA (mapa de
+          calor): qué va al principio, en el centro y al final. Ver lib/trabajo y lib/montarCalor. */}
       <div className="card">
-        <div className="card-title"><span className="ct-l"><Ic name="lista"/> Orden de los ejercicios en la sesión</span></div>
-        <div style={{ fontSize: 12, color: 'var(--gr)', marginBottom: 10 }}>
-          Al montar sesiones solas. La primera parte es el inicio, la última la vuelta a la calma y las de en medio el centro.
-          Al inicio y al final nunca entra un ejercicio de {cfg.intensidades.filter(x => PESADAS.includes(x.id)).map(x => x.nombre.toLowerCase()).join(', ')}.
+        <div className="card-title"><span className="ct-l"><Ic name="lista"/> Orden y montaje</span></div>
+        <div style={{ fontSize: 12, color: 'var(--gr)', marginBottom: 12, lineHeight: 1.5 }}>
+          Cómo se montan solas las sesiones (mapa de calor y sesiones automáticas). Lo que no esté marcado no entra en esa parte.
         </div>
         {(() => {
           const ord = cfg.orden || ORDEN_DEFECTO
-          const fila = (k: 'inicio' | 'centro' | 'final', t: string) => (
-            <div key={k} style={{ display: 'grid', gridTemplateColumns: '120px 1fr', gap: 10, alignItems: 'start', marginBottom: 10 }}>
-              <b style={{ fontSize: 13, paddingTop: 4 }}>{t}</b>
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 5 }}>
-                {cfg.intensidades.filter(x => k === 'centro' || !PESADAS.includes(x.id)).map(x => { const on = ord[k].includes(x.id)
-                  return <button key={x.id} type="button" className={`chip-sel ${on ? 'on' : ''}`}
-                    onClick={() => poner({ ...cfg, orden: { ...ord, [k]: on ? ord[k].filter(y => y !== x.id) : [...ord[k], x.id] } })}>{x.nombre}</button> })}
-              </div>
-            </div>)
+          const pesadas = cfg.intensidades.filter(x => PESADAS.includes(x.id)).map(x => x.nombre.toLowerCase()).join(', ')
+          const fila = (k: 'inicio' | 'centro' | 'final', t: string, d: string, color: string) => (<Fragment key={k}>
+            <span style={{ alignSelf: 'stretch', background: color, borderRadius: 3 }}/>
+            <NombreDesc nombre={t} desc={d}/>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 5, padding: '6px 0' }}>
+              {cfg.intensidades.filter(x => k === 'centro' || !PESADAS.includes(x.id)).map(x => { const on = ord[k].includes(x.id)
+                return <button key={x.id} type="button" className={`chip-sel ${on ? 'on' : ''}`}
+                  onClick={() => poner({ ...cfg, orden: { ...ord, [k]: on ? ord[k].filter(y => y !== x.id) : [...ord[k], x.id] } })}>{x.nombre}</button> })}
+            </div>
+          </Fragment>)
           return <>
-            {fila('inicio', 'Al principio')}
-            {fila('centro', 'En el centro')}
-            {fila('final', 'Al final')}
-            <label style={{ fontSize: 13, display: 'flex', alignItems: 'center', gap: 6 }}>
-              <input type="checkbox" checked={ord.estirarFinal} onChange={e => poner({ ...cfg, orden: { ...ord, estirarFinal: e.target.checked } })}/>
-              La última parte lleva siempre un estiramiento de lo trabajado en la sesión</label>
-            <label style={{ fontSize: 13, display: 'flex', alignItems: 'center', gap: 6 }}>
-              <input type="checkbox" checked={ord.activarInicio !== false} onChange={e => poner({ ...cfg, orden: { ...ord, activarInicio: e.target.checked } })}/>
-              El calentamiento activa las zonas que se trabajan en la parte principal</label>
+            <div style={{ marginBottom: 16 }}>
+              <CabezaGrupo t="Qué entra en cada parte" ayuda={`Al principio y al final nunca entra ${pesadas}.`}/>
+              <Tabla cols={COLS_ORDEN} cabeceras={['Parte', 'Intensidades que pueden entrar']} ancho={620}>
+                {fila('inicio', 'Al principio', 'La primera parte: el calentamiento.', '#E8A33D')}
+                {fila('centro', 'En el centro', 'Las partes de en medio: lo principal.', '#B23A3A')}
+                {fila('final', 'Al final', 'La última parte: la vuelta a la calma.', '#4FAE6A')}
+                <span style={{ alignSelf: 'stretch', background: '#8B9DA5', borderRadius: 3 }}/>
+                <NombreDesc nombre="Estirar al final" desc="La última parte lleva siempre un estiramiento de lo trabajado en la sesión."/>
+                <SiNo v={!!ord.estirarFinal} on={v => poner({ ...cfg, orden: { ...ord, estirarFinal: v } })}/>
+                <span style={{ alignSelf: 'stretch', background: '#8B9DA5', borderRadius: 3 }}/>
+                <NombreDesc nombre="Activar lo que se va a trabajar" desc="El calentamiento activa las zonas que se trabajan en la parte principal."/>
+                <SiNo v={ord.activarInicio !== false} on={v => poner({ ...cfg, orden: { ...ord, activarInicio: v } })}/>
+              </Tabla>
+            </div>
           </>
         })()}
-      </div>
-      {/* CÓMO MONTA EL CENTRO: lo estándar. Cada paciente puede tener lo suyo en su ficha
-          (Cómo le gusta entrenar). Ver lib/estiloEntreno. */}
-      <div className="card">
-        <div className="card-title"><span className="ct-l"><Ic name="lista"/> Cómo monta el centro las sesiones</span></div>
-        <div style={{ fontSize: 12, color: 'var(--gr)', marginBottom: 10 }}>Lo estándar al crear sesiones automáticas. Si un paciente tiene activado «Cómo le gusta entrenar» en su ficha, manda lo suyo.</div>
+        {/* CÓMO MONTA EL CENTRO: lo estándar. Cada paciente puede tener lo suyo en su ficha
+            (Cómo le gusta entrenar). Ver lib/estiloEntreno. */}
         {(() => {
           const es = { ...ESTILO_DEFECTO, ...(cfg.estilo || {}) }
           const pon = (k: string, v: any) => poner({ ...cfg, estilo: { ...es, [k]: v } })
-          const seg = (k: string, t: string, ops: [any, string][]) => (
-            <div key={k} style={{ display: 'grid', gridTemplateColumns: '220px 1fr', gap: 10, alignItems: 'center', marginBottom: 8 }}>
-              <b style={{ fontSize: 13 }}>{t}</b>
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 5 }}>{ops.map(([v, n]) =>
-                <button key={String(v)} type="button" className={`chip-sel ${(es as any)[k] === v ? 'on' : ''}`} onClick={() => pon(k, v)}>{n}</button>)}</div>
+          const seg = (k: string, t: string, d: string, ops: [any, string][]) => (<Fragment key={k}>
+            <span style={{ alignSelf: 'stretch', background: '#5A969E', borderRadius: 3 }}/>
+            <NombreDesc nombre={t} desc={d}/>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 5, padding: '6px 0' }}>{ops.map(([v, n]) =>
+              <button key={String(v)} type="button" className={`chip-sel ${(es as any)[k] === v ? 'on' : ''}`} onClick={() => pon(k, v)}>{n}</button>)}</div>
+          </Fragment>)
+          return (
+            <div style={{ marginBottom: 6 }}>
+              <CabezaGrupo t="Cómo monta el centro las sesiones" ayuda="Lo estándar. Si un paciente tiene activado «Cómo le gusta entrenar» en su ficha, manda lo suyo."/>
+              <Tabla cols={COLS_ORDEN} cabeceras={['Qué', 'Cómo']} ancho={620}>
+                {seg('variedad', 'Variedad', 'Cuánto cambia de lo que ya hacía: poca (75 % igual), media o mucha (todo nuevo).', [['poca', 'Poca'], ['media', 'Media'], ['mucha', 'Mucha']])}
+                {seg('ritmo', 'Ritmo de la parte principal', 'Mezclado: una zona tras otra (pierna, abdomen, brazo…) y vuelta a empezar. Por bloques: todo lo de una zona y luego la siguiente.', [['mezcla', 'Mezclado'], ['bloques', 'Por bloques']])}
+                {seg('pareja', 'Descanso activo', 'Detrás de cada ejercicio principal, uno corto de control, equilibrio, movilidad o respiración (de otra zona si se puede).', [[true, 'Sí'], [false, 'No']])}
+                {seg('movInicio', 'Movilidad en el calentamiento', 'El calentamiento empieza con movilidad.', [[true, 'Sí'], [false, 'No']])}
+                {seg('org', 'Organización de la parte principal', 'El método con el que se monta lo principal.', [['ejercicio', 'Ejercicio a ejercicio'], ['superserie', 'Superserie'], ['circuito', 'Circuito']])}
+              </Tabla>
             </div>)
-          return <>
-            {seg('variedad', 'Variedad', [['poca', 'Poca'], ['media', 'Media'], ['mucha', 'Mucha']])}
-            {seg('ritmo', 'Ritmo de la parte principal', [['mezcla', 'Mezclado'], ['bloques', 'Por bloques']])}
-            {seg('pareja', 'Descanso activo', [[true, 'Sí'], [false, 'No']])}
-            {seg('movInicio', 'Movilidad en el calentamiento', [[true, 'Sí'], [false, 'No']])}
-            {seg('org', 'Organización de la parte principal', [['ejercicio', 'Ejercicio a ejercicio'], ['superserie', 'Superserie'], ['circuito', 'Circuito']])}
-          </>
         })()}
       </div>
       </>}
       {sub === 'sala' && <MedidasTab ajustes={ajustes} set={set}/>}
-      {sub === 'retos' && <RetosApp/>}
       </div>
     </div>
   )
@@ -340,13 +344,14 @@ function Ejemplo({ cfg }: { cfg: ConfigTrabajo }) {
   const [series, setSeries] = useState('3')
   const [reps, setReps] = useState('10')
   const [seg, setSeg] = useState('')
-  const [ejs, setEjs] = useState<string[]>(['conc', 'exc'])
+  const [ej, setEj] = useState<string>('conc')
+  const ejs = [ej]
   const s = segundosSerie(cfg, { reps, segundos: seg, ejecuciones: ejs, aguanta: !reps && !seg })
   const n = Number(series) || 0
   const corto: React.CSSProperties = { fontSize: 12.5, padding: '5px 7px', width: 52, textAlign: 'center', display: 'inline-block' }
   return (
     <div style={{ background: 'var(--bl)', border: '1px solid var(--bd)', borderRadius: 'var(--rl)', padding: '10px 12px' }}>
-      <div style={{ fontSize: 12, fontWeight: 600, marginBottom: 8 }}>Prueba</div>
+      <div style={{ fontSize: 12, fontWeight: 600, marginBottom: 8 }}>Prueba: elige una serie y su ejecución y mira cuánto trabajo cuenta</div>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center', fontSize: 13, marginBottom: 8 }}>
         <input className="input" style={corto} value={series} onChange={e => setSeries(e.target.value)}/> series de
         <input className="input" style={corto} value={reps} placeholder="–" onChange={e => setReps(e.target.value)}/> reps o
@@ -355,7 +360,7 @@ function Ejemplo({ cfg }: { cfg: ConfigTrabajo }) {
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 5, marginBottom: 8 }}>
         {cfg.ejecuciones.map(e => (
           <span key={e.id} className={`chip-sel ${ejs.includes(e.id) ? 'on' : ''}`} style={{ fontSize: 11.5 }}
-            onClick={() => setEjs(ejs.includes(e.id) ? ejs.filter(x => x !== e.id) : [...ejs, e.id])}>{e.nombre}</span>
+            onClick={() => setEj(e.id)}>{e.nombre}</span>
         ))}
       </div>
       <div style={{ fontSize: 13 }}>
@@ -366,65 +371,7 @@ function Ejemplo({ cfg }: { cfg: ConfigTrabajo }) {
   )
 }
 
-// ---------------------------------------------------------------------------
-// LAS PIEZAS COMUNES de Intensidades, Ejecución y lado y Tiempo de trabajo: así las tres
-// pestañas se ven igual (Manu, 28 dic).
-// ---------------------------------------------------------------------------
 const COLS_EJE = '6px minmax(170px,240px) 210px 150px 44px 30px'
 const COLS_TIEMPO = '6px minmax(220px,340px) 160px'
 const COLOR_EJE: Record<string, string> = { fuerza: '#5A969E', estiramiento: '#4fae6a' }
-
-/** Título del bloque y su explicación; con lápiz, se pueden cambiar. */
-function CabezaGrupo({ t, ayuda, onT, onAyuda, onQuitar }: { t: string, ayuda: string, onT?: (v: string) => void, onAyuda?: (v: string) => void, onQuitar?: () => void }) {
-  const [ed, setEd] = useState(false)
-  if (ed && onT) return (
-    <div style={{ display: 'flex', gap: 6, alignItems: 'center', marginBottom: 6, flexWrap: 'wrap' }}>
-      <input className="input" style={{ fontSize: 14, fontWeight: 600, padding: '4px 6px', width: 220 }} value={t} onChange={e => onT(e.target.value)} autoFocus/>
-      <input className="input" style={{ fontSize: 12, padding: '4px 6px', flex: 1, minWidth: 200 }} value={ayuda} placeholder="Qué entra en este grupo…" onChange={e => onAyuda?.(e.target.value)}/>
-      <button className="btn btn-s btn-sm" onClick={() => setEd(false)}>Listo</button>
-    </div>)
-  return (
-    <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, marginBottom: 4, flexWrap: 'wrap' }}>
-      <b style={{ fontSize: 14 }}>{t}</b><span style={{ fontSize: 11.5, color: 'var(--gr)' }}>{ayuda}</span>
-      {onT && <button type="button" onClick={() => setEd(true)} title="Cambiar el nombre del grupo" style={{ border: 0, background: 'none', cursor: 'pointer', color: 'var(--grl)', fontSize: 12 }}>✎</button>}
-      {onQuitar && <button type="button" onClick={onQuitar} title="Quitar el grupo (está vacío)" style={{ border: 0, background: 'none', cursor: 'pointer', color: 'var(--grl)', fontSize: 12 }}>✕</button>}
-    </div>)
-}
-
-/** La rejilla con su cabecera, igual que la de Intensidades. */
-function Tabla({ cols, cabeceras, ancho, children }: { cols: string, cabeceras: string[], ancho: number, children: React.ReactNode }) {
-  const cab: React.CSSProperties = { fontSize: 10.5, color: 'var(--grl)', lineHeight: 1.2 }
-  return (
-    <div style={{ overflowX: 'auto' }}>
-      <div style={{ display: 'grid', gridTemplateColumns: cols, gap: '4px 10px', alignItems: 'center', minWidth: ancho }}>
-        <span/>{cabeceras.map((c, i) => <span key={i} style={cab}>{c}</span>)}
-        {cols.split(' ').length > cabeceras.length + 1 && Array.from({ length: cols.split(' ').length - cabeceras.length - 1 }, (_, i) => <span key={'v' + i}/>)}
-        {children}
-      </div>
-    </div>)
-}
-
-/** Nombre (editable si se puede) y, debajo, su descripción recortada que se abre al tocarla. */
-function NombreDesc({ nombre, desc, abierta, onAbrir, onNombre }: { nombre: string, desc: string, abierta?: boolean, onAbrir?: () => void, onNombre?: (v: string) => void, onDesc?: (v: string) => void, onPartida?: () => void }) {
-  return (
-    <div style={{ minWidth: 0, padding: '6px 0' }}>
-      {onNombre
-        ? <input className="input" style={{ fontSize: 14, fontWeight: 600, padding: '4px 6px', border: '1px solid transparent', background: 'transparent', width: '100%' }}
-            value={nombre} onChange={e => onNombre(e.target.value)} title="Toca para cambiar el nombre"/>
-        : <div style={{ fontSize: 14, fontWeight: 600, padding: '4px 6px' }}>{nombre}</div>}
-      {onAbrir
-        ? <button type="button" onClick={onAbrir}
-            style={{ display: 'block', textAlign: 'left', border: 0, background: 'none', padding: '0 6px', cursor: 'pointer', fontFamily: 'inherit', fontSize: 11.5, color: desc ? 'var(--gr)' : 'var(--gd)', lineHeight: 1.35 }}>
-            {abierta ? '▴ cerrar' : desc ? (desc.length > 70 ? desc.slice(0, 70) + '… ▾' : desc + ' ▾') : '+ Añadir descripción'}</button>
-        : <div style={{ padding: '0 6px', fontSize: 11.5, color: 'var(--gr)', lineHeight: 1.35 }}>{desc}</div>}
-    </div>)
-}
-
-/** La descripción abierta, a lo ancho de la fila. */
-function DescAbierta({ valor, onDesc, onPartida }: { valor: string, onDesc: (v: string) => void, onPartida?: () => void }) {
-  return (
-    <div style={{ gridColumn: '2 / -1', display: 'grid', gap: 6, padding: '4px 0 10px' }}>
-      <textarea className="input" rows={3} style={{ fontSize: 12.5, lineHeight: 1.45 }} value={valor} onChange={e => onDesc(e.target.value)} placeholder="Qué es, cómo se reconoce, ejemplos…"/>
-      {onPartida && <div style={{ display: 'flex' }}><button type="button" className="btn btn-t btn-sm" style={{ marginLeft: 'auto' }} onClick={onPartida}>Texto de partida</button></div>}
-    </div>)
-}
+const COLS_ORDEN = '6px minmax(200px,260px) 1fr'
