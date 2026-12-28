@@ -7,7 +7,7 @@ import { Ic } from '@/lib/icons'
 import { ESTILO_DEFECTO } from '@/lib/estiloEntreno'
 import {
   CLAVE_AJUSTE, CONFIG_DEFECTO, FAMILIAS, leerConfigTrabajo, segundosSerie, segundosPorRep, textoSegundos,
-  type ConfigTrabajo, type Intensidad, type FamiliaIntensidad, DESC_INTENSIDAD, CUENTAS, cuentaDe, type Cuenta, DESC_EJECUCION, DESC_LADO, type Ejecucion, ORDEN_DEFECTO, PESADAS,
+  type ConfigTrabajo, type Intensidad, type FamiliaIntensidad, DESC_INTENSIDAD, CUENTAS, cuentaDe, type Cuenta, DESC_EJECUCION, DESC_LADO, type Ejecucion, ORDEN_DEFECTO, PESADAS, GRUPOS_DEFECTO, type GrupoIntensidad,
 } from '@/lib/trabajo'
 import MetodosCard from './MetodosCard'
 import MedidasTab from './MedidasTab'
@@ -26,15 +26,6 @@ import { MODOS_PARTE } from '@/lib/sesiones'
 const num = (v: string) => (v.trim() === '' ? null : Number(v.replace(',', '.')))
 const nuevoId = () => Math.random().toString(36).slice(2, 9)
 
-/** Los bloques de Intensidades: el «tipo» ya no se elige, va por el bloque. */
-const GRUPOS_INT: { t: string, ayuda: string, fams: FamiliaIntensidad[] }[] = [
-  { t: 'Fuerza', ayuda: 'Por repeticiones: de la fuerza máxima a la resistencia.', fams: ['fuerza'] },
-  { t: 'Potencia', ayuda: 'Se distinguen por el tipo de ejercicio, no por las repeticiones: con carga a máxima velocidad (potencia), sprints sin carga (velocidad) o saltos y rebotes (pliometría).', fams: ['potencia'] },
-  { t: 'Aeróbico', ayuda: 'Cardio: cinta, bici, comba, burpees… Va por tiempo y no cuenta como fuerza.', fams: ['cardio'] },
-  { t: 'Movilidad y estiramiento', ayuda: 'Rango de movimiento.', fams: ['movilidad', 'estiramiento'] },
-  { t: 'Equilibrio y control motor', ayuda: 'Estabilidad, propiocepción y activación.', fams: ['equilibrio', 'control'] },
-  { t: 'Respiración y liberación', ayuda: 'Calma, respiración y masaje.', fams: ['respiracion', 'liberacion'] },
-]
 const CAPS_IDS = ['fmax', 'fuerza', 'hiper', 'fres', 'res', 'expl']
 
 type Sub = 'metodos' | 'intensidades' | 'ejecuciones' | 'tiempo' | 'orden' | 'sala' | 'retos'
@@ -79,6 +70,8 @@ export default function EntrenadorTab({ ajustes, set }: { ajustes: Record<string
   const cfg = leerConfigTrabajo(ajustes)
   const poner = (c: ConfigTrabajo) => set(CLAVE_AJUSTE, JSON.stringify(c))
   const updInt = (i: number, p: Partial<Intensidad>) => poner({ ...cfg, intensidades: cfg.intensidades.map((x, j) => j === i ? { ...x, ...p } : x) })
+  const grupos: GrupoIntensidad[] = cfg.grupos?.length ? cfg.grupos : GRUPOS_DEFECTO
+  const ponGrupo = (gi: number, p: Partial<GrupoIntensidad>) => poner({ ...cfg, grupos: grupos.map((g, j) => j === gi ? { ...g, ...p } : g) })
   const updEje = (id: string, p: Partial<Ejecucion>) => poner({ ...cfg, ejecuciones: cfg.ejecuciones.map(x => x.id === id ? { ...x, ...p } : x) })
 
   const inp: React.CSSProperties = { fontSize: 12.5, padding: '5px 7px' }
@@ -112,16 +105,15 @@ export default function EntrenadorTab({ ajustes, set }: { ajustes: Record<string
           cliente que suba o baje peso). <b>Cuenta como</b>: en qué contador suma en el mapa de calor: carga muscular (series), trabajo de rango (movilidad y
           estiramientos), aeróbico (cardio), respiración o masaje (estos dos se ven aparte, cuánto y en qué zona, pero no suman al trabajo).
         </div>
-        {GRUPOS_INT.map(gr => {
+        {grupos.map((gr, gi) => {
           const filas = cfg.intensidades.map((x, i) => ({ x, i })).filter(({ x }) => gr.fams.includes(x.familia))
           // COLUMNAS FIJAS (Manu, 24 dic): todas las filas alineadas; la cabecera una vez por bloque.
           const cols = '6px minmax(170px,240px) 150px 150px 96px 140px 140px 44px 30px'
           const cab: React.CSSProperties = { fontSize: 10.5, color: 'var(--grl)', lineHeight: 1.2 }
           return (
             <div key={gr.t} style={{ marginBottom: 16 }}>
-              <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, marginBottom: 4, flexWrap: 'wrap' }}>
-                <b style={{ fontSize: 14 }}>{gr.t}</b><span style={{ fontSize: 11.5, color: 'var(--gr)' }}>{gr.ayuda}</span>
-              </div>
+              <CabezaGrupo t={gr.t} ayuda={gr.ayuda || ''} onT={t => ponGrupo(gi, { t })} onAyuda={ayuda => ponGrupo(gi, { ayuda })}
+                onQuitar={filas.length ? undefined : () => { if (confirm(`¿Quitar el grupo «${gr.t}»?`)) poner({ ...cfg, grupos: grupos.filter((_, j) => j !== gi) }) }}/>
               <div style={{ overflowX: 'auto' }}>
               <div style={{ display: 'grid', gridTemplateColumns: cols, gap: '4px 10px', alignItems: 'center', minWidth: 900 }}>
                 <span/><span style={cab}>Intensidad</span><span style={cab}>Repeticiones por serie</span><span style={cab}>Tiempo por serie (s)</span>
@@ -178,85 +170,108 @@ export default function EntrenadorTab({ ajustes, set }: { ajustes: Record<string
               </div>
               </div>
               <button className="btn btn-t btn-sm" style={{ marginTop: 6 }}
-                onClick={() => { const id = nuevoId(); poner({ ...cfg, intensidades: [...cfg.intensidades, { id, nombre: 'Nueva', familia: gr.fams[0], carga: !['respiracion', 'liberacion'].includes(gr.fams[0]), color: '#888888', mide: { reps: gr.fams[0] === 'fuerza' || gr.fams[0] === 'potencia', seg: !(gr.fams[0] === 'fuerza') } }] }); setDescAbierta(id) }}>+ Añadir en {gr.t.toLowerCase()}</button>
+                onClick={() => { const id = nuevoId(); poner({ ...cfg, intensidades: [...cfg.intensidades, { id, nombre: 'Nueva', familia: gr.fams[0] as FamiliaIntensidad, carga: !['respiracion', 'liberacion'].includes(gr.fams[0]), color: '#888888', mide: { reps: gr.fams[0] === 'fuerza' || gr.fams[0] === 'potencia', seg: !(gr.fams[0] === 'fuerza') } }] }); setDescAbierta(id) }}>+ Añadir en {gr.t.toLowerCase()}</button>
             </div>
           )
         })}
+        <button className="btn btn-s btn-sm" onClick={() => { const id = 'g' + nuevoId(); poner({ ...cfg, grupos: [...grupos, { id, t: 'Grupo nuevo', ayuda: '', fams: [id] }] }) }}>+ Nuevo grupo</button>
       </div>
       </>}
       {sub === 'ejecuciones' && <>
+      {/* MISMA VISTA QUE INTENSIDADES (Manu, 28 dic): raya de color, nombre con su
+          descripción debajo (se abre al tocarla), columnas fijas y cabecera por bloque. */}
       <div className="card">
         <div className="card-title" style={{ justifyContent: 'space-between' }}>
-          <span className="ct-l"><Ic name="regla"/> Ejecuciones</span>
+          <span className="ct-l"><Ic name="regla"/> Ejecución y lado</span>
           <button className="btn btn-t btn-sm" onClick={() => { if (confirm('¿Volver a las ejecuciones de partida?')) poner({ ...cfg, ejecuciones: CONFIG_DEFECTO.ejecuciones }) }}>Restaurar</button>
         </div>
         <div style={{ fontSize: 12, color: 'var(--gr)', marginBottom: 12, lineHeight: 1.5 }}>
           Cómo se hace cada repetición y con qué lado. Las ejecuciones se combinan: concéntrico + excéntrico dura la suma de las dos.
           Las que van <b>por tiempo</b> cuentan los segundos de la serie en vez de las repeticiones.
         </div>
-        {(['fuerza', 'estiramiento'] as const).map(g => {
-          const cols = 'minmax(170px,240px) 210px 120px minmax(200px,1fr) 30px'
-          const cab: React.CSSProperties = { fontSize: 10.5, color: 'var(--grl)' }
-          return (
-            <div key={g} style={{ marginBottom: 16 }}>
-              <b style={{ fontSize: 14, display: 'block', marginBottom: 4 }}>{g === 'fuerza' ? 'Fuerza y control' : 'Estiramientos'}</b>
-              <div style={{ overflowX: 'auto' }}>
-              <div style={{ display: 'grid', gridTemplateColumns: cols, gap: '6px 10px', alignItems: 'center', minWidth: 760 }}>
-                <span style={cab}>Ejecución</span><span style={cab}>Cómo se mide</span><span style={cab}>Segundos por repetición</span><span style={cab}>Qué es</span><span/>
-                {cfg.ejecuciones.filter(x => x.grupo === g).map(x => (<Fragment key={x.id}>
-                  <input className="input" style={{ fontSize: 14, fontWeight: 600, padding: '4px 6px', border: '1px solid transparent', background: 'transparent' }} value={x.nombre} onChange={e => updEje(x.id, { nombre: e.target.value })}/>
-                  <span style={{ display: 'flex', gap: 4 }}>
-                    <button type="button" className={`chip-sel ${x.segRep != null ? 'on' : ''}`} onClick={() => updEje(x.id, { segRep: x.segRep ?? 2 })}>Por repetición</button>
-                    <button type="button" className={`chip-sel ${x.segRep == null ? 'on' : ''}`} onClick={() => updEje(x.id, { segRep: null })}>Por tiempo</button>
-                  </span>
-                  <span style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
-                    <input className="input" readOnly={x.segRep == null} style={x.segRep == null ? { ...corto, width: 56, background: '#EEEDE8', borderColor: 'transparent' } : { ...corto, width: 56 }}
-                      value={x.segRep ?? ''} placeholder="–" onChange={e => updEje(x.id, { segRep: num(e.target.value) ?? 0 })}/>
-                    <span style={{ fontSize: 11, color: 'var(--grl)' }}>s</span>
-                  </span>
-                  <input className="input" style={{ fontSize: 12.5, padding: '5px 7px', color: 'var(--gr)' }} value={x.desc ?? DESC_EJECUCION[x.id] ?? ''} placeholder="Qué es…" onChange={e => updEje(x.id, { desc: e.target.value })}/>
-                  <button className="btn btn-t btn-sm" title="Quitar" style={{ padding: '3px 7px' }}
-                    onClick={() => { if (confirm(`¿Quitar «${x.nombre}»?`)) poner({ ...cfg, ejecuciones: cfg.ejecuciones.filter(y => y.id !== x.id) }) }}><Ic name="cerrar" size={11}/></button>
-                </Fragment>))}
-              </div>
-              </div>
-              <button className="btn btn-t btn-sm" style={{ marginTop: 6 }}
-                onClick={() => poner({ ...cfg, ejecuciones: [...cfg.ejecuciones, { id: nuevoId(), nombre: 'Nueva', grupo: g, segRep: 2 }] })}>+ Añadir en {g === 'fuerza' ? 'fuerza y control' : 'estiramientos'}</button>
-            </div>
-          )
-        })}
-
-        {/* EL LADO (Manu, 24 dic): bilateral, unilateral o alterno, con qué es cada uno y cómo cuenta. */}
-        <div style={{ marginBottom: 6 }}>
-          <b style={{ fontSize: 14, display: 'block', marginBottom: 4 }}>Lado</b>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(240px,1fr))', gap: 8 }}>
-            {(['Bilateral', 'Unilateral', 'Alterno'] as const).map(l => (
-              <div key={l} style={{ background: '#fff', border: '1px solid var(--bd)', borderRadius: 12, padding: '10px 12px', borderTop: `4px solid ${COLOR_LADO[l]}` }}>
-                <b style={{ fontSize: 13.5 }}>{l}</b>
-                <textarea className="input" rows={2} style={{ fontSize: 12.5, lineHeight: 1.4, marginTop: 4, width: '100%' }}
-                  value={cfg.ladosDesc?.[l] ?? DESC_LADO[l]} onChange={e => poner({ ...cfg, ladosDesc: { ...(cfg.ladosDesc || {}), [l]: e.target.value } })}/>
-                {l === 'Unilateral' && <label style={{ display: 'flex', gap: 6, alignItems: 'flex-start', fontSize: 12, marginTop: 6 }}>
-                  <input type="checkbox" checked={!!cfg.unilateralDoble} onChange={e => poner({ ...cfg, unilateralDoble: e.target.checked })}/>
-                  <span>Contar el trabajo doble (las series se hacen con cada lado) en el mapa de calor y el tiempo de trabajo.</span></label>}
-              </div>
-            ))}
+        {(['fuerza', 'estiramiento'] as const).map(g => (
+          <div key={g} style={{ marginBottom: 16 }}>
+            <CabezaGrupo t={g === 'fuerza' ? 'Fuerza y control' : 'Estiramientos'} ayuda={g === 'fuerza' ? 'Cómo se mueve la carga en cada repetición.' : 'Cómo se mantiene o se mueve el estiramiento.'}/>
+            <Tabla cols={COLS_EJE} cabeceras={['Ejecución', 'Cómo se mide', 'Segundos por repetición', 'Color']} ancho={620}>
+              {cfg.ejecuciones.filter(x => x.grupo === g).map(x => (<Fragment key={x.id}>
+                <span style={{ alignSelf: 'stretch', background: x.color || COLOR_EJE[g], borderRadius: 3 }}/>
+                <NombreDesc nombre={x.nombre} desc={x.desc ?? DESC_EJECUCION[x.id] ?? ''} abierta={descAbierta === 'e' + x.id}
+                  onAbrir={() => setDescAbierta(d => d === 'e' + x.id ? null : 'e' + x.id)}
+                  onNombre={v => updEje(x.id, { nombre: v })} onDesc={v => updEje(x.id, { desc: v })}
+                  onPartida={DESC_EJECUCION[x.id] ? () => updEje(x.id, { desc: undefined }) : undefined}/>
+                <span style={{ display: 'flex', gap: 4 }}>
+                  <button type="button" className={`chip-sel ${x.segRep != null ? 'on' : ''}`} onClick={() => updEje(x.id, { segRep: x.segRep ?? 2 })}>Por repetición</button>
+                  <button type="button" className={`chip-sel ${x.segRep == null ? 'on' : ''}`} onClick={() => updEje(x.id, { segRep: null })}>Por tiempo</button>
+                </span>
+                <span style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
+                  <input className="input" readOnly={x.segRep == null} style={x.segRep == null ? { ...corto, background: '#EEEDE8', color: 'var(--grl)', borderColor: 'transparent' } : corto}
+                    value={x.segRep ?? ''} placeholder="–" onChange={e => updEje(x.id, { segRep: num(e.target.value) ?? 0 })}/>
+                  <span style={{ fontSize: 11, color: 'var(--grl)' }}>s</span>
+                </span>
+                <input type="color" value={x.color || COLOR_EJE[g]} onChange={e => updEje(x.id, { color: e.target.value })} style={{ width: 34, height: 28, border: 'none', background: 'none', padding: 0 }}/>
+                <button className="btn btn-t btn-sm" title="Quitar" style={{ padding: '4px 7px' }}
+                  onClick={() => { if (confirm(`¿Quitar «${x.nombre}»?`)) poner({ ...cfg, ejecuciones: cfg.ejecuciones.filter(y => y.id !== x.id) }) }}><Ic name="cerrar" size={11}/></button>
+                {descAbierta === 'e' + x.id && <DescAbierta valor={x.desc ?? DESC_EJECUCION[x.id] ?? ''} onDesc={v => updEje(x.id, { desc: v })}
+                  onPartida={DESC_EJECUCION[x.id] ? () => updEje(x.id, { desc: undefined }) : undefined}/>}
+              </Fragment>))}
+            </Tabla>
+            <button className="btn btn-t btn-sm" style={{ marginTop: 6 }}
+              onClick={() => { const id = nuevoId(); poner({ ...cfg, ejecuciones: [...cfg.ejecuciones, { id, nombre: 'Nueva', grupo: g, segRep: 2 }] }); setDescAbierta('e' + id) }}>+ Añadir en {g === 'fuerza' ? 'fuerza y control' : 'estiramientos'}</button>
           </div>
+        ))}
+
+        {/* EL LADO, con la misma forma: bilateral, unilateral o alterno, y cómo cuenta. */}
+        <div style={{ marginBottom: 6 }}>
+          <CabezaGrupo t="Lado" ayuda="Con qué lado se hace cada serie."/>
+          <Tabla cols={COLS_EJE} cabeceras={['Lado', 'Cómo cuenta', '', '']} ancho={620}>
+            {(['Bilateral', 'Unilateral', 'Alterno'] as const).map(l => (<Fragment key={l}>
+              <span style={{ alignSelf: 'stretch', background: COLOR_LADO[l], borderRadius: 3 }}/>
+              <NombreDesc nombre={l} desc={cfg.ladosDesc?.[l] ?? DESC_LADO[l]} abierta={descAbierta === 'l' + l}
+                onAbrir={() => setDescAbierta(d => d === 'l' + l ? null : 'l' + l)}
+                onDesc={v => poner({ ...cfg, ladosDesc: { ...(cfg.ladosDesc || {}), [l]: v } })}/>
+              {l === 'Unilateral'
+                ? <span style={{ display: 'flex', gap: 4 }} title="Si las series se hacen con cada lado, el trabajo cuenta doble en el mapa de calor y el tiempo de trabajo">
+                    <button type="button" className={`chip-sel ${!cfg.unilateralDoble ? 'on' : ''}`} onClick={() => poner({ ...cfg, unilateralDoble: false })}>Una vez</button>
+                    <button type="button" className={`chip-sel ${cfg.unilateralDoble ? 'on' : ''}`} onClick={() => poner({ ...cfg, unilateralDoble: true })}>Doble (cada lado)</button>
+                  </span>
+                : <span style={{ fontSize: 12, color: 'var(--grl)' }}>Una vez</span>}
+              <span/><span/><span/>
+              {descAbierta === 'l' + l && <DescAbierta valor={cfg.ladosDesc?.[l] ?? DESC_LADO[l]} onDesc={v => poner({ ...cfg, ladosDesc: { ...(cfg.ladosDesc || {}), [l]: v } })}
+                onPartida={() => { const r = { ...(cfg.ladosDesc || {}) }; delete r[l]; poner({ ...cfg, ladosDesc: r }) }}/>}
+            </Fragment>))}
+          </Tabla>
         </div>
       </div>
       </>}
       {sub === 'tiempo' && <>
       <div className="card">
-        <div className="card-title"><span className="ct-l"><Ic name="reloj"/> Tiempo de trabajo</span></div>
-        <div style={{ fontSize: 12, color: 'var(--gr)', marginBottom: 10 }}>
-          Lo que se usa cuando no está apuntado. Lo calculado con estos valores sale marcado como estimado.
+        <div className="card-title" style={{ justifyContent: 'space-between' }}>
+          <span className="ct-l"><Ic name="reloj"/> Tiempo de trabajo</span>
+          <button className="btn btn-t btn-sm" onClick={() => { if (confirm('¿Volver a los valores de partida?')) poner({ ...cfg, aguantaSeg: CONFIG_DEFECTO.aguantaSeg, segRepDefecto: CONFIG_DEFECTO.segRepDefecto, contarDescanso: CONFIG_DEFECTO.contarDescanso }) }}>Restaurar</button>
         </div>
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 16, alignItems: 'center', marginBottom: 12 }}>
-          <label style={{ fontSize: 13 }}>"Aguanta lo que puedas" ={' '}
-            <input className="input" style={{ ...corto, display: 'inline-block' }} value={cfg.aguantaSeg} onChange={e => poner({ ...cfg, aguantaSeg: num(e.target.value) ?? 0 })}/> s</label>
-          <label style={{ fontSize: 13 }}>Repetición sin ejecución elegida ={' '}
-            <input className="input" style={{ ...corto, display: 'inline-block' }} value={cfg.segRepDefecto} onChange={e => poner({ ...cfg, segRepDefecto: num(e.target.value) ?? 0 })}/> s</label>
-          <label style={{ fontSize: 13, display: 'flex', alignItems: 'center', gap: 6 }}>
-            <input type="checkbox" checked={cfg.contarDescanso} onChange={e => poner({ ...cfg, contarDescanso: e.target.checked })}/> Contar también el descanso</label>
+        <div style={{ fontSize: 12, color: 'var(--gr)', marginBottom: 12, lineHeight: 1.5 }}>
+          Lo que se usa cuando no está apuntado. Lo calculado con estos valores sale marcado como <b>estimado</b>.
+        </div>
+        <div style={{ marginBottom: 16 }}>
+          <CabezaGrupo t="Cuando no está apuntado" ayuda="Valores para calcular el tiempo de trabajo."/>
+          <Tabla cols={COLS_TIEMPO} cabeceras={['Qué', 'Valor']} ancho={520}>
+            {([
+              ['aguanta', '«Aguanta lo que puedas»', 'Una serie sin tiempo apuntado en un ejercicio que se mide por tiempo (planchas, isométricos…).', 'seg', cfg.aguantaSeg, (v: number) => poner({ ...cfg, aguantaSeg: v })],
+              ['rep', 'Repetición sin ejecución elegida', 'Lo que dura una repetición si el ejercicio no tiene ejecución (concéntrico, excéntrico…).', 'seg', cfg.segRepDefecto, (v: number) => poner({ ...cfg, segRepDefecto: v })],
+              ['desc', 'Contar también el descanso', 'Si el descanso entre series suma al tiempo de trabajo.', 'si', cfg.contarDescanso, null],
+            ] as const).map(([k, n, d, tipo, val, pon]) => (<Fragment key={k}>
+              <span style={{ alignSelf: 'stretch', background: '#8B9DA5', borderRadius: 3 }}/>
+              <NombreDesc nombre={n} desc={d}/>
+              {tipo === 'seg'
+                ? <span style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
+                    <input className="input" style={corto} value={String(val)} onChange={e => (pon as any)(num(e.target.value) ?? 0)}/>
+                    <span style={{ fontSize: 11, color: 'var(--grl)' }}>s</span></span>
+                : <span style={{ display: 'flex', gap: 4 }}>
+                    <button type="button" className={`chip-sel ${cfg.contarDescanso ? 'on' : ''}`} onClick={() => poner({ ...cfg, contarDescanso: true })}>Sí</button>
+                    <button type="button" className={`chip-sel ${!cfg.contarDescanso ? 'on' : ''}`} onClick={() => poner({ ...cfg, contarDescanso: false })}>No</button>
+                  </span>}
+            </Fragment>))}
+          </Tabla>
         </div>
         <Ejemplo cfg={cfg}/>
       </div>
@@ -354,4 +369,67 @@ function Ejemplo({ cfg }: { cfg: ConfigTrabajo }) {
       </div>
     </div>
   )
+}
+
+// ---------------------------------------------------------------------------
+// LAS PIEZAS COMUNES de Intensidades, Ejecución y lado y Tiempo de trabajo: así las tres
+// pestañas se ven igual (Manu, 28 dic).
+// ---------------------------------------------------------------------------
+const COLS_EJE = '6px minmax(170px,240px) 210px 150px 44px 30px'
+const COLS_TIEMPO = '6px minmax(220px,340px) 160px'
+const COLOR_EJE: Record<string, string> = { fuerza: '#5A969E', estiramiento: '#4fae6a' }
+
+/** Título del bloque y su explicación; con lápiz, se pueden cambiar. */
+function CabezaGrupo({ t, ayuda, onT, onAyuda, onQuitar }: { t: string, ayuda: string, onT?: (v: string) => void, onAyuda?: (v: string) => void, onQuitar?: () => void }) {
+  const [ed, setEd] = useState(false)
+  if (ed && onT) return (
+    <div style={{ display: 'flex', gap: 6, alignItems: 'center', marginBottom: 6, flexWrap: 'wrap' }}>
+      <input className="input" style={{ fontSize: 14, fontWeight: 600, padding: '4px 6px', width: 220 }} value={t} onChange={e => onT(e.target.value)} autoFocus/>
+      <input className="input" style={{ fontSize: 12, padding: '4px 6px', flex: 1, minWidth: 200 }} value={ayuda} placeholder="Qué entra en este grupo…" onChange={e => onAyuda?.(e.target.value)}/>
+      <button className="btn btn-s btn-sm" onClick={() => setEd(false)}>Listo</button>
+    </div>)
+  return (
+    <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, marginBottom: 4, flexWrap: 'wrap' }}>
+      <b style={{ fontSize: 14 }}>{t}</b><span style={{ fontSize: 11.5, color: 'var(--gr)' }}>{ayuda}</span>
+      {onT && <button type="button" onClick={() => setEd(true)} title="Cambiar el nombre del grupo" style={{ border: 0, background: 'none', cursor: 'pointer', color: 'var(--grl)', fontSize: 12 }}>✎</button>}
+      {onQuitar && <button type="button" onClick={onQuitar} title="Quitar el grupo (está vacío)" style={{ border: 0, background: 'none', cursor: 'pointer', color: 'var(--grl)', fontSize: 12 }}>✕</button>}
+    </div>)
+}
+
+/** La rejilla con su cabecera, igual que la de Intensidades. */
+function Tabla({ cols, cabeceras, ancho, children }: { cols: string, cabeceras: string[], ancho: number, children: React.ReactNode }) {
+  const cab: React.CSSProperties = { fontSize: 10.5, color: 'var(--grl)', lineHeight: 1.2 }
+  return (
+    <div style={{ overflowX: 'auto' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: cols, gap: '4px 10px', alignItems: 'center', minWidth: ancho }}>
+        <span/>{cabeceras.map((c, i) => <span key={i} style={cab}>{c}</span>)}
+        {cols.split(' ').length > cabeceras.length + 1 && Array.from({ length: cols.split(' ').length - cabeceras.length - 1 }, (_, i) => <span key={'v' + i}/>)}
+        {children}
+      </div>
+    </div>)
+}
+
+/** Nombre (editable si se puede) y, debajo, su descripción recortada que se abre al tocarla. */
+function NombreDesc({ nombre, desc, abierta, onAbrir, onNombre }: { nombre: string, desc: string, abierta?: boolean, onAbrir?: () => void, onNombre?: (v: string) => void, onDesc?: (v: string) => void, onPartida?: () => void }) {
+  return (
+    <div style={{ minWidth: 0, padding: '6px 0' }}>
+      {onNombre
+        ? <input className="input" style={{ fontSize: 14, fontWeight: 600, padding: '4px 6px', border: '1px solid transparent', background: 'transparent', width: '100%' }}
+            value={nombre} onChange={e => onNombre(e.target.value)} title="Toca para cambiar el nombre"/>
+        : <div style={{ fontSize: 14, fontWeight: 600, padding: '4px 6px' }}>{nombre}</div>}
+      {onAbrir
+        ? <button type="button" onClick={onAbrir}
+            style={{ display: 'block', textAlign: 'left', border: 0, background: 'none', padding: '0 6px', cursor: 'pointer', fontFamily: 'inherit', fontSize: 11.5, color: desc ? 'var(--gr)' : 'var(--gd)', lineHeight: 1.35 }}>
+            {abierta ? '▴ cerrar' : desc ? (desc.length > 70 ? desc.slice(0, 70) + '… ▾' : desc + ' ▾') : '+ Añadir descripción'}</button>
+        : <div style={{ padding: '0 6px', fontSize: 11.5, color: 'var(--gr)', lineHeight: 1.35 }}>{desc}</div>}
+    </div>)
+}
+
+/** La descripción abierta, a lo ancho de la fila. */
+function DescAbierta({ valor, onDesc, onPartida }: { valor: string, onDesc: (v: string) => void, onPartida?: () => void }) {
+  return (
+    <div style={{ gridColumn: '2 / -1', display: 'grid', gap: 6, padding: '4px 0 10px' }}>
+      <textarea className="input" rows={3} style={{ fontSize: 12.5, lineHeight: 1.45 }} value={valor} onChange={e => onDesc(e.target.value)} placeholder="Qué es, cómo se reconoce, ejemplos…"/>
+      {onPartida && <div style={{ display: 'flex' }}><button type="button" className="btn btn-t btn-sm" style={{ marginLeft: 'auto' }} onClick={onPartida}>Texto de partida</button></div>}
+    </div>)
 }

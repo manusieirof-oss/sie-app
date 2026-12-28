@@ -48,6 +48,8 @@ export interface Ejecucion {
   grupo: 'fuerza' | 'estiramiento'
   segRep: number | null            // segundos por repetición; null = se mide por tiempo
   desc?: string
+  /** Color de su raya en Ajustes (como las intensidades). */
+  color?: string
 }
 
 export interface ConfigTrabajo {
@@ -65,7 +67,19 @@ export interface ConfigTrabajo {
   orden?: OrdenSesion
   /** Cómo monta el centro (variedad, ritmo, descanso activo…): lib/estiloEntreno. */
   estilo?: import('./estiloEntreno').EstiloEntreno
+  /** LOS GRUPOS DE INTENSIDADES (Manu, 28 dic): renombrables y se pueden crear más. Cada
+   *  grupo junta una o varias familias; uno nuevo trae su propia familia (su id). */
+  grupos?: GrupoIntensidad[]
 }
+export type GrupoIntensidad = { id: string, t: string, ayuda?: string, fams: string[] }
+export const GRUPOS_DEFECTO: GrupoIntensidad[] = [
+  { id: 'fuerza', t: 'Fuerza', ayuda: 'Por repeticiones: de la fuerza máxima a la resistencia.', fams: ['fuerza'] },
+  { id: 'potencia', t: 'Potencia', ayuda: 'Se distinguen por el tipo de ejercicio, no por las repeticiones: con carga a máxima velocidad (potencia), sprints sin carga (velocidad) o saltos y rebotes (pliometría).', fams: ['potencia'] },
+  { id: 'cardio', t: 'Aeróbico', ayuda: 'Cardio: cinta, bici, comba, burpees… Va por tiempo y no cuenta como fuerza.', fams: ['cardio'] },
+  { id: 'rango', t: 'Movilidad y estiramiento', ayuda: 'Rango de movimiento.', fams: ['movilidad', 'estiramiento'] },
+  { id: 'equilibrio', t: 'Equilibrio y control motor', ayuda: 'Estabilidad, propiocepción y activación.', fams: ['equilibrio', 'control'] },
+  { id: 'calma', t: 'Respiración y liberación', ayuda: 'Calma, respiración y masaje.', fams: ['respiracion', 'liberacion'] },
+]
 
 /**
  * EL ORDEN DE UNA SESIÓN MONTADA SOLA (mapa de calor). Por el sitio de cada parte:
