@@ -367,7 +367,7 @@ export default function MapaTrabajo({ pacienteId, programado = false, lente = 't
                 <span style={{ textAlign: 'right', fontWeight: 600 }}>{pct(seg)}%</span>
               </button>
             ))}
-            {lente === 'lateralidad' && <>{titulo('Lateralidad')}{barras(porLadoTotal, k => k, k => COLOR_LADO[k] || '#bbb', m.total)}</>}
+            {lente === 'lateralidad' && <>{titulo('Lateralidad')}{barras(porLadoTotal, k => k, k => COLOR_LADO[k] || '#bbb', Object.values(porLadoTotal).reduce((a, b) => a + b, 0))}</>}
             {titulo('Intención')}
             {barras(m.porInt, k => int(k)?.nombre || 'Sin intensidad', k => int(k)?.color || '#bbb', m.total)}
             {titulo('Ejecución')}
