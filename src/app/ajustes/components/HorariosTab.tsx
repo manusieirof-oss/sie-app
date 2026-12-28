@@ -26,6 +26,8 @@ export default function HorariosTab() {
   const [edit, setEdit] = useState<any>(null)
   const [guardando, setGuardando] = useState(false)
   const [verTodos, setVerTodos] = useState(false)
+  // Hasta que no llegan los turnos no se pinta nada: antes asomaba un segundo la lista vacía.
+  const [cargado, setCargado] = useState(false)
 
   useEffect(() => { cargar() }, [])
 
@@ -38,6 +40,7 @@ export default function HorariosTab() {
     setTurnos(t)
     setPerfiles(p.data || [])
     try { const s = JSON.parse(a.data?.valor || '[]'); if (Array.isArray(s) && s.length) setSalas(s) } catch {}
+    setCargado(true)
   }
 
   /**
@@ -96,6 +99,8 @@ export default function HorariosTab() {
       <button className="btn btn-s btn-sm" onClick={() => quitar(t)}>✕</button>
     </div>
   )
+
+  if (!cargado) return <div style={{ fontSize: 12, color: 'var(--grl)', padding: 20 }}>Cargando horarios…</div>
 
   return (
     <div className="sec">
