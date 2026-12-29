@@ -7,6 +7,8 @@ import CicloMesa from './CicloMesa'
 import { Estructura, Mezcla, CSS_PIEZAS } from './PiezasSesion'
 import MontajeCentro from './MontajeCentro'
 import ComoEntrena from '@/app/pacientes/[id]/components/ComoEntrena'
+import ProgramaPaciente from '@/components/ficha/ProgramaPaciente'
+import MonedaObjetivo from '@/components/MonedaObjetivo'
 import { configVacia, type ConfigSes } from '@/lib/montarCalor'
 import ModalEditarSesion from '@/app/entrenamiento/components/ModalEditarSesion'
 import { guardarSesionTorno } from '@/lib/tornoGuardar'
@@ -82,6 +84,12 @@ export default function CalorPage({ params }: { params: { id: string } }) {
      no salieron bien), como en su ficha. El que se crea pasa a ser suyo en la mesa. */
   const puedeObj = usePuede()('valoracion')
   const [objIds, setObjIds] = useState<{ id: string, nombre: string }[]>([])
+  // Sus objetivos con su foto, para pintarlos con la misma moneda que en la ficha.
+  const [objMon, setObjMon] = useState<{ id: string, nombre: string, imagen_url?: string | null }[]>([])
+  useEffect(() => {
+    supabase.from('pacientes_objetivos').select('objetivo_id,logrado,nombre,objetivos(nombre,imagen_url)').eq('paciente_id', pid)
+      .then(({ data }) => setObjMon((data || []).filter((r: any) => !r.logrado && r.objetivos).map((r: any) => ({ id: r.objetivo_id, nombre: r.nombre || r.objetivos.nombre, imagen_url: r.objetivos.imagen_url }))))
+  }, [pid, objIds])
   async function recargarObjs() {
     const { data } = await supabase.from('pacientes_objetivos').select('objetivo_id,logrado,nombre,objetivos(nombre)').eq('paciente_id', pid)
     const abiertos = (data || []).filter((r: any) => !r.logrado && r.objetivos)
@@ -557,13 +565,14 @@ export default function CalorPage({ params }: { params: { id: string } }) {
           onGuardado={() => {}} onCerrar={() => setVerFase(null)} alGuardarGrupo={guardarVistas}/>}
         <Bloque n={2} ok={objSuyos.length > 0} titulo="Objetivos" pregunta="¿Qué queremos mejorar?" abierto={abierto === 2} onToggle={() => setAbierto(a => a === 2 ? 0 : 2)}
           resumen={objSuyos.length ? <>{objSuyos.length} objetivo{objSuyos.length === 1 ? '' : 's'}<small>{objSuyos.slice(0, 3).join(' · ')}{objSuyos.length > 3 ? '…' : ''}</small></> : <small>Sin objetivos todavía</small>}>
-          {/* LOS OBJETIVOS COMO ESFERAS (las de siempre, más pequeñas): lo que pidió, los suyos y los que piden sus tests. */}
-          {(pidio && (pidio.objetivos.length > 0 || pidio.deseo)) || objSuyos.length > 0 || objTests.length > 0 ? <div className="mc-esfs">
-            {objSuyos.length > 0 && <div className="g"><span className="et">Sus objetivos</span>{objSuyos.map(o => <span key={o} className="mc-esf suyo">{o}</span>)}</div>}
-            {objTests.length > 0 && <div className="g"><span className="et">Que piden sus tests</span>{objTests.map(o => <span key={o.nombre} className="mc-esf test" title={o.porque.join(' · ')}>{o.nombre}</span>)}</div>}
-            {pidio && (pidio.objetivos.length > 0 || pidio.deseo) && <div className="g"><span className="et">Lo que pidió · {new Date(pidio.fecha + 'T12:00:00').toLocaleDateString('es-ES', { day: 'numeric', month: 'short', year: 'numeric' })}</span>
-              {pidio.objetivos.map((o, i) => <span key={i} className="mc-esf">{o}</span>)}{pidio.deseo && <span className="deseo">«{pidio.deseo}»</span>}</div>}
-          </div> : null}
+          {/* LOS OBJETIVOS, COMO EN SU FICHA: la misma moneda (esfera) con su nombre debajo. */}
+          {(objMon.length > 0 || objTests.length > 0 || (pidio && pidio.objetivos.length > 0)) && <div className="obj-rej" style={{ marginBottom: 12 }}>
+            {objMon.map(o => <div key={o.id} className="obj-mon-b" title={o.nombre}><MonedaObjetivo objetivo={o} tam="g"/><span className="obj-mon-g">{o.nombre}</span></div>)}
+            {objTests.map(o => <div key={'t' + o.nombre} className="obj-mon-b" title={'De sus tests: ' + o.porque.join(' · ')}>
+              <span className="obj-moneda g pide"><b>{o.nombre.trim().charAt(0).toUpperCase()}</b></span><span className="obj-mon-g">{o.nombre}</span><span style={{ fontSize: 10, color: '#7A5800' }}>de sus tests</span></div>)}
+            {(pidio?.objetivos || []).filter(t => !objMon.some(o => o.nombre === t)).map((t, k) => <div key={'p' + k} className="obj-mon-b" title={t}>
+              <span className="obj-moneda g pide"><b>{(t || '?').trim().charAt(0).toUpperCase()}</b></span><span className="obj-mon-g">{t}</span><span style={{ fontSize: 10, color: '#7B4E86' }}>lo que pidió</span></div>)}
+          </div>}
           {puedeObj ? <CosasAMejorar pacienteId={pid} objetivos={objIds} puede={puedeObj} abiertoDeEntrada onCambio={recargarObjs}/>
             : <div className="mc-nota" style={{ marginTop: 0 }}>Los objetivos los pone quien valora.</div>}
         </Bloque>
@@ -637,12 +646,8 @@ export default function CalorPage({ params }: { params: { id: string } }) {
       </div>
 
       {/* =================== VELOS =================== */}
-      {velo === 'neb' && N > 0 && <VeloCaja titulo="Alcance de la programación" sub={`${N} citas · arrastra para girar`} onCerrar={() => setVelo(null)}>
-        <div style={{ height: '100%', minHeight: 420, display: 'flex' }}>
-          <NebulosaPrograma citas={citasNeb} vista={hayFases ? 'sesiones' : 'normal'} colSes={colFases} colObj={{}} hoy={Date.now()} alerta={false}
-            fechaIni={fechaCorta(citas[0].fecha)} fechaFin={fechaCorta(citas[N - 1].fecha)}/>
-        </div>
-      </VeloCaja>}
+      {/* EN GRANDE, LA DE SU FICHA: con sus vistas y la barra de fechas para buscar. */}
+      {velo === 'neb' && <div style={{ position: 'fixed', inset: 0, zIndex: 59, background: 'rgba(38,40,37,.35)', overflow: 'hidden' }}><ProgramaPaciente pacienteId={pid} alerta={false} grandeFijo onCerrar={() => setVelo(null)}/></div>}
 
       {velo === 'ajustes' && mesa && <VeloCaja titulo="Ajustes de la sesión" sub="qué entrena, cómo y en cuántas sesiones · se guarda solo" onCerrar={() => setVelo(null)}>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 12, height: '100%' }}>
@@ -1195,7 +1200,7 @@ const CSS = `
 .mc{background:#fff;border-radius:14px;overflow:hidden}
 .mc-cab{display:flex;align-items:center;gap:12px;padding:12px 18px;border-bottom:1px solid var(--bd)}
 .mc-panel{padding:14px 18px 40px;max-width:1400px;margin:0 auto}
-.mc-estado{display:grid;grid-template-columns:2fr 3fr;gap:14px;height:330px}
+.mc-estado{display:grid;grid-template-columns:1fr 2fr;gap:14px;height:420px}
 .mc-estado>.mc-carta{border:1px solid var(--bd)!important;border-radius:16px}
 .mc-blq{margin-top:12px;border:1px solid var(--bd);border-radius:16px;background:#fff}
 .mc-bh{display:flex;align-items:center;gap:12px;padding:12px 16px;cursor:pointer}
@@ -1293,7 +1298,7 @@ const CSS = `
 .mc-res{font-size:12px;color:var(--gr);line-height:1.5}.mc-res b{color:var(--n)}
 /* comparativa */
 .mc-comp{flex:1;display:grid;grid-template-columns:1fr 180px 1fr;gap:10px;min-height:0}
-.mc-comp .cuerpo{position:relative;pointer-events:none;min-height:180px}
+.mc-comp .cuerpo{position:relative;pointer-events:none;min-height:240px}
 .mc-comp .lado{display:flex;flex-direction:column;justify-content:space-around}
 .mc-call .cn{display:flex;justify-content:space-between;gap:6px;font-size:12.5px}.mc-call .cn span{font-size:10px;font-weight:600}
 .mc-call .cb{height:5px;border-radius:3px;background:var(--bl);margin-top:3px;overflow:hidden}.mc-call .cb i{display:block;height:100%;border-radius:3px}

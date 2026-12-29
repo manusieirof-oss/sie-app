@@ -130,7 +130,9 @@ function SolapasDia({ ctx, abierta, setAbierta, onAnotar }: { ctx: any, abierta:
 }
 const Pto = ({ c }: { c: number | string }) => <span style={{ display: 'inline-block', width: 9, height: 9, borderRadius: '50%', background: typeof c === 'number' ? hex(c) : c, verticalAlign: 'middle', margin: '0 3px 0 8px' }}/>
 
-export default function ProgramaPaciente({ pacienteId, alerta, lateral, ampliado }: { pacienteId: string, alerta: boolean
+export default function ProgramaPaciente({ pacienteId, alerta, lateral, ampliado, grandeFijo, onCerrar }: { pacienteId: string, alerta: boolean
+  /** Abierta ya en grande (desde la mesa del torno); al cerrar, onCerrar. */
+  grandeFijo?: boolean, onCerrar?: () => void
   /** Columna de la izquierda (alertas, nota, anamnesis apiladas). */
   lateral?: React.ReactNode
   /** Lo que se abre de esa columna: se pinta en el blanco entre ella y la nebulosa. */
@@ -143,7 +145,8 @@ export default function ProgramaPaciente({ pacienteId, alerta, lateral, ampliado
   const [vEntreno, setVEntreno] = useState<LenteEntreno>('ahora')
   const [vistaN, setVistaN] = useState<VistaNeb>('normal')
   const [desde, setDesde] = useState(''), [hasta, setHasta] = useState(''), [atajo, setAtajo] = useState<string | null>('3m')
-  const [grande, setGrande] = useState(false)
+  const [grande, setGrande0] = useState(!!grandeFijo)
+  const setGrande = (v: boolean) => { if (!v && grandeFijo) { onCerrar?.(); return } setGrande0(v) }
   /* SU DÍA A DÍA, a la izquierda del muñeco como solapas (igual que alertas, nota y
      anamnesis en la nebulosa): deportes, plantillas, cómo se encuentra y estrés. */
   const [ctx, setCtx] = useState<{ deportes: string[], plant: { usa: boolean, izq: string, der: string }, escalas: { fecha: string, borg: number, estres: number }[] } | null>(null)
