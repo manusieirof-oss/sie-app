@@ -1391,7 +1391,7 @@ html:has(.capp),html:has(.capp) body{height:auto;min-height:100%}
 .capp-agenda7 .d.hoy{box-shadow:inset 0 0 0 2px #C4A444}.capp-agenda7 .d.sel{background:var(--tinta);color:#fff}.capp-agenda7 .d.sel small{color:#cfe5e7}
 .capp-agenda7 .d.pasado{opacity:.6}
 .capp-agenda7 .ico{height:18px;display:flex;align-items:center}.capp-agenda7 .ico em{font-style:normal;color:#2C8C5A;font-weight:900}
-.capp-agenda7 .logo{width:16px;height:16px;border-radius:4px;object-fit:contain;background:#fff}
+.capp-agenda7 .logo{width:16px;height:16px;border-radius:4px;object-fit:contain}
 .capp-agenda7 .logo.txt{display:inline-flex;align-items:center;justify-content:center;font-size:7px;font-weight:900;color:#fff;background:#3F8F95;width:20px}
 .capp-agenda7 .mesv .cab-d{text-align:center;font-size:10.5px;color:var(--gris);font-weight:700}
 .capp-agenda7 .dia{margin-top:10px;border-top:1px solid #EEE;padding-top:8px}
@@ -1965,7 +1965,7 @@ body .capp-sobre.t-clinica.n-diamante .cuerpo,body .capp-sobre.t-clinica.n-diama
 
 /* Arriba (Manu, 28 dic): campana y menú sin recuadro blanco, solo el icono. */
 .capp-ini-top .grupo button{background:none;box-shadow:none;width:46px;height:46px;font-size:30px}
-.capp-ini-top .grupo button .capp-ico{filter:drop-shadow(0 3px 4px rgba(0,0,0,.25))}
+.capp-ini-top .grupo button .capp-ico{filter:brightness(0) invert(1) drop-shadow(0 2px 3px rgba(0,0,0,.35))}
 
 /* ENTRENO A DISTANCIA (sql/app-104): la semana, las sesiones y el chat de cada ejercicio. */
 .capp-dist-dias{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin:4px 0 16px}
