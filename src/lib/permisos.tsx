@@ -145,7 +145,7 @@ export function nivelDe(perfil: any): Nivel {
 
 /** Qué rutas pide cada nivel (por prefijo). Lo que no sale aquí, lo ve cualquiera. */
 export const RUTAS: [string, Accion][] = [
-  ['/pacientes', 'pacientes'], ['/movil/pacientes', 'pacientes'], ['/resultados', 'pacientes'],
+  ['/pacientes', 'pacientes'], ['/movil/pacientes', 'pacientes'], ['/movil/distancia', 'pacientes'], ['/resultados', 'pacientes'],
   ['/valoracion', 'valoracion'], ['/camara', 'valoracion'], ['/vald', 'valoracion'],
   // Herramientas de mantenimiento de la biblioteca y de las fotos: solo direccion. Van
   // ANTES de la regla general de /entrenamiento/, que se queda con la primera que casa.

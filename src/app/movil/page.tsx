@@ -8,6 +8,7 @@ import { hoyISO } from '@/lib/fechas'
 import { cargarTurnos, nombresDe, Turno } from '@/lib/turnos'
 import { configMovil, ConfigMovil, semanaDe, masDias, DIAS_CORTOS, textoFecha, hhmm, iniciales, franjaActual, aMin } from '@/lib/movil'
 import { aforo, ponerAforos } from '@/lib/aforo'
+import { usePuede } from '@/lib/permisos'
 
 /**
  * HOY · la pantalla de entrada en el móvil.
@@ -23,6 +24,10 @@ export default function MovilHoy() {
   const [turnos, setTurnos] = useState<Turno[]>([])
   const [alertas, setAlertas] = useState(0)
   const [cargando, setCargando] = useState(true)
+  // ENTRENO A DISTANCIA (sql/app-104): si hay clientes, una entrada a su espacio.
+  const [dist, setDist] = useState(0)
+  const puede = usePuede()
+  useEffect(() => { supabase.from('pacientes').select('id', { count: 'exact', head: true }).eq('a_distancia', true).then(({ count, error }) => { if (!error) setDist(count || 0) }) }, [])
 
   useEffect(() => { configMovil().then(setCfg); cargarTurnos().then(setTurnos) }, [])
   // La cita nueva del botón + de la barra avisa con un evento para recargar el día.
@@ -108,6 +113,14 @@ export default function MovilHoy() {
         <Link href="/movil/avisos" className="m-aviso">
           <span className="m-aviso-ic rojo"><Ic name="alerta" size={16}/></span>
           <span><b>{alertas} {alertas === 1 ? 'alerta' : 'alertas'}</b> en pacientes de este día</span>
+          <Ic name="der" size={15} style={{ marginLeft: 'auto', color: 'var(--grl)' }}/>
+        </Link>
+      )}
+
+      {dist > 0 && puede('pacientes') && (
+        <Link href="/movil/distancia" className="m-aviso">
+          <span className="m-aviso-ic"><Ic name="telefono" size={16}/></span>
+          <span><b>A distancia</b> · {dist} {dist === 1 ? 'cliente' : 'clientes'}: su semana y sus mensajes</span>
           <Ic name="der" size={15} style={{ marginLeft: 'auto', color: 'var(--grl)' }}/>
         </Link>
       )}
