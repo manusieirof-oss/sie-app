@@ -4,6 +4,8 @@ import { cargarHistoria } from '@/lib/historiaEjercicios'
 import { catalogoEjercicios } from '@/lib/catalogoEjercicios'
 import { Ic } from '@/lib/icons'
 import CicloMesa from './CicloMesa'
+import { Estructura, Mezcla, CSS_PIEZAS } from './PiezasSesion'
+import { configVacia, type ConfigSes } from '@/lib/montarCalor'
 import ModalEditarSesion from '@/app/entrenamiento/components/ModalEditarSesion'
 import { guardarSesionTorno } from '@/lib/tornoGuardar'
 import { VeloAgendaHuecos } from '@/components/AgendaHuecos'
@@ -46,7 +48,7 @@ const TIPOSF: [TipoFases, string, string][] = [
   ['ses', 'Por sesiones', 'cada fase dura un número de citas'],
   ['eval', 'Por evaluación', 'se pasa de fase al lograr su objetivo o test; la duración es una estimación'],
 ]
-type Velo = null | 'obj' | 'mov' | 'zon' | 'tiempo' | 'rank' | 'comp' | 'sesiones' | 'proy' | 'fases' | 'inicio'
+type Velo = null | 'ajustes' | 'obj' | 'mov' | 'zon' | 'tiempo' | 'rank' | 'comp' | 'sesiones' | 'proy' | 'fases' | 'inicio'
 const hoyISO = () => new Date().toISOString().slice(0, 10)
 
 export default function CalorPage({ params }: { params: { id: string } }) {
@@ -239,6 +241,11 @@ export default function CalorPage({ params }: { params: { id: string } }) {
 
   // Una fase sin preparar: se pregunta cómo empezarla. Sin fases, la mesa arranca vacía.
   const [velo, setVelo] = useState<Velo>(null)
+  /* AJUSTES DE LA SESIÓN (Manu, 29 dic): en el cuerpo, un botón con todo lo que se quiere que
+     entrene y cómo: zonas, objetivos que trabaja, partes y tiempo, ejecución y lado, y cuántas
+     sesiones. Se guarda en la mesa de la fase (mesa.ses) y lo usa el creador automático. */
+  const [tabAj, setTabAj] = useState<'zonas' | 'obj' | 'estructura' | 'ejecucion' | 'sesiones'>('zonas')
+  const [ultimaSes] = useState<ConfigSes | null>(() => { try { const t = localStorage.getItem('calor_ses_ultima'); return t ? JSON.parse(t) : null } catch { return null } })
   useEffect(() => {
     if (!plan || mesa) return
     if (!hayFases) { setPlan(p => { const q = clonar(p!); q.porFase[q.faseAct] = mesaVacia(); return q }); return }
@@ -255,6 +262,8 @@ export default function CalorPage({ params }: { params: { id: string } }) {
     return q
   })
   const cambiaPlan = (fn: (p: PlanCalor) => void) => setPlan(p => { const q = clonar(p!); fn(q); return q })
+  const sesDe = (m: any): ConfigSes => m?.ses || ultimaSes || configVacia(cfg.orden)
+  const cambiaSes = (fn: (s: ConfigSes) => void) => cambia(m => { const a: any = m; if (!a.ses) a.ses = clonar(ultimaSes || configVacia(cfg.orden)); fn(a.ses) })
 
   // ---------------- lo que hizo (3 meses) ----------------
   const idx = useMemo(() => indices(ets), [ets])
@@ -266,6 +275,16 @@ export default function CalorPage({ params }: { params: { id: string } }) {
   }, [mapaHecho])
   const pct = (o: Record<string, number>) => { const t = Object.values(o).reduce((n, v) => n + v, 0) || 1; return Object.fromEntries(Object.entries(o).map(([k, v]) => [k, Math.round(v / t * 100)])) as Record<string, number> }
   const hechoZpct = useMemo(() => pct(hechoZ), [hechoZ])
+  /* LO QUE SE VE EN EL MUÑECO (Manu, 29 dic): se puede mirar solo una ejecución o una
+     intensidad (isométricos, fuerza…). Solo cambia lo que enseña el cuerpo. */
+  const [filtroCuerpo, setFiltroCuerpo] = useState<{ int: string[], eje: string[] }>({ int: [], eje: [] })
+  const mapaVer = useMemo(() => filtroCuerpo.int.length || filtroCuerpo.eje.length ? calcularMapa(regs, ejs, idx, cfg, { int: filtroCuerpo.int, eje: filtroCuerpo.eje, combinada: false }) : mapaHecho, [mapaHecho, filtroCuerpo, regs, ejs, idx, cfg])
+  const hechoZVerPct = useMemo(() => {
+    if (mapaVer === mapaHecho) return hechoZpct
+    const s: Record<string, number> = {}
+    ZPLAN.forEach(z => { s[z.k] = z.rig.reduce((n, g) => n + (mapaVer.musculos[g] || 0), 0) + z.art.reduce((n, a) => n + (mapaVer.zonas[a]?.seg || 0), 0) })
+    return pct(s)
+  }, [mapaVer, mapaHecho, hechoZpct])
 
   // Patrones (movimientos) y planos de la biblioteca, y lo hecho en cada uno
   const { patrones, planos } = useMemo(() => {
@@ -439,9 +458,16 @@ export default function CalorPage({ params }: { params: { id: string } }) {
   if (!plan || !citas) return <div style={{ padding: 40, color: 'var(--grl)' }}>Cargando…</div>
   const nombre = (pac?.nombre_clinica || `${pac?.nombre || ''} ${pac?.apellidos || ''}`).trim()
 
+  const sesAhora = mesa ? sesDe(mesa) : null
+  const partesAhora = sesAhora ? (sesAhora.E.todas || Object.values(sesAhora.E)[0] || []) : []
+  const resumenAjustes = mesa ? [
+    mesa.z.length ? `${mesa.z.length} ${mesa.z.length === 1 ? 'zona' : 'zonas'}` : 'todo el cuerpo',
+    `${partesAhora.length} ${partesAhora.length === 1 ? 'parte' : 'partes'}`,
+    `${mesa.nses} ${mesa.nses === 1 ? 'sesión' : 'sesiones distintas'}`,
+  ].join(' · ') : ''
   return (
     <div className="mc">
-      <style>{CSS}</style>
+      <style>{CSS + CSS_PIEZAS}</style>
       {/* ---------- barra ---------- */}
       {citasAbiertas && <VeloAgendaHuecos pacienteId={pid} nombre={nombre} onCerrar={() => { setCitasAbiertas(false); cargarCitas() }} onCambio={() => cargarCitas()}/>}
       {/* ===== LA MESA DEL PACIENTE: arriba cómo está (nebulosa y cuerpo) y debajo tres
@@ -489,8 +515,8 @@ export default function CalorPage({ params }: { params: { id: string } }) {
 
         </>}
         {/* ---------- 3 · LO QUE TIENE Y LO QUE PEDIMOS ---------- */}
-        <Comparativa mesa={mesa} hechoZpct={hechoZpct} planZona={planZona} mapaHecho={mapaHecho}
-          onRank={() => setVelo('rank')} onComp={() => setVelo('comp')} />
+        <Comparativa mesa={mesa} hechoZpct={hechoZVerPct} planZona={planZona} mapaHecho={mapaVer} cfg={cfg} filtro={filtroCuerpo} setFiltro={setFiltroCuerpo}
+          onRank={() => setVelo('rank')} onComp={() => setVelo('comp')} onAjustes={() => setVelo('ajustes')} resumenAj={resumenAjustes} />
 
         </div>
 
@@ -544,7 +570,7 @@ export default function CalorPage({ params }: { params: { id: string } }) {
         <Bloque n={3} ok={hayCreadas} titulo="Sesiones" pregunta="¿Qué hace en cada clase?" abierto={abierto === 3} onToggle={() => setAbierto(a => a === 3 ? 0 : 3)}
           resumen={hayCreadas ? <>Sesiones creadas<small>{N} citas por delante</small></> : <small>{N ? `${N} citas por delante, sin preparar` : 'Sin citas por delante'}</small>}>
           <div className="mc-modo">
-            <button className={modoSes === 'auto' ? 'on' : ''} onClick={() => setModoSes('auto')}><b>Automático</b><span>Mapa de calor: ajustes rápidos, movimientos, articulaciones</span></button>
+            <button className={modoSes === 'auto' ? 'on' : ''} onClick={() => setModoSes('auto')}><b>Automático</b><span>Con los ajustes de la sesión (arriba, en el cuerpo)</span></button>
             <button className={modoSes === 'mano' ? 'on' : ''} onClick={() => setModoSes('mano')}><b>A mano</b><span>Torno (arrastrar), Lista o Lápiz</span></button>
           </div>
           {modoSes === 'mano' ? <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 12 }}>
@@ -572,10 +598,6 @@ export default function CalorPage({ params }: { params: { id: string } }) {
         })}</div>}
         <span style={{ flex: 1 }} />
         <span className="mc-guard">{guardado === 'guardando' ? 'Guardando…' : guardado === 'ok' ? 'Guardado' : guardado === 'error' ? 'No se guarda: falta la tabla planes_calor (SQL)' : ''}</span>
-        <select className="input" style={{ width: 'auto' }} value="" onChange={e => { if (e.target.value) preset(e.target.value) }}>
-          <option value="">Ajustes rápidos…</option>
-          {PRESETS.map(([v, t]) => <option key={v} value={v}>{t}</option>)}
-        </select>
         <span className="mc-chip">{N} citas</span>
         {/* Si hace falta alguna cita mas, aqui mismo, con la agenda de huecos. */}
         <button className="btn btn-s btn-sm" onClick={() => setCitasAbiertas(true)}>＋ Citas</button>
@@ -592,42 +614,6 @@ export default function CalorPage({ params }: { params: { id: string } }) {
       </div>
 
           <div className="mc-mesa2">
-        {/* ---------- 2 · A QUÉ APUNTA ---------- */}
-        <div className="mc-carta c2">
-          <div className="mc-h"><span className="t">A qué apunta</span><span className="s">se suman, ninguna borra a otra</span>
-            <button className="cb-mini" style={{ marginLeft: 8 }} title="Tiempo por sesión, semana, mes y ciclo" onClick={() => setVelo('tiempo')}><IcoReloj /></button></div>
-          {mesa && <>
-            <div className="mc-glob">
-              <div className="lin">Reparto del tiempo · <b>{minTxt(TOT)}</b><button className="mc-ig" onClick={() => cambia(m => { m.wc = { obj: 1, mov: 1, zon: 1 } })}>Igualar</button></div>
-              <BarraGlobal mesa={mesa} TOT={TOT} onCambia={wc => cambia(m => { m.wc = wc })} />
-            </div>
-            <div className="mc-tres">
-              {CAPAS.map(c => {
-                const it = itemsDe(mesa, c.k), p = pctCapa(mesa, c.k)
-                return <div key={c.k} className="mc-gran">
-                  <div className="mc-gcab" style={{ borderTopColor: it.length ? c.c : 'transparent' }} onClick={() => setVelo(c.k)}>
-                    <span className="gt">{c.n}{it.length > 0 && <small>{Math.round(p)}% · {minTxt(TOT * p / 100)}</small>}</span>
-                    <span className="gs">{c.k === 'obj' ? 'los suyos y los que quieras' : c.k === 'mov' ? 'patrones y planos' : 'tren, zona y etiqueta'}</span>
-                  </div>
-                  <div className="mc-gp">
-                    {!it.length ? <div className="mc-vacio" onClick={() => setVelo(c.k)}>Toca para elegir</div> : <>
-                      {it.map(x => {
-                        const pi = pctItem(mesa, c.k, x), et = c.k === 'zon' ? mesa.t.filter(e => etZona[x]?.includes(e)) : []
-                        return <div key={x} className="mc-fila">
-                          <div className="fl"><span className="fn" title={c.k === 'zon' ? nombreZona(x) : x}>{c.k === 'zon' ? nombreZona(x) : x}</span><b>{Math.round(pi)}%</b></div>
-                          {et.length > 0 && <div className="et">{et.join(', ')}</div>}
-                          <div className="fr"><input type="range" min={0} max={100} value={pi} style={{ background: `linear-gradient(to right,var(--g) ${pi}%,var(--bl) ${pi}%)` }} onChange={e => cambia(m => ponPctItem(m, c.k, x, +e.target.value))} /><span className="fm">{minTxt(TOT * p * pi / 1e4)}</span></div>
-                        </div>
-                      })}
-                      {it.length > 1 && <button className="mc-ig" style={{ marginTop: 6 }} onClick={() => cambia(m => { m.wi[c.k] = {} })}>Igualar</button>}
-                    </>}
-                  </div>
-                </div>
-              })}
-            </div>
-          </>}
-        </div>
-
         {/* ---------- 4 · REPARTO EN SUS CITAS ---------- */}
         <div className="mc-carta c4">
           <div className="mc-h"><span className="t">Reparto en sus citas</span>
@@ -653,6 +639,29 @@ export default function CalorPage({ params }: { params: { id: string } }) {
       </div>
 
       {/* =================== VELOS =================== */}
+      {velo === 'ajustes' && mesa && <VeloCaja titulo="Ajustes de la sesión" sub="qué entrena, cómo y en cuántas sesiones · se guarda solo" onCerrar={() => setVelo(null)}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 12, height: '100%', overflow: 'auto' }}>
+          <div className="mc-seg" style={{ alignSelf: 'flex-start', flexWrap: 'wrap' }}>
+            {([['zonas', 'Qué entrena'], ['obj', 'Objetivos'], ['estructura', 'Partes y tiempo'], ['ejecucion', 'Ejecución y lado'], ['sesiones', 'Cuántas sesiones']] as const).map(([k, t]) =>
+              <button key={k} className={tabAj === k ? 'on' : ''} onClick={() => setTabAj(k)}>{t}</button>)}
+          </div>
+          {tabAj === 'zonas' && <>
+            <VeloZonas mesa={mesa} etZona={etZona} cambia={cambia} />
+            <button className="mc-ig" style={{ alignSelf: 'flex-start' }} onClick={() => setVelo('mov')}>Movimientos: patrones y planos ›</button>
+          </>}
+          {tabAj === 'obj' && <div style={{ flex: 1, minHeight: 340 }}>
+            <Bolas suyos={objSuyos} deTests={objTests} otros={[...objOtros, ...mesa.extra]} sel={mesa.o}
+              onToggle={o => cambia(m => { m.o = m.o.includes(o) ? m.o.filter(x => x !== o) : [...m.o, o] })}
+              onNuevo={o => cambia(m => { m.extra.push(o); m.o.push(o) })} />
+          </div>}
+          {tabAj === 'estructura' && <Estructura partes={partesAhora} distintas={false} cfg={cfg} minSes={minSes}
+            onCambia={pp => cambiaSes(x => { Object.keys(x.E).forEach(k => { x.E[k] = clonar(pp) }); x.E.todas = pp })} />}
+          {tabAj === 'ejecucion' && sesAhora && <Mezcla mix={sesAhora.MIX.A || {}} cfg={cfg} usadas={new Set(partesAhora.flatMap(x => x.i))}
+            onCambia={mx => cambiaSes(x => { for (let i = 0; i < Math.max(1, mesa.nses); i++) x.MIX[LETRA[i]] = clonar(mx) })} />}
+          {tabAj === 'sesiones' && <VeloSesiones mesa={mesa} FF={FF} NF={NF} minSes={minSes} TOT={TOT} cambia={cambia} />}
+        </div>
+      </VeloCaja>}
+
       {velo && mesa && velo === 'obj' && <VeloCaja titulo="Objetivos" sub="los de borde verde son suyos · toca para elegir" onCerrar={() => setVelo(null)}>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10, height: '100%' }}>
           {puedeObj && <div style={{ maxHeight: '42%', overflow: 'auto', flexShrink: 0 }}>
@@ -729,10 +738,7 @@ export default function CalorPage({ params }: { params: { id: string } }) {
           <button className="mc-op" disabled={!(act > 0 && plan.porFase[act - 1])} onClick={() => { cambiaPlan(p => { p.porFase[act] = clonar(p.porFase[act - 1]) }); setVelo(null) }}>
             <b>Continuar desde {act > 0 ? plan.fases.l[act - 1].n : 'la anterior'}</b><span>Copia lo que preparaste en la fase anterior y lo retocas. La proyección arranca donde acabó.</span></button>
           <button className="mc-op" onClick={() => { cambiaPlan(p => { p.porFase[act] = mesaVacia() }); setVelo(null) }}>
-            <b>Empezar de cero</b><span>Mesa en blanco: eliges a qué apunta, sesiones y proyección solo para esta fase.</span></button>
-          <div className="mc-op"><b>Ajuste rápido</b><span>Carga uno ya hecho y lo retocas.</span>
-            <div>{PRESETS.map(([v, t]) =>
-              <button key={v} className="mc-ig" style={{ margin: '4px 6px 0 0' }} onClick={() => { preset(v); setVelo(null) }}>{t}</button>)}</div></div>
+            <b>Empezar de cero</b><span>Mesa en blanco: eliges los ajustes de la sesión y la proyección solo para esta fase.</span></button>
         </div>
       </VeloCaja>}
     </div>
@@ -854,7 +860,7 @@ function VeloZonas({ mesa, etZona, cambia }: { mesa: Mesa, etZona: Record<string
 }
 
 /** Carta 3: el muñeco 3D en el centro y las zonas alrededor (superior a la izquierda, inferior a la derecha). */
-function Comparativa({ mesa, hechoZpct, planZona, mapaHecho, onRank, onComp }: any) {
+function Comparativa({ mesa, hechoZpct, planZona, mapaHecho, onRank, onComp, onAjustes, resumenAj, cfg, filtro, setFiltro }: any) {
   const [vista, setVista] = useState<'hecho' | 'plan'>('hecho')
   const caja = useRef<HTMLDivElement>(null)
   const visor = useRef<MapaCalor3D | null>(null)
@@ -903,7 +909,19 @@ function Comparativa({ mesa, hechoZpct, planZona, mapaHecho, onRank, onComp }: a
     {/* Con su nombre: solo con el dibujo no se sabía qué eran. */}
     <div style={{ display: 'flex', gap: 8, margin: '-2px 0 6px' }}>
       <button className="mc-alc-btn" title="Lo que más ha trabajado: zonas, ejercicios, métodos y ejecución (3 meses)" onClick={onRank}><IcoRank /> Lo más entrenado</button>
-      <button className="mc-alc-btn" title="Pedir más de lo que ha trabajado poco, para equilibrar" onClick={onComp}><IcoComp /> Compensar</button></div>
+      <button className="mc-alc-btn" title="Pedir más de lo que ha trabajado poco, para equilibrar" onClick={onComp}><IcoComp /> Compensar</button>
+      <span style={{ flex: 1 }} />
+      <button className="btn btn-p btn-sm" title="Qué entrena, cómo y en cuántas sesiones" onClick={onAjustes}>⚙ Ajustes de la sesión{resumenAj ? <small style={{ fontWeight: 400, opacity: .85 }}> · {resumenAj}</small> : null}</button></div>
+    {/* QUÉ ENSEÑA EL MUÑECO: todo, o solo una ejecución o intensidad (isométricos, fuerza…). */}
+    {vista === 'hecho' && cfg && <div className="mc-ver">
+      <span>Ver:</span>
+      <button className={!filtro.int.length && !filtro.eje.length ? 'on' : ''} onClick={() => setFiltro({ int: [], eje: [] })}>Todo</button>
+      {cfg.intensidades.filter((i: any) => i.id !== 'lib').map((I: any) => { const on = filtro.int.includes(I.id); return <button key={'i' + I.id} className={on ? 'on' : ''} style={on ? { background: I.color, borderColor: I.color } : undefined}
+        onClick={() => setFiltro({ ...filtro, int: on ? filtro.int.filter((x: string) => x !== I.id) : [...filtro.int, I.id] })}>{I.nombre}</button> })}
+      <i />
+      {cfg.ejecuciones.filter((e: any) => e.grupo !== 'estiramiento').map((E: any) => { const on = filtro.eje.includes(E.id); return <button key={'e' + E.id} className={on ? 'on' : ''}
+        onClick={() => setFiltro({ ...filtro, eje: on ? filtro.eje.filter((x: string) => x !== E.id) : [...filtro.eje, E.id] })}>{E.nombre}</button> })}
+    </div>}
     <div className="mc-comp">
       <div className="lado">{col('sup')}</div>
       <div ref={caja} className="cuerpo" />
@@ -1151,7 +1169,7 @@ const CSS = `
 .mc{background:#fff;border-radius:14px;overflow:hidden}
 .mc-cab{display:flex;align-items:center;gap:12px;padding:12px 18px;border-bottom:1px solid var(--bd)}
 .mc-panel{padding:14px 18px 40px;max-width:1400px;margin:0 auto}
-.mc-estado{display:grid;grid-template-columns:3fr 2fr;gap:14px;height:420px}
+.mc-estado{display:grid;grid-template-columns:2fr 3fr;gap:14px;height:440px}
 .mc-estado>.mc-carta{border:1px solid var(--bd)!important;border-radius:16px}
 .mc-blq{margin-top:12px;border:1px solid var(--bd);border-radius:16px;background:#fff}
 .mc-bh{display:flex;align-items:center;gap:12px;padding:12px 16px;cursor:pointer}
@@ -1162,12 +1180,17 @@ const CSS = `
 .mc-num.ok{background:var(--g);color:#fff}
 .mc-bb{border-top:1px solid var(--bd);padding:12px 16px}
 .mc-fijo{padding:0 16px 12px 56px;display:flex;flex-direction:column;gap:6px}
-.mc-fijo .fl1{display:flex;flex-wrap:wrap;align-items:center;gap:5px}
+.mc-fijo .fl1{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.mc-fijo .fl1 .et{flex-basis:100%}
 .mc-fijo .et{font-size:11px;color:var(--grl);margin-right:4px}
-.mc-fijo .ch{font-size:12px;padding:3px 9px;border-radius:99px;background:var(--gl);border:1px solid var(--gm);color:var(--gd)}
+.mc-fijo .ch{font-size:11.5px;line-height:1.15;width:92px;height:92px;box-sizing:border-box;padding:8px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;text-align:center;background:var(--gl);border:2px solid var(--g);color:var(--gd);font-weight:600;overflow:hidden}
 .mc-fijo .ch.pide{background:#fff;border-color:var(--bd);color:var(--n)}
 .mc-fijo .ch.test{background:var(--ambl);border-color:var(--amb);color:#7A5800}
 .mc-fijo .deseo{font-size:12px;color:var(--gr);font-style:italic}
+.mc-ver{display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin:0 0 6px;font-size:11.5px;color:var(--grl)}
+.mc-ver i{width:1px;height:16px;background:var(--bd);margin:0 4px}
+.mc-ver button{font-family:inherit;font-size:11px;padding:2px 9px;border-radius:99px;border:1px solid var(--bd);background:#fff;color:var(--gr);cursor:pointer}
+.mc-ver button.on{background:var(--g);border-color:var(--g);color:#fff}
 .mc-modo{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .mc-modo button{font-family:inherit;text-align:left;cursor:pointer;padding:10px 14px;border-radius:12px;border:1.5px solid var(--bd);background:#fff}
 .mc-modo button.on{border-color:var(--g);background:var(--gl)}.mc-modo b{display:block;font-size:13.5px}.mc-modo span{font-size:11.5px;color:var(--gr)}
