@@ -1966,3 +1966,31 @@ body .capp-sobre.t-clinica.n-diamante .cuerpo,body .capp-sobre.t-clinica.n-diama
 /* Arriba (Manu, 28 dic): campana y menú sin recuadro blanco, solo el icono. */
 .capp-ini-top .grupo button{background:none;box-shadow:none;width:46px;height:46px;font-size:30px}
 .capp-ini-top .grupo button .capp-ico{filter:drop-shadow(0 3px 4px rgba(0,0,0,.25))}
+
+/* ENTRENO A DISTANCIA (sql/app-104): la semana, las sesiones y el chat de cada ejercicio. */
+.capp-dist-dias{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin:4px 0 16px}
+.capp-dist-dias button{border:0;border-radius:14px;background:var(--blanco);padding:8px 0;font:inherit;color:var(--tinta);cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px;box-shadow:0 3px 0 rgba(14,52,57,.08)}
+.capp-dist-dias button small{font-size:11px;opacity:.7}
+.capp-dist-dias button b{font-size:16px}
+.capp-dist-dias button.on{background:var(--tinta);color:#fff}
+.capp-dist-dias button i{width:6px;height:6px;border-radius:50%;background:var(--oro);font-style:normal}
+.capp-dist-dias button i.ok{background:var(--verde)}
+.capp-dist-ses{background:var(--blanco);border-radius:20px;padding:16px;margin-bottom:12px;box-shadow:0 4px 0 rgba(14,52,57,.08);text-align:left}
+.capp-dist-ses h4{margin:0 0 2px;font-size:17px}
+.capp-dist-ses>small{opacity:.7}
+.capp-dist-ej{display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid rgba(31,74,80,.08)}
+.capp-dist-ej img{width:44px;height:44px;border-radius:10px;object-fit:cover;background:#fff}
+.capp-dist-ej span{flex:1;min-width:0}.capp-dist-ej span b{display:block;font-size:15px}.capp-dist-ej span small{opacity:.7}
+.capp-dist-ej button{position:relative;border:0;background:rgba(31,74,80,.07);border-radius:12px;padding:8px 10px;font-size:18px;cursor:pointer}
+.capp-dist-ej button sup{position:absolute;top:-4px;right:-4px;background:#C25B5B;color:#fff;border-radius:99px;font-size:10px;padding:1px 5px;font-weight:800}
+.capp-chat-ej{text-align:left}
+.capp-chat-ej h3{margin:0 0 4px}
+.capp-chat-ej-ayuda{font-size:14px;opacity:.75;margin:0 0 10px}
+.capp-chat-ej-lista{display:grid;gap:8px;max-height:44dvh;overflow:auto;margin-bottom:10px}
+.capp-chat-ej-m{background:var(--blanco);border-radius:14px;padding:8px 12px;max-width:88%;justify-self:start;font-size:15px}
+.capp-chat-ej-m.yo{justify-self:end;background:#E3F0F1}
+.capp-chat-ej-m small{display:block;font-size:11px;opacity:.6;margin-bottom:2px}
+.capp-chat-ej-pie{display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap}
+.capp-chat-ej-vid{border:1.5px dashed rgba(31,74,80,.35);border-radius:14px;padding:10px 14px;font-weight:700;cursor:pointer}
+.capp-chat-ej-quitar{border:0;background:none;color:#C25B5B;font:inherit;cursor:pointer}
+.capp-chat-ej-estado{font-size:14px;margin:8px 0 0}

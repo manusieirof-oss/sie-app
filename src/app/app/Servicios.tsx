@@ -21,7 +21,10 @@ export default function Servicios() {
   return (
     <section className="capp-sec capp-plus">
       <h3><Ico n="i_estrella"/> Entrenamiento a distancia</h3>
-      {solo ? <>
+      {opc?.distancia ? <>
+        <p className="capp-plus-lema">Ya lo tienes: tu entrenador te prepara la semana y te corrige.</p>
+        <Link href="/app/distancia" className="capp-boton" style={{ display: 'block', textAlign: 'center', textDecoration: 'none' }}>Ir a mi entreno a distancia</Link>
+      </> : solo ? <>
         <p className="capp-plus-lema">Ya lo tienes: tu entrenador te sigue desde el centro.</p>
         <Link href="/app/camino" className="capp-boton" style={{ display: 'block', textAlign: 'center', textDecoration: 'none' }}>Ir a mi camino</Link>
       </> : <>

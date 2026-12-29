@@ -27,11 +27,15 @@ export async function POST(req: Request) {
   let cuerpo: any = {}
   try { cuerpo = await req.json() } catch { /* sin cuerpo */ }
   const pacienteId = String(cuerpo.paciente_id || ''), novedadId = cuerpo.novedad_id ? String(cuerpo.novedad_id) : null, texto = String(cuerpo.texto || '').trim().slice(0, 1000)
-  if (!pacienteId || !texto) return NextResponse.json({ error: 'Falta el cliente o el mensaje.' }, { status: 400 })
+  // Entreno a distancia (sql/app-104): de qué ejercicio habla y su vídeo (ya subido a la carpeta del cliente).
+  const ejercicioId = cuerpo.ejercicio_id ? String(cuerpo.ejercicio_id) : null
+  const video = cuerpo.video ? String(cuerpo.video) : null
+  if (video && video.split('/')[0] !== pacienteId) return NextResponse.json({ error: 'Ese vídeo no es de este cliente.' }, { status: 400 })
+  if (!pacienteId || (!texto && !video)) return NextResponse.json({ error: 'Falta el cliente o el mensaje.' }, { status: 400 })
 
   const adm = createClient(url, servicio, { auth: { persistSession: false, autoRefreshToken: false } })
   const autor = String(yo.nombre || '').trim() || 'Tu entrenador'
-  const { error } = await adm.from('app_mensajes').insert({ paciente_id: pacienteId, de: 'entrenador', autor, texto, novedad_id: novedadId })
+  const { error } = await adm.from('app_mensajes').insert({ paciente_id: pacienteId, de: 'entrenador', autor, texto, novedad_id: novedadId, ...(ejercicioId ? { ejercicio_id: ejercicioId } : {}), ...(video ? { video } : {}) })
   if (error) return NextResponse.json({ error: 'No se ha guardado: ' + error.message }, { status: 500 })
 
   // Al móvil, si tiene avisos. El mensaje YA está guardado: pase lo que pase aquí, se
@@ -46,7 +50,7 @@ export async function POST(req: Request) {
       if (!subs?.length) motivo = 'No tiene los avisos activados en su móvil (la campana de su app).'
       for (const s of (subs || []) as any[]) {
         try {
-          await webpush.sendNotification(s.suscripcion, JSON.stringify({ titulo: 'Mensaje de ' + autor.split(' ')[0], cuerpo: texto.slice(0, 140), url: '/app?mensajes=1' }))
+          await webpush.sendNotification(s.suscripcion, JSON.stringify({ titulo: 'Mensaje de ' + autor.split(' ')[0], cuerpo: (texto || 'Te ha mandado un vídeo').slice(0, 140), url: ejercicioId ? '/app/distancia' : '/app?mensajes=1' }))
           movil = true
         } catch (e: any) {
           if (e?.statusCode === 404 || e?.statusCode === 410) { await adm.from('app_push').delete().eq('endpoint', s.endpoint); motivo = 'Su móvil ya no acepta avisos: que los vuelva a activar.' }

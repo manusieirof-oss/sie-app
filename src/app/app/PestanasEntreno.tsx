@@ -9,10 +9,11 @@ import Ico from './Ico'
 // A distancia es la parte de pago: si la tiene, su camino; si no, lo que ofrece.
 export default function PestanasEntreno() {
   const p = usePathname() || ''
-  const [solo, setSolo] = useState<boolean>(() => guardado('app_opciones')?.solo_app === true)
-  useEffect(() => { rpc('app_opciones').then(({ data }) => setSolo((data as any)?.solo_app === true)) }, [])
-  const dist = solo ? '/app/camino' : '/app/plus'
-  const enDist = p.startsWith('/app/camino') || p.startsWith('/app/plus')
+  const [opc, setOpc] = useState<any>(() => guardado('app_opciones') ?? null)
+  useEffect(() => { rpc('app_opciones').then(({ data }) => setOpc(data || null)) }, [])
+  // Con el entreno a distancia activado (sql/app-104), su semana; si no, lo que ofrece.
+  const dist = opc?.distancia ? '/app/distancia' : opc?.solo_app ? '/app/camino' : '/app/plus'
+  const enDist = p.startsWith('/app/camino') || p.startsWith('/app/plus') || p.startsWith('/app/distancia')
   return (
     <nav className="capp-pest-entreno" aria-label="Entrenamiento">
       <Link href="/app/casa" className={!enDist ? 'on' : ''}><Ico n="encasa"/> En casa</Link>

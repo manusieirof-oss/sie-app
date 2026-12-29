@@ -1,6 +1,7 @@
 'use client'
 import { useEffect, useRef, useState } from 'react'
 import { supabase } from '@/lib/supabase'
+import { VideoPriv } from './ChatEjercicio'
 
 // MENSAJES (☰): los de su entrenador y los de la app (víspera de cita, sobre, cromo a
 // punto de subir de color). Puede contestar a su entrenador: le llega a SIE, a Novedades.
@@ -46,7 +47,9 @@ export default function Mensajes({ onLeidos }: { onLeidos?: () => void }) {
           : lista.map(m => (
             <div key={m.id} className={'msg ' + m.de + (m.leido || m.de === 'cliente' ? '' : ' nuevo')}>
               <small>{m.de === 'cliente' ? 'Tú' : m.de === 'app' ? 'Mi entreno' : (m.autor || 'Tu entrenador')} · {cuando(m.creado)}</small>
+              {m.ejercicio && <small style={{ display: 'block', opacity: .7 }}>Sobre {m.ejercicio}</small>}
               {m.texto}
+              {m.video && <VideoPriv ruta={m.video}/>}
             </div>
           ))}
         <div ref={fin}/>
