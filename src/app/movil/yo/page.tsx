@@ -1,4 +1,5 @@
 'use client'
+import { pasarA } from '@/lib/dosSesiones'
 import { borrarBorradores } from '@/lib/borradores'
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
@@ -48,6 +49,8 @@ export default function MovilYo() {
         <button key={n} className="m-opcion" onClick={() => window.dispatchEvent(new CustomEvent('sie-abrir-guia', { detail: n }))}><Ic name="ayuda" size={18}/> Guía del entrenador {n}</button>
       ))}
       <button className="m-opcion" onClick={completa}><Ic name="clinica" size={18}/> Versión completa (ordenador)<Ic name="der" size={15} style={{ marginLeft: 'auto', color: 'var(--grl)' }}/></button>
+      {/* TODO EN UNO: pasar a su app de cliente (lib/dosSesiones). */}
+      <button className="m-opcion" onClick={() => pasarA('app')}><Ic name="telefono" size={18}/> Mi app de cliente<Ic name="der" size={15} style={{ marginLeft: 'auto', color: 'var(--grl)' }}/></button>
       <button className="m-opcion rojo" onClick={salir}><Ic name="salir" size={18}/> Cerrar sesión</button>
       <img src="/marca/sie-logo.svg" alt="SIE" style={{ display: 'block', width: 90, margin: '40px auto 0', opacity: .7 }}/>
     </div>

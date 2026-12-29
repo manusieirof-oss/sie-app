@@ -1,5 +1,6 @@
 'use client'
 import { useLogoBlanco } from '@/lib/logoBlanco'
+import { pasarA, haySesionGuardada } from '@/lib/dosSesiones'
 import { RETOS_ABIERTOS } from './retos/datos'
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
@@ -43,6 +44,8 @@ export default function InicioApp() {
   // EL LOGO DE SU CENTRO (Ajustes → Clínica), guardado en el móvil para que salga al momento.
   const [logo, setLogo] = useState(() => { try { return localStorage.getItem('capp_logo') || '' } catch { return '' } })
   const logoB = useLogoBlanco(logo)
+  const [equipoGuardado, setEquipoGuardado] = useState(false)
+  useEffect(() => { setEquipoGuardado(haySesionGuardada('equipo')) }, [])
   useEffect(() => { supabase.rpc('app_marca').then(({ data }) => { const l = (data as any)?.logo || ''; setLogo(l); try { localStorage.setItem('capp_logo', l) } catch {} }) }, [])
 
   useEffect(() => {
@@ -221,7 +224,12 @@ export default function InicioApp() {
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src="/app-avatar/celula-mini.png" alt="" className="cab"/><span><b>Tu célula</b><small>Logra recompensas con tus entrenamientos</small></span><em>›</em>
             </Link>
+            {/* TODO EN UNO (lib/dosSesiones): quien es del equipo pasa a SIE sin volver a entrar. */}
+            {equipoGuardado
+              ? <button type="button" className="capp-boton" style={{ background: 'var(--verde)' }} onClick={() => pasarA('equipo')}>Ir a SIE (equipo)</button>
+              : null}
             <button type="button" className="capp-boton" onClick={async () => { await supabase.auth.signOut(); window.location.href = '/app' }}>Cerrar sesión</button>
+            {!equipoGuardado && <button type="button" onClick={() => pasarA('equipo')} style={{ display: 'block', margin: '14px auto 0', border: 0, background: 'none', color: 'var(--tinta)', opacity: .55, fontSize: 13, textDecoration: 'underline', cursor: 'pointer', fontFamily: 'inherit' }}>Acceso del equipo</button>}
           </section>}
           {hoja !== 'nopuedo' && <button type="button" className="cerrar" onClick={cerrarHoja}>Cerrar</button>}
         </div>
