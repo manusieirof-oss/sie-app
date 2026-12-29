@@ -78,7 +78,8 @@ export default function ModalNuevaCita({ fechaDisplay, pacientes, nuevaCita, set
               }}
               onElegir={(p:any)=>{
                 setNuevaCita((prev:any)=>({...prev,paciente_id:p.id,es_recuperacion:false,recuperacion_id:'',
-                  ...(p.tipo_clase&&tiposClase.some((t:any)=>t.valor===p.tipo_clase)?{tipo:p.tipo_clase}:{})}))
+                  // En un hueco con clase en grupo (Ajustes › Clases) manda la clase del hueco.
+                  ...(!prev.tipoHueco&&p.tipo_clase&&tiposClase.some((t:any)=>t.valor===p.tipo_clase)?{tipo:p.tipo_clase}:{})}))
                 cargarRecuperaciones(p.id)
               }}
               onLimpiar={()=>setNuevaCita((p:any)=>({...p,paciente_id:'',es_recuperacion:false,recuperacion_id:''}))}/>

@@ -16,6 +16,7 @@ import { asistencias, cuotas, TXT_CUOTA, type LenteAgenda, type Asistencia, type
 import { colorHueco } from '@/lib/semaforoAgenda'
 import { LBL_ALERTA } from '@/lib/alertas'
 import { aforo, ponerAforos } from '@/lib/aforo'
+import { claseDelHueco } from '@/lib/clasesGrupo'
 
 export default function VistaDia({ fecha, hoy, fechaDisplay, citas, totalPersonas, clases, abrirPanel, setNuevaCita, setModal, horas, pausaInicio, pausaFin, descanso, maxPersonas, tiposCita=[], tiposClase=[], setEditandoCita, abrirDatosCita, abrirEntrenoCita, setVerAlertasCita, alertasPaciente=[], tareas=[], completarTarea, setModalTareas, salaFiltro='ambas', tiposFiltro=[], salas=['A','B'], turnos=[], perfiles=[], onTurnos, consulta=false, tocaTurnos=true, miUserId, lente='normal', semaforo=false }: {
   /** Huecos por colores (lib/semaforoAgenda). */
@@ -130,7 +131,9 @@ export default function VistaDia({ fecha, hoy, fechaDisplay, citas, totalPersona
   }
 
   function abrirNueva(h:string, sala:string) {
-    setNuevaCita((p:any)=>({...p,fecha,hora:h,sala})); setModal(true)
+    // Hueco con clase en grupo: la cita nueva coge ese tipo (se puede cambiar).
+    const t = claseDelHueco(fecha, h, sala)
+    setNuevaCita((p:any)=>({...p,fecha,hora:h,sala,tipoHueco:t,...(t?{tipo:t}:{})})); setModal(true)
   }
 
   // Iniciales para el circulito: nombre y primer apellido.
@@ -247,6 +250,8 @@ export default function VistaDia({ fecha, hoy, fechaDisplay, citas, totalPersona
               <div className="ag-hora">{h}{!horaVacia&&<small>{finDe(h)===PAUSA_FIN?PAUSA_INICIO:finDe(h)}</small>}</div>
               {SALAS.map(sala=>{
                 const MAX = aforo(sala, MAX0)
+                const claseG = claseDelHueco(fecha, h, sala)
+                const chipG = claseG ? <span className="ag-tag" title="Clase en grupo (Ajustes › Clases)" style={{ background: colorTipo(claseG), color: '#fff', fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: 3 }}><Ic name={iconTipo(claseG)} size={10}/>{nombreTipo(claseG)}</span> : null
                 const scAll=getCitasSlot(h,sala)
                 const scActivas=scAll.filter((c:any)=>c.estado!=='cancelada').sort((a:any,b:any)=>(a.estado==='falta'?1:0)-(b.estado==='falta'?1:0))
                 const scCancAll=scAll.filter((c:any)=>c.estado==='cancelada')
@@ -263,7 +268,7 @@ export default function VistaDia({ fecha, hoy, fechaDisplay, citas, totalPersona
                       {filtrando || consulta
                         ? <div className="ag-vacia quieta">·</div>
                         : <div className="ag-vacia" onClick={()=>abrirNueva(h,sala)}
-                            style={semaforo && !filtrando ? { background: colorHueco(0, MAX).fondo, borderColor: colorHueco(0, MAX).borde, color: colorHueco(0, MAX).texto } : undefined}>+ libre</div>}
+                            style={semaforo && !filtrando ? { background: colorHueco(0, MAX).fondo, borderColor: colorHueco(0, MAX).borde, color: colorHueco(0, MAX).texto } : claseG ? { borderColor: colorTipo(claseG), color: colorTipo(claseG) } : undefined}>{claseG ? <>+ {nombreTipo(claseG)}</> : '+ libre'}</div>}
                     </div>
                   )
                 }
@@ -280,6 +285,7 @@ export default function VistaDia({ fecha, hoy, fechaDisplay, citas, totalPersona
                         {/* QUIEN SE HACE CARGO. Ver `lib/turnos`. */}
                         <ResponsableFranja turnos={turnos} perfiles={perfiles} fecha={fecha}
                           hora={h} horaFin={finDe(h)} sala={sala} onCambio={onTurnos||(()=>{})} soloVer={!tocaTurnos}/>
+                        {chipG}
                         <span className="ag-aforo" title={sobre?'Grupo por encima del aforo':'Plazas ocupadas'}>
                           {!filtrando&&<span className="ag-barra"><i style={{width:pct+'%'}}/></span>}
                           {filtrando?sc.length:`${scActivas.length}/${MAX}`}

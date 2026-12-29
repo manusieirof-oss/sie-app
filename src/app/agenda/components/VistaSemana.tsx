@@ -8,6 +8,7 @@ import { Ic } from '@/lib/icons'
 import { iconTipoClase } from '@/lib/tipos'
 import { responsableDe } from '@/lib/turnos'
 import { aforo, ponerAforos } from '@/lib/aforo'
+import { claseDelHueco } from '@/lib/clasesGrupo'
 
 export default function VistaSemana({ fecha, hoy, citas, getFechasSemana, setFecha, setVista, setNuevaCita, setModal, abrirPanel, horas, pausaInicio, pausaFin, tiposCita=[], tiposClase=[], maxPersonas=6, setEditandoCita, alertasPaciente=[], setVerAlertasCita, soloHueco=false, semaforo=false, salas=['A','B'], turnos=[], tareas=[], perfiles=[], completarTarea }: {
   /** Huecos por colores (lib/semaforoAgenda). */
@@ -59,14 +60,17 @@ export default function VistaSemana({ fecha, hoy, citas, getFechasSemana, setFec
   function SubCelda({ cd, sala, f, h }: { cd:any[], sala:string, f:string, h:string }) {
     const MAX = aforo(sala, MAX0)
     const n = cd.length
+    // Clase en grupo de este hueco (Ajustes › Clases): se ve y la cita nueva coge ese tipo.
+    const claseG = claseDelHueco(f, h, sala)
+    const nueva = () => { setFecha(f); setNuevaCita((p:any)=>({...p,fecha:f,hora:h,sala,tipoHueco:claseG,...(claseG?{tipo:claseG}:{})})); setModal(true) }
     // Quien se hace cargo. Si nadie esta asignado a esta sala, el que este a esa
     // hora, en cursiva: es deduccion, no decision. Ver `lib/turnos`.
     const resp = responsableDe(turnos, f, h, sala)
     const quien = resp.lista.map((t:any)=>(t.perfil?.nombre||'').trim()).filter(Boolean).join(' · ')
     if (n===0) {
       return (
-        <div className="sem-vacia" title={`Sala ${sala} · nueva cita`} style={semaforo ? { background: colorHueco(0, MAX).fondo, color: colorHueco(0, MAX).texto } : undefined}
-          onClick={()=>{setFecha(f);setNuevaCita((p:any)=>({...p,fecha:f,hora:h,sala}));setModal(true)}}>+</div>
+        <div className="sem-vacia" title={`Sala ${sala} · nueva cita${claseG ? ' · ' + nombreTipo(claseG) : ''}`} style={semaforo ? { background: colorHueco(0, MAX).fondo, color: colorHueco(0, MAX).texto } : claseG ? { color: colorTipo(claseG), fontSize: 10, fontWeight: 600 } : undefined}
+          onClick={nueva}>{claseG ? '+ ' + nombreTipo(claseG) : '+'}</div>
       )
     }
     const lleno = n>=MAX
@@ -79,6 +83,7 @@ export default function VistaSemana({ fecha, hoy, citas, getFechasSemana, setFec
           <span className="ag-barra" style={{flex:1,width:'auto'}}><i style={{width:pct+'%'}}/></span>
           <span>{n}/{MAX}</span>
         </div>
+        {claseG && <div style={{ fontSize: 10, fontWeight: 600, color: '#fff', background: colorTipo(claseG), borderRadius: 4, padding: '0 5px', margin: '1px 0 2px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title="Clase en grupo (Ajustes › Clases)">{nombreTipo(claseG)}</div>}
         {quien && (
           <div className="sem-quien" title={resp.deducido ? 'Nadie asignado a esta sala: es quien está a esa hora' : 'Se hace cargo'}
             style={{fontStyle:resp.deducido?'italic':'normal',color:resp.deducido?'var(--grl)':'var(--gd)'}}>
@@ -98,7 +103,7 @@ export default function VistaSemana({ fecha, hoy, citas, getFechasSemana, setFec
         ))}
         {/* Apuntar a alguien más en esta misma clase. Antes solo se podía desde un hueco
             vacío, así que una clase con una persona no dejaba añadir a nadie. */}
-        <div className="sem-mas" onClick={()=>{setFecha(f);setNuevaCita((p:any)=>({...p,fecha:f,hora:h,sala}));setModal(true)}}
+        <div className="sem-mas" onClick={nueva}
           title={lleno?'Clase completa: añadir igualmente':'Apuntar a alguien'}>
           <Ic name="mas" size={10}/>{lleno?'añadir':`${MAX-n} libre${MAX-n>1?'s':''}`}
         </div>

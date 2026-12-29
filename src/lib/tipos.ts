@@ -11,6 +11,8 @@ export type TipoClase = {
   icono?: string
   color: string
   duracion: number
+  /** Se da también en grupo (horario en Ajustes › Clases, lib/clasesGrupo). */
+  grupo?: boolean
 }
 
 // FUENTE ÚNICA DE VERDAD del fallback. Antes cada pantalla tenía su propia lista

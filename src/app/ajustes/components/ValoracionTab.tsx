@@ -1,8 +1,9 @@
 'use client'
 import { Fragment, useState } from 'react'
 import { Ic } from '@/lib/icons'
-import { Tabla, BotonEditar, BotonBorrar, PuntoColor } from './Piezas'
+import { Tabla, BotonEditar, BotonBorrar, PuntoColor, SiNo } from './Piezas'
 import { iconTipoClase, ICON_OPCIONES } from '@/lib/tipos'
+import HorarioGrupo from './HorarioGrupo'
 
 export default function ValoracionTab({ ajustes, set, comoNosConocio, setComoNosConocio, tiposClase, setTiposClase, tiposJornada, setTiposJornada, tiposPlantilla, setTiposPlantilla, deportesLista, setDeportesLista, nuevoComoNos, setNuevoComoNos, nuevoJornada, setNuevoJornada, nuevoPlantilla, setNuevoPlantilla, nuevoDeporte, setNuevoDeporte }: any) {
   /* MISMA FORMA QUE EL RESTO (Manu, 28 dic): cada tipo es una fila con lo que es; el lápiz
@@ -16,8 +17,9 @@ export default function ValoracionTab({ ajustes, set, comoNosConocio, setComoNos
     else setTiposClase((p: any[]) => p.map((x, j) => j === ed.i ? { ...x, ...ed.tc, nombre: nm } : x))
     setEd(null)
   }
-  const COLS = '6px 30px minmax(200px,320px) 110px 28px 28px'
+  const COLS = '6px 30px minmax(200px,320px) 90px 90px 28px 28px'
   return (
+    <>
     <div className="card">
       <div className="card-title" style={{ justifyContent: 'space-between' }}>
         <span className="ct-l"><Ic name="entreno"/> Tipos de clase</span>
@@ -28,12 +30,13 @@ export default function ValoracionTab({ ajustes, set, comoNosConocio, setComoNos
         en la <b>ficha</b> del paciente (su tipo de clase de siempre, con el que se crean sus citas), al crear citas desde el <b>taller</b> y el
         <b> móvil</b>, y en la <b>valoración</b> al darlo de alta. «Individual» además dice qué citas gastan los bonos individuales.
       </div>
-      <Tabla cols={COLS} cabeceras={['', 'Tipo', 'Duración']} ancho={520}>
+      <Tabla cols={COLS} cabeceras={['', 'Tipo', 'Duración', 'En grupo']} ancho={610}>
         {tiposClase.map((tc: any, i: number) => (<Fragment key={i}>
           <span style={{ alignSelf: 'stretch', background: tc.color || '#5A969E', borderRadius: 3 }}/>
           <span style={{ display: 'inline-flex', color: tc.color || '#5A969E' }}><Ic name={iconTipoClase(tc.valor, tc.icono)} size={18}/></span>
           <div style={{ fontSize: 14, fontWeight: 600, padding: '10px 6px', cursor: 'pointer' }} onClick={() => setEd({ i, tc: { ...tc } })}>{tc.nombre}</div>
           <span style={{ fontSize: 13 }}>{tc.duracion || 50} min</span>
+          <span style={{ fontSize: 13, color: tc.grupo ? 'var(--gd)' : 'var(--grl)', fontWeight: tc.grupo ? 600 : 400 }}>{tc.grupo ? 'Sí' : '—'}</span>
           <BotonEditar onClick={() => setEd({ i, tc: { ...tc } })}/>
           <BotonBorrar onClick={() => { if (tc.valor === 'individual') { alert('«Individual» no se puede quitar: dice qué citas gastan los bonos individuales.'); return } if (confirm(`¿Quitar «${tc.nombre}»? Las citas que ya lo tienen no cambian.`)) setTiposClase((p: any[]) => p.filter((_, j) => j !== i)) }}/>
         </Fragment>))}
@@ -51,6 +54,9 @@ export default function ValoracionTab({ ajustes, set, comoNosConocio, setComoNos
                 </select></div>
               <div className="field"><label>Duración (min)</label><input className="input" type="number" value={ed.tc.duracion || 50} onChange={e => setEd(p => p && ({ ...p, tc: { ...p.tc, duracion: parseInt(e.target.value) || 0 } }))}/></div>
             </div>
+            <div className="field"><label>¿Se da también en grupo?</label>
+              <SiNo v={!!ed.tc.grupo} on={v => setEd(p => p && ({ ...p, tc: { ...p.tc, grupo: v } }))}/>
+              <div style={{ fontSize: 11.5, color: 'var(--grl)', marginTop: 3 }}>Si es que sí, se puede poner en el horario de clases en grupo.</div></div>
             <div className="field"><label>Color en la agenda</label>
               <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                 <PuntoColor color={ed.tc.color || '#5A969E'} onColor={c => setEd(p => p && ({ ...p, tc: { ...p.tc, color: c } }))}/>
@@ -66,5 +72,7 @@ export default function ValoracionTab({ ajustes, set, comoNosConocio, setComoNos
         </div>
       )}
     </div>
+    <HorarioGrupo ajustes={ajustes} set={set} tiposClase={tiposClase}/>
+    </>
   )
 }
