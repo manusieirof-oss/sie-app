@@ -5,6 +5,8 @@ import { catalogoEjercicios } from '@/lib/catalogoEjercicios'
 import { Ic } from '@/lib/icons'
 import CicloMesa from './CicloMesa'
 import { Estructura, Mezcla, CSS_PIEZAS } from './PiezasSesion'
+import MontajeCentro from './MontajeCentro'
+import ComoEntrena from '@/app/pacientes/[id]/components/ComoEntrena'
 import { configVacia, type ConfigSes } from '@/lib/montarCalor'
 import ModalEditarSesion from '@/app/entrenamiento/components/ModalEditarSesion'
 import { guardarSesionTorno } from '@/lib/tornoGuardar'
@@ -48,7 +50,7 @@ const TIPOSF: [TipoFases, string, string][] = [
   ['ses', 'Por sesiones', 'cada fase dura un número de citas'],
   ['eval', 'Por evaluación', 'se pasa de fase al lograr su objetivo o test; la duración es una estimación'],
 ]
-type Velo = null | 'ajustes' | 'obj' | 'mov' | 'zon' | 'tiempo' | 'rank' | 'comp' | 'sesiones' | 'proy' | 'fases' | 'inicio'
+type Velo = null | 'ajustes' | 'neb' | 'obj' | 'mov' | 'zon' | 'tiempo' | 'rank' | 'comp' | 'sesiones' | 'proy' | 'fases' | 'inicio'
 const hoyISO = () => new Date().toISOString().slice(0, 10)
 
 export default function CalorPage({ params }: { params: { id: string } }) {
@@ -244,7 +246,8 @@ export default function CalorPage({ params }: { params: { id: string } }) {
   /* AJUSTES DE LA SESIÓN (Manu, 29 dic): en el cuerpo, un botón con todo lo que se quiere que
      entrene y cómo: zonas, objetivos que trabaja, partes y tiempo, ejecución y lado, y cuántas
      sesiones. Se guarda en la mesa de la fase (mesa.ses) y lo usa el creador automático. */
-  const [tabAj, setTabAj] = useState<'zonas' | 'obj' | 'estructura' | 'ejecucion' | 'sesiones'>('zonas')
+  const [tabAj, setTabAj] = useState<'zonas' | 'obj' | 'estructura' | 'ejecucion' | 'sesiones' | 'montaje'>('zonas')
+  const [tabRank, setTabRank] = useState<'rank' | 'comp'>('rank')
   const [ultimaSes] = useState<ConfigSes | null>(() => { try { const t = localStorage.getItem('calor_ses_ultima'); return t ? JSON.parse(t) : null } catch { return null } })
   useEffect(() => {
     if (!plan || mesa) return
@@ -509,14 +512,14 @@ export default function CalorPage({ params }: { params: { id: string } }) {
             <button className="mc-alc-btn" title="Las fases y cómo caen en sus citas" onClick={() => setVelo('fases')}><IcoCapas /> Etapas y fases</button>
           </div>
           <NebulosaPrograma citas={citasNeb} vista={hayFases ? 'sesiones' : 'normal'} colSes={colFases} colObj={{}} hoy={Date.now()} alerta={false}
-            fechaIni={fechaCorta(citas[0].fecha)} fechaFin={fechaCorta(citas[N - 1].fecha)}/>
+            fechaIni={fechaCorta(citas[0].fecha)} fechaFin={fechaCorta(citas[N - 1].fecha)} onToque={() => setVelo('neb')}/>
           </div>
         </div>
 
         </>}
         {/* ---------- 3 · LO QUE TIENE Y LO QUE PEDIMOS ---------- */}
         <Comparativa mesa={mesa} hechoZpct={hechoZVerPct} planZona={planZona} mapaHecho={mapaVer} cfg={cfg} filtro={filtroCuerpo} setFiltro={setFiltroCuerpo}
-          onRank={() => setVelo('rank')} onComp={() => setVelo('comp')} onAjustes={() => setVelo('ajustes')} resumenAj={resumenAjustes} />
+          onRank={() => { setTabRank('rank'); setVelo('rank') }} onComp={() => { setTabRank('comp'); setVelo('rank') }} onAjustes={() => setVelo('ajustes')} resumenAj={resumenAjustes} />
 
         </div>
 
@@ -553,16 +556,14 @@ export default function CalorPage({ params }: { params: { id: string } }) {
           grupo={verFase.lista} faseId={(plan.fases.l[verFase.k] as any)?.id || null} ejercicios={verFase.ejs} etiquetas={ets} paraPaciente={pid}
           onGuardado={() => {}} onCerrar={() => setVerFase(null)} alGuardarGrupo={guardarVistas}/>}
         <Bloque n={2} ok={objSuyos.length > 0} titulo="Objetivos" pregunta="¿Qué queremos mejorar?" abierto={abierto === 2} onToggle={() => setAbierto(a => a === 2 ? 0 : 2)}
-          fijo={(pidio && (pidio.objetivos.length > 0 || pidio.deseo)) || objSuyos.length > 0 || objTests.length > 0 ? <div className="mc-fijo">
-            {pidio && (pidio.objetivos.length > 0 || pidio.deseo) && <div className="fl1">
-              <span className="et">Lo que pidió · valoración del {new Date(pidio.fecha + 'T12:00:00').toLocaleDateString('es-ES', { day: 'numeric', month: 'short', year: 'numeric' })}</span>
-              {pidio.objetivos.map((o, i) => <span key={i} className="ch pide">{o}</span>)}
-              {pidio.deseo && <span className="deseo">«{pidio.deseo}»</span>}
-            </div>}
-            {objSuyos.length > 0 && <div className="fl1"><span className="et">Sus objetivos abiertos</span>{objSuyos.map(o => <span key={o} className="ch">{o}</span>)}</div>}
-            {objTests.length > 0 && <div className="fl1"><span className="et">Que piden sus tests</span>{objTests.map(o => <span key={o.nombre} className="ch test" title={o.porque.join(' · ')}>{o.nombre}</span>)}</div>}
-          </div> : undefined}
           resumen={objSuyos.length ? <>{objSuyos.length} objetivo{objSuyos.length === 1 ? '' : 's'}<small>{objSuyos.slice(0, 3).join(' · ')}{objSuyos.length > 3 ? '…' : ''}</small></> : <small>Sin objetivos todavía</small>}>
+          {/* LOS OBJETIVOS COMO ESFERAS (las de siempre, más pequeñas): lo que pidió, los suyos y los que piden sus tests. */}
+          {(pidio && (pidio.objetivos.length > 0 || pidio.deseo)) || objSuyos.length > 0 || objTests.length > 0 ? <div className="mc-esfs">
+            {objSuyos.length > 0 && <div className="g"><span className="et">Sus objetivos</span>{objSuyos.map(o => <span key={o} className="mc-esf suyo">{o}</span>)}</div>}
+            {objTests.length > 0 && <div className="g"><span className="et">Que piden sus tests</span>{objTests.map(o => <span key={o.nombre} className="mc-esf test" title={o.porque.join(' · ')}>{o.nombre}</span>)}</div>}
+            {pidio && (pidio.objetivos.length > 0 || pidio.deseo) && <div className="g"><span className="et">Lo que pidió · {new Date(pidio.fecha + 'T12:00:00').toLocaleDateString('es-ES', { day: 'numeric', month: 'short', year: 'numeric' })}</span>
+              {pidio.objetivos.map((o, i) => <span key={i} className="mc-esf">{o}</span>)}{pidio.deseo && <span className="deseo">«{pidio.deseo}»</span>}</div>}
+          </div> : null}
           {puedeObj ? <CosasAMejorar pacienteId={pid} objetivos={objIds} puede={puedeObj} abiertoDeEntrada onCambio={recargarObjs}/>
             : <div className="mc-nota" style={{ marginTop: 0 }}>Los objetivos los pone quien valora.</div>}
         </Bloque>
@@ -598,9 +599,6 @@ export default function CalorPage({ params }: { params: { id: string } }) {
         })}</div>}
         <span style={{ flex: 1 }} />
         <span className="mc-guard">{guardado === 'guardando' ? 'Guardando…' : guardado === 'ok' ? 'Guardado' : guardado === 'error' ? 'No se guarda: falta la tabla planes_calor (SQL)' : ''}</span>
-        <span className="mc-chip">{N} citas</span>
-        {/* Si hace falta alguna cita mas, aqui mismo, con la agenda de huecos. */}
-        <button className="btn btn-s btn-sm" onClick={() => setCitasAbiertas(true)}>＋ Citas</button>
         <button className="btn btn-p btn-sm" disabled={!mesa || !lista(mesa).length} title="Montar las sesiones de esta fase con la biblioteca"
           onClick={async () => {
             // Se guarda ya (sin esperar al guardado automático) y se pasa a ver las sesiones montadas
@@ -639,12 +637,26 @@ export default function CalorPage({ params }: { params: { id: string } }) {
       </div>
 
       {/* =================== VELOS =================== */}
+      {velo === 'neb' && N > 0 && <VeloCaja titulo="Alcance de la programación" sub={`${N} citas · arrastra para girar`} onCerrar={() => setVelo(null)}>
+        <div style={{ height: '100%', minHeight: 420, display: 'flex' }}>
+          <NebulosaPrograma citas={citasNeb} vista={hayFases ? 'sesiones' : 'normal'} colSes={colFases} colObj={{}} hoy={Date.now()} alerta={false}
+            fechaIni={fechaCorta(citas[0].fecha)} fechaFin={fechaCorta(citas[N - 1].fecha)}/>
+        </div>
+      </VeloCaja>}
+
       {velo === 'ajustes' && mesa && <VeloCaja titulo="Ajustes de la sesión" sub="qué entrena, cómo y en cuántas sesiones · se guarda solo" onCerrar={() => setVelo(null)}>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 12, height: '100%', overflow: 'auto' }}>
-          <div className="mc-seg" style={{ alignSelf: 'flex-start', flexWrap: 'wrap' }}>
-            {([['zonas', 'Qué entrena'], ['obj', 'Objetivos'], ['estructura', 'Partes y tiempo'], ['ejecucion', 'Ejecución y lado'], ['sesiones', 'Cuántas sesiones']] as const).map(([k, t]) =>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 12, height: '100%' }}>
+          <div className="mc-seg" style={{ alignSelf: 'flex-start', flexWrap: 'wrap', flexShrink: 0 }}>
+            {([['zonas', 'Qué entrena'], ['obj', 'Objetivos'], ['estructura', 'Partes y tiempo'], ['ejecucion', 'Ejecución y lado'], ['sesiones', 'Cuántas sesiones'], ['montaje', 'Cómo se monta']] as const).map(([k, t]) =>
               <button key={k} className={tabAj === k ? 'on' : ''} onClick={() => setTabAj(k)}>{t}</button>)}
           </div>
+          <div key={tabAj} style={{ flex: 1, minHeight: 0, overflow: 'auto', display: 'flex', flexDirection: 'column', gap: 12 }}>
+          {tabAj === 'montaje' && <>
+            <div className="mc-lbl">Cómo le gusta entrenar (lo suyo, de su ficha)</div>
+            <ComoEntrena pacienteId={pid}/>
+            <div className="mc-lbl" style={{ marginTop: 8 }}>Orden y montaje (del centro)</div>
+            <MontajeCentro/>
+          </>}
           {tabAj === 'zonas' && <>
             <VeloZonas mesa={mesa} etZona={etZona} cambia={cambia} />
             <button className="mc-ig" style={{ alignSelf: 'flex-start' }} onClick={() => setVelo('mov')}>Movimientos: patrones y planos ›</button>
@@ -659,6 +671,7 @@ export default function CalorPage({ params }: { params: { id: string } }) {
           {tabAj === 'ejecucion' && sesAhora && <Mezcla mix={sesAhora.MIX.A || {}} cfg={cfg} usadas={new Set(partesAhora.flatMap(x => x.i))}
             onCambia={mx => cambiaSes(x => { for (let i = 0; i < Math.max(1, mesa.nses); i++) x.MIX[LETRA[i]] = clonar(mx) })} />}
           {tabAj === 'sesiones' && <VeloSesiones mesa={mesa} FF={FF} NF={NF} minSes={minSes} TOT={TOT} cambia={cambia} />}
+          </div>
         </div>
       </VeloCaja>}
 
@@ -702,13 +715,20 @@ export default function CalorPage({ params }: { params: { id: string } }) {
           </tbody></table></div>}
       </VeloCaja>}
 
-      {velo === 'rank' && <VeloCaja titulo="Lo que ha hecho" sub={`los 5 primeros de cada cosa · últimos 3 meses · ${minTxt(mapaHecho.total / 60)} de trabajo`} onCerrar={() => setVelo(null)}>
-        <Ranking mapa={mapaHecho} cfg={cfg} regs={regs} ejs={ejs} hechoM={hechoM} hechoP={hechoP} />
-      </VeloCaja>}
-
-      {velo === 'comp' && mesa && <VeloCaja titulo="Compensar" sub="trabajar lo que menos se ha trabajado · marca qué quieres relacionar" onCerrar={() => setVelo(null)}>
-        <VeloComp plan={plan} dias={dias} minSes={minSes} hechoZ={hechoZ} hechoM={hechoM} objSuyos={objSuyos} nombreFase={hayFases ? plan.fases.l[act].n : 'la mesa'}
-          onAplicar={(z: string[], wz: Record<string, number>, m: string[], wm: Record<string, number>, o: string[]) => { cambia(me => { me.z = z; me.t = []; me.m = m; me.o = o; me.wi = { zon: wz, mov: wm, obj: {} } }); setVelo(null) }} />
+      {/* LO MÁS ENTRENADO Y COMPENSAR, JUNTOS (Manu, 29 dic): primero lo que ha hecho y, al lado,
+          compensar: qué entrenaría más y qué menos. Al llevarlo, se ve en los ajustes de la sesión. */}
+      {velo === 'rank' && <VeloCaja titulo="Lo más entrenado y compensar" sub={`últimos 3 meses · ${minTxt(mapaHecho.total / 60)} de trabajo`} onCerrar={() => setVelo(null)}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 12, height: '100%' }}>
+          <div className="mc-seg" style={{ alignSelf: 'flex-start', flexShrink: 0 }}>
+            <button className={tabRank === 'rank' ? 'on' : ''} onClick={() => setTabRank('rank')}>Lo más entrenado</button>
+            <button className={tabRank === 'comp' ? 'on' : ''} disabled={!mesa} onClick={() => setTabRank('comp')}>Compensar: qué más y qué menos</button>
+          </div>
+          <div key={tabRank} style={{ flex: 1, minHeight: 0, overflow: 'auto' }}>
+            {tabRank === 'rank' && <Ranking mapa={mapaHecho} cfg={cfg} regs={regs} ejs={ejs} hechoM={hechoM} hechoP={hechoP} />}
+            {tabRank === 'comp' && mesa && <VeloComp plan={plan} dias={dias} minSes={minSes} hechoZ={hechoZ} hechoM={hechoM} objSuyos={objSuyos} nombreFase={hayFases ? plan.fases.l[act].n : 'la mesa'}
+              onAplicar={(z: string[], wz: Record<string, number>, m: string[], wm: Record<string, number>, o: string[]) => { cambia(me => { me.z = z; me.t = []; me.m = m; me.o = o; me.wi = { zon: wz, mov: wm, obj: {} } }); setTabAj('zonas'); setVelo('ajustes') }} />}
+          </div>
+        </div>
       </VeloCaja>}
 
       {velo === 'sesiones' && mesa && <VeloCaja titulo="Sesiones" sub={`sobre sus ${GI.length} citas reales`} onCerrar={() => setVelo(null)}>
@@ -860,7 +880,12 @@ function VeloZonas({ mesa, etZona, cambia }: { mesa: Mesa, etZona: Record<string
 }
 
 /** Carta 3: el muñeco 3D en el centro y las zonas alrededor (superior a la izquierda, inferior a la derecha). */
-function Comparativa({ mesa, hechoZpct, planZona, mapaHecho, onRank, onComp, onAjustes, resumenAj, cfg, filtro, setFiltro }: any) {
+const EJES_VER = ['conc', 'exc', 'excl', 'iso', 'expl', 'plio']
+function Comparativa({ mesa, hechoZpct, planZona, mapaHecho, onRank, onAjustes, resumenAj, cfg, filtro, setFiltro }: any) {
+  const [verAb, setVerAb] = useState(false)
+  const nomE = (id: string) => cfg?.ejecuciones.find((e: any) => e.id === id)?.nombre || id
+  const nomI = (id: string) => cfg?.intensidades.find((e: any) => e.id === id)?.nombre || id
+  const textoVer = [...(filtro?.eje || []).map(nomE), ...(filtro?.int || []).map(nomI)].join(' · ') || 'todo'
   const [vista, setVista] = useState<'hecho' | 'plan'>('hecho')
   const caja = useRef<HTMLDivElement>(null)
   const visor = useRef<MapaCalor3D | null>(null)
@@ -908,19 +933,20 @@ function Comparativa({ mesa, hechoZpct, planZona, mapaHecho, onRank, onComp, onA
       <div className="mc-seg" style={{ marginLeft: 'auto' }}><button className={vista === 'hecho' ? 'on' : ''} onClick={() => setVista('hecho')}>Lo que lleva entrenado</button><button className={vista === 'plan' ? 'on' : ''} onClick={() => setVista('plan')}>Lo que se le pide ahora</button></div></div>
     {/* Con su nombre: solo con el dibujo no se sabía qué eran. */}
     <div style={{ display: 'flex', gap: 8, margin: '-2px 0 6px' }}>
-      <button className="mc-alc-btn" title="Lo que más ha trabajado: zonas, ejercicios, métodos y ejecución (3 meses)" onClick={onRank}><IcoRank /> Lo más entrenado</button>
-      <button className="mc-alc-btn" title="Pedir más de lo que ha trabajado poco, para equilibrar" onClick={onComp}><IcoComp /> Compensar</button>
+      <button className="mc-alc-btn" title="Lo que más ha trabajado y compensar lo que menos (3 meses)" onClick={onRank}><IcoRank /> Lo más entrenado y compensar</button>
       <span style={{ flex: 1 }} />
       <button className="btn btn-p btn-sm" title="Qué entrena, cómo y en cuántas sesiones" onClick={onAjustes}>⚙ Ajustes de la sesión{resumenAj ? <small style={{ fontWeight: 400, opacity: .85 }}> · {resumenAj}</small> : null}</button></div>
-    {/* QUÉ ENSEÑA EL MUÑECO: todo, o solo una ejecución o intensidad (isométricos, fuerza…). */}
+    {/* QUÉ ENSEÑA EL MUÑECO (plegado): una ejecución, y una o varias intensidades. */}
     {vista === 'hecho' && cfg && <div className="mc-ver">
-      <span>Ver:</span>
-      <button className={!filtro.int.length && !filtro.eje.length ? 'on' : ''} onClick={() => setFiltro({ int: [], eje: [] })}>Todo</button>
-      {cfg.intensidades.filter((i: any) => i.id !== 'lib').map((I: any) => { const on = filtro.int.includes(I.id); return <button key={'i' + I.id} className={on ? 'on' : ''} style={on ? { background: I.color, borderColor: I.color } : undefined}
-        onClick={() => setFiltro({ ...filtro, int: on ? filtro.int.filter((x: string) => x !== I.id) : [...filtro.int, I.id] })}>{I.nombre}</button> })}
-      <i />
-      {cfg.ejecuciones.filter((e: any) => e.grupo !== 'estiramiento').map((E: any) => { const on = filtro.eje.includes(E.id); return <button key={'e' + E.id} className={on ? 'on' : ''}
-        onClick={() => setFiltro({ ...filtro, eje: on ? filtro.eje.filter((x: string) => x !== E.id) : [...filtro.eje, E.id] })}>{E.nombre}</button> })}
+      <button className={'tit' + (verAb ? ' ab' : '')} onClick={() => setVerAb(v => !v)}>Ver: <b>{textoVer}</b> {verAb ? '▴' : '▾'}</button>
+      {(filtro.int.length > 0 || filtro.eje.length > 0) && <button onClick={() => setFiltro({ int: [], eje: [] })}>Ver todo</button>}
+      {verAb && <div className="pan">
+        <div className="fila"><span>Ejecución</span>{EJES_VER.map(id => { const E = cfg.ejecuciones.find((e: any) => e.id === id); if (!E) return null; const on = filtro.eje[0] === id
+          return <button key={id} className={on ? 'on' : ''} onClick={() => setFiltro({ ...filtro, eje: on ? [] : [id] })}>{E.nombre}</button> })}</div>
+        <div className="fila"><span>Intensidad <small>(varias)</small></span>{cfg.intensidades.filter((i: any) => i.id !== 'lib').map((I: any) => { const on = filtro.int.includes(I.id)
+          return <button key={I.id} className={on ? 'on' : ''} style={on ? { background: I.color, borderColor: I.color } : undefined}
+            onClick={() => setFiltro({ ...filtro, int: on ? filtro.int.filter((x: string) => x !== I.id) : [...filtro.int, I.id] })}>{I.nombre}</button> })}</div>
+      </div>}
     </div>}
     <div className="mc-comp">
       <div className="lado">{col('sup')}</div>
@@ -997,8 +1023,8 @@ function VeloComp({ plan, dias, minSes, hechoZ, hechoM, objSuyos, nombreFase, on
       <div className="rk"><h4>Objetivos<span>relacionar con</span></h4>
         {objSuyos.map((o: string) => <label key={o} className="mc-rkf" style={{ gridTemplateColumns: '22px 1fr', cursor: 'pointer' }}><input type="checkbox" checked={selO.includes(o)} onChange={() => tg(selO, setSelO, o)} /><div className="nm">{o}</div></label>)}
         {!objSuyos.length && <div className="mc-nota">No tiene objetivos abiertos.</div>}
-        <div className="mc-nota" style={{ marginTop: 12 }}>Lo menos trabajado se lleva más tiempo. Al aplicar, se carga en «A qué apunta» de {nombreFase} y lo puedes retocar.</div>
-        <button className="btn btn-p" style={{ marginTop: 14, width: '100%' }} onClick={() => onAplicar(selZ, Object.fromEntries(selZ.map(k => [k, pz(k)])), selM, Object.fromEntries(selM.map(k => [k, pm(k)])), selO)}>Aplicar a {nombreFase}</button></div>
+        <div className="mc-nota" style={{ marginTop: 12 }}>Lo menos trabajado se lleva más tiempo. Al llevarlo, se carga en los ajustes de la sesión ({nombreFase}) y lo puedes retocar.</div>
+        <button className="btn btn-p" style={{ marginTop: 14, width: '100%' }} onClick={() => onAplicar(selZ, Object.fromEntries(selZ.map(k => [k, pz(k)])), selM, Object.fromEntries(selM.map(k => [k, pm(k)])), selO)}>Llevarlo a los ajustes de la sesión</button></div>
     </div>
   </div>
 }
@@ -1169,7 +1195,7 @@ const CSS = `
 .mc{background:#fff;border-radius:14px;overflow:hidden}
 .mc-cab{display:flex;align-items:center;gap:12px;padding:12px 18px;border-bottom:1px solid var(--bd)}
 .mc-panel{padding:14px 18px 40px;max-width:1400px;margin:0 auto}
-.mc-estado{display:grid;grid-template-columns:2fr 3fr;gap:14px;height:440px}
+.mc-estado{display:grid;grid-template-columns:2fr 3fr;gap:14px;height:330px}
 .mc-estado>.mc-carta{border:1px solid var(--bd)!important;border-radius:16px}
 .mc-blq{margin-top:12px;border:1px solid var(--bd);border-radius:16px;background:#fff}
 .mc-bh{display:flex;align-items:center;gap:12px;padding:12px 16px;cursor:pointer}
@@ -1187,8 +1213,11 @@ const CSS = `
 .mc-fijo .ch.pide{background:#fff;border-color:var(--bd);color:var(--n)}
 .mc-fijo .ch.test{background:var(--ambl);border-color:var(--amb);color:#7A5800}
 .mc-fijo .deseo{font-size:12px;color:var(--gr);font-style:italic}
-.mc-ver{display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin:0 0 6px;font-size:11.5px;color:var(--grl)}
-.mc-ver i{width:1px;height:16px;background:var(--bd);margin:0 4px}
+.mc-ver{position:relative;display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 6px;font-size:11.5px;color:var(--grl)}
+.mc-ver .tit b{color:var(--n);font-weight:600}
+.mc-ver .pan{position:absolute;top:28px;left:0;z-index:5;background:#fff;border:1px solid var(--bd);border-radius:12px;box-shadow:0 10px 26px rgba(38,40,37,.14);padding:10px 12px;display:flex;flex-direction:column;gap:8px;max-width:560px}
+.mc-ver .fila{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
+.mc-ver .fila>span{width:100%;font-size:10.5px;text-transform:uppercase;letter-spacing:.05em;color:var(--grl)}
 .mc-ver button{font-family:inherit;font-size:11px;padding:2px 9px;border-radius:99px;border:1px solid var(--bd);background:#fff;color:var(--gr);cursor:pointer}
 .mc-ver button.on{background:var(--g);border-color:var(--g);color:#fff}
 .mc-modo{display:grid;grid-template-columns:1fr 1fr;gap:10px}
@@ -1264,7 +1293,7 @@ const CSS = `
 .mc-res{font-size:12px;color:var(--gr);line-height:1.5}.mc-res b{color:var(--n)}
 /* comparativa */
 .mc-comp{flex:1;display:grid;grid-template-columns:1fr 180px 1fr;gap:10px;min-height:0}
-.mc-comp .cuerpo{position:relative;pointer-events:none;min-height:240px}
+.mc-comp .cuerpo{position:relative;pointer-events:none;min-height:180px}
 .mc-comp .lado{display:flex;flex-direction:column;justify-content:space-around}
 .mc-call .cn{display:flex;justify-content:space-between;gap:6px;font-size:12.5px}.mc-call .cn span{font-size:10px;font-weight:600}
 .mc-call .cb{height:5px;border-radius:3px;background:var(--bl);margin-top:3px;overflow:hidden}.mc-call .cb i{display:block;height:100%;border-radius:3px}
@@ -1295,6 +1324,11 @@ const CSS = `
 .mc-sescol .it.tot{border:0;border-top:1.5px solid var(--n);margin-top:6px;font-weight:700}.mc-sescol .it.tot span{color:var(--n)}
 .mc-esf{position:absolute;left:0;top:0;border-radius:50%;display:grid;place-items:center;text-align:center;font-size:12px;line-height:1.15;padding:8px;color:var(--gd);border:1.5px solid #cfe2e4;background:radial-gradient(circle at 35% 30%,#fff,var(--gl));cursor:pointer;user-select:none}
 .mc-esf.suyo{border-color:var(--g)}.mc-esf.test{border-color:#D9B85C;border-style:dashed;color:#7A5800;background:radial-gradient(circle at 35% 30%,#fff,#FFF3D6)}.mc-esf.on{color:#fff;border-color:var(--gd);background:radial-gradient(circle at 35% 30%,#8fc0c6,var(--g))}
+.mc-esfs{display:flex;flex-direction:column;gap:10px;margin-bottom:12px}
+.mc-esfs .g{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.mc-esfs .et{flex-basis:100%;font-size:11px;color:var(--grl)}
+.mc-esfs .deseo{font-size:12px;color:var(--gr);font-style:italic}
+.mc-esfs .mc-esf{position:static;width:78px;height:78px;box-sizing:border-box;font-size:10.5px;padding:6px;overflow:hidden;cursor:default}
 .mc-esf small{display:block;font-size:9.5px;opacity:.75;margin-top:2px}
 .mc-cuads{display:flex;flex-wrap:wrap;gap:10px}
 .mc-cuad{width:104px;height:104px;border-radius:14px;border:1.5px solid var(--bd);background:#fff;display:grid;place-items:center;text-align:center;padding:8px;font-size:13px;color:var(--n);cursor:pointer;font-family:inherit}
