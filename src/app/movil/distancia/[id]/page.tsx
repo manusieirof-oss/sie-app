@@ -24,10 +24,17 @@ export default function MovilDistanciaCliente() {
   const [hechas, setHechas] = useState<any[]>([])
   const [ms, setMs] = useState<any[]>([])
   const [abierto, setAbierto] = useState<string | null>(null)   // ejercicio_id o 'general'
+  // PONER SUS SESIONES DESDE EL MÓVIL: una de las suyas y los días (crearlas, en la ficha completa).
+  const [suyas, setSuyas] = useState<any[]>([])
+  const [sel, setSel] = useState('')
+  const [dias, setDias] = useState<number[]>([])
+  const [poniendo, setPoniendo] = useState(false)
+  const cargarAsig = () => supabase.from('app_distancia_sesiones').select('id,dias,sesiones(id,nombre,partes)').eq('paciente_id', id).eq('activa', true).order('creado').then(({ data }) => setAsig(data || []))
   const cargarMs = () => supabase.from('app_mensajes').select('id,de,autor,texto,creado,video,ejercicio_id').eq('paciente_id', id).neq('de', 'app').order('creado').limit(300).then(({ data }) => setMs(data || []))
   useEffect(() => {
     supabase.from('pacientes').select('id,nombre,apellidos,nombre_clinica').eq('id', id).maybeSingle().then(({ data }) => setP(data))
-    supabase.from('app_distancia_sesiones').select('id,dias,sesiones(id,nombre,partes)').eq('paciente_id', id).eq('activa', true).order('creado').then(({ data }) => setAsig(data || []))
+    cargarAsig()
+    supabase.from('sesiones').select('id,nombre,finalizada_en').eq('paciente_id', id).order('created_at', { ascending: false }).then(({ data }) => setSuyas((data || []).filter((x: any) => !x.finalizada_en)))
     const d = new Date(); d.setDate(d.getDate() - 13)
     supabase.from('app_entrenos').select('fecha,sesion_id').eq('paciente_id', id).eq('origen', 'distancia').gte('fecha', iso(d)).then(({ data }) => setHechas(data || []))
     cargarMs()
@@ -41,6 +48,16 @@ export default function MovilDistanciaCliente() {
     if (e?.ejercicio_id && !ejercicios.some(x => x.id === e.ejercicio_id)) ejercicios.push({ id: e.ejercicio_id, nombre: e.nombre || 'Ejercicio' })
   // También los ejercicios de los que ha escrito aunque ya no estén en sus sesiones.
   for (const m of ms) if (m.ejercicio_id && !ejercicios.some(x => x.id === m.ejercicio_id)) ejercicios.push({ id: m.ejercicio_id, nombre: 'Ejercicio de antes' })
+  async function poner() {
+    if (!sel || !dias.length) return
+    const { error } = await supabase.from('app_distancia_sesiones').insert({ paciente_id: id, sesion_id: sel, dias: [...dias].sort() })
+    if (error) { alert('No se ha podido poner: ' + error.message); return }
+    setSel(''); setDias([]); setPoniendo(false); cargarAsig()
+  }
+  async function quitar(aid: string) {
+    if (!confirm('¿Quitar esta sesión de su entreno a distancia?')) return
+    await supabase.from('app_distancia_sesiones').update({ activa: false }).eq('id', aid); cargarAsig()
+  }
   const deEj = (eid: string | null) => ms.filter(m => (m.ejercicio_id || null) === eid)
   const pendiente = (eid: string | null) => { const l = deEj(eid); return l.length > 0 && l[l.length - 1].de === 'cliente' }
 
@@ -51,10 +68,11 @@ export default function MovilDistanciaCliente() {
 
       <div className="m-sec">Esta semana</div>
       <div className="m-tarj">
-        {!asig.length && <div className="m-vacio" style={{ padding: 8 }}>Sin sesiones a distancia. Se ponen en su ficha (Entreno › Sesiones).</div>}
+        {!asig.length && <div className="m-vacio" style={{ padding: 8 }}>Aún no tiene sesiones a distancia.</div>}
         {asig.map(a => (
           <div key={a.id} style={{ padding: '6px 0' }}>
-            <b style={{ fontSize: 14 }}>{a.sesiones?.nombre || 'Sesión'}</b>
+            <div style={{ display: 'flex', alignItems: 'center' }}><b style={{ fontSize: 14, flex: 1 }}>{a.sesiones?.nombre || 'Sesión'}</b>
+              <button type="button" onClick={() => quitar(a.id)} aria-label="Quitar" style={{ border: 0, background: 'none', color: 'var(--red)', padding: 4 }}><Ic name="papelera" size={15}/></button></div>
             <div style={{ display: 'flex', gap: 4, marginTop: 4 }}>
               {semana.map((f, i) => {
                 const toca = (a.dias || []).includes(i + 1), ok = hechas.some(h => h.fecha === iso(f) && h.sesion_id === a.sesiones?.id)
@@ -64,6 +82,20 @@ export default function MovilDistanciaCliente() {
               })}
             </div>
           </div>))}
+        {!poniendo ? <button type="button" className="m-pildora" style={{ marginTop: 8 }} onClick={() => setPoniendo(true)}>+ Poner una sesión</button> : (
+          <div style={{ marginTop: 10, display: 'grid', gap: 8 }}>
+            <select className="m-campo" value={sel} onChange={e => setSel(e.target.value)}>
+              <option value="">Elige una de sus sesiones…</option>
+              {suyas.map(x => <option key={x.id} value={x.id}>{x.nombre}</option>)}
+            </select>
+            <div style={{ display: 'flex', gap: 4 }}>{DIAS.map((d, i) => <button key={d} type="button" className={'m-chip' + (dias.includes(i + 1) ? ' on' : '')} style={{ flex: 1 }}
+              onClick={() => setDias(dias.includes(i + 1) ? dias.filter(x => x !== i + 1) : [...dias, i + 1])}>{d}</button>)}</div>
+            <div style={{ display: 'flex', gap: 8 }}>
+              <button type="button" className="m-pildora" onClick={() => setPoniendo(false)}>Cancelar</button>
+              <button type="button" className="m-boton" style={{ flex: 1 }} disabled={!sel || !dias.length} onClick={poner}>Ponerla</button>
+            </div>
+            {!suyas.length && <small style={{ color: 'var(--grl)' }}>No tiene sesiones. Créalas en su ficha (versión completa).</small>}
+          </div>)}
       </div>
 
       <div className="m-sec">Conversación por ejercicio</div>
