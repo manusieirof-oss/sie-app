@@ -6,7 +6,7 @@ import { Ic } from '@/lib/icons'
 import CicloMesa from './CicloMesa'
 import { Barra, Estructura, Mezcla, CSS_PIEZAS, VeloCaja, VeloZonas, Paso, etiquetasZona } from './PiezasSesion'
 import { CSS_MESA } from './cssMesa'
-import MontajeCentro from './MontajeCentro'
+import { leerMoldes, moldeMetodo, mesaDeMolde, type Moldes } from '@/lib/moldes'
 import ComoEntrena from '@/app/pacientes/[id]/components/ComoEntrena'
 import ProgramaPaciente from '@/components/ficha/ProgramaPaciente'
 import MonedaObjetivo from '@/components/MonedaObjetivo'
@@ -258,16 +258,26 @@ export default function CalorPage({ params }: { params: { id: string } }) {
   const [tabAj, setTabAj] = useState<'zonas' | 'obj' | 'estructura' | 'ejecucion' | 'sesiones' | 'montaje'>('zonas')
   const [tabRank, setTabRank] = useState<'rank' | 'comp'>('rank')
   const [ultimaSes] = useState<ConfigSes | null>(() => { try { const t = localStorage.getItem('calor_ses_ultima'); return t ? JSON.parse(t) : null } catch { return null } })
+  /* MOLDES (Manu, 31 dic): una mesa nueva arranca del molde del centro (El taller › Moldes) o
+     del molde que se elija; después se cambia solo lo de esta persona. */
+  const [moldes, setMoldes] = useState<Moldes | null>(null)
+  useEffect(() => { leerMoldes().then(setMoldes) }, [])
+  const desdeMolde = (id: string): Mesa => {
+    const g = id !== 'base' ? moldes?.lista.find(x => x.id === id) : null
+    const m: any = mesaDeMolde(g ? g.datos : (moldes?.base || moldeMetodo(cfg.orden)), mesaVacia())
+    m.molde = g ? { id: g.id, nombre: g.nombre } : { id: 'base', nombre: 'Molde del centro' }
+    return m
+  }
   useEffect(() => {
-    if (!plan || mesa) return
-    if (!hayFases) { setPlan(p => { const q = clonar(p!); q.porFase[q.faseAct] = mesaVacia(); return q }); return }
+    if (!plan || mesa || !moldes) return
+    if (!hayFases) { setPlan(p => { const q = clonar(p!); q.porFase[q.faseAct] = desdeMolde('base'); return q }); return }
     setVelo('inicio')
-  }, [plan, mesa, hayFases])
+  }, [plan, mesa, hayFases, moldes]) // eslint-disable-line react-hooks/exhaustive-deps
 
   /** Cambia la mesa de la fase activa. */
   const cambia = (fn: (m: Mesa) => void) => setPlan(p => {
     const q = clonar(p!)
-    const m = q.porFase[q.faseAct] || mesaVacia()
+    const m = q.porFase[q.faseAct] || desdeMolde('base')
     fn(m)
     m.nses = Math.max(1, Math.min(m.nses, Math.max(1, GI.length || 1))); m.rep = Math.max(1, Math.min(m.rep, m.nses))
     q.porFase[q.faseAct] = m
@@ -678,6 +688,20 @@ export default function CalorPage({ params }: { params: { id: string } }) {
 
       {velo === 'ajustes' && mesa && <VeloCaja titulo="Ajustes de la sesión" sub="qué entrena, cómo y en cuántas sesiones · se guarda solo" onCerrar={() => setVelo(null)}>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 12, height: '100%' }}>
+          {/* DE QUÉ MOLDE PARTE y cambiarlo: lo que se toque aquí es solo de esta persona. */}
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', fontSize: 12.5, color: 'var(--gr)', flexShrink: 0 }}>
+            <span>Parte de: <b style={{ color: 'var(--n)' }}>{(mesa as any).molde?.nombre || 'sus ajustes de antes'}</b> · lo que cambies aquí es solo suyo</span>
+            <select className="input" style={{ width: 'auto', padding: '4px 8px', fontSize: 12.5 }} value="" onChange={e => {
+              const id = e.target.value; if (!id) return
+              if (!confirm('Se cambian qué entrena, partes, ejecución y sesiones de esta fase por las del molde. ¿Seguir?')) return
+              const n: any = desdeMolde(id)
+              cambia(m => { const a: any = m; m.z = n.z; m.t = n.t; m.m = n.m; m.nses = n.nses; m.rep = n.rep; a.ses = n.ses; a.molde = n.molde })
+            }}>
+              <option value="">Usar otro molde…</option>
+              <option value="base">Molde del centro</option>
+              {(moldes?.lista || []).map(x => <option key={x.id} value={x.id}>{x.nombre}</option>)}
+            </select>
+          </div>
           <div className="mc-seg" style={{ alignSelf: 'flex-start', flexWrap: 'wrap', flexShrink: 0 }}>
             {([['zonas', 'Qué entrena'], ['obj', 'Objetivos'], ['estructura', 'Partes y tiempo'], ['ejecucion', 'Ejecución y lado'], ['sesiones', 'Reparto en sus citas'], ['montaje', 'Cómo se monta']] as const).map(([k, t]) =>
               <button key={k} className={tabAj === k ? 'on' : ''} onClick={() => setTabAj(k)}>{t}</button>)}
@@ -686,8 +710,7 @@ export default function CalorPage({ params }: { params: { id: string } }) {
           {tabAj === 'montaje' && <>
             <div className="mc-lbl">Cómo le gusta entrenar (lo suyo, de su ficha)</div>
             <ComoEntrena pacienteId={pid}/>
-            <div className="mc-lbl" style={{ marginTop: 8 }}>Orden y montaje (del centro)</div>
-            <MontajeCentro/>
+            <div className="mc-nota" style={{ marginTop: 8 }}>El orden y montaje del centro (para todos) está en El taller › Moldes de entrenamiento › Molde del centro.</div>
           </>}
           {tabAj === 'zonas' && <>
             <VeloZonas mesa={mesa} etZona={etZona} cambia={cambia} />
@@ -785,12 +808,14 @@ export default function CalorPage({ params }: { params: { id: string } }) {
       </VeloCaja>}
 
       {velo === 'inicio' && hayFases && <VeloCaja titulo={'Empezar ' + plan.fases.l[act].n} sub={`${GI.length} citas${FF.length ? ` · ${fechaCorta(FF[0])} → ${fechaCorta(FF[FF.length - 1])}` : ''} · ¿cómo la preparamos?`}
-        onCerrar={() => { if (!plan.porFase[act]) cambiaPlan(p => { p.porFase[act] = mesaVacia() }); setVelo(null) }}>
+        onCerrar={() => { if (!plan.porFase[act]) cambiaPlan(p => { p.porFase[act] = desdeMolde('base') }); setVelo(null) }}>
         <div className="mc-inicio">
           <button className="mc-op" disabled={!(act > 0 && plan.porFase[act - 1])} onClick={() => { cambiaPlan(p => { p.porFase[act] = clonar(p.porFase[act - 1]) }); setVelo(null) }}>
             <b>Continuar desde {act > 0 ? plan.fases.l[act - 1].n : 'la anterior'}</b><span>Copia lo que preparaste en la fase anterior y lo retocas. La proyección arranca donde acabó.</span></button>
-          <button className="mc-op" onClick={() => { cambiaPlan(p => { p.porFase[act] = mesaVacia() }); setVelo(null) }}>
-            <b>Empezar de cero</b><span>Mesa en blanco: eliges los ajustes de la sesión y la proyección solo para esta fase.</span></button>
+          <button className="mc-op" onClick={() => { cambiaPlan(p => { p.porFase[act] = desdeMolde('base') }); setVelo(null) }}>
+            <b>Con el molde del centro</b><span>Arranca con los ajustes del centro (El taller › Moldes) y cambias solo lo de esta persona.</span></button>
+          {(moldes?.lista || []).map(x => <button key={x.id} className="mc-op" onClick={() => { cambiaPlan(p => { p.porFase[act] = desdeMolde(x.id) }); setVelo(null) }}>
+            <b>Con el molde «{x.nombre}»</b><span>Arranca con ese molde y lo retocas para esta persona.</span></button>)}
         </div>
       </VeloCaja>}
     </div>
