@@ -1,6 +1,8 @@
 'use client'
-import { useRef, useState } from 'react'
-import { clonar, segTxt, nombreZona, ZPLAN } from '@/lib/planCalor'
+import { useEffect, useRef, useState } from 'react'
+import { clonar, segTxt, nombreZona, ZPLAN, TRENES, type Mesa } from '@/lib/planCalor'
+import { MUS_RIG } from '@/lib/mapaTrabajo'
+import { categoriaDe } from '@/lib/etiquetas'
 import { opcionesEje, MIX_DEFECTO, LADOS, type ParteEst, type MixSes } from '@/lib/montarCalor'
 import { COLOR_EJECUCION } from '@/lib/trabajo'
 
@@ -131,3 +133,50 @@ export const CSS_PIEZAS = `
 .ms-mixrow{display:grid;grid-template-columns:180px auto 1fr;gap:12px;align-items:center;padding:6px 0;border-bottom:1px dashed var(--bd)}
 .ms-mixrow small{display:block;font-size:10.5px;color:var(--grl)}.ms-mixrow.apag{opacity:.5}
 `
+
+/** Etiquetas del cuerpo de cada zona del plan (músculos de la biblioteca; el pie y el cuello, por articulación). */
+export function etiquetasZona(ets: any[]): Record<string, string[]> {
+  const out: Record<string, string[]> = {}
+  ZPLAN.forEach(z => {
+    out[z.k] = z.rig.length
+      ? Object.entries(MUS_RIG).filter(([, g]) => z.rig.includes(g)).map(([n]) => n)
+      : ets.filter(e => categoriaDe(ets, e) === 'articulacion' && (z.k === 'cervical' ? /cervical/i : /tobillo|^pie/i).test(e.nombre)).map(e => e.nombre).slice(0, 6)
+  })
+  return out
+}
+
+export function VeloCaja({ titulo, sub, onCerrar, children }: { titulo: string, sub?: string, onCerrar: () => void, children: React.ReactNode }) {
+  useEffect(() => { const k = (e: KeyboardEvent) => { if (e.key === 'Escape') onCerrar() }; addEventListener('keydown', k); return () => removeEventListener('keydown', k) }, [onCerrar])
+  return (
+    <div className="mc-velo">
+      <div className="vh"><b>{titulo}</b>{sub && <span>{sub}</span>}<span style={{ flex: 1 }} /><button className="cb-mini" onClick={onCerrar}>✕</button></div>
+      <div className="vc">{children}</div>
+      <div className="pie"><button className="btn btn-p" onClick={onCerrar}>Listo</button></div>
+    </div>
+  )
+}
+
+export function VeloZonas({ mesa, etZona, cambia }: { mesa: Mesa, etZona: Record<string, string[]>, cambia: (fn: (m: Mesa) => void) => void }) {
+  const entero = (t: string) => ZPLAN.filter(z => z.t === t).every(z => mesa.z.includes(z.k))
+  const conEt = ZPLAN.filter(z => mesa.z.includes(z.k))
+  return <div className="mc-zcols">
+    <div className="zc"><div className="mc-lbl">Tren</div>
+      {TRENES.map(t => <button key={t.k} className={'mc-ztren' + (entero(t.k) ? ' on' : '')} onClick={() => cambia(m => {
+        const zs = ZPLAN.filter(z => z.t === t.k).map(z => z.k)
+        if (entero(t.k)) { m.z = m.z.filter(k => !zs.includes(k)); m.t = m.t.filter(e => !zs.some(k => etZona[k]?.includes(e))) } else m.z = Array.from(new Set([...m.z, ...zs]))
+      })}><b>{t.n}</b><span>{t.d}</span></button>)}</div>
+    <div className="zc"><div className="mc-lbl">Zona</div>
+      {TRENES.map(t => <div key={t.k} style={{ marginBottom: 10 }}><div style={{ fontSize: 11, color: 'var(--grl)', marginBottom: 6 }}>{t.n}</div>
+        {ZPLAN.filter(z => z.t === t.k).map(z => <button key={z.k} className={'mc-zsub' + (mesa.z.includes(z.k) ? ' on' : '')} onClick={() => cambia(m => {
+          if (m.z.includes(z.k)) { m.z = m.z.filter(k => k !== z.k); m.t = m.t.filter(e => !etZona[z.k]?.includes(e)) } else m.z = [...m.z, z.k]
+        })}>{z.n}</button>)}</div>)}</div>
+    <div className="zc"><div className="mc-lbl">Etiquetas del cuerpo</div>
+      {conEt.length ? conEt.map(z => <div key={z.k} style={{ marginBottom: 10 }}><div style={{ fontSize: 11, color: 'var(--grl)', marginBottom: 6 }}>{z.n}</div>
+        {(etZona[z.k] || []).map(e => <button key={e} className={'mc-ch' + (mesa.t.includes(e) ? ' on' : '')} onClick={() => cambia(m => { m.t = m.t.includes(e) ? m.t.filter(x => x !== e) : [...m.t, e] })}>{e}</button>)}</div>)
+        : <div className="mc-nota">Elige una zona para ver sus etiquetas.</div>}</div>
+  </div>
+}
+
+export function Paso({ v, min, max, on }: { v: number, min: number, max: number, on: (n: number) => void }) {
+  return <span className="mc-paso"><button disabled={v <= min} onClick={() => on(v - 1)}>−</button><b>{v}</b><button disabled={v >= max} onClick={() => on(v + 1)}>+</button></span>
+}
