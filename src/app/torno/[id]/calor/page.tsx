@@ -662,26 +662,7 @@ export default function CalorPage({ params }: { params: { id: string } }) {
             Crear sesiones{hayFases ? ' de ' + plan.fases.l[act].n : ''} · {GI.length} citas{FF.length ? ` · ${fechaCorta(FF[0])} → ${fechaCorta(FF[FF.length - 1])}` : ''}</button>
       </div>
 
-          <div className="mc-mesa2">
-        {/* ---------- 4 · REPARTO EN SUS CITAS ---------- */}
-        <div className="mc-carta c4">
-          <div className="mc-h"><span className="t">Reparto en sus citas</span>
-            <span className="s">{hayFases ? plan.fases.l[act].n + ' · ' : ''}{GI.length} citas{FF.length ? ` · ${fechaCorta(FF[0])} → ${fechaCorta(FF[FF.length - 1])}` : ''}</span></div>
-          {mesa && <>
-            <div className="mc-tres dos">
-              <div className="mc-gran"><div className="mc-gcab" style={{ borderTopColor: 'var(--g)' }} onClick={() => setVelo('sesiones')}><span className="gt">Sesiones</span><span className="gs">cuántas y qué lleva cada una</span></div>
-                <div className="mc-gp"><div className="mc-res"><b>{mesa.nses}</b> {mesa.nses === 1 ? 'sesión, la misma en todas' : 'sesiones distintas'}</div>
-                  <div className="mc-res">{mesa.rep > 1 ? <>Reparte todo cada {mesa.rep}: {bloques(mesa).map(b => b.join('+')).join(' · ')}<br /><b>{frecTxt(mesa.rep)}</b></> : 'Todo en cada una'}</div></div></div>
-              <div className="mc-gran"><div className="mc-gcab" style={{ borderTopColor: '#E4572E' }} onClick={() => setVelo('proy')}><span className="gt">Proyección</span><span className="gs">hacia dónde va la intensidad</span></div>
-                <div className="mc-gp"><div className="mc-res"><b>{PROGS[mesa.prog][0]}</b></div>
-                  <div className="mc-res">{mesa.prog === 1 ? 'se mantiene' : <>+{mesa.proy.m}% en {hayFases ? 'la fase' : 'el ciclo'}{mesa.prog === 2 && <><br />baja {mesa.proy.baja}% cada {mesa.proy.val} {CONDS.find(c => c[0] === mesa.proy.cond)![1]}</>}</>}</div></div></div>
-            </div>
-            <GraficoProy mesa={mesa} NF={NF} porSemana={porSemanaF} alto={80} />
-            <Tiras mesa={mesa} FF={FF} NF={NF} porSemana={porSemanaF} />
-            <div className="mc-ley"><span style={{ color: '#E4572E' }}>— proyección</span><span style={{ color: 'var(--g)' }}>- - tendencia</span><span style={{ marginLeft: 'auto', color: 'var(--grl)' }}>debajo, la sesión de cada cita</span></div>
-          </>}
-        </div>
-          </div>
+          {/* El reparto en sus citas (sesiones y proyección) está ahora en Ajustes de la sesión. */}
           </>}
           </>}
         </Bloque>
@@ -698,7 +679,7 @@ export default function CalorPage({ params }: { params: { id: string } }) {
       {velo === 'ajustes' && mesa && <VeloCaja titulo="Ajustes de la sesión" sub="qué entrena, cómo y en cuántas sesiones · se guarda solo" onCerrar={() => setVelo(null)}>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 12, height: '100%' }}>
           <div className="mc-seg" style={{ alignSelf: 'flex-start', flexWrap: 'wrap', flexShrink: 0 }}>
-            {([['zonas', 'Qué entrena'], ['obj', 'Objetivos'], ['estructura', 'Partes y tiempo'], ['ejecucion', 'Ejecución y lado'], ['sesiones', 'Cuántas sesiones'], ['montaje', 'Cómo se monta']] as const).map(([k, t]) =>
+            {([['zonas', 'Qué entrena'], ['obj', 'Objetivos'], ['estructura', 'Partes y tiempo'], ['ejecucion', 'Ejecución y lado'], ['sesiones', 'Reparto en sus citas'], ['montaje', 'Cómo se monta']] as const).map(([k, t]) =>
               <button key={k} className={tabAj === k ? 'on' : ''} onClick={() => setTabAj(k)}>{t}</button>)}
           </div>
           <div key={tabAj} style={{ flex: 1, minHeight: 0, overflow: 'auto', display: 'flex', flexDirection: 'column', gap: 12 }}>
@@ -721,7 +702,22 @@ export default function CalorPage({ params }: { params: { id: string } }) {
             onCambia={pp => cambiaSes(x => { Object.keys(x.E).forEach(k => { x.E[k] = clonar(pp) }); x.E.todas = pp })} />}
           {tabAj === 'ejecucion' && sesAhora && <Mezcla mix={sesAhora.MIX.A || {}} cfg={cfg} usadas={new Set(partesAhora.flatMap(x => x.i))}
             onCambia={mx => cambiaSes(x => { for (let i = 0; i < Math.max(1, mesa.nses); i++) x.MIX[LETRA[i]] = clonar(mx) })} />}
-          {tabAj === 'sesiones' && <VeloSesiones mesa={mesa} FF={FF} NF={NF} minSes={minSes} TOT={TOT} cambia={cambia} />}
+          {/* REPARTO EN SUS CITAS (Manu, 31 dic): sesiones y proyección, aquí dentro. */}
+          {tabAj === 'sesiones' && <>
+            <div className="mc-lbl">Sesiones · {hayFases ? plan.fases.l[act].n + ' · ' : ''}{GI.length} citas{FF.length ? ` · ${fechaCorta(FF[0])} → ${fechaCorta(FF[FF.length - 1])}` : ''}</div>
+            <VeloSesiones mesa={mesa} FF={FF} NF={NF} minSes={minSes} TOT={TOT} cambia={cambia} />
+            <div className="mc-lbl" style={{ marginTop: 14 }}>Proyección · hacia dónde va la intensidad</div>
+        <div className="mc-ctl">
+              <div className="mc-f4"><div className="mc-seg">{PROGS.map(([t], k) => <button key={k} className={mesa.prog === k ? 'on' : ''} onClick={() => cambia(m => { m.prog = k as 0 | 1 | 2 })}>{t}</button>)}</div><span style={{ color: 'var(--grl)' }}>{PROGS[mesa.prog][1]}</span></div>
+              <div className="mc-f4">{mesa.prog === 1 ? 'Se mantiene la intensidad. Si quieres subirla, lo haces tú en el torno.' : <>
+                Mejorar <Num v={mesa.proy.m} on={v => cambia(m => { m.proy.m = v })} /> % en {hayFases ? 'la fase' : 'el ciclo'}
+                {mesa.prog === 2 && <> · bajar <Num v={mesa.proy.baja} on={v => cambia(m => { m.proy.baja = v })} /> % cada <Num v={mesa.proy.val} on={v => cambia(m => { m.proy.val = v })} />
+                  <select className="input" style={{ width: 'auto', padding: '4px 8px' }} value={mesa.proy.cond} onChange={e => cambia(m => { m.proy.cond = e.target.value as any })}>{CONDS.map(([k, t]) => <option key={k} value={k}>{t}</option>)}</select></>}</>}</div>
+              <GraficoProy mesa={mesa} NF={NF} porSemana={porSemanaF} alto={150} />
+              <Tiras mesa={mesa} FF={FF} NF={NF} porSemana={porSemanaF} />
+              <div className="mc-ley"><span style={{ color: '#E4572E' }}>— proyección</span><span style={{ color: 'var(--g)' }}>- - tendencia</span><span style={{ marginLeft: 'auto', color: 'var(--grl)' }}>el torno propondrá los pesos para seguirla</span></div>
+            </div>
+          </>}
           </div>
         </div>
       </VeloCaja>}
