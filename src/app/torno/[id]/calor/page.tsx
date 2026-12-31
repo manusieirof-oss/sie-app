@@ -737,7 +737,7 @@ export default function CalorPage({ params }: { params: { id: string } }) {
           </div>
           <div key={tabRank} style={{ flex: 1, minHeight: 0, overflow: 'auto' }}>
             {tabRank === 'rank' && <>
-              {mesa && <div className="mc-nota" style={{ marginBottom: 10 }}>Para compensar, ajusta la barra naranja de debajo de cada lista (o pulsa «Igualar»): las sesiones automáticas lo tienen en cuenta. Un ejercicio en 0 % no se propone.</div>}
+              {mesa && <div className="mc-nota" style={{ marginBottom: 10 }}>En cada lista, «Compensar» enseña debajo de cada barra cómo quedaría (naranja): arrástrala y las demás se ajustan. «Igualar» lo reparte a partes iguales. Las sesiones automáticas lo tienen en cuenta; un ejercicio en 0 % no se propone.</div>}
               <Ranking mapa={mapaHecho} cfg={cfg} regs={regs} ejs={ejs} hechoM={hechoM} hechoP={hechoP} comp={Object.fromEntries(Object.entries(sesAhora?.comp || {}).filter(([, v]: any) => v && typeof v === 'object'))} minSes={minSes}
                 onComp={mesa ? (o: Record<string, { h: number, t: number } | null>) => cambiaSes(x => { const c = { ...(x.comp || {}) }; Object.entries(o).forEach(([k, v]) => { if (v) c[k] = v; else delete c[k] }); x.comp = c }) : undefined} /></>}
             {tabRank === 'comp' && mesa && <VeloComp plan={plan} dias={dias} minSes={minSes} hechoZ={hechoZ} hechoM={hechoM} objSuyos={objSuyos} nombreFase={hayFases ? plan.fases.l[act].n : 'la mesa'}
@@ -959,47 +959,75 @@ function Comparativa({ mesa, hechoZpct, planZona, mapaHecho, onRank, onAjustes, 
 }
 
 function Ranking({ mapa, cfg, regs, ejs, hechoM, hechoP, comp, onComp, minSes }: any) {
-  const top = (o: Record<string, number>, nom: (k: string) => string, pre: string) => {
+  /* LO MÁS ENTRENADO Y COMPENSAR (Manu, 31 dic): en cada lista salen TODOS sus elementos (menos
+     en ejercicios, que son los 5 más hechos). Debajo de cada barra gris, la naranja de cómo
+     quedaría al compensar: se arrastra y las demás de la lista se ajustan para sumar el 100 %. */
+  const todos = (o: Record<string, number>, ids: string[], nom: (k: string) => string, pre: string) => {
     const t = Object.values(o).reduce((n: number, v: any) => n + v, 0) || 1
-    return Object.entries(o).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([k, v]) => ({ k: pre + k, n: nom(k), p: Math.round(v / t * 100), pct: v / t * 100, seg: v }))
+    return ids.map(k => ({ k: pre + k, n: nom(k), pct: (o[k] || 0) / t * 100, seg: o[k] || 0 })).sort((a, b) => b.pct - a.pct)
   }
   const veces: Record<string, number> = {}
   const vistos = new Set<string>()
   regs.forEach((r: any) => { const k = r.ejercicio_id + r.fecha; if (!r.ejercicio_id || vistos.has(k)) return; vistos.add(k); veces[r.ejercicio_id] = (veces[r.ejercicio_id] || 0) + 1 })
   const ejeF: Record<string, number> = {}, ejeE: Record<string, number> = {}
   Object.entries(mapa.porEje as Record<string, number>).forEach(([k, v]) => { const e = cfg.ejecuciones.find((x: any) => x.id === k); (e?.grupo === 'estiramiento' ? ejeE : ejeF)[k] = v })
-  const R = [
-    { t: 'Métodos', s: '% del tiempo', f: top(mapa.porInt, k => cfg.intensidades.find((i: any) => i.id === k)?.nombre || k, 'int:') },
-    { t: 'Ejercicios', s: 'veces hechas', n: 1, f: (() => { const l = Object.entries(veces).sort((a, b) => b[1] - a[1]).slice(0, 5), tv = l.reduce((n, [, v]) => n + v, 0) || 1
-      return l.map(([k, v]) => ({ k: 'ej:' + k, n: ejs[k]?.nombre || '¿?', p: v, pct: v / tv * 100, seg: 0 })) })() },
-    { t: 'Ejecución', s: '% del tiempo', f: top(ejeF, k => cfg.ejecuciones.find((e: any) => e.id === k)?.nombre || k, 'eje:') },
-    { t: 'Estiramiento', s: '% del tiempo', f: top(ejeE, k => cfg.ejecuciones.find((e: any) => e.id === k)?.nombre || k, 'eje:') },
-    { t: 'Movimientos', s: '% del tiempo', f: top(hechoM, k => k, 'tag:') },
-    { t: 'Planos', s: '% del tiempo', f: top(hechoP, k => k, 'tag:') },
+  const nomE = (k: string) => cfg.ejecuciones.find((e: any) => e.id === k)?.nombre || k
+  const topEj = Object.entries(veces).sort((a, b) => b[1] - a[1]).slice(0, 5), tv = topEj.reduce((n, [, v]) => n + v, 0) || 1
+  const R: { t: string, s: string, n?: boolean, f: { k: string, n: string, pct: number, seg: number, veces?: number }[] }[] = [
+    { t: 'Métodos', s: '% del tiempo', f: todos(mapa.porInt, cfg.intensidades.filter((i: any) => i.id !== 'lib').map((i: any) => i.id), k => cfg.intensidades.find((i: any) => i.id === k)?.nombre || k, 'int:') },
+    { t: 'Ejecución', s: '% del tiempo', f: todos(ejeF, cfg.ejecuciones.filter((e: any) => e.grupo !== 'estiramiento').map((e: any) => e.id), nomE, 'eje:') },
+    { t: 'Estiramiento', s: '% del tiempo', f: todos(ejeE, cfg.ejecuciones.filter((e: any) => e.grupo === 'estiramiento').map((e: any) => e.id), nomE, 'eje:') },
+    { t: 'Movimientos', s: '% del tiempo', f: todos(hechoM, Object.keys(hechoM), k => k, 'tag:') },
+    { t: 'Planos', s: '% del tiempo', f: todos(hechoP, Object.keys(hechoP), k => k, 'tag:') },
+    { t: 'Ejercicios', s: 'los 5 más hechos', n: true, f: topEj.map(([k, v]) => ({ k: 'ej:' + k, n: ejs[k]?.nombre || '¿?', pct: v / tv * 100, seg: 0, veces: v })) },
   ]
   return <div className="mc-ranks">
-    {R.map(r => { const mx = r.f[0]?.p || 1; return <div key={r.t} className="rk"><h4>{r.t}<span>{r.s}</span></h4>
-      {r.f.length ? r.f.map((x, i) => <div key={x.n} className="mc-rkf"><span className="n">{i + 1}</span>
-        <div><div className="nm">{x.n}</div><div className="br"><i style={{ width: x.p / mx * 100 + '%', background: i ? 'var(--g)' : '#E4572E' }} /></div></div>
-        <div className="v"><b>{r.n ? x.p + '×' : x.p + '%'}</b>{r.n ? '' : minTxt(x.seg / 60)}{comp?.[x.k] && <b style={{ color: '#B7791F' }}>→ {Math.round(comp[x.k].t)}%</b>}</div>
-        </div>)
-        : <div className="mc-nota">Sin datos en 3 meses.</div>}
-      {/* COMPENSAR AQUÍ (Manu, 31 dic): debajo, cómo quedaría el reparto. La barra se ajusta
-          arrastrando y siempre suma el 100 % del trabajo de sus sesiones. */}
-      {onComp && r.f.length > 1 && (() => {
-        const puesto = r.f.some((x: any) => comp?.[x.k])
-        const val = (x: any) => puesto ? (comp?.[x.k]?.t ?? 0) : x.pct
-        const poner = (v: Record<string, number>) => onComp(Object.fromEntries(r.f.map((x: any) => [x.k, { h: x.pct, t: v[x.k] ?? 0 }])))
-        return <div className="mc-rkcomp">
-          <div className="cab"><span>Si compensamos{r.n ? '' : <> · por sesión ({segTxt(minSes)})</>}</span>
-            <button onClick={() => { const n = r.f.length, b = Math.floor(100 / n); poner(Object.fromEntries(r.f.map((x: any, i: number) => [x.k, b + (i < 100 - b * n ? 1 : 0)]))) }}>Igualar</button>
-            {puesto && <button onClick={() => onComp(Object.fromEntries(r.f.map((x: any) => [x.k, null])))}>Quitar</button>}</div>
-          <Barra key={JSON.stringify(r.f.map((x: any) => comp?.[x.k]?.t))} alto={30} edit
-            ent={r.f.map((x: any) => [x.k, val(x), r.n ? x.n : `${x.n} · ${segTxt(minSes * val(x) / 100)}`] as [string, number, string])}
-            cols={k => ['#E8A33D', '#F0BE6E', '#D98B1F', '#F5D29B', '#C47A14'][r.f.findIndex((x: any) => x.k === k) % 5]} onFin={poner}/>
-        </div> })()}
-      </div> })}
+    {R.map(r => <ListaComp key={r.t} r={r} comp={comp} onComp={onComp} minSes={minSes} />)}
     <div className="rk"><h4>Lateralidad<span>pendiente</span></h4><div className="mc-nota">Hace falta marcar en cada ejercicio si es bilateral, unilateral o alterno.</div></div>
+  </div>
+}
+
+function ListaComp({ r, comp, onComp, minSes }: any) {
+  const f = r.f as { k: string, n: string, pct: number, seg: number, veces?: number }[]
+  const puesto = f.some(x => comp?.[x.k])
+  const [abierto, setAbierto] = useState(puesto)
+  const [borr, setBorr] = useState<Record<string, number> | null>(null)
+  const meta = (x: any) => borr ? borr[x.k] : puesto ? (comp?.[x.k]?.t ?? 0) : x.pct
+  const esc = 100 / Math.max(35, ...f.map(x => x.pct))
+  const guardar = (v: Record<string, number>) => onComp?.(Object.fromEntries(f.map(x => [x.k, { h: x.pct, t: Math.round((v[x.k] ?? 0) * 10) / 10 }])))
+  // Una sube o baja; las demás se reparten lo que queda en proporción a lo que tenían.
+  const mover = (k: string, v: number) => {
+    const base = Object.fromEntries(f.map(x => [x.k, meta(x)])) as Record<string, number>
+    v = Math.max(0, Math.min(100, v))
+    const resto = 100 - base[k], otros = f.filter(x => x.k !== k)
+    const nuevo: Record<string, number> = { [k]: v }
+    otros.forEach(x => { nuevo[x.k] = resto > 0 ? base[x.k] * (100 - v) / resto : (100 - v) / Math.max(1, otros.length) })
+    return nuevo
+  }
+  const arrastrar = (k: string) => (e: React.PointerEvent<HTMLDivElement>) => {
+    const el = e.currentTarget, rc = el.getBoundingClientRect(); el.setPointerCapture(e.pointerId)
+    let cur = mover(k, (e.clientX - rc.left) / rc.width * 100 / esc); setBorr(cur)
+    el.onpointermove = ev => { cur = mover(k, (ev.clientX - rc.left) / rc.width * 100 / esc); setBorr(cur) }
+    el.onpointerup = () => { el.onpointermove = null; setBorr(null); guardar(cur) }
+  }
+  const igualar = () => { const n = f.length; guardar(Object.fromEntries(f.map(x => [x.k, 100 / n]))); setAbierto(true) }
+  const verComp = abierto || puesto
+  return <div className="rk">
+    <h4>{r.t}<span>{r.s}</span>
+      {onComp && f.length > 1 && <span className="mc-rkb">
+        <button className={verComp ? 'on' : ''} onClick={() => { if (verComp && puesto) onComp(Object.fromEntries(f.map(x => [x.k, null]))); setAbierto(!verComp) }}>{verComp ? 'Quitar' : 'Compensar'}</button>
+        <button onClick={igualar}>Igualar</button></span>}</h4>
+    {f.length ? f.map(x => { const m = meta(x)
+      return <div key={x.k} className={'mc-rkf2' + (x.pct === 0 && !(verComp && m > 0) ? ' cero' : '')}>
+        <div className="nm">{x.n}</div>
+        <div className="v"><b>{r.n ? x.veces + '×' : Math.round(x.pct) + '%'}</b>{!r.n && minTxt(x.seg / 60)}</div>
+        <div className="br"><i style={{ width: Math.min(100, x.pct * esc) + '%' }} /></div>
+        {verComp && <>
+          <div className="v co">→ <b>{Math.round(m)}%</b>{!r.n && <> · {segTxt(minSes * m / 100)}/ses.</>}</div>
+          <div className="br co" onPointerDown={onComp ? arrastrar(x.k) : undefined} title="Arrastra para cambiarlo"><i style={{ width: Math.min(100, m * esc) + '%' }} /></div>
+        </>}
+      </div> })
+      : <div className="mc-nota">Sin datos en 3 meses.</div>}
   </div>
 }
 
