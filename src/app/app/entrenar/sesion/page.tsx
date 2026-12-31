@@ -3,7 +3,7 @@ import { CAPS_ORDEN, EJES, FACTORES, LADOS, RECO, avisoDe, defDe, explica, facto
 import Rueda from '../../Rueda'
 import { COLORES, letraSobre } from '@/lib/coloresEntreno'
 import { FormaDos } from '../../AjustesEntreno'
-import { Suspense, useEffect, useMemo, useRef, useState } from 'react'
+import { Fragment, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { supabase } from '@/lib/supabase'
 import { EjBib } from '../comun'
@@ -44,9 +44,14 @@ function Editor() {
   const porId = useMemo(() => Object.fromEntries(bib.map(e => [e.id, e])), [bib])
   // Sin depender de tildes ni mayúsculas: «Gluteo medio» también es glúteo (31 dic).
   const sinT = (x: string) => String(x || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
-  const enGrupo = (e: any) => { if (!grupo) return true; const re0 = GRUPOS.find(g => g[0] === grupo)?.[1]; if (!re0) return false
-    const re = new RegExp(sinT(re0.source), 'i'); return (e.mus || []).some((m: string) => re.test(sinT(m))) }
+  const reGrupo = (() => { const re0 = grupo ? GRUPOS.find(g => g[0] === grupo)?.[1] : null; return re0 ? new RegExp(sinT(re0.source), 'i') : null })()
+  const tiene = (l: any, re: RegExp) => (Array.isArray(l) ? l : []).some((m: string) => re.test(sinT(m)))
+  const enGrupo = (e: any) => { if (!grupo) return true; return !!reGrupo && tiene(e.mus, reGrupo) }
+  /* PRIMERO LOS DE PRINCIPAL (Manu, 31 dic): con un grupo elegido, arriba los que lo tienen como
+     músculo principal (★ de la anatomía, sql/app-105) y después los que lo tienen de secundario. */
+  const esPrincipal = (e: any) => !!reGrupo && tiene(e.musp, reGrupo)
   const visibles = bib.filter(e => !lista.some(x => x.id === e.id && x.parte === eligiendo) && e.nombre.toLowerCase().includes(buscar.toLowerCase()) && enGrupo(e))
+    .sort((a, b) => grupo ? Number(esPrincipal(b)) - Number(esPrincipal(a)) : 0)
   const hayMus = bib.some((e: any) => Array.isArray((e as any).mus))
   const zonas = Array.from(new Set(visibles.map(e => e.zona)))
   // Subir o bajar dentro de su parte.
@@ -194,9 +199,11 @@ function Editor() {
             {visibles.length === 0 && bib.length > 0 && <p className="sub">No hay ejercicios con eso. Prueba otra zona o quita el filtro.</p>}
             {bib.length === 0 && <p className="sub">El centro todavía no ha verificado ejercicios para la app.</p>}
             {/* Pequeños (4-5 por fila): solo la imagen y el nombre; si ya lo ha hecho, el borde del color de su cromo. */}
-            <div className="rej">{visibles.map(e => { const c = alb.mapa[e.id], nv = c && c.vistas > 0 ? nivelDe(c.vistas) : null
-              return <button key={e.id} type="button" className={`ej-mini ${nv ? 'n-' + nv.clase : ''}`} onClick={() => eligiendo && setLista(l => [...l, { id: e.id, parte: eligiendo, uid: nuevoUid() }])}>
-                <span className="f">{e.imagen ? <img src={e.imagen} alt="" loading="lazy"/> : null}</span><span className="t">{e.nombre}</span></button> })}</div>
+            <div className="rej">{visibles.map((e, k) => { const c = alb.mapa[e.id], nv = c && c.vistas > 0 ? nivelDe(c.vistas) : null
+              // Separador entre los de principal y los de secundario.
+              const corte = grupo && !esPrincipal(e) && (k === 0 ? false : esPrincipal(visibles[k - 1]))
+              return <Fragment key={e.id}>{corte && <p className="sub" style={{ gridColumn: '1 / -1', margin: '6px 0 0' }}>También lo trabajan, de secundario</p>}<button key={e.id} type="button" className={`ej-mini ${nv ? 'n-' + nv.clase : ''}`} onClick={() => eligiendo && setLista(l => [...l, { id: e.id, parte: eligiendo, uid: nuevoUid() }])}>
+                <span className="f">{e.imagen ? <img src={e.imagen} alt="" loading="lazy"/> : null}</span><span className="t">{e.nombre}</span></button></Fragment> })}</div>
             <button type="button" className="capp-boton listo" onClick={() => setEligiendo(false)}>Listo{(() => { const n = lista.filter(x => x.parte === eligiendo).length; return n ? ` · ${n} ${n === 1 ? 'ejercicio' : 'ejercicios'}` : '' })()}</button>
           </div>
         </div>
