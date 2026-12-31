@@ -136,7 +136,7 @@ export default function NebulosaPrograma({ citas, vista, colSes, colObj, hoy, al
       huecos.forEach(h => {
         const sem = Math.round(h.dias / 7), txt = sem < 9 ? `${sem} semanas sin venir` : `${Math.round(h.dias / 30)} meses sin venir`
         const sp = poner(new THREE.Sprite(new THREE.SpriteMaterial({ map: rotulo(txt, '#8A8C88', 512, 64, 40), transparent: true, depthWrite: false })))
-        sp.scale.set(2.8, 0.35, 1); sp.position.set((X[h.i] + X[h.i + 1]) / 2, -RADIO * 1.15, 0)
+        sp.scale.set(1.7, 0.21, 1); sp.position.set((X[h.i] + X[h.i + 1]) / 2, -RADIO * 1.15, 0) // más pequeño (Manu, 31 dic)
       })
 
       const aroEn = (x: number, radio: number, color: number, op: number) => {

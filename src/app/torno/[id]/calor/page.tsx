@@ -526,15 +526,14 @@ export default function CalorPage({ params }: { params: { id: string } }) {
           <div style={{ marginTop: 12 }}><button className="btn btn-p btn-sm" onClick={() => setCitasAbiertas(true)}>＋ Ponerle citas</button></div></div></div> : <>
         {/* ---------- 1 · ALCANCE ---------- */}
         <div className="mc-carta c1">
-          <div className="mc-h"><span className="t">Alcance de la programación</span><span className="s">arrastra para girar</span></div>
           {/* LA NEBULOSA, la misma que en su ficha: un tramo por cita, cada fase de su color y
               el haz sube y baja con la proyección. Antes era un cubo distinto al de la ficha. */}
           {/* Los botones en FILAS, cada uno con su nombre, a la izquierda de la nebulosa. */}
           {/* Los botones flotan encima de la nebulosa (arriba a la izquierda): así se ve entera. */}
-          <div style={{ position: 'relative', display: 'flex', flex: 1, minHeight: 0 }}>
-          <div className="mc-alc-b" style={{ position: 'absolute', left: 0, top: 0, zIndex: 3 }}>
-            <span style={{ position: 'relative' }}>
-                <Pop titulo="Datos de la programación" filas={[
+          {/* TRES BOTONES ARRIBA, como los del muñeco (Manu, 31 dic): icono grande y su nombre debajo. */}
+          <div className="mc-lin" style={{ position: 'relative', zIndex: 3 }}>
+            <span style={{ position: 'relative', flex: 1, display: 'flex' }}>
+                <Pop grande titulo="Datos de la programación" filas={[
                 ['Citas', `${N} × ${dur} min`], ['Duración de clase', 'de Ajustes'],
                 ['Fechas', `${fechaCorta(citas[0].fecha)} → ${fechaCorta(citas[N - 1].fecha)}`],
                 ['Trabajo real (clínica)', tm ? `${tm.general}% · ${tm.n} ses.` : 'calculando…'],
@@ -545,11 +544,12 @@ export default function CalorPage({ params }: { params: { id: string } }) {
                 ['Por sesión', segTxt(minSes)], ['Total', minTxt(minSes * N)],
               ]} />
             </span>
-            <button className="mc-alc-btn" title="Mover, añadir o quitar citas sin salir del taller" onClick={() => router.push(`/torno/${pid}/citas?desde=mesa`)}><IcoCal /> Programar citas</button>
-            <button className="mc-alc-btn" title="Las fases y cómo caen en sus citas" onClick={() => setVelo('fases')}><IcoCapas /> Etapas y fases</button>
+            <button className="mc-linb" style={{ ['--c' as any]: 'var(--g)' }} title="Mover, añadir o quitar citas sin salir del taller" onClick={() => router.push(`/torno/${pid}/citas?desde=mesa`)}><span className="ic"><Ic name="calendario" size={22}/></span><small>Programar citas</small></button>
+            <button className="mc-linb" style={{ ['--c' as any]: 'var(--g)' }} title="Las fases y cómo caen en sus citas" onClick={() => setVelo('fases')}><span className="ic"><Ic name="lista" size={22}/></span><small>Etapas y fases</small></button>
           </div>
-          <NebulosaPrograma citas={citasNeb} vista="normal" colSes={colFases} colObj={{}} hoy={Date.now()} alerta={false}
-            fechaIni={fechaCorta(citas[0].fecha)} fechaFin={fechaCorta(citas[N - 1].fecha)} onToque={() => setVelo('neb')}/>
+          <div style={{ position: 'relative', display: 'flex', flex: 1, minHeight: 0 }}>
+          {/* La misma nebulosa y las mismas fechas (3 meses) que al abrirla en grande. */}
+          <ProgramaPaciente pacienteId={pid} alerta={false} mini onAbrir={() => setVelo('neb')}/>
           </div>
         </div>
 
@@ -613,7 +613,7 @@ export default function CalorPage({ params }: { params: { id: string } }) {
         <Bloque n={3} ok={hayCreadas} titulo="Sesiones" pregunta="¿Qué hace en cada clase?" abierto={abierto === 3} onToggle={() => setAbierto(a => a === 3 ? 0 : 3)}
           resumen={hayCreadas ? <>Sesiones creadas<small>{N} citas por delante</small></> : <small>{N ? `${N} citas por delante, sin preparar` : 'Sin citas por delante'}</small>}>
           <div className="mc-modo">
-            <button className={modoSes === 'auto' ? 'on' : ''} onClick={() => setModoSes('auto')}><b>Automático</b><span>Con los ajustes de la sesión (arriba, en el cuerpo)</span></button>
+            <button className={modoSes === 'auto' ? 'on' : ''} onClick={() => setModoSes('auto')}><b>Automático</b><span>Con los ajustes de la sesión (debajo)</span></button>
             <button className={modoSes === 'mano' ? 'on' : ''} onClick={() => setModoSes('mano')}><b>A mano</b><span>Taller (arrastrar), Lista o Lápiz</span></button>
           </div>
           {modoSes === 'mano' ? <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 12 }}>
@@ -676,6 +676,10 @@ export default function CalorPage({ params }: { params: { id: string } }) {
           </>}
           </>}
         </Bloque>
+
+        {/* AJUSTES DE LA SESIÓN (Manu, 31 dic): debajo de Sesiones, lo de cada persona. */}
+        {mesa && <Bloque n={4} ok={!!(mesa as any).ses} titulo="Ajustes de la sesión" pregunta="¿Qué entrena, cómo y en cuántas sesiones?" abierto={false} onToggle={() => setVelo('ajustes')}
+          resumen={<small>{resumenAjustes}</small>}><span /></Bloque>}
       </div>
 
       {/* =================== VELOS =================== */}
@@ -808,11 +812,12 @@ function useFuera(abierto: boolean, cerrar: () => void) {
   return ref
 }
 
-function Pop({ titulo, filas }: { titulo: string, filas: [string, string][] }) {
+function Pop({ titulo, filas, grande }: { titulo: string, filas: [string, string][], grande?: boolean }) {
   const [on, setOn] = useState(false)
   const ref = useFuera(on, () => setOn(false))
-  return <span ref={ref} style={{ position: 'relative', display: 'inline-block' }}>
-    <button className={'mc-alc-btn' + (on ? ' on' : '')} title="Citas, duración y cuánto trabajo cabe en cada clase" onClick={() => setOn(!on)}><Ic name="info" size={15}/> {titulo}</button>
+  return <span ref={ref} style={{ position: 'relative', display: grande ? 'flex' : 'inline-block', flex: grande ? 1 : undefined }}>
+    {grande ? <button className={'mc-linb' + (on ? ' on' : '')} style={{ ['--c' as any]: 'var(--g)', width: '100%' }} title="Citas, duración y cuánto trabajo cabe en cada clase" onClick={() => setOn(!on)}><span className="ic"><Ic name="info" size={22}/></span><small>{titulo}</small></button>
+      : <button className={'mc-alc-btn' + (on ? ' on' : '')} title="Citas, duración y cuánto trabajo cabe en cada clase" onClick={() => setOn(!on)}><Ic name="info" size={15}/> {titulo}</button>}
     {on && <div className="cb-btn cb-pop">{filas.map(([a, b]) => <div key={a} className="mc-dato"><span>{a}</span><b>{b}</b></div>)}</div>}
   </span>
 }
@@ -993,9 +998,6 @@ function Comparativa({ mesa, hechoZpct, planZona, mapaHecho, onAjustes, resumenA
     { k: 'comp', ic: 'cambio', t: 'Compensar', c: COL_C, on: !!comp?.on, fn: () => comp?.alternar() },
   ] as const
   return <div className="mc-carta c3">
-    <div className="mc-h"><span className="t">Reparto por zonas</span>
-      <span style={{ flex: 1 }} />
-      <button className="btn btn-p btn-sm" title="Qué entrena, cómo y en cuántas sesiones" onClick={onAjustes}>⚙ Ajustes de la sesión{resumenAj ? <small style={{ fontWeight: 400, opacity: .85 }}> · {resumenAj}</small> : null}</button></div>
     <div className="mc-lin">
       {LINEAS.map(b => <button key={b.k} className={'mc-linb' + (b.on ? ' on' : '')} style={{ ['--c' as any]: b.c }} onClick={b.fn}>
         <span className="ic"><Ic name={b.ic} size={22}/></span><small>{b.t}</small></button>)}

@@ -130,7 +130,9 @@ function SolapasDia({ ctx, abierta, setAbierta, onAnotar }: { ctx: any, abierta:
 }
 const Pto = ({ c }: { c: number | string }) => <span style={{ display: 'inline-block', width: 9, height: 9, borderRadius: '50%', background: typeof c === 'number' ? hex(c) : c, verticalAlign: 'middle', margin: '0 3px 0 8px' }}/>
 
-export default function ProgramaPaciente({ pacienteId, alerta, lateral, ampliado, grandeFijo, onCerrar }: { pacienteId: string, alerta: boolean
+export default function ProgramaPaciente({ pacienteId, alerta, lateral, ampliado, grandeFijo, onCerrar, mini, onAbrir }: { pacienteId: string, alerta: boolean
+  /** Solo la nebulosa, en pequeño (la mesa del taller): las mismas fechas que en grande (3 meses). */
+  mini?: boolean, onAbrir?: () => void
   /** Abierta ya en grande (desde la mesa del torno); al cerrar, onCerrar. */
   grandeFijo?: boolean, onCerrar?: () => void
   /** Columna de la izquierda (alertas, nota, anamnesis apiladas). */
@@ -324,6 +326,12 @@ export default function ProgramaPaciente({ pacienteId, alerta, lateral, ampliado
     else setHasta(val < dias(T0, desde) + MIN ? sumarDias(desde, MIN) : f)
   }
 
+  if (mini) return <div style={{ flex: 1, minHeight: 0, display: 'flex' }}>
+    {citas === null ? <div style={{ margin: 'auto', fontSize: 12, color: 'var(--grl)' }}>Cargando…</div>
+      : n < 2 ? <div style={{ margin: 'auto', fontSize: 12, color: 'var(--grl)' }}>Aún no hay citas suficientes para dibujarla.</div>
+      : <NebulosaPrograma citas={neb} vista="normal" colSes={datos.colSes} colObj={datos.colObj} hoy={datos.iHoy} alerta={alerta}
+          fechaIni={fCorta(vis[0].fecha)} fechaFin={fCorta(vis[n - 1].fecha)} onToque={onAbrir}/>}
+  </div>
   return (
     // Uno debajo del otro: lado a lado, la nebulosa se quedaba con un hueco blanco enorme
     // al lado del cuerpo, que es mucho más alto.
