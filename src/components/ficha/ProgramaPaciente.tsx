@@ -328,18 +328,49 @@ export default function ProgramaPaciente({ pacienteId, alerta, lateral, ampliado
     // Uno debajo del otro: lado a lado, la nebulosa se quedaba con un hueco blanco enorme
     // al lado del cuerpo, que es mucho más alto.
     <div style={{ display: 'flex', flexDirection: 'column', gap: 16, marginBottom: 16 }}>
-      <div className="sec" style={{ marginBottom: 0, ...(grande ? { position: 'fixed', inset: 16, zIndex: 60, overflow: 'auto', background: 'var(--wh, #fff)', borderRadius: 16, padding: 14, boxShadow: '0 10px 40px rgba(0,0,0,.18)' } : {}) }}>
+      <div className="sec" style={{ marginBottom: 0, ...(grande ? { position: 'fixed', inset: 16, zIndex: 60, overflow: 'hidden', background: 'var(--wh, #fff)', borderRadius: 16, padding: 14, boxShadow: '0 10px 40px rgba(0,0,0,.18)' } : {}) }}>
        {/* La nebulosa ocupa TODO el ancho (la barra de lado a lado). Alertas, nota y
            anamnesis van encima, pegadas al borde izquierdo como solapas: si fueran una
            columna, empujaban la nebulosa y parecían dos cosas distintas. */}
        <div style={{ position: 'relative' }}>
         {!grande && lateral && <div style={{ position: 'absolute', left: -20, top: 0, zIndex: 6, display: 'flex', flexDirection: 'column', gap: 6 }}>{lateral}</div>}
         <div style={{ position: 'relative' }}>
+        {/* EN GRANDE (Manu, 31 dic): los datos a la izquierda, ordenados y sin scroll; la nebulosa a la derecha. */}
+        {grande ? <div style={{ display: 'grid', gridTemplateColumns: 'minmax(240px, 330px) 1fr', columnGap: 22, height: 'calc(100vh - 60px)' }}>
+          <div style={{ fontSize: 12, color: 'var(--gr)', lineHeight: 1.6, overflow: 'auto', paddingTop: 34 }}>{leyenda}</div>
+          <div style={{ minWidth: 0, display: 'flex', flexDirection: 'column' }}>
         <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 6 }}>
             <BotonVistas t={VISTAS_NEB[iN].t} n={VISTAS_NEB.length} i={iN} onClick={siguienteN}/>
             {grande && <button type="button" className="btn-vista" onClick={() => setGrande(false)}>Cerrar ✕</button>}
         </div>
-        <div style={{ height: grande ? 'calc(100vh - 290px)' : 250, minHeight: 250, display: 'flex' }}>
+        <div style={{ height: grande ? 'calc(100vh - 210px)' : 250, minHeight: 250, display: 'flex' }}>
+          {citas === null ? <div style={{ margin: 'auto', fontSize: 12, color: 'var(--grl)' }}>Cargando…</div>
+            : n < 2 ? <div style={{ margin: 'auto', fontSize: 13, color: 'var(--grl)' }}>{(citas.length < 2 ? 'Aún no tiene citas para dibujarla.' : 'En estas fechas no hay citas suficientes: amplía la barra.')}</div>
+            : <NebulosaPrograma citas={neb} vista={vistaN} colSes={datos.colSes} colObj={datos.colObj} hoy={datos.iHoy} alerta={alerta}
+                fechaIni={fCorta(vis[0].fecha)} fechaFin={fCorta(vis[n - 1].fecha)} onToque={grande ? undefined : () => setGrande(true)}/>}
+        </div>
+        {citas && citas.length > 1 && <>
+          {/* LA BARRA DOBLE: de qué fecha a qué fecha, desde que empezó hasta lo último programado. */}
+          <div className="rango2">
+            <div className="rango2-base"/>
+            <div className="rango2-sel" style={{ left: `${dias(T0, desde) / total * 100}%`, width: `${dias(desde, hasta) / total * 100}%` }}/>
+            {hoy >= T0 && hoy <= T1 && <div className="rango2-hoy" style={{ left: `${dias(T0, hoy) / total * 100}%` }}/>}
+            <input type="range" min={0} max={total} value={dias(T0, desde)} onChange={e => mover('a', +e.target.value)} aria-label="Desde"/>
+            <input type="range" min={0} max={total} value={dias(T0, hasta)} onChange={e => mover('z', +e.target.value)} aria-label="Hasta"/>
+          </div>
+          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11.5, fontWeight: 500, margin: '2px 2px 0' }}>
+            <span>{fLarga(desde)}</span><span style={{ color: 'var(--grl)', fontWeight: 400 }}>{semanas < 9 ? `${semanas} semanas` : `${Math.round(semanas / 4.3)} meses`}</span><span>{fLarga(hasta)}</span></div>
+          <div style={{ display: 'flex', gap: 2, justifyContent: 'center', flexWrap: 'wrap', margin: '6px 0 4px' }}>
+            {ATAJOS.map(a => <button key={a.k} type="button" className={'atajo' + (atajo === a.k ? ' on' : '')} onClick={() => ponAtajo(a.k, a.d)}>{a.t}</button>)}
+          </div>
+        </>}
+          </div>
+        </div> : <>
+        <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 6 }}>
+            <BotonVistas t={VISTAS_NEB[iN].t} n={VISTAS_NEB.length} i={iN} onClick={siguienteN}/>
+            {grande && <button type="button" className="btn-vista" onClick={() => setGrande(false)}>Cerrar ✕</button>}
+        </div>
+        <div style={{ height: grande ? 'calc(100vh - 210px)' : 250, minHeight: 250, display: 'flex' }}>
           {citas === null ? <div style={{ margin: 'auto', fontSize: 12, color: 'var(--grl)' }}>Cargando…</div>
             : n < 2 ? <div style={{ margin: 'auto', fontSize: 13, color: 'var(--grl)' }}>{(citas.length < 2 ? 'Aún no tiene citas para dibujarla.' : 'En estas fechas no hay citas suficientes: amplía la barra.')}</div>
             : <NebulosaPrograma citas={neb} vista={vistaN} colSes={datos.colSes} colObj={datos.colObj} hoy={datos.iHoy} alerta={alerta}
@@ -364,7 +395,7 @@ export default function ProgramaPaciente({ pacienteId, alerta, lateral, ampliado
             no empuja nada al cambiar de vista. */}
         {!grande && leyenda && <div style={{ position: 'absolute', right: 0, top: 44, width: 'min(30%, 300px)', maxHeight: 230, overflow: 'auto', zIndex: 4,
           fontSize: 12, lineHeight: 1.4, background: 'rgba(255,255,255,.9)', padding: '4px 6px' }}>{leyenda}</div>}
-        {grande && leyenda && <div style={{ fontSize: 11.5, color: 'var(--gr)', lineHeight: 1.6 }}>{leyenda}</div>}
+        </>}
         {/* Lo abierto de la columna izquierda, en el blanco al lado de la nebulosa. */}
         {/* Lo abierto, tal cual en el blanco: solo texto, sin caja ni bordes. */}
         {!grande && ampliado && <div style={{ position: 'absolute', left: 130, top: 0, width: 'min(40%, 440px)', maxHeight: 320, overflow: 'auto', overscrollBehavior: 'contain', zIndex: 5,
