@@ -1020,7 +1020,7 @@ function Comparativa({ mesa, hechoZpct, planZona, mapaHecho, onAjustes, resumenA
       {/* «Ver» (filtrar el muñeco por ejecución o intensidad) quitado (Manu, 31 dic): ya lo dicen las hojas. */}
     </div>
     <div style={grande && cmp ? { flex: 1, minHeight: 0, display: 'grid', gridTemplateColumns: '1fr 280px', gap: 18 } : { flex: 1, minHeight: 0, display: 'flex' }}>
-    <div className="mc-comp">
+    <div className="mc-comp" style={grande ? { gridTemplateColumns: '1fr minmax(260px, 30%) 1fr' } : undefined}>
       <div className="lado">{hoja === 0 ? colZ('sup') : f.slice(0, mitad).map(filaL)}</div>
       <div className="mc-centro" onClick={grande ? undefined : onAbrir} style={grande ? undefined : { cursor: 'zoom-in' }} title={grande ? undefined : 'Ampliar'}><button type="button" className="mc-hojab" onClick={() => { setHoja((hoja + 1) % HOJAS.length); setBorr(null) }} title="Pasar de hoja">
         {HOJAS[hoja]}<span style={{ display: 'inline-flex', gap: 2, marginLeft: 2 }}>{HOJAS.map((_, k) => <i key={k} style={{ width: 4, height: 4, borderRadius: '50%', background: 'currentColor', opacity: k === hoja ? 1 : .3 }}/>)}</span></button><div ref={caja} className="cuerpo" /></div>

@@ -123,7 +123,9 @@ export async function crearMapaCalor(el: HTMLElement, ev: { zona?: (k: string | 
     cuerpo.rotation.y = giro
     dist += (distObj - dist) * Math.min(1, dt * 4)
     mira.lerp(miraObj, Math.min(1, dt * 4))
-    cam.position.set(mira.x, mira.y + 8, mira.z + dist)
+    // Caja estrecha y alta (el muñeco en grande): se aleja para que quepa a lo ancho y no se corte.
+    const anchoMin = 0.5, fAsp = Math.max(1, anchoMin / Math.max(0.05, cam.aspect))
+    cam.position.set(mira.x, mira.y + 8, mira.z + dist * fAsp)
     cam.lookAt(mira)
     // Las esferas laten un poco; la elegida, más.
     esferas.forEach(e => {
