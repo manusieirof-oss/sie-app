@@ -230,7 +230,7 @@ export default function ModalEditarSesion({ sesion, ejercicios, etiquetas = [], 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pacienteSel, faseId])
   /* Y EL RESTO DE SUS CONDICIONES (molestias, patologías, su momento): antes aquí solo
-     avisaban los tests positivos. Mismo cruce que el taller y el montaje (lib/condiciones). */
+     avisaban los tests positivos. Mismo cruce que el torno y el montaje (lib/condiciones). */
   const [condic, setCondic] = useState<Condiciones | null>(null)
   const [reglasV, setReglasV] = useState(0)
   useEffect(() => {
@@ -912,7 +912,7 @@ export default function ModalEditarSesion({ sesion, ejercicios, etiquetas = [], 
           {borrador
             // Desde el torno: el mismo botón de vistas (lo que se ve y sus puntitos). Se vuelve
             // al torno con lo hecho; se guarda allí, con «Guardar como suyo».
-            ? <button type="button" className="btn-vista" title="Volver a la vista Torno con lo hecho"
+            ? <button type="button" className="btn-vista" title="Volver a la vista Taller con lo hecho"
                 onClick={() => borrador.onVolver({ nombre: formSesion.nombre, partes: formSesion.partes })}>
                 Lista <span style={{ display:'inline-flex', gap:2, marginLeft:2 }}>{[0, 1, 2].map(k => <i key={k} style={{ width:4, height:4, borderRadius:'50%', background:'currentColor', opacity: k === 2 ? 1 : .3 }}/>)}</span>
               </button>
@@ -967,7 +967,7 @@ export default function ModalEditarSesion({ sesion, ejercicios, etiquetas = [], 
               {/* La hoja a lápiz aún no va con la sesión a medias del torno (paso siguiente). */}
               {!modoCita && !borrador && hojaLeida && (
                 <div style={{display:'inline-flex',background:'#E8E7E1',borderRadius:99,padding:3,flexShrink:0}}>
-                  {([['Formulario','form','lista'],['Hoja libre','hoja','editar'],['Torno: arrastrar ejercicios a las partes','torno','cambio']] as const).map(([n,v,ic])=>{
+                  {([['Formulario','form','lista'],['Hoja libre','hoja','editar'],['Taller: arrastrar ejercicios a las partes','torno','cambio']] as const).map(([n,v,ic])=>{
                     const actual = vistaTorno ? 'torno' : hoja!==null ? 'hoja' : 'form'
                     const on = actual===v
                     return <button key={n} type="button" aria-pressed={on} title={n}

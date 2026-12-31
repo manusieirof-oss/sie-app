@@ -73,7 +73,7 @@ const nombreDe = (p: any) =>
 export function sesionQueToca(deLaCita: any | null, vigentes: any[]): { sesion: any | null, origen: PacienteDelDia['origen'] } {
   if (deLaCita) return { sesion: deLaCita, origen: 'cita' }
   /* AQUI SE CAIA A "su unica sesion vigente" cuando la cita venia sin ninguna, para no
-     dejar la pantalla en blanco. Se ha quitado: el taller pintaba una sesion con su
+     dejar la pantalla en blanco. Se ha quitado: el torno pintaba una sesion con su
      nombre mientras la ficha decia "0 de 28 con sesion", y no habia forma de saber cual
      de las dos pantallas mentia. Si no esta asignada, no esta: sus sesiones siguen en
      `disponibles`, a un clic del desplegable de arriba. */

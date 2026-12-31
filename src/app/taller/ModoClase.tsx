@@ -192,7 +192,7 @@ export default function ModoClase({ solo }: { solo?: SoloTaller } = {}) {
     try { sessionStorage.setItem(k, JSON.stringify(lista)) } catch {}
     setNoHechos(prev => ({ ...prev, [k]: lista }))
     /* TAMBIÉN EN SU CITA (citas.no_hechos, por el sitio del ejercicio en la sesión). Solo
-       en esta pestaña se perdía al salir del taller o en otra tablet, y volvía a salir
+       en esta pestaña se perdía al salir del torno o en otra tablet, y volvía a salir
        como pendiente. Sin la columna (falta el SQL) sigue como antes. */
     if (soloAqui) return
     const item = seleccionRef.current.find((x:any) => x.paciente.id === pid)
@@ -404,7 +404,7 @@ export default function ModoClase({ solo }: { solo?: SoloTaller } = {}) {
       .eq('paciente_id', pid).eq('objetivo_id', o.objetivo_id).maybeSingle()
     const vias = (Array.isArray(data?.vias) ? data!.vias : [])
       .map((v:any)=>({ ...v, resuelto:false, fecha_resuelto:null }))
-    const r = await guardarVias(pid, o.objetivo_id, vias, { logradoAntes: true, contexto: 'el taller' })
+    const r = await guardarVias(pid, o.objetivo_id, vias, { logradoAntes: true, contexto: 'el torno' })
     if (!r.ok) { alert('No se pudo guardar: ' + r.error); return }
     setSinTest(prev => ({ ...prev, [pid]: (prev[pid]||[]).filter((x:any)=>x.objetivo_id!==o.objetivo_id) }))
   }
@@ -443,7 +443,7 @@ export default function ModoClase({ solo }: { solo?: SoloTaller } = {}) {
         resultado: d.resultado, items: d.items_resultado || [],
         observaciones: d.observaciones, lado,
         fechaRepeticion: d.fecha_repeticion || null,
-        contexto: 'el taller',
+        contexto: 'el torno',
         otrosItems: tv.lados[ladoOpuesto(lado) || '']?.items_resultado || null,
       })
       if (r.ok === false) { alert('No se pudo guardar el resultado: ' + r.error); setGuardandoTest(false); return }
@@ -489,7 +489,7 @@ export default function ModoClase({ solo }: { solo?: SoloTaller } = {}) {
     ;(async () => {
       /* MANDA LA HORA, NO LA SALA. Las horas salen del dia ENTERO: filtrarlas
          por sala hacia desaparecer las 07:00 del selector si ese dia solo habia
-         gente en la otra, y parecia que el taller no cargaba. */
+         gente en la otra, y parecia que el torno no cargaba. */
       const hs = await horasDelDia(fecha)
       if (!vigente) return   // cambió de día mientras se leía: manda lo último
       setHoras(hs)
@@ -537,7 +537,7 @@ export default function ModoClase({ solo }: { solo?: SoloTaller } = {}) {
       let delDia = await pacientesDelDia(fecha, sala || undefined, hora || undefined)
       if (solo) delDia = delDia.filter(d => d.pacienteId === solo.pacienteId)
       /* LAS FALTAS FUERA. Salian en gris y ocupaban sitio en la sala; quien no viene no
-         pinta nada en el taller. Se deshace desde la agenda. (Las canceladas ya no venian.) */
+         pinta nada en el torno. Se deshace desde la agenda. (Las canceladas ya no venian.) */
       delDia = delDia.filter(d => d.estado !== 'falta')
       /* La sala MANDA. Antes, si en la elegida no habia nadie se ensenaba la otra con un
          aviso largo arriba que descolocaba toda la cabecera. Ahora la pantalla dice, en
@@ -733,7 +733,7 @@ export default function ModoClase({ solo }: { solo?: SoloTaller } = {}) {
   }, [fecha, sala, hora, listo, horasListas])
 
   /* LA AGENDA SE VUELVE A MIRAR SOLA cada 30 s y al volver a la pestaña. Si alguien se
-     quitaba o se marcaba falta en la agenda, el taller seguia ensenandolo hasta cambiar
+     quitaba o se marcaba falta en la agenda, el torno seguia ensenandolo hasta cambiar
      de franja. Lo apuntado no se toca: solo entra o sale gente y se actualiza su cita. */
   const repasoRef = useRef<() => void>(() => {})
   /* EL REPASO MIRA POCO. Cada 30 s se traía la clase entera (citas, sesiones completas
@@ -933,7 +933,7 @@ export default function ModoClase({ solo }: { solo?: SoloTaller } = {}) {
     if (e1 || !ses) { alert('No se ha podido leer su sesión'); return }
     let destino: any = ses
     if (ses.paciente_id !== pid) {
-      const r: any = await duplicarSesion(ses, pid, { sufijo: '', plantillaId: ses.id, motivo: 'Ajustada en el taller' })
+      const r: any = await duplicarSesion(ses, pid, { sufijo: '', plantillaId: ses.id, motivo: 'Ajustada en el torno' })
       if (!r.ok || !r.sesion) { alert('No se ha podido hacer su copia de la sesión: ' + r.error); return }
       destino = r.sesion
       // Si sus citas no pasan a apuntar a SU copia, lo que se cambie abajo no lo veria en
@@ -946,7 +946,7 @@ export default function ModoClase({ solo }: { solo?: SoloTaller } = {}) {
     const { error: e2 } = await supabase.from('sesiones').update({ partes }).eq('id', destino.id)
     if (e2) { alert('No se ha podido cambiar su sesión: ' + e2.message); return }
     // Sesion viva: el cambio para siempre hecho en la sala, a su historial.
-    await apuntarHistorial(destino.id, pid, 'cambio', (texto || 'Cambiada en el taller').replace(/^Ejercicio /, ''), 'Taller', partes)
+    await apuntarHistorial(destino.id, pid, 'cambio', (texto || 'Cambiada en el torno').replace(/^Ejercicio /, ''), 'Torno', partes)
     avisarGuia('para-siempre')
 
     /* Los ajustes del dia van por POSICION (parte.ejercicio). Al quitar uno, los de
@@ -1041,7 +1041,7 @@ export default function ModoClase({ solo }: { solo?: SoloTaller } = {}) {
       await editarSuSesion(pid, partes => {
         if (partes[pi]) partes[pi] = aplicarMetodo(partes[pi], modo, v)
         return partes
-      }, undefined, `Método de «${nombreParte}» cambiado en el taller`)
+      }, undefined, `Método de «${nombreParte}» cambiado en el torno`)
       ajustarSeries()
       return
     }
@@ -1064,7 +1064,7 @@ export default function ModoClase({ solo }: { solo?: SoloTaller } = {}) {
     await editarSuSesion(pid, partes => {
       if (partes[pi]?.ejercicios) partes[pi].ejercicios.splice(pe, 1)
       return partes
-    }, { pi, pe }, `Ejercicio quitado de su sesión en el taller: ${ej.sustituye || ej.nombre}`)
+    }, { pi, pe }, `Ejercicio quitado de su sesión en el torno: ${ej.sustituye || ej.nombre}`)
   }
 
   /** Lo nuevo entra con las condiciones del bloque: copia series, repes y modo del ultimo de esa parte. */
@@ -1076,7 +1076,7 @@ export default function ModoClase({ solo }: { solo?: SoloTaller } = {}) {
       const ref = (parte.ejercicios || [])[(parte.ejercicios || []).length - 1] || {}
       ;(parte.ejercicios ||= []).push(itemDeEjercicio(nuevo, { ...ref, lado: undefined }))
       return partes
-    }, undefined, `Ejercicio añadido a su sesión en el taller: ${nuevo.nombre}`)
+    }, undefined, `Ejercicio añadido a su sesión en el torno: ${nuevo.nombre}`)
   }
 
   /**
@@ -1183,7 +1183,7 @@ export default function ModoClase({ solo }: { solo?: SoloTaller } = {}) {
       if (!viejo) return partes
       partes[pi].ejercicios[pe] = itemDeEjercicio(nuevo, viejo, { objetivos: viejo.objetivos || [] }, true)
       return partes
-    }, undefined, `Ejercicio cambiado en su sesión en el taller: ${antes} → ${nuevo.nombre}`)
+    }, undefined, `Ejercicio cambiado en su sesión en el torno: ${antes} → ${nuevo.nombre}`)
   }
 
   /** VOLVER AL DE ANTES (23 dic): el ejercicio del plan vuelve a su sitio (en pantalla y en la cita). */
@@ -1337,7 +1337,7 @@ export default function ModoClase({ solo }: { solo?: SoloTaller } = {}) {
         const t = e.ejercicio_id ? tipoMap[e.ejercicio_id] : null
         /* LA CARGA (peso, goma o peso corporal) ES DEL EJERCICIO: sale siempre de la biblioteca.
            De la sesión solo se coge si va por repes, segundos o metros, que eso sí es del plan.
-           Antes mandaba la sesión entera y el taller decía lo contrario que el torno. */
+           Antes mandaba la sesión entera y el torno decía lo contrario que el taller. */
         const pSes = e.tipo_medida_ses ? partesMedida(e.tipo_medida_ses) : null, pBib = t?.tipo_medida ? partesMedida(t.tipo_medida) : null
         e.tipo_medida = pSes || pBib ? idMedida((pBib || pSes)!.carga, (pSes || pBib)!.volumen) : 'peso_reps'
         // Lo de la biblioteca, para volver a ello si hoy se cambia el material.
@@ -1562,7 +1562,7 @@ export default function ModoClase({ solo }: { solo?: SoloTaller } = {}) {
             e.comentario = c.comentario||''; e.guardado = true; e.precargado = false
             if (c.regimen) e.regimen = c.regimen
             /* REPS O SEGUNDOS, COMO SE APUNTÓ HOY. El borrador guarda las series pero no si iban
-               por reps o por segundos: al salir y volver al taller se miraba la última clase
+               por reps o por segundos: al salir y volver al torno se miraba la última clase
                cerrada y la tarjeta podía cambiar de reps a segundos (o al revés). */
             const vB = volumenDeUltimaVez(c.series)
             if (vB) e.volumenBorrador = vB
@@ -1688,7 +1688,7 @@ export default function ModoClase({ solo }: { solo?: SoloTaller } = {}) {
     const kPend = clavePendiente(pid, sesionId, ei)
     /* LO CAMBIADO HOY SE GUARDA AUNQUE NO HAYA NÚMEROS. Poner una kettlebell, cambiar el
        lado, el agarre o el régimen sin apuntar series no se guardaba, y al pasar a otra
-       persona o salir del taller volvía lo de antes. */
+       persona o salir del torno volvía lo de antes. */
     // También cuántas series (añadir o quitar una): sin números no se guardaba y volvían las de antes.
     const hayCambioHoy = !!(ej.materialHoy || ej.ladoHoy || ej.agarreHoy || ej.regimenHoy || ej.volumenHoy || ej.nSeriesHoy)
     if (ej.precargado && !hayComent && !hayItems && !hayCambioHoy) { setPendientes(p=>Math.max(0,p-1)); entro(kFallo, kPend); return true }

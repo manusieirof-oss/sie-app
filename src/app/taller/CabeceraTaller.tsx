@@ -130,7 +130,7 @@ export default function CabeceraTaller(p: any) {
                   fontSize: 10, fontWeight: 700, display: 'grid', placeItems: 'center', padding: '0 4px', border: '2px solid var(--bl)' }}>{piden}</span>}
               </button>
               {sinGuardar > 0 ? (
-                <button onClick={() => alert(`Hay ${sinGuardar} ${sinGuardar === 1 ? 'ejercicio' : 'ejercicios'} sin guardar.\n\nSe reintenta solo cada pocos segundos. Queda apuntado en este equipo: si se cierra la pantalla, se manda al volver a abrir el taller con conexión.\n\nMotivo: ${Object.values(leerPendientes())[0]?.motivo || 'sin conexión'}`)}
+                <button onClick={() => alert(`Hay ${sinGuardar} ${sinGuardar === 1 ? 'ejercicio' : 'ejercicios'} sin guardar.\n\nSe reintenta solo cada pocos segundos. Queda apuntado en este equipo: si se cierra la pantalla, se manda al volver a abrir el torno con conexión.\n\nMotivo: ${Object.values(leerPendientes())[0]?.motivo || 'sin conexión'}`)}
                   style={{ height: 24, padding: '0 9px', borderRadius: 99, border: 'none', background: '#C25B5B', color: '#fff', fontSize: 12, fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: 5, flexShrink: 0, cursor: 'pointer' }}>
                   <Ic name="alerta" size={12}/> Sin guardar
                 </button>

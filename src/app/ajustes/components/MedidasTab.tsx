@@ -65,7 +65,7 @@ export default function MedidasTab({ ajustes, set }: { ajustes: Record<string, s
       </div>
       <div style={{ fontSize: 12, color: 'var(--gr)', marginBottom: 12, lineHeight: 1.5 }}>
         El material de resistencia que tenéis (gomas, mini band, banda elástica, aro…) con sus niveles, de más suave a más duro. El <b>nombre es
-        la etiqueta de material</b>: los ejercicios con esa etiqueta ofrecen en el taller los niveles de ese material (si no existe, se crea).
+        la etiqueta de material</b>: los ejercicios con esa etiqueta ofrecen en el torno los niveles de ese material (si no existe, se crea).
         Los que no tengan ninguna, los del primero.
       </div>
       {materiales.map((m, i) => (
@@ -128,8 +128,8 @@ export function EsfuerzoSala({ ajustes, set }: { ajustes: Record<string, string>
   return (
     <div className="card">
       <div className="card-title"><span className="ct-l"><Ic name="pacientes"/> Percepción del cliente</span></div>
-      <CabezaGrupo t="En cada serie (taller)" ayuda="Lo que actives sale como una casilla más en cada serie del taller. Nunca es obligatorio."/>
-      <Tabla cols={'6px minmax(200px,260px) 150px'} cabeceras={['Qué', 'En el taller']} ancho={440}>
+      <CabezaGrupo t="En cada serie (taller)" ayuda="Lo que actives sale como una casilla más en cada serie del torno. Nunca es obligatorio."/>
+      <Tabla cols={'6px minmax(200px,260px) 150px'} cabeceras={['Qué', 'En el torno']} ancho={440}>
         {ESFUERZOS.map(x => (<Fragment key={x.id}>
           <span style={{ alignSelf: 'stretch', background: '#8B9DA5', borderRadius: 3 }}/>
           <NombreDesc nombre={x.nombre} desc={x.ayuda}/>
@@ -137,8 +137,8 @@ export function EsfuerzoSala({ ajustes, set }: { ajustes: Record<string, string>
         </Fragment>))}
       </Tabla>
       <div style={{ height: 16 }}/>
-      <CabezaGrupo t="Al acabar la sesión" ayuda="Cómo ha sentido la sesión entera. En el taller sale debajo de «Sesión de hoy»; en la app, al terminar (lo podrá encender o apagar el cliente)."/>
-      <Tabla cols={'6px minmax(220px,300px) 150px 150px'} cabeceras={['Qué', 'En el taller', 'En la app']} ancho={600}>
+      <CabezaGrupo t="Al acabar la sesión" ayuda="Cómo ha sentido la sesión entera. En el torno sale debajo de «Sesión de hoy»; en la app, al terminar (lo podrá encender o apagar el cliente)."/>
+      <Tabla cols={'6px minmax(220px,300px) 150px 150px'} cabeceras={['Qué', 'En el torno', 'En la app']} ancho={600}>
         {PREGUNTAS_SESION.map(x => { const c = per[x.id] || {}
           return (<Fragment key={x.id}>
             <span style={{ alignSelf: 'stretch', background: '#5A969E', borderRadius: 3 }}/>

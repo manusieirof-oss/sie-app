@@ -200,10 +200,10 @@ export default function MapaPage() {
 
       {/* Cabecera flotante: volver, y qué se está mirando. */}
       <div style={{ position: 'absolute', top: 16, left: 22, right: 22, display: 'flex', alignItems: 'center', gap: 10, zIndex: 20, pointerEvents: 'none' }}>
-        <button onClick={() => { if (sinGuardar.current && !confirm('Hay cambios sin guardar. ¿Salir igualmente?')) return; router.push('/torno?que=mapa') }} title="Volver al torno"
+        <button onClick={() => { if (sinGuardar.current && !confirm('Hay cambios sin guardar. ¿Salir igualmente?')) return; router.push('/torno?que=mapa') }} title="Volver al taller"
           style={{ pointerEvents: 'auto', display: 'inline-flex', alignItems: 'center', gap: 6, border: 'none', cursor: 'pointer', fontFamily: 'inherit',
             background: '#fff', color: 'var(--gd)', borderRadius: 99, padding: '9px 15px 9px 11px', fontSize: 13, boxShadow: '0 3px 14px rgba(38,40,37,.14)' }}>
-          <Ic name="atras" size={15}/> Torno
+          <Ic name="atras" size={15}/> Taller
         </button>
         <div style={{ flex: 1 }}/>
         <span style={{ fontSize: 11.5, color: 'var(--grl)', background: 'rgba(255,255,255,.85)', padding: '4px 10px', borderRadius: 99 }}>

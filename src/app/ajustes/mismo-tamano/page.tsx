@@ -89,7 +89,7 @@ export default function MismoTamano() {
       <h1 style={{ fontSize: 22, fontWeight: 600, marginBottom: 6 }}>Imágenes de ejercicios del mismo tamaño</h1>
       <p style={{ color: 'var(--gr)', fontSize: 14, lineHeight: 1.6, marginBottom: 16 }}>
         Recorta el blanco de alrededor de cada dibujo y lo centra en un cuadrado, con el mismo margen en todas,
-        para que en el taller se vean del mismo tamaño. Primero <b>prepara</b> y mira cómo quedan; luego <b>aplica</b> las marcadas. Las originales no se borran y se puede deshacer.
+        para que en el torno se vean del mismo tamaño. Primero <b>prepara</b> y mira cómo quedan; luego <b>aplica</b> las marcadas. Las originales no se borran y se puede deshacer.
         No cierres la pantalla mientras trabaja.
       </p>
       <div className="card">

@@ -32,16 +32,16 @@ type Sub = 'metodos' | 'intensidades' | 'ejecuciones' | 'tiempo' | 'orden' | 'sa
 const SUBS: [Sub, string, string][] = [
   ['metodos', 'reloj', 'Métodos'], ['intensidades', 'fuerza', 'Intensidades'],
   ['ejecuciones', 'regla', 'Ejecución y lado'], ['sala', 'taller', 'Material'], ['percepcion', 'pacientes', 'Percepción del cliente'],
-]  // Los retos de la app se pasaron al torno (Manu, 28 dic): /torno/retos
+]  // Los retos de la app se pasaron al taller (Manu, 28 dic): /torno/retos
 /** A qué afecta cada pestaña. */
 const ALCANCE: Record<Sub, { donde: ('programa' | 'app' | 'sala')[], txt: string }> = {
-  metodos: { donde: ['programa', 'app'], txt: 'Los valores, en el editor y el taller; la descripción la ve el cliente en la app.' },
-  percepcion: { donde: ['sala'], txt: 'Lo que se le pregunta al cliente sobre cómo lo ha sentido: en cada serie del taller.' },
+  metodos: { donde: ['programa', 'app'], txt: 'Los valores, en el editor y el torno; la descripción la ve el cliente en la app.' },
+  percepcion: { donde: ['sala'], txt: 'Lo que se le pregunta al cliente sobre cómo lo ha sentido: en cada serie del torno.' },
   intensidades: { donde: ['programa', 'app'], txt: 'Repeticiones, tiempo y descanso: el editor, el mapa de calor y la app. La recámara, solo la app.' },
   ejecuciones: { donde: ['programa'], txt: 'Cómo se hace cada repetición, con qué lado y qué se supone si falta algo: el tiempo de trabajo y el mapa de calor.' },
   tiempo: { donde: ['programa'], txt: 'Lo que se supone cuando no está apuntado.' },
   orden: { donde: ['programa'], txt: 'Cómo se montan solas las sesiones (mapa de calor y sesiones automáticas).' },
-  sala: { donde: ['sala'], txt: 'El material de resistencia (gomas, mini band…) y sus niveles, para apuntar en el taller.' },
+  sala: { donde: ['sala'], txt: 'El material de resistencia (gomas, mini band…) y sus niveles, para apuntar en el torno.' },
   retos: { donde: ['app'], txt: 'Los retos de la app de clientes (ahora ocultos, «Próximamente»).' },
 }
 const ETQ: Record<string, [string, string]> = { programa: ['Todo el programa', '#5A969E'], app: ['App de clientes', '#B0708C'], sala: ['Sala / taller', '#C9A84C'] }
@@ -236,11 +236,11 @@ export default function EntrenadorTab({ ajustes, set }: { ajustes: Record<string
           </Tabla>
         </div>
         <div style={{ marginBottom: 16 }}>
-          <CabezaGrupo t="Tiempo de trabajo" ayuda="Cada serie cuenta lo apuntado en el taller: sus segundos, o sus repeticiones × los segundos de su ejecución. Cuando falta algo, se usa esto (y sale como «estimado»)."/>
+          <CabezaGrupo t="Tiempo de trabajo" ayuda="Cada serie cuenta lo apuntado en el torno: sus segundos, o sus repeticiones × los segundos de su ejecución. Cuando falta algo, se usa esto (y sale como «estimado»)."/>
           <Tabla cols={COLS_TIEMPO} cabeceras={['Qué', 'Valor']} ancho={520}>
             {([
-              ['aguanta', '«Aguanta lo que puedas»', 'Ejercicio por tiempo (plancha, isométrico…) sin segundos apuntados en el taller: cada serie cuenta estos segundos, marcado como estimado.', 'seg', cfg.aguantaSeg, (v: number) => poner({ ...cfg, aguantaSeg: v })],
-              ['rep', 'Repetición sin ejecución elegida', 'Ejercicio por repeticiones sin ejecución, ni en el taller ni en la biblioteca: cada repetición cuenta estos segundos.', 'seg', cfg.segRepDefecto, (v: number) => poner({ ...cfg, segRepDefecto: v })],
+              ['aguanta', '«Aguanta lo que puedas»', 'Ejercicio por tiempo (plancha, isométrico…) sin segundos apuntados en el torno: cada serie cuenta estos segundos, marcado como estimado.', 'seg', cfg.aguantaSeg, (v: number) => poner({ ...cfg, aguantaSeg: v })],
+              ['rep', 'Repetición sin ejecución elegida', 'Ejercicio por repeticiones sin ejecución, ni en el torno ni en la biblioteca: cada repetición cuenta estos segundos.', 'seg', cfg.segRepDefecto, (v: number) => poner({ ...cfg, segRepDefecto: v })],
               ['desc', 'Contar también el descanso', 'Sí: el descanso entre series también suma (los minutos se parecen a lo que dura la sesión). No: solo cuenta el tiempo moviéndose.', 'si', cfg.contarDescanso, null],
             ] as const).map(([k, n, d, tipo, val, pon]) => (<Fragment key={k}>
               <span style={{ alignSelf: 'stretch', background: '#8B9DA5', borderRadius: 3 }}/>
@@ -377,7 +377,7 @@ export function OrdenMontaje({ cfg, poner }: { cfg: ConfigTrabajo, poner: (c: Co
         <div className="card-title"><span className="ct-l"><Ic name="lista"/> Orden y montaje</span></div>
         <div style={{ fontSize: 12, color: 'var(--gr)', marginBottom: 12, lineHeight: 1.5 }}>
           Cómo se montan solas las sesiones (mapa de calor y sesiones automáticas). Esto es <b>lo de partida</b>: al crear una sesión,
-          cada parte empieza con lo marcado aquí; lo que cambies después en el torno manda.
+          cada parte empieza con lo marcado aquí; lo que cambies después en el taller manda.
         </div>
         <QueEntra cfg={cfg} poner={poner}/>
         {/* CÓMO MONTA EL CENTRO: lo estándar. Cada paciente puede tener lo suyo en su ficha

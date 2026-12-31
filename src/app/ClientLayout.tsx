@@ -30,10 +30,10 @@ const NAV_DIA = [
   { href: '/hoy', icon: 'sol', label: 'Hoy' },
   { href: '/agenda', icon: 'agenda', label: 'Agenda' },
   { href: '/pacientes', icon: 'pacientes', label: 'Pacientes', acc: 'pacientes' as Accion },
-  { href: '/taller', icon: 'taller', label: 'Taller' },
+  { href: '/taller', icon: 'taller', label: 'Torno' },
 ]
 const NAV_PROGRAMAR = [
-  { href: '/torno', icon: 'recuperar', label: 'El torno', acc: 'torno' as Accion },
+  { href: '/torno', icon: 'recuperar', label: 'El taller', acc: 'torno' as Accion },
   { href: '/entrenamiento', icon: 'biblioteca', label: 'Biblioteca', acc: 'ver_biblioteca' as Accion },
   { href: '/valoracion', icon: 'valoracion', label: 'Valoración', acc: 'valoracion' as Accion },
 ]
@@ -104,7 +104,7 @@ export default function ClientLayout({ children }: { children: React.ReactNode }
     window.location.reload()
   }
   /* EL AVISO DE PRÁCTICA, PEQUEÑO. Era una franja naranja ancha abajo, encima de todo:
-     molestaba y tapaba botones (la barra de «Aceptar» del torno). Ahora es una pastilla
+     molestaba y tapaba botones (la barra de «Aceptar» del taller). Ahora es una pastilla
      en la esquina de abajo a la derecha, más una línea naranja fina arriba para que no
      se olvide que se está en práctica. Al tocarla se abren las opciones. */
   const [franjaAbierta, setFranjaAbierta] = useState(false)
@@ -329,7 +329,7 @@ export default function ClientLayout({ children }: { children: React.ReactNode }
     }
     const ev = ['pointerdown', 'keydown', 'touchstart', 'wheel']
     /* EN FASE DE CAPTURA. El taller (y otras pantallas) paran los toques para que no
-       lleguen más arriba, y entonces no contaban: tras 20 min anotando en el taller, al
+       lleguen más arriba, y entonces no contaban: tras 20 min anotando en el torno, al
        ir a la agenda se cerraba la sesión. Así cuentan todos. */
     ev.forEach(e => window.addEventListener(e, toque, { passive: true, capture: true }))
     document.addEventListener('visibilitychange', mirar)

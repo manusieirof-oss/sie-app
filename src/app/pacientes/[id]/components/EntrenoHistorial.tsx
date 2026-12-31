@@ -128,7 +128,7 @@ export default function EntrenoHistorial(p: any) {
                           estado de la cita: "realizada" solo dice que vino. */}
                       {reg.length>0 && (
                         <span className="pill pill-o on" style={{flexShrink:0,display:'inline-flex',alignItems:'center',gap:4}}
-                          title="Series y pesos anotados desde el taller. Pulsa para verlos.">
+                          title="Series y pesos anotados desde el torno. Pulsa para verlos.">
                           <Ic name="check" size={10}/> {reg.length} ejercicio{reg.length>1?'s':''} anotado{reg.length>1?'s':''}
                         </span>
                       )}

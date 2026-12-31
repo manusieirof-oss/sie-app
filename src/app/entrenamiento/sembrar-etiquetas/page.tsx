@@ -220,7 +220,7 @@ export default function SembrarEtiquetas() {
         <div style={{ display: 'flex', alignItems: 'center', gap: 12, background: '#fff', borderRadius: 99, padding: '8px 10px 8px 18px', boxShadow: '0 12px 30px rgba(38,40,37,.18)' }}>
           <span style={{ fontSize: 12.5, color: 'var(--gd)' }}>{log || `${aplicables.length} listos para aplicar`}</span>
           <button className="btn btn-p" disabled={haciendo || !aplicables.length} onClick={aplicar}>{haciendo ? 'Aplicando…' : 'Aplicar'}</button>
-          {log && <button className="btn btn-t btn-sm" onClick={() => router.push('/torno?que=ejercicios')}>Ir al torno</button>}
+          {log && <button className="btn btn-t btn-sm" onClick={() => router.push('/torno?que=ejercicios')}>Ir al taller</button>}
         </div>
       </div>
     </div>

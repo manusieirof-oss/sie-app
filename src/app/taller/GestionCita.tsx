@@ -313,7 +313,7 @@ export function VeloCita({ item, fecha, salas, nombre, onCerrar, onHecho, soloFa
   async function ponerEstado(v0: string) {
     if (ocupado) return
     const v = v0 === estado ? 'programada' : v0
-    if (v === 'cancelada' && !confirm(`¿Cancelar la clase de ${nombre}? Sale del taller y libera su plaza.`)) return
+    if (v === 'cancelada' && !confirm(`¿Cancelar la clase de ${nombre}? Sale del torno y libera su plaza.`)) return
     setOcupado(true)
     const aviso = await cambiarEstado(cita, v)
     setOcupado(false)

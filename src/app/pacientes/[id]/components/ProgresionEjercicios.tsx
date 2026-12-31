@@ -145,7 +145,7 @@ export default function ProgresionEjercicios({ registros, bandas, pacienteId, pe
   }, [abierta])
 
   if (registros.length === 0) return (
-    <div className="panel"><div className="muted">Aún no hay nada anotado desde el taller.</div></div>
+    <div className="panel"><div className="muted">Aún no hay nada anotado desde el torno.</div></div>
   )
 
   const pastilla = (txt: string, bueno: boolean, title?: string) => (

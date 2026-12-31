@@ -191,7 +191,7 @@ export default function ObjetivosTab({ objetivos, etiquetas = [], cargar }: any)
             {ver === 'archivados'
               ? <button className="btn-vista" onClick={() => desarchivar(o)}><Ic name="recuperar" size={14}/> Recuperar</button>
               : <>
-                  <button className="btn-vista" onClick={() => router.push(`/torno/mapa/objetivo/${o.id}`)} title="Se cambia en el torno"><Ic name="editar" size={14}/> Editar en el torno</button>
+                  <button className="btn-vista" onClick={() => router.push(`/torno/mapa/objetivo/${o.id}`)} title="Se cambia en el taller"><Ic name="editar" size={14}/> Editar en el taller</button>
                   <button className="btn-vista" style={{ color: 'var(--red)' }} onClick={() => retirar(o)} title="Archivar o eliminar"><Ic name="papelera" size={14}/></button>
                 </>}
             <button className="btn-vista" onClick={() => setSel(null)} title="Cerrar"><Ic name="cerrar" size={14}/></button>
@@ -247,7 +247,7 @@ export default function ObjetivosTab({ objetivos, etiquetas = [], cargar }: any)
       <div className="sec">
         <div className="sec-h">
           <span className="sh-l"><span className="ct-l"><Ic name="objetivo" size={13} /> Objetivos</span></span>
-          <span className="sh-r">{filtrados.length === base.length ? `${base.length} en total` : `${filtrados.length} de ${base.length}`} · se crean y cambian en el torno</span>
+          <span className="sh-r">{filtrados.length === base.length ? `${base.length} en total` : `${filtrados.length} de ${base.length}`} · se crean y cambian en el taller</span>
         </div>
 
         <div style={{ display: 'flex', gap: 8, alignItems: 'center', marginBottom: 14, flexWrap: 'wrap' }}>

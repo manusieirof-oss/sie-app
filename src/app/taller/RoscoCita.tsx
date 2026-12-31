@@ -71,7 +71,7 @@ export default function RoscoCita({ item, fecha, salas, nombre, sesion, soloFalt
   async function ponerEstado(v0: string) {
     if (ocupado) return
     const v = v0 === estado ? 'programada' : v0
-    if (v === 'cancelada' && !confirm(`¿Cancelar la clase de ${nombre}? Sale del taller y libera su plaza.`)) return
+    if (v === 'cancelada' && !confirm(`¿Cancelar la clase de ${nombre}? Sale del torno y libera su plaza.`)) return
     setOcupado(true); setMsg('')
     const aviso = await cambiarEstado({ id: item.citaId, paciente_id: item.paciente.id, fecha, hora: item.hora }, v)
     setOcupado(false)

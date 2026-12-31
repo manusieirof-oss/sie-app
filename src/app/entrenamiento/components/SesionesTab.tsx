@@ -535,7 +535,7 @@ export default function SesionesTab({ sesiones, pacientes, ejercicios, etiquetas
                             <div key={ei} style={{textAlign:'center',width:vacia?112:140,position:'relative'}}>
                               {etiq&&<span style={{position:'absolute',top:6,left:6,zIndex:2,fontSize:10.5,fontWeight:600,color:'var(--gd)',background:'var(--w)',borderRadius:99,padding:'1px 7px',boxShadow:'0 1px 3px rgba(0,0,0,.12)'}}>{etiq}</span>}
                               {vacia
-                                ? <div title="Sin foto ni músculos: complétalo en el torno" style={{height:60,borderRadius:10,border:'1.5px dashed var(--bd)',display:'flex',alignItems:'center',justifyContent:'center',fontSize:11,color:'var(--grl)'}}>sin foto</div>
+                                ? <div title="Sin foto ni músculos: complétalo en el taller" style={{height:60,borderRadius:10,border:'1.5px dashed var(--bd)',display:'flex',alignItems:'center',justifyContent:'center',fontSize:11,color:'var(--grl)'}}>sin foto</div>
                                 : <ImagenEjercicio src={ej.imagen_url||lib?.imagen_url} ejercicioId={ej.ejercicio_id} etiquetasEj={lib?.etiquetas} radio={10} fondo="var(--bl)" icono={30} alt={ej.nombre} insignias={false}/>}
                               <div style={{fontSize:12.5,color:'var(--n)',marginTop:6,lineHeight:1.3}}>{ej.nombre||ej}</div>
                               {dosis&&<div style={{display:'inline-block',fontSize:12,fontWeight:600,color:'var(--n)',background:'var(--gl)',borderRadius:99,padding:'2px 9px',marginTop:4}}>{dosis}</div>}

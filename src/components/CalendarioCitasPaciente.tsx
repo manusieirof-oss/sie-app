@@ -120,7 +120,7 @@ export default function CalendarioCitasPaciente({ pacienteId, puedeEditar }: { p
                           const falta = c.estado === 'falta', cancelada = c.estado === 'cancelada'
                           return (
                             <button key={c.id} type="button" onClick={alTorno} disabled={!puedeEditar}
-                              title={`${c.hora ? String(c.hora).slice(0, 5) : ''} ${s ? s.nombre : 'sin sesión'}${falta ? ' · faltó' : cancelada ? ' · cancelada' : ''}${puedeEditar ? ' · tocar para cambiarlo en el torno' : ''}`}
+                              title={`${c.hora ? String(c.hora).slice(0, 5) : ''} ${s ? s.nombre : 'sin sesión'}${falta ? ' · faltó' : cancelada ? ' · cancelada' : ''}${puedeEditar ? ' · tocar para cambiarlo en el taller' : ''}`}
                               style={{ display: 'block', width: '100%', textAlign: 'left', borderRadius: 6, padding: '2px 4px', marginTop: 2, fontFamily: 'inherit', fontSize: 10.5,
                                 cursor: puedeEditar ? 'pointer' : 'default', background: s && !falta && !cancelada ? colorSes[c.sesion_id] : '#fff',
                                 color: s && !falta && !cancelada ? '#fff' : falta ? 'var(--red)' : 'var(--gr)',
@@ -155,7 +155,7 @@ export default function CalendarioCitasPaciente({ pacienteId, puedeEditar }: { p
             <small style={{ color: 'var(--grl)' }}>{x.desde ? x.desde.slice(8) + '/' + x.desde.slice(5, 7) : '…'} → {x.hasta ? x.hasta.slice(8) + '/' + x.hasta.slice(5, 7) : '…'}</small></span>)}
           {evals.size > 0 && <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}><i style={{ width: 7, height: 7, borderRadius: 99, boxShadow: '0 0 0 1.5px #C25B5B' }}/>toca evaluar</span>}
         </div>}
-        {puedeEditar && <div style={{ textAlign: 'center', fontSize: 11.5, color: 'var(--grl)', marginTop: 8 }}>Toca una cita para cambiarla en el torno.</div>}
+        {puedeEditar && <div style={{ textAlign: 'center', fontSize: 11.5, color: 'var(--grl)', marginTop: 8 }}>Toca una cita para cambiarla en el taller.</div>}
       </>}
     </div>
   )

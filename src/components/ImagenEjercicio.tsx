@@ -34,7 +34,7 @@ function catalogo(): Promise<Catalogo> {
 }
 
 /* FOTO CAMBIADA. El catálogo se trae una vez por página y manda sobre lo que llega, así
-   que al cambiar una foto en el torno se seguía viendo la vieja hasta recargar la página.
+   que al cambiar una foto en el taller se seguía viendo la vieja hasta recargar la página.
    Quien cambie una foto llama a esto: se corrige el catálogo y se avisa a todas las
    imágenes que estén en pantalla. */
 export function fotoCambiada(ejercicioId: string, url: string | null) {
@@ -56,7 +56,7 @@ export default function ImagenEjercicio({ src: srcSesion, ejercicioId, etiquetas
      puede enseñar otro material, así que encima va la insignia del suyo. */
   /* LA FOTO DE LA BIBLIOTECA MANDA. Lo que llega (`src`) suele ser la copia que guardó
      la sesión al meter el ejercicio; si luego se cambió la foto en la biblioteca, en las
-     sesiones, el torno y el taller seguía la vieja. Mientras carga el catálogo se ve la
+     sesiones, el taller y el torno seguía la vieja. Mientras carga el catálogo se ve la
      que llega. */
   const [cat, setCat] = useState<Catalogo | null>(listo)
   // Si cambian SU foto (fotoCambiada), se vuelve a pintar con la nueva.

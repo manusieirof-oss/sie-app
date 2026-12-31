@@ -388,7 +388,7 @@ export default function ExploradorEjercicios({
 
   /* SE LLAMA COMO FUNCIÓN, NO COMO <Tarjeta/>. Definida aquí dentro, como componente
      React la veía nueva en cada repintado y desmontaba y volvía a montar todas las
-     tarjetas: en el taller (que se repinta a menudo) las fotos parpadeaban sin parar. */
+     tarjetas: en el torno (que se repinta a menudo) las fotos parpadeaban sin parar. */
   function Tarjeta({ e, fam = false }: { e: any, fam?: boolean }) {
     const sel = marcado(e)
     // Se agrupan bajo su raíz, así que las tres que caben son tres MADRES y no tres
@@ -410,7 +410,7 @@ export default function ExploradorEjercicios({
           {/* LA MISMA IMAGEN QUE EN EL RESTO DE LA APP (ImagenEjercicio): foto, o la postura
               con su material, o los músculos. Aquí se pintaba aún la figura de músculos
               antigua, así que un ejercicio se veía distinto en la biblioteca que en el
-              taller o el torno y parecía otro. */}
+              taller o el taller y parecía otro. */}
           <ImagenEjercicio src={img} ejercicioId={vc?.id || e.id} etiquetasEj={e.etiquetas || []}
             relleno radio={0} fondo="var(--bl)" icono={30} alt={vc ? `${e.nombre} · ${vc.nombre}` : e.nombre}/>
           {seleccion && sel && <span className="marca"><Ic name="check" size={13} /></span>}

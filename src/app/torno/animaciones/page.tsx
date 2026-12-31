@@ -256,7 +256,7 @@ export default function AnimacionesBiblioteca() {
                 </span>
                 <span><span style={tecla}>Espacio</span> vale · <span style={tecla}>←</span> <span style={tecla}>→</span> moverse</span>
               </div>
-              <button type="button" onClick={() => router.push(`/torno/amasar/${actual.e.id}`)} style={{ marginTop: 10, background: 'none', border: 0, padding: 0, color: 'var(--gd)', fontSize: 12.5, cursor: 'pointer', fontFamily: 'inherit', textDecoration: 'underline' }}>Abrir el ejercicio en el torno</button>
+              <button type="button" onClick={() => router.push(`/torno/amasar/${actual.e.id}`)} style={{ marginTop: 10, background: 'none', border: 0, padding: 0, color: 'var(--gd)', fontSize: 12.5, cursor: 'pointer', fontFamily: 'inherit', textDecoration: 'underline' }}>Abrir el ejercicio en el taller</button>
             </div>
           </div>
         ) : <div style={{ color: 'var(--grl)', padding: 20 }}>{ver === 'borrador' && filtro === 'pend' && grupo === 'todos' ? '¡Todas revisadas!' : 'Ninguna aquí.'}</div>}

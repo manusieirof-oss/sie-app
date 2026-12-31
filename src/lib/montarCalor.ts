@@ -39,8 +39,8 @@ export const LIGERAS = ['ctrl', 'equi', 'mov', 'resp']
 /** Lo que puede mandar en la parte principal cuando la fase pide «Más» o le gusta trabajarlo. */
 const CARGA_CENTRO = ['fmax', 'fuerza', 'hiper', 'fres', 'res', 'expl']
 /* LAS PARTES DE PARTIDA. Sus intensidades salen de Ajustes › Orden y montaje (Manu, 28 dic):
-   Ajustes da los valores de partida y lo que se cambie en el torno manda. Ya no es un
-   segundo filtro por encima del torno. */
+   Ajustes da los valores de partida y lo que se cambie en el taller manda. Ya no es un
+   segundo filtro por encima del taller. */
 export const EST_DEFECTO = (ord?: { inicio: string[], centro: string[], final: string[] } | null): ParteEst[] => {
   const o = ord || ORDEN_DEFECTO
   const o2 = (l: string[], d: string[]) => (l && l.length ? [...l] : d)

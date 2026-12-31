@@ -119,7 +119,7 @@ export default function RejillaParte({ pacienteId, ejercicios, mutarSerie, desma
           onCerrar={() => setRosco(null)}/>
       })()}
       {/* El 3D del cromo, como se va a hacer HOY: lado, ejecución y agarre de este ejercicio en
-          la clase (lo cambiado en el taller manda sobre lo de la sesión). */}
+          la clase (lo cambiado en el torno manda sobre lo de la sesión). */}
       {cromo && <CromoDeId id={cromo.id} paciente={paciente || null} onCerrar={() => setCromo(null)}
         prescripcion={(() => { const e = ejercicios.find((x: any) => x.ei === cromo.ei)?.ej; return e ? { lado: e.lado || e.plan?.lado, regimen: e.regimen || e.plan?.regimen, agarre: e.agarre || e.plan?.agarre } : null })()}
         onUsar={cromo.cambia && onCambiarA ? (nuevo: any) => { onCambiarA(cromo.ei, nuevo); setCromo(null) } : undefined}/>}

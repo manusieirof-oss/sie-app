@@ -125,7 +125,7 @@ export default function BibliotecaVer({ ejercicios, etiquetas, pacientes = [], a
               <BuscadorPacientes flotante pacientes={pacientes} valor={pac?.id || ''} max={10}
                 placeholder="Buscar cliente para ver su biblioteca…"
                 onElegir={(p: any) => setPac(p)} onLimpiar={() => setPac(null)}/></div>}
-            acciones={amasar ? <button type="button" onClick={() => router.push('/torno/amasar/nuevo')} title="Nuevo ejercicio (se crea en el torno)" aria-label="Nuevo ejercicio"
+            acciones={amasar ? <button type="button" onClick={() => router.push('/torno/amasar/nuevo')} title="Nuevo ejercicio (se crea en el taller)" aria-label="Nuevo ejercicio"
               style={{ width: 30, height: 30, borderRadius: '50%', border: '1px solid var(--bd)', background: 'var(--w)', color: 'var(--g)', fontSize: 18, lineHeight: 1, cursor: 'pointer' }}>+</button> : undefined}/>
 
       {viendo && <FichaEjercicio ejercicio={viendo} ejercicios={ejercicios} etiquetas={etiquetas} amasar={amasar}

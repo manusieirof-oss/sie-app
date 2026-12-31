@@ -102,7 +102,7 @@ export default function RevisarMedida() {
     <div style={{ maxWidth: 980, margin: '0 auto', padding: '20px 16px 60px' }}>
       <h1 style={{ fontSize: 22, margin: '0 0 4px' }}>Cómo se mide cada ejercicio</h1>
       <div style={{ fontSize: 13, color: 'var(--gr)', marginBottom: 14, lineHeight: 1.5 }}>
-        Lo apuntado en el taller los últimos {DIAS} días frente a cómo está marcado en la biblioteca. Un ejercicio puede ir por repes o por tiempo
+        Lo apuntado en el torno los últimos {DIAS} días frente a cómo está marcado en la biblioteca. Un ejercicio puede ir por repes o por tiempo
         según la sesión: eso está bien. Aquí salen los que <b>casi siempre</b> se apuntan al revés, para cambiar su marca. Cambiar la marca no toca lo ya apuntado.
       </div>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 14 }}>

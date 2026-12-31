@@ -140,7 +140,7 @@ export default function ProgramarEvaluacion({ pacienteId, origen = 'ficha', eval
             })}
             <input type="date" className="input" value={fecha} onChange={e => setFecha(e.target.value)} style={{ width: 160 }}/>
           </div>
-          <div style={{ fontSize: 11.5, color: 'var(--grl)', marginTop: 6 }}>Saldrá en su ficha y, desde ese día, arriba en el taller hasta que se mida.</div>
+          <div style={{ fontSize: 11.5, color: 'var(--grl)', marginTop: 6 }}>Saldrá en su ficha y, desde ese día, arriba en el torno hasta que se mida.</div>
         </div>
         <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, marginTop: 12 }}>
           <button className="btn btn-d btn-sm" onClick={onCerrar}>Cancelar</button>

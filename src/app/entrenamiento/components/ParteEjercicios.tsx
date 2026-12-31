@@ -354,7 +354,7 @@ export default function ParteEjercicios(p: any) {
                         titulo="Bilateral, a un lado (unilateral) o alternando lados"
                         onElegir={v=>editarEjercicio(ei,{lado:v})}/>
                       {/* EL AGARRE, solo si el ejercicio admite alguno (sus etiquetas de agarre).
-                          Así no hace falta un ejercicio por agarre: se elige aquí y el taller lo enseña. */}
+                          Así no hace falta un ejercicio por agarre: se elige aquí y el torno lo enseña. */}
                       {(() => {
                         const bibAg = catalogo.find((x:any)=>x.id===ej.ejercicio_id)
                         const ags = agarresDe(etiquetas, bibAg?.etiquetas || [])

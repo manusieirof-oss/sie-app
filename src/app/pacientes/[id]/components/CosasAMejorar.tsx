@@ -66,7 +66,7 @@ export default function CosasAMejorar({ pacienteId, objetivos = [], puede, onCam
   const marcadas = pend.filter(p => sel.has(p.id))
   const toggle = (id: string) => setSel(s => { const n = new Set(s); n.has(id) ? n.delete(id) : n.add(id); return n })
   /* DE DÓNDE SALE, SOLO: si todo lo marcado viene de tests, «lo dice un test»; si todo viene
-     del taller (lo visto en clase), «lo ponemos». Solo se pregunta si está mezclado. */
+     del torno (lo visto en clase), «lo ponemos». Solo se pregunta si está mezclado. */
   const viaSola = (ps: Propuesta[]): ViaOrigen | null => {
     const deTaller = (p: Propuesta) => /^taller/i.test(p.origen || '') || p.tipo === 'ejecucion'
     // Lo apuntado a mano: si lo pide el cliente, «lo pide»; si lo dice otro profesional, «lo ponemos».
@@ -202,7 +202,7 @@ export default function CosasAMejorar({ pacienteId, objetivos = [], puede, onCam
                 <button type="button" className="cam-link" onClick={() => setForm({ ...form, base: null })}>Hacer uno nuevo</button></p>}
               {!form.base && <p className="cam-nota">Se guarda también en la biblioteca, para proponerlo la próxima vez.</p>}
               {viaSola(marcadas) ? <p className="cam-nota">Sale de: <b>{VIAS.find(v => v.valor === viaSola(marcadas))?.nombre}</b></p> : <>
-              <label>De dónde sale <span style={{ fontWeight: 400 }}>(lo marcado viene de tests y del taller)</span></label>
+              <label>De dónde sale <span style={{ fontWeight: 400 }}>(lo marcado viene de tests y del torno)</span></label>
               <div className="cam-org">{VIAS.map(v => (
                 <button key={v.valor} type="button" className={form.via === v.valor ? 'on' : ''} onClick={() => setForm({ ...form, via: v.valor })}
                   style={form.via === v.valor ? { borderColor: v.color, background: v.fondo } : undefined}>

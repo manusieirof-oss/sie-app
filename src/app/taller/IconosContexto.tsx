@@ -232,7 +232,7 @@ function EstadoPatologia({ pt, onHecho }: { pt: any, onHecho: () => void }) {
   const [ocupado, setOcupado] = useState(false)
   const [msg, setMsg] = useState('')
   async function poner(e: 'activa' | 'cronica' | 'resuelta') {
-    if (e === 'resuelta' && !confirm(`¿Dar «${pt.nombre}» por resuelta? Deja de salir y de avisar en el taller (queda en su historial).`)) return
+    if (e === 'resuelta' && !confirm(`¿Dar «${pt.nombre}» por resuelta? Deja de salir y de avisar en el torno (queda en su historial).`)) return
     setOcupado(true); setMsg('')
     const r = await estadoPatologia(pt, e)
     setOcupado(false)

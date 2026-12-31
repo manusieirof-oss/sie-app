@@ -104,13 +104,13 @@ export default function MetodosCard({ ajustes, set }: { ajustes: Record<string, 
       </div>
       <div style={{ fontSize: 12, color: 'var(--gr)', marginBottom: 12, lineHeight: 1.5 }}>
         Cómo se recorren los ejercicios de una parte. Cada método tiene debajo sus <b>variantes</b> (pirámide, drop set, Tabata…): se hacen igual
-        pero cambian algo en cada serie o vuelta. Las que están <b>en uso</b> salen al elegir el método en el editor y en el taller.
+        pero cambian algo en cada serie o vuelta. Las que están <b>en uso</b> salen al elegir el método en el editor y en el torno.
         Los valores son con los que arranca; la descripción es la que ve el cliente en la app. Los descansos, en segundos.
       </div>
 
       {/* CADA MÉTODO CON SUS VARIANTES (Manu, 28 dic): primero el método tal cual, con sus valores
           de partida; debajo, sus variantes (pirámide, drop set, Tabata…). Las variantes «en uso»
-          salen al elegir el método de una parte, en el editor y en el taller. */}
+          salen al elegir el método de una parte, en el editor y en el torno. */}
       {nuevo && <NuevoMetodo onCancelar={() => setNuevo(false)} onCrear={p => { ponPropios([...propios, { ...p, activo: true }]); setNuevo(false); setAbierto(p.id) }} existentes={propios.map(x => x.nombre)}/>}
       {MODOS_PARTE.map(md => {
         const l = propios.map((p, i) => ({ p, i })).filter(x => x.p.base === md.id)

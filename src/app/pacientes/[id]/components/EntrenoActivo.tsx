@@ -103,8 +103,8 @@ export default function EntrenoActivo(p: any) {
               <span style={{display:'inline-flex',gap:2,marginLeft:2}}>{VPL.map((_,k)=><i key={k} style={{width:4,height:4,borderRadius:'50%',background:'currentColor',opacity:k===iV?1:.3}}/>)}</span>
             </button>
             {editaPlan && <span style={{width:1,height:14,background:'var(--bd)',margin:'0 4px'}}/>}
-            {editaPlan && <button type="button" className="btn-suave" onClick={()=>abrirCalendario()} title="Cambiar sesiones y citas en el torno">
-              <Ic name="recuperar" size={13}/> Cambiar en el torno</button>}
+            {editaPlan && <button type="button" className="btn-suave" onClick={()=>abrirCalendario()} title="Cambiar sesiones y citas en el taller">
+              <Ic name="recuperar" size={13}/> Cambiar en el taller</button>}
           </div>
         )
 

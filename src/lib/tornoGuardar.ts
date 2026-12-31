@@ -36,8 +36,8 @@ export async function guardarSesionTorno(
     const { error: e2 } = await supabase.from('sesiones_objetivos').insert(objs.map(objetivo_id => ({ sesion_id: data.id, objetivo_id })))
     if (e2) return { ok: false, error: 'La sesión se creó pero sus objetivos no: ' + e2.message }
   }
-  if (conEvento) await registrarSesion(pid, `Sesión creada: ${nombre}`, 'Desde el torno')
-  await apuntarHistorial(data.id, pid, 'inicio', 'Creada en el torno', 'Torno', partesF)
+  if (conEvento) await registrarSesion(pid, `Sesión creada: ${nombre}`, 'Desde el taller')
+  await apuntarHistorial(data.id, pid, 'inicio', 'Creada en el taller', 'Taller', partesF)
   return { ok: true, id: data.id }
 }
 
@@ -72,10 +72,10 @@ export async function guardarCicloTorno(
   const principal = (ya || []).length === 0
   const { error: ea } = await supabase.from('pacientes_sistemas').insert({
     paciente_id: pid, sistema_id: sis.id, fecha_inicio: hoyISO(), fecha_fin: c.fin || null,
-    fase_inicial: 0, nota: 'Desde el torno', principal,
+    fase_inicial: 0, nota: 'Desde el taller', principal,
   })
   if (ea) return { ok: false, error: 'El ciclo se creó pero no se le pudo poner: ' + ea.message }
   await sembrarObjetivos(pid, sis.id)
-  await registrarSesion(pid, `Ciclo puesto: ${c.nombre}`, `Desde el torno · ${fases.length} fase${fases.length === 1 ? '' : 's'}`)
+  await registrarSesion(pid, `Ciclo puesto: ${c.nombre}`, `Desde el taller · ${fases.length} fase${fases.length === 1 ? '' : 's'}`)
   return { ok: true, id: sis.id }
 }

@@ -120,7 +120,7 @@ export default function ModalMomento(p: any) {
               return <div style={{ fontSize: 12.5, lineHeight: 1.6, background: 'var(--bl)', borderRadius: 10, padding: '8px 11px', marginBottom: 10 }}>
                 {ev.length > 0 && <div><b style={{ color: 'var(--red)', fontWeight: 500 }}>Evitar:</b> {ev.map(nm).filter(Boolean).join(', ')}</div>}
                 {co.length > 0 && <div><b style={{ color: 'var(--gd)', fontWeight: 500 }}>Conviene:</b> {co.map(nm).filter(Boolean).join(', ')}</div>}
-                <div style={{ fontSize: 11, color: 'var(--grl)' }}>Sale de Clínico. En el taller avisa en los ejercicios que lleven algo a evitar.</div>
+                <div style={{ fontSize: 11, color: 'var(--grl)' }}>Sale de Clínico. En el torno avisa en los ejercicios que lleven algo a evitar.</div>
               </div>
             })()}
             {/* Embarazo: la FPP manda (semana y trimestre salen de ella). Otros: desde y,

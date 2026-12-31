@@ -195,7 +195,7 @@ export default function Hoy() {
               <b style={{ fontSize: 18 }}>{c.hora}{c.sala ? ` · Sala ${c.sala}` : ''}</b>
               <span style={{ color: 'var(--gr)' }}>{c.citas.length} persona{c.citas.length === 1 ? '' : 's'}{sinSes ? ` · ${sinSes} sin sesión` : ''}{quien ? ` · ${quien}` : ''}</span>
               <span style={{ flex: 1 }}/>
-              <button className="btn btn-p" onClick={() => irTaller(c.hora, undefined, c.sala)}>Abrir la clase en el Taller →</button>
+              <button className="btn btn-p" onClick={() => irTaller(c.hora, undefined, c.sala)}>Abrir la clase en el Torno →</button>
             </div>
             {c.citas.map((x: any) => {
               const p = x.pacientes, als = alertas.filter(a => a.paciente_id === x.paciente_id), mols = molestias.filter(m => m.paciente_id === x.paciente_id)

@@ -125,7 +125,7 @@ export const ESFUERZOS = [
 
 /* EL MATERIAL DE RESISTENCIA (Manu, 28 dic): gomas, mini band, Thera-Band, aro… Cada uno
    con sus niveles, de más suave a más duro, y si se sabe, cuántos kg viene a ser. Se enlaza
-   con su etiqueta de material: un ejercicio con la etiqueta «Mini band» ofrece en el taller
+   con su etiqueta de material: un ejercicio con la etiqueta «Mini band» ofrece en el torno
    los niveles de la mini band; si no tiene ninguna, los del primero (las gomas). */
 export type NivelMaterial = { n: string, kg?: string, color?: string }
 export type MaterialRes = { id: string, nombre: string, etiqueta?: string, niveles: NivelMaterial[] }

@@ -267,7 +267,7 @@ export default function AmasarRosco({ params }: { params: { id: string } }) {
       if (sig) { router.push(`/torno/amasar/${sig}?cola=1`); return }
     }
     /* SI ERA DE UNA FAMILIA, se queda en la familia: va a la principal (o a otra de sus
-       variantes, si la borrada era la principal). Antes echaba al inicio del torno. */
+       variantes, si la borrada era la principal). Antes echaba al inicio del taller. */
     const famEt = (orig.etiquetas || []).find(t => ets.some((e: any) => e.id === t && e.categoria === 'familia'))
     const deFam = ejs.filter(x => x.id !== params.id && (
       (famEt && (x.etiquetas || []).includes(famEt)) || (orig.portada_id && (x.id === orig.portada_id || x.portada_id === orig.portada_id)) || x.portada_id === params.id))
@@ -368,7 +368,7 @@ export default function AmasarRosco({ params }: { params: { id: string } }) {
     if (JSON.stringify(d.por_revisar) !== JSON.stringify(orig.por_revisar)) fila.por_revisar = d.por_revisar
     /* CON LA ETIQUETA «UNILATERAL», SALE UNILATERAL. Si el ejercicio la lleva y nadie ha
        dicho cómo se suele hacer de lado, se apunta «Unilateral»: así entra en las sesiones y
-       en el taller por un lado. Si luego se hace bilateral, se cambia en el taller. */
+       en el torno por un lado. Si luego se hace bilateral, se cambia en el torno. */
     const conUni = d.etiquetas.some(x => ets.find((e: any) => e.id === x)?.nombre === 'Unilateral')
     const porDef: Record<string, string> = conUni && !d.por_defecto?.lado ? { ...(d.por_defecto || {}), lado: 'Unilateral' } : (d.por_defecto || {})
     // Igual con «cómo se suele hacer»: solo si se tocó (así no depende de la columna si nunca se usa).
@@ -935,7 +935,7 @@ export default function AmasarRosco({ params }: { params: { id: string } }) {
             const ids = grupoEjs.map(e => e.id); guardarCola(ids, 'elegidos')
             router.push(`/torno/amasar/${ids[0]}?cola=1`)
           }}>Completar uno a uno</button>
-          <button className="btn btn-t btn-sm" onClick={() => ir('/torno?que=ejercicios')}>Volver al torno</button>
+          <button className="btn btn-t btn-sm" onClick={() => ir('/torno?que=ejercicios')}>Volver al taller</button>
         </div>
       </div>
     )
@@ -1086,7 +1086,7 @@ export default function AmasarRosco({ params }: { params: { id: string } }) {
   const principalAn = principalFam || (variantes.length ? yoEj : null)
   /* La familia del anillo es la de su ETIQUETA, igual que en el torno y la biblioteca.
      Antes salía de la «principal» (sistema viejo) y por eso aquí se veían más o
-     distintos. Mismo orden que el torno: por nombre. */
+     distintos. Mismo orden que el taller: por nombre. */
   const familiaAnillo: any[] = famActual
     ? ejs.filter(x => (x.id === params.id ? d.etiquetas : (x.etiquetas || [])).includes(famActual.id))
         .sort((a, b) => (a.nombre || '').localeCompare(b.nombre || '', 'es'))
@@ -1492,10 +1492,10 @@ export default function AmasarRosco({ params }: { params: { id: string } }) {
       `}</style>
 
       <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-        <button onClick={() => ir('/torno?que=ejercicios')} title="Volver al torno"
+        <button onClick={() => ir('/torno?que=ejercicios')} title="Volver al taller"
           style={{ display: 'inline-flex', alignItems: 'center', gap: 6, border: 'none', cursor: 'pointer', fontFamily: 'inherit',
             background: '#fff', color: 'var(--gd)', borderRadius: 99, padding: '9px 15px 9px 11px', fontSize: 13,
-            boxShadow: '0 3px 14px rgba(38,40,37,.14)' }}><Ic name="atras" size={15}/> Torno</button>
+            boxShadow: '0 3px 14px rgba(38,40,37,.14)' }}><Ic name="atras" size={15}/> Taller</button>
         <div style={{ flex: 1, textAlign: 'center' }}>
           {grupo ? (<>
             <div style={{ fontSize: 17 }}>En común a {grupoEjs.length} ejercicios</div>

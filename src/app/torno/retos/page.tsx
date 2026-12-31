@@ -8,7 +8,7 @@ export default function RetosTorno() {
   const router = useRouter()
   return (
     <div style={{ maxWidth: 980, margin: '0 auto', padding: '16px 16px 60px' }}>
-      <button className="btn btn-t btn-sm" onClick={() => router.push('/torno')} style={{ marginBottom: 10 }}>‹ Torno</button>
+      <button className="btn btn-t btn-sm" onClick={() => router.push('/torno')} style={{ marginBottom: 10 }}>‹ Taller</button>
       <RetosApp/>
     </div>
   )

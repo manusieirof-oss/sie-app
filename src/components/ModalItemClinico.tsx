@@ -44,7 +44,7 @@ export default function ModalItemClinico({ config, valor, etiquetas = [], onGuar
   const [grupos, setGrupos] = useState<string[]>([])
   /* QUÉ EVITAR Y QUÉ CONVIENE: solo en patologías, operaciones y molestias. Son etiquetas
      del mismo árbol que los ejercicios: un ejercicio que lleve una de «evitar» avisa en
-     las sesiones y el taller de quien la tenga. */
+     las sesiones y el torno de quien la tenga. */
   const conReglas = ['patologias_biblioteca', 'operaciones_biblioteca', 'molestias_biblioteca'].includes(config.tabla)
   const [buscaR, setBuscaR] = useState<Record<string, string>>({})
   const selectorReglas = (campo: 'evitar' | 'conviene', titulo: string, ayuda: string, color: string) => {
@@ -157,7 +157,7 @@ export default function ModalItemClinico({ config, valor, etiquetas = [], onGuar
           </div>
         </div>
 
-        {conReglas && selectorReglas('evitar', 'Qué evitar', 'Los ejercicios con alguna de estas etiquetas avisan en sus sesiones y en el taller.', 'var(--red)')}
+        {conReglas && selectorReglas('evitar', 'Qué evitar', 'Los ejercicios con alguna de estas etiquetas avisan en sus sesiones y en el torno.', 'var(--red)')}
         {conReglas && selectorReglas('conviene', 'Qué conviene', 'Lo que le viene bien: sirve para sugerir ejercicios.', 'var(--gd)')}
 
         <div style={{ display: 'flex', gap: 8, marginTop: 10 }}>

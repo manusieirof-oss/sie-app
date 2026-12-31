@@ -97,7 +97,7 @@ export default function PasosProgramar(p: {
               })}
             </div>
           ))}
-          {sesiones.length === 0 && <div className="muted" style={{ fontSize: 13 }}>No tiene sesiones. Créalas en el torno.</div>}
+          {sesiones.length === 0 && <div className="muted" style={{ fontSize: 13 }}>No tiene sesiones. Créalas en el taller.</div>}
         </section>
 
         {/* 2 · CÓMO SE TURNAN */}

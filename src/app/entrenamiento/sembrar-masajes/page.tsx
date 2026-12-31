@@ -159,7 +159,7 @@ export default function SembrarMasajes() {
       ))}
       <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
         <button className="btn btn-p" disabled={haciendo} onClick={crear}><Ic name="mas" size={13}/> {haciendo ? 'Creando…' : hecho ? 'Volver a pasar' : 'Crear los masajes'}</button>
-        {hecho && <button className="btn btn-t" onClick={() => router.push('/torno?que=ejercicios')}>Ir al torno</button>}
+        {hecho && <button className="btn btn-t" onClick={() => router.push('/torno?que=ejercicios')}>Ir al taller</button>}
       </div>
       {log.length > 0 && (
         <div style={{ marginTop: 14, fontSize: 12, lineHeight: 1.7, color: 'var(--gd)' }}>{log.map((l, i) => <div key={i}>{l}</div>)}</div>

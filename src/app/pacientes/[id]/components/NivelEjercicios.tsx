@@ -55,7 +55,7 @@ export default function NivelEjercicios({ pacienteId }: { pacienteId: string }) 
               <span style={{ marginLeft: 12 }}>Control{barra(r.techo.ctrl, 'var(--g)')}<b style={{ color: 'var(--gd)' }}>{f(r.techo.ctrl)}</b></span></span>
           </span>
           <small style={{ color: 'var(--grl)' }}>{r.n} ejercicios en {r.dias} clases · últimos 3 meses</small>
-          {cuesta && <span style={{ fontSize: 13 }} title="Lo que dice él (app) o se apunta en el taller, de 0 a 10">Le cuesta <b>{f(cuesta.media)}/10</b> <small style={{ color: 'var(--grl)' }}>({cuesta.n} clases)</small></span>}
+          {cuesta && <span style={{ fontSize: 13 }} title="Lo que dice él (app) o se apunta en el torno, de 0 a 10">Le cuesta <b>{f(cuesta.media)}/10</b> <small style={{ color: 'var(--grl)' }}>({cuesta.n} clases)</small></span>}
         </> : <small style={{ color: 'var(--grl)' }}>Sin clases apuntadas en los últimos 3 meses</small>}
       </div>
       <div style={{ fontSize: 11.5, color: 'var(--grl)', marginTop: 4 }}>De los ejercicios que hace (de 1 a 5), no una nota de la persona. «Entrena a»: la media de todo, contando lo suave. «Llega a»: sus 3 ejercicios más exigentes que repite.</div>

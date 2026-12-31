@@ -96,7 +96,7 @@ export async function propuestasDe(pacienteId: string): Promise<Propuesta[]> {
 }
 
 /** Los objetivos de la biblioteca que encajan con las marcadas (por «Cómo se evalúa», o
-    el que proponía el taller). Los que ya tiene el cliente no se proponen. */
+    el que proponía el torno). Los que ya tiene el cliente no se proponen. */
 export async function sugerenciasPara(props: Propuesta[], yaTiene: string[]) {
   const pend = props.filter(p => p.estado === 'pendiente')
   const tests = Array.from(new Set(pend.map(p => p.test_id).filter(Boolean))) as string[]
@@ -204,7 +204,7 @@ export async function propuestaDeEjecucion(pacienteId: string, objetivoId: strin
   if (ex && ex.estado === 'pendiente') { await supabase.from('propuestas_mejora').delete().eq('id', ex.id); return { puesta: false } }
   if (ex) { await supabase.from('propuestas_mejora').update({ estado: 'pendiente', fecha: hoyISO(), objetivo_id: null }).eq('id', ex.id); return { puesta: true } }
   const { error } = await supabase.from('propuestas_mejora').insert({ paciente_id: pacienteId, test_id: null, tipo: 'ejecucion', ref, lado: null,
-    texto, origen: 'Taller' + (ejercicio ? ' · ' + ejercicio : ''), sugerido: objetivoId, fecha: hoyISO() })
+    texto, origen: 'Torno' + (ejercicio ? ' · ' + ejercicio : ''), sugerido: objetivoId, fecha: hoyISO() })
   if (error) { alert('No se ha podido apuntar: ' + error.message); return { puesta: false } }
   return { puesta: true }
 }

@@ -48,11 +48,11 @@ export const MINIMO = {
   editar_agenda: 5,        // crear, mover, editar o borrar citas: por persona (POR_PERSONA)
   turnos: 5,               // quién se hace cargo de cada sala (agenda) y los horarios: dirección o encargado
   tareas: 5,               // poner y borrar tareas, y ver las de todos: el encargado (cada uno marca las suyas)
-  cambiar_ejercicios: 2,   // cambios de UN DÍA en el taller: ejercicio, método, series (solo hoy)
+  cambiar_ejercicios: 2,   // cambios de UN DÍA en el torno: ejercicio, método, series (solo hoy)
   editar_plan: 3,          // cambiar la sesión PARA SIEMPRE: editor, «para siempre», crear, borrar
   cambiar_sesion: 2,       // asignar, cambiar o quitar la sesión de la cita
   cancelar_cita: 5,        // falta, cancelada y cambio de sala: por persona (POR_PERSONA)
-  citas_taller: 2,         // falta o cancelada SOLO desde el taller: lo que nos avisan en sala
+  citas_taller: 2,         // falta o cancelada SOLO desde el torno: lo que nos avisan en sala
   torno: 3,
   ver_biblioteca: 2,       // la biblioteca de ejercicios, solo para consultar
   biblioteca: 3,
@@ -90,12 +90,12 @@ export const ETIQUETA_ACCION: Record<Accion, string> = {
   editar_agenda: 'Crear, mover y borrar citas',
   turnos: 'Cambiar quién lleva cada sala',
   tareas: 'Poner tareas y ver las de todos',
-  cambiar_ejercicios: 'Cambiar ejercicios y método en el taller (solo hoy)',
+  cambiar_ejercicios: 'Cambiar ejercicios y método en el torno (solo hoy)',
   editar_plan: 'Cambiar sesiones para siempre (crear, editar, borrar)',
   cambiar_sesion: 'Elegir o quitar la sesión de una cita',
   cancelar_cita: 'Marcar faltas, cancelar y cambiar de sala',
-  citas_taller: 'En el taller: marcar falta o cancelada',
-  torno: 'El torno: planificar y crear sesiones',
+  citas_taller: 'En el torno: marcar falta o cancelada',
+  torno: 'El taller: planificar y crear sesiones',
   ver_biblioteca: 'Consultar la biblioteca de ejercicios',
   biblioteca: 'Crear y editar ejercicios',
   cobros: 'Cobrar y emitir facturas',
@@ -111,14 +111,14 @@ export const EXPLICA_ACCION: Record<Accion, string> = {
   editar_agenda: 'Crea, mueve y borra citas en la agenda.',
   turnos: 'Cambia quién lleva cada sala y los horarios del equipo.',
   tareas: 'Pone tareas al equipo y ve las de todos. Sin esto, solo ve y marca las suyas y las de todo el equipo.',
-  cambiar_ejercicios: 'En el taller, solo para hoy: cambia o añade ejercicios similares, el método de una parte y la franja (lado, ejecución, reps o segundos).',
-  editar_plan: 'Cambia sesiones para siempre: editor de sesiones, «para siempre» en el taller, crear y borrar. En el taller puede poner una sesión de la biblioteca.',
+  cambiar_ejercicios: 'En el torno, solo para hoy: cambia o añade ejercicios similares, el método de una parte y la franja (lado, ejecución, reps o segundos).',
+  editar_plan: 'Cambia sesiones para siempre: editor de sesiones, «para siempre» en el torno, crear y borrar. En el torno puede poner una sesión de la biblioteca.',
   cambiar_sesion: 'Cambia la sesión de hoy de una cita por otra de las del paciente (taller y Programación de la agenda).',
   cancelar_cita: 'Marca faltas, cancela y cambia de sala desde la agenda.',
-  citas_taller: 'Desde el taller marca Falta (no vino sin avisar) o Cancelada (avisó). Mueve sus sesiones igual que la agenda.',
-  torno: 'Entra en el torno: crea sesiones y las reparte en las citas con el calendario de programar.',
+  citas_taller: 'Desde el torno marca Falta (no vino sin avisar) o Cancelada (avisó). Mueve sus sesiones igual que la agenda.',
+  torno: 'Entra en el taller: crea sesiones y las reparte en las citas con el calendario de programar.',
   ver_biblioteca: 'Consulta la biblioteca de ejercicios: cromos, buscador de clientes y el botón de vistas. Sin tocar nada.',
-  biblioteca: 'Crea y edita ejercicios (Amasar en el torno) y ve Sesiones, Sistemas y Objetivos en la biblioteca.',
+  biblioteca: 'Crea y edita ejercicios (Amasar en el taller) y ve Sesiones, Sistemas y Objetivos en la biblioteca.',
   cobros: 'Cobra, emite facturas y ve el modo Cobro del botón de la agenda.',
   medida_biblioteca: 'Cambia para todos cómo se mide un ejercicio (reps, tiempo, goma…).',
   direccion: 'Finanzas, estadísticas, ajustes, equipo y avisos del equipo.',

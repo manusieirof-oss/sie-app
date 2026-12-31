@@ -70,7 +70,7 @@ export function tituloActualmente(alertas: any[], pid: string) {
 
 /* LA LÍNEA DEL CICLO, debajo de «Actualmente»: en qué ciclo va, en qué fase y cuánto lleva
    de ella. Un tramo por fase (la actual, con su color; las pasadas, más claras) y una marca
-   donde está hoy. Así en el taller se ve el plan de un vistazo, no solo cuando toca evaluar. */
+   donde está hoy. Así en el torno se ve el plan de un vistazo, no solo cuando toca evaluar. */
 export function LineaCiclo({ nombre, color, fases, actual, desde, hasta, ancho = 320 }: {
   nombre: string, color: string, fases: string[], actual: number, desde: string | null, hasta: string | null, ancho?: number
 }) {

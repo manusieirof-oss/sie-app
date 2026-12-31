@@ -80,7 +80,7 @@ export function Estructura({ partes, distintas, cfg, minSes, onCambia }: { parte
       </div>}
     </div>)}
     <button className="ms-ch" onClick={() => ed(b => { const m = b.reduce((a, x) => (x.p > a.p ? x : a), b[0]), q = Math.min(10, Math.floor(m.p / 2)); m.p -= q; b.push({ n: 'Parte nueva', p: q, i: ['hiper'], org: 'ejercicio', g: 3 }) })}>+ Añadir parte</button>
-    <div className="ms-nota">Cada parte llena su % del tiempo de trabajo con ejercicios: 2 series cada uno y 4 en fuerza. La intensidad decide la dosis y qué ejercicios caben. Ejecución y lateralidad se cambian en cada ejercicio y luego en el taller.</div>
+    <div className="ms-nota">Cada parte llena su % del tiempo de trabajo con ejercicios: 2 series cada uno y 4 en fuerza. La intensidad decide la dosis y qué ejercicios caben. Ejecución y lateralidad se cambian en cada ejercicio y luego en el torno.</div>
   </div>
 }
 

@@ -32,7 +32,7 @@ export default function CuandoEvaluar({ pacienteId, test, items, resumen, onCerr
           ))}
           <button type="button" className="btn btn-d btn-sm" onClick={onCerrar}>No</button>
         </div>
-        <div style={{ fontSize: 11, color: 'var(--grl)', marginTop: 8 }}>Saldrá en su ficha y arriba en el taller desde ese día.</div>
+        <div style={{ fontSize: 11, color: 'var(--grl)', marginTop: 8 }}>Saldrá en su ficha y arriba en el torno desde ese día.</div>
       </div>
     </div>
   )

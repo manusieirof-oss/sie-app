@@ -29,7 +29,7 @@ async function equipo(accion: string, datos: any = {}) {
 const SIEMPRE = [
   'Hoy: su clase, las tareas del equipo y sus notas.',
   'Agenda para consultar, con el botón de vistas (sesión, asistencia, alertas).',
-  'Taller: da la clase, apunta series, notas y ejecución, marca «no lo hizo», pone alertas y finaliza.',
+  'Torno: da la clase, apunta series, notas y ejecución, marca «no lo hizo», pone alertas y finaliza.',
   'Cromo de cada ejercicio al tocar su foto, y «Revisar el ejercicio».',
   'Modo práctica, guía, vídeo y «Avisar de algo».',
 ]

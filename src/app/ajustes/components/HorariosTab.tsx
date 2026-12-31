@@ -110,7 +110,7 @@ export default function HorariosTab() {
       </div>
 
       <div className="sec-sub" style={{ marginBottom: 10 }}>
-        Quién está en cada hora y en qué sala, o en la oficina. Sale en la agenda, en el taller y en Hoy. Para cubrir un día suelto, «+ Añadir turno» con fecha.
+        Quién está en cada hora y en qué sala, o en la oficina. Sale en la agenda, en el torno y en Hoy. Para cubrir un día suelto, «+ Añadir turno» con fecha.
       </div>
 
       <HorarioSemana turnos={turnos} perfiles={perfiles} salas={salas} onCambio={cargar}/>

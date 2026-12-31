@@ -178,7 +178,7 @@ export default function SembrarContenido() {
           <button className="btn btn-p" disabled={haciendo} onClick={aplicar}>
             <Ic name="mas" size={13}/> {haciendo ? 'Aplicando…' : hecho ? 'Volver a pasar' : 'Aplicar todo'}
           </button>
-          {hecho && <button className="btn btn-t" onClick={() => router.push('/torno?que=ejercicios')}>Ir al torno</button>}
+          {hecho && <button className="btn btn-t" onClick={() => router.push('/torno?que=ejercicios')}>Ir al taller</button>}
         </div>
       </div>
 

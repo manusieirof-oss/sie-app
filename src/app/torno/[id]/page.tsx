@@ -330,7 +330,7 @@ export default function BancoPage({ params }: { params: { id: string } }) {
             <button className="btn btn-t btn-sm" onClick={() => router.push(volverA)}>{volverA.endsWith('/calor') ? '← Mesa' : '← Atrás'}</button>
             <button className="btn btn-s btn-sm" onClick={() => setAceptado(false)}><Ic name="objetivo" size={13}/> Buscar por objetivos</button>
           </>
-          : <button className="btn btn-t btn-sm" onClick={() => setAceptado(true)}>← Al torno</button>}
+          : <button className="btn btn-t btn-sm" onClick={() => setAceptado(true)}>← Al taller</button>}
         <div style={{ flex: 1, textAlign: 'center' }}>
           <div style={{ fontSize: 17 }}>{nombre || '…'}</div>
           <div style={{ fontSize: 11.5, color: 'var(--gd)' }}>{modoTxt}</div>
@@ -426,7 +426,7 @@ export default function BancoPage({ params }: { params: { id: string } }) {
             borderRadius: 99, padding: '8px 10px 8px 18px', boxShadow: '0 12px 30px rgba(38,40,37,.18)', animation: 'b-entra .3s ease backwards' }}>
             <span style={{ fontSize: 13 }}>{elegidos.length} elegido{elegidos.length === 1 ? '' : 's'}</span>
             <button className="btn btn-t btn-sm" onClick={() => setElegidos([])}>Quitar</button>
-            <button className="btn btn-p" data-guia="torno-aceptar" onClick={() => { avisarGuia('torno-aceptar'); setAceptado(true) }}><Ic name="ok" size={13}/> Llevar al torno</button>
+            <button className="btn btn-p" data-guia="torno-aceptar" onClick={() => { avisarGuia('torno-aceptar'); setAceptado(true) }}><Ic name="ok" size={13}/> Llevar al taller</button>
           </div>
         </div>
       )}

@@ -48,7 +48,7 @@ export default function ResultadosCardio({ pacienteId }: { pacienteId: string })
   if (filas == null) return <div className="muted">Cargando…</div>
   if (!filas.length) return (
     <div style={{ background: '#fff', borderRadius: 16, padding: '22px 18px', boxShadow: '0 2px 12px rgba(38,40,37,.07)', color: 'var(--gr)', fontSize: 13.5 }}>
-      Todavía no hay clases con pulsómetro. Se guardan solas al conectar las bandas desde el taller (botón del corazón).
+      Todavía no hay clases con pulsómetro. Se guardan solas al conectar las bandas desde el torno (botón del corazón).
     </div>
   )
 

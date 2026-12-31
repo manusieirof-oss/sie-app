@@ -96,7 +96,7 @@ export default function FichaEjercicio({ ejercicio, ejercicios, etiquetas, amasa
      dice la ficha. Se pide solo la columna de este ejercicio, así que es ligero. */
   /* LA INTENSIDAD: de sus series apuntadas, con la misma regla que el mapa de calor
      (lib/mapaTrabajo). Si quien abre el cromo ya la tiene calculada (la Biblioteca), la
-     pasa; si no (el taller), se calcula aquí solo con los registros de este ejercicio. */
+     pasa; si no (el torno), se calcula aquí solo con los registros de este ejercicio. */
   const cfg = useConfigTrabajo()
   const [capsPropias, setCaps] = useState<{ nombre: string, n: number, color?: string }[] | null>(null)
   useEffect(() => {
@@ -256,7 +256,7 @@ export default function FichaEjercicio({ ejercicio, ejercicios, etiquetas, amasa
               {uso?.ultima && !paciente && <div className="cr-ultima">Última vez apuntado: {fecha(uso.ultima)}</div>}
             </div>
             {amasar && <button className="btn btn-p cr-amasar" onClick={() => router.push(`/torno/amasar/${ejercicio.id}`)}>
-              <Ic name="editar" size={13}/> Amasar en el torno</button>}
+              <Ic name="editar" size={13}/> Amasar en el taller</button>}
           </div>
         </div>
       </div>

@@ -58,7 +58,7 @@ export default function PasoPaciente({ foto, setFoto, form, up, pacientes, comoN
           )
         })()}
         {/* LA FOTO, aqui mismo: con el paciente delante es cuando se hace. Sin ella, en
-            el taller y la agenda solo salen iniciales. Se sube al guardar la valoracion. */}
+            el torno y la agenda solo salen iniciales. Se sube al guardar la valoracion. */}
         <HacerFoto foto={foto} setFoto={setFoto}/>
         <div className="field"><label>Paciente existente (opcional)</label>
           <BuscadorPacientes
@@ -209,7 +209,7 @@ function HacerFoto({ foto, setFoto }: { foto: File|null, setFoto: (f: File|null)
       </label>
       <div>
         <div style={{fontSize:13.5,color:'var(--n)',fontWeight:500}}>{foto ? 'Foto hecha' : 'Hacer la foto'}</div>
-        <div style={{fontSize:12,color:'var(--grl)'}}>{foto ? <>Se guarda al terminar · <button type="button" className="val-link" onClick={() => setFoto(null)}>quitar</button></> : 'Para reconocerle en el taller y la agenda'}</div>
+        <div style={{fontSize:12,color:'var(--grl)'}}>{foto ? <>Se guarda al terminar · <button type="button" className="val-link" onClick={() => setFoto(null)}>quitar</button></> : 'Para reconocerle en el torno y la agenda'}</div>
       </div>
     </div>
   )

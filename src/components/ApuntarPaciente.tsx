@@ -21,7 +21,7 @@ import { BloqueAlertas } from '@/app/taller/GestionCita'
 export type QueApuntar = 'actual' | 'molestia' | 'nota'
 const PESTANAS: [QueApuntar, string, string, string][] = [
   ['actual', 'Actualmente', 'Algo temporal que cambia lo que puede hacer', 'sie_actual'],
-  ['molestia', 'Molestia', 'Le molesta algo: sale como chapa en el taller', 'sie_molestia'],
+  ['molestia', 'Molestia', 'Le molesta algo: sale como chapa en el torno', 'sie_molestia'],
   ['nota', 'Nota para el equipo', 'Cualquier otra cosa que el equipo deba saber', 'sie_nota'],
 ]
 const avisar = (pid: string) => window.dispatchEvent(new CustomEvent('sie-alertas', { detail: pid }))
@@ -187,7 +187,7 @@ function AnadirNota({ pacienteId, onHecho }: { pacienteId: string, onHecho?: () 
       <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 6 }}>
         <button className="btn btn-p btn-sm" disabled={ocupado || !texto.trim()} onClick={guardar}>Guardar nota</button>
       </div>
-      <div className="gc-nota">Queda en su historial; en el taller se ve 7 días en «Su salud», en la fila de Notas.</div>
+      <div className="gc-nota">Queda en su historial; en el torno se ve 7 días en «Su salud», en la fila de Notas.</div>
       {msg && <div className={msg.startsWith('✓') ? 'gc-nota' : 'gc-error'}>{msg}</div>}
     </div>
   )

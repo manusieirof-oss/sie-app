@@ -534,7 +534,7 @@ export default function CitasTorno({ params }: { params: { id: string } }) {
       if (!error) setPlanGuardado(fila)
       setUltimoReparto(null)
     }
-    if (cambios.length > 0) await registrarSesion(pid, `Sesiones puestas en ${cambios.length} cita${cambios.length === 1 ? '' : 's'}`, 'Desde el torno')
+    if (cambios.length > 0) await registrarSesion(pid, `Sesiones puestas en ${cambios.length} cita${cambios.length === 1 ? '' : 's'}`, 'Desde el taller')
     // Cambio en la sala: el motivo viene del taller. Solo si de verdad ha cambiado.
     if (encargo?.citaId && encargo.motivo && cambios.some(c => c.id === encargo.citaId)) {
       const nueva = plan[encargo.citaId] || null

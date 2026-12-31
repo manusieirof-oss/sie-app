@@ -115,7 +115,7 @@ export default function PiezaTorno({ estado, error, filas, nombre, onFicha, onVo
             <PiezaCitas filas={filas}/>
 
             <div className="pz-pie">
-              <button className="btn btn-t" style={{ background: '#fff' }} onClick={onVolver}>Volver al torno</button>
+              <button className="btn btn-t" style={{ background: '#fff' }} onClick={onVolver}>Volver al taller</button>
               <button className="btn btn-p" onClick={onFicha}><Ic name="ok" size={13}/> Ver su ficha</button>
             </div>
           </>

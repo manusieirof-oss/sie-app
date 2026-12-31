@@ -81,7 +81,7 @@ export default function ClinicaTab({ ajustes, set }: any) {
         <span style={{ fontSize: 11.5, color: 'var(--grl)', flex: 1 }}>Mejor con fondo transparente. Si tiene fondo blanco, la app se lo quita sola.</span>
       </div>
 
-      <CabezaGrupo t="Horario de clases" ayuda="Con esto salen las horas a las que se pueden poner citas: en la agenda, la ficha, el taller y el móvil."/>
+      <CabezaGrupo t="Horario de clases" ayuda="Con esto salen las horas a las que se pueden poner citas: en la agenda, la ficha, el torno y el móvil."/>
       <div className="g2" style={{ marginBottom: 16 }}>
         {campo('agenda_inicio', 'Hora de apertura', '08:00', { type: 'time' })}
         {campo('agenda_fin', 'Hora de cierre', '21:30', { type: 'time' })}
@@ -91,7 +91,7 @@ export default function ClinicaTab({ ajustes, set }: any) {
         {campo('clinica_pausa_fin', 'Pausa del mediodía: hasta', '15:30', { type: 'time' })}
       </div>
 
-      <CabezaGrupo t="Salas" ayuda="Las columnas de la agenda y dónde se pone cada cita. Cada sala con su máximo de personas: la agenda, el taller y el móvil avisan cuando se llena."/>
+      <CabezaGrupo t="Salas" ayuda="Las columnas de la agenda y dónde se pone cada cita. Cada sala con su máximo de personas: la agenda, el torno y el móvil avisan cuando se llena."/>
       <Tabla cols={'6px minmax(160px,240px) 170px 28px'} cabeceras={['Sala', 'Máximo de personas', '']} ancho={440}>
         {salas.map((s, i) => (<Fragment key={s}>
           <span style={{ alignSelf: 'stretch', background: 'var(--g)', borderRadius: 3 }}/>

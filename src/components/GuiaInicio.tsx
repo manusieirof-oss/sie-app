@@ -32,14 +32,14 @@ export type Paso = {
 }
 
 export const PASOS: Paso[] = [
-  { titulo: 'Bienvenido a SIE', texto: 'Te enseño lo que vas a usar: Hoy, la Agenda y el Taller. Estás en MODO PRÁCTICA, con pacientes de prueba: en algunos pasos tendrás que hacerlo tú, tranquilo, que no toca a ningún paciente real.' },
+  { titulo: 'Bienvenido a SIE', texto: 'Te enseño lo que vas a usar: Hoy, la Agenda y el Torno. Estás en MODO PRÁCTICA, con pacientes de prueba: en algunos pasos tendrás que hacerlo tú, tranquilo, que no toca a ningún paciente real.' },
   { ruta: '/hoy', sitio: 'nav/hoy', titulo: 'Hoy', texto: 'Tu punto de partida. Cada día empieza aquí: tu clase, tus tareas y tus notas.' },
   { ruta: '/hoy', sitio: 'hoy-clase', titulo: 'La clase de ahora', texto: 'Quién viene, qué sesión tiene cada uno y si hay algo que vigilar (alertas, tests).' },
   { ruta: '/hoy', sitio: 'hoy-tareas', titulo: 'Tus tareas', texto: 'Las que te han puesto a ti y las del equipo. Márcalas al hacerlas.' },
   { ruta: '/hoy', sitio: 'hoy-notas', titulo: 'Mis notas', texto: 'Para apuntarte cosas tuyas. Solo las ves tú.' },
   { ruta: '/agenda', sitio: 'nav/agenda', titulo: 'Agenda', texto: 'Las clases del día por hora y sala: quién viene y a qué hora.' },
-  { ruta: '/agenda', sitio: 'agenda-entreno', titulo: 'Su sesión, desde la agenda', haz: 'agenda-entreno', corto: 'Mira su entreno de hoy y su «Programación».', texto: 'Hazlo tú: toca la mancuerna de una persona. Se abre su entreno de hoy, igual que en el Taller, y en «Programación» ves las sesiones que le tocan los próximos días.' },
-  { ruta: '/taller', sitio: 'nav/taller', titulo: 'Taller', texto: 'Donde se da la clase. Al entrar ya está en la clase de ahora y en tu sala.' },
+  { ruta: '/agenda', sitio: 'agenda-entreno', titulo: 'Su sesión, desde la agenda', haz: 'agenda-entreno', corto: 'Mira su entreno de hoy y su «Programación».', texto: 'Hazlo tú: toca la mancuerna de una persona. Se abre su entreno de hoy, igual que en el Torno, y en «Programación» ves las sesiones que le tocan los próximos días.' },
+  { ruta: '/taller', sitio: 'nav/taller', titulo: 'Torno', texto: 'Donde se da la clase. Al entrar ya está en la clase de ahora y en tu sala.' },
   { ruta: '/taller', sitio: 'taller-banda', titulo: 'Arriba, la clase', texto: 'El día, la hora y la sala; con una cabeza ves a cada persona por separado y con varias, a todos a la vez. El corazón abre los pulsómetros.' },
   { ruta: '/taller', sitio: 'taller-personas', titulo: 'Elegir a una persona', haz: 'persona', texto: 'Hazlo tú: toca a otra persona de la fila. Abajo sale su entreno de hoy.' },
   { ruta: '/taller', sitio: 'taller-personas', titulo: 'Su cita y sus alertas', haz: 'alerta', corto: 'Apunta una alerta (por ejemplo «le molesta la rodilla al bajar») y pulsa Activar.', texto: 'Hazlo tú: vuelve a tocar a la persona elegida. Se abre su cita: su sesión de hoy, su objetivo y sus alertas. Apunta una alerta (por ejemplo «Dolor / molestia: le molesta la rodilla al bajar») y pulsa Activar.' },
@@ -84,8 +84,8 @@ export const PASOS_N3: Paso[] = [
   { titulo: 'Guía del entrenador 3', texto: 'Ahora preparas el entreno de cada persona: sus objetivos, sus sesiones y qué días las hace. Lo vas a hacer tú, paso a paso, con un paciente de prueba. En cada paso solo se puede tocar lo que está marcado en naranja.' },
   { ruta: '/pacientes', exacta: true, sitio: 'pac-fila', haz: 'ficha', titulo: 'Abre su ficha', texto: 'Hazlo tú: toca un paciente de prueba (Carmen, Antonio, Laura o Javier). En modo práctica solo salen ellos.' },
   { ruta: '/pacientes', sitio: 'ficha-pestanas', titulo: 'Lo que hay en la ficha', texto: 'Ficha: su resumen, alertas y anamnesis. Historial: todo lo que le ha pasado. Entrenamiento: sus sesiones y sus citas. Resultados: cómo evoluciona. La salud la ves, pero no la cambias: es de quien valora.' },
-  { ruta: '/pacientes', sitio: 'ficha-objetivos', titulo: 'Sus objetivos', texto: 'Los pone quien hace la valoración; tú partes de ellos. En el torno todo sale de aquí: sin objetivos no hay nada que programar. Ahora vamos al torno.' },
-  { ruta: '/torno', exacta: true, sitio: 'torno-buscar', deja: ['torno-paciente'], haz: 'torno-paciente', titulo: 'El torno', texto: 'Donde se monta el entreno. Hazlo tú: toca el buscador, sale la lista, y elige al mismo paciente de prueba.' },
+  { ruta: '/pacientes', sitio: 'ficha-objetivos', titulo: 'Sus objetivos', texto: 'Los pone quien hace la valoración; tú partes de ellos. En el taller todo sale de aquí: sin objetivos no hay nada que programar. Ahora vamos al taller.' },
+  { ruta: '/torno', exacta: true, sitio: 'torno-buscar', deja: ['torno-paciente'], haz: 'torno-paciente', titulo: 'El taller', texto: 'Donde se monta el entreno. Hazlo tú: toca el buscador, sale la lista, y elige al mismo paciente de prueba.' },
   { ruta: '/torno', sitio: 'origen-bib', haz: 'torno-origen', titulo: '¿Con qué lo montas?', texto: 'Hazlo tú: elige «De la biblioteca». Parte de sus objetivos y te ofrece lo que ya los trabaja.' },
   { ruta: '/torno', sitio: 'torno-sesion', deja: ['torno-empezar'], haz: 'torno-empezar', titulo: 'Una sesión o un ciclo', texto: 'Un ciclo son fases con varias sesiones; una sesión, partes y ejercicios. Hazlo tú: toca «Una sesión» y después Empezar.' },
   { ruta: '/torno', sitio: 'torno-objetivos', haz: 'torno-objetivo', titulo: 'Sus objetivos, arriba', texto: 'Hazlo tú: toca uno de sus objetivos. Abajo se encienden las sesiones y los ejercicios que lo trabajan. En práctica solo salen unos pocos de ejemplo.' },
@@ -94,9 +94,9 @@ export const PASOS_N3: Paso[] = [
   { ruta: '/torno', sitio: 'torno-guardar', libre: true, haz: 'torno-guardar', titulo: 'Dale forma y guarda', texto: 'Arrastra lo elegido a la derecha, a «Lo que se le programa». Ahí quitas lo que sobre; con «Tornear» abres la sesión y arrastras solo partes o ejercicios. Hazlo tú: cuando te guste, pulsa «Guardar como suyo».', corto: 'Arrástralo a la derecha y pulsa «Guardar como suyo».' },
   { ruta: '/torno', sitio: 'torno-citas', haz: 'torno-citas', titulo: 'Ponerlo en sus citas', texto: 'Ya es una sesión suya, con su propio historial. Hazlo tú: pulsa «Ponerlo en sus citas». Es la única forma de poner sesiones en las citas.' },
   { ruta: '/torno', sitio: 'torno-programar', libre: true, haz: 'torno-programar', titulo: 'Repartir en el calendario', texto: 'Son sus citas de las próximas semanas. Hazlo tú: elige cómo repartir (alternando, por día…) y pulsa Pintar, o toca los días a mano. Abajo sale «Programar»: púlsalo. Si te equivocas, Deshacer.', corto: 'Reparte con Pintar o a mano y pulsa Programar.' },
-  { ruta: '/taller', sitio: 'taller-rosco', haz: 'para-siempre', titulo: 'Cambiar para siempre', texto: 'En el taller ya cambiabas cosas solo para hoy. Ahora también «Para siempre»: se cambia su sesión y queda en su historial. Hazlo tú: toca la foto, en su rosco «Cambiar», cambia el ejercicio y elige «Para siempre».', corto: 'Cambia el ejercicio y elige «Para siempre».' },
+  { ruta: '/taller', sitio: 'taller-rosco', haz: 'para-siempre', titulo: 'Cambiar para siempre', texto: 'En el torno ya cambiabas cosas solo para hoy. Ahora también «Para siempre»: se cambia su sesión y queda en su historial. Hazlo tú: toca la foto, en su rosco «Cambiar», cambia el ejercicio y elige «Para siempre».', corto: 'Cambia el ejercicio y elige «Para siempre».' },
   { ruta: '/entrenamiento', sitio: 'nav/entrenamiento', titulo: 'La biblioteca, completa', texto: 'Además de consultar, ves Sesiones, Sistemas y Objetivos, y creas ejercicios. En modo práctica solo salen unos pocos de ejemplo, con «(práctica)» en el nombre. La biblioteca de verdad no se ve ni se cambia desde aquí.' },
-  { ruta: '/torno', exacta: true, sitio: 'torno-que', libre: true, haz: 'amasar-abrir', titulo: 'Amasar un ejercicio', texto: 'Hazlo tú: en el torno toca la pesa (Ejercicios), luego el buscador, y abre uno de los «(práctica)».' },
+  { ruta: '/torno', exacta: true, sitio: 'torno-que', libre: true, haz: 'amasar-abrir', titulo: 'Amasar un ejercicio', texto: 'Hazlo tú: en el taller toca la pesa (Ejercicios), luego el buscador, y abre uno de los «(práctica)».' },
   { ruta: '/torno/amasar', libre: true, haz: 'amasar-guardar', titulo: 'Complétalo y guarda', texto: 'Hazlo tú: rellena lo que le falta (descripción, etiquetas, cómo se mide, puntos de buena ejecución) y guarda. El rosco te dice lo que le falta.', corto: 'Rellena lo que le falta y guarda.' },
   { sitio: 'menu-usuario', titulo: 'Listo', texto: 'Ya sabes preparar un entreno de principio a fin. Sigues en modo práctica: repítelo con otro paciente de prueba. Esta guía está en tu menú. Valoraciones, tests, salud, agenda, cobros, tareas y salas los llevan dirección o encargado.' },
 ]
@@ -114,7 +114,7 @@ export const PASOS_N4: Paso[] = [
   { ruta: '/pacientes', sitio: 'ficha-salud', titulo: 'La salud, ahora la cambias tú', texto: 'Molestias, patologías, medicación, alergias, operaciones… El botón de la izquierda cambia lo que ves en el cuerpo (dolor ahora, operaciones…). Ahora lo anotas y lo corriges tú; antes solo lo veías.' },
   { ruta: '/pacientes', sitio: 'ficha-objetivo', haz: 'objetivo', titulo: 'Ponerle un objetivo', texto: 'Hazlo tú: pulsa Añadir, elige un objetivo y guárdalo. Es un paciente de prueba: no toca a nadie real.', corto: 'Elige un objetivo y guárdalo.' },
   { ruta: '/pacientes', sitio: 'ficha-objetivos', titulo: 'Cómo se cierran', texto: 'Un objetivo se cierra cuando sus tests dan negativo, o a mano con «Dar por logrado». Si un test da positivo, su objetivo se abre solo.' },
-  { ruta: '/pacientes', sitio: 'ficha-pestanas', titulo: 'Tests y DynaMo', texto: 'Los tests los pasas en la valoración, desde un objetivo de la ficha o en el taller cuando le toca. En Resultados, la pestaña DynaMo trae los tests del VALD.' },
+  { ruta: '/pacientes', sitio: 'ficha-pestanas', titulo: 'Tests y DynaMo', texto: 'Los tests los pasas en la valoración, desde un objetivo de la ficha o en el torno cuando le toca. En Resultados, la pestaña DynaMo trae los tests del VALD.' },
   { sitio: 'menu-usuario', titulo: 'Listo', texto: 'Ya sabes lo que añade el nivel 4. Sigues en modo práctica: prueba una revaloración con un paciente de prueba. Esta guía está en tu menú. Tareas, salas, cobros y la agenda siguen siendo de dirección o encargado.' },
 ]
 
@@ -174,7 +174,7 @@ export default function GuiaInicio({ uid, onCerrar, nivel = 1 }: { uid: string, 
      siguiente lleva a otra pantalla, espera a «Siguiente» para que se pueda mirar.
      Ojo: el temporizador NO se cancela al cambiar de pantalla. Antes sí, y como al hacerlo
      la app suele cambiar de pantalla (elegir paciente → origen), la guía se quedaba
-     atrás mientras la persona seguía, y luego «Atrás» la devolvía al buscador del torno. */
+     atrás mientras la persona seguía, y luego «Atrás» la devolvía al buscador del taller. */
   const avance = useRef<any>(null)
   /* Lo que ya se ha hecho (y cuándo), para cuando se hace algo antes de que la guía lo
      pida: al llegar a ese paso, se da por hecho y sigue. */

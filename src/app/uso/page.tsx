@@ -18,7 +18,7 @@ import { hoyISO } from '@/lib/fechas'
 type Fila = { uid: string, nombre: string, puesto: string, dias: Set<string>, pantallas: Map<string, number>, practico: number,
   clases: number, series: number, sesiones: number, valoraciones: number, tests: number, alertas: number, objetivos: number, citas: number, avisos: number }
 
-const PANTALLA: Record<string, string> = { hoy: 'Hoy', agenda: 'Agenda', taller: 'Taller', torno: 'Torno', pacientes: 'Pacientes',
+const PANTALLA: Record<string, string> = { hoy: 'Hoy', agenda: 'Agenda', taller: 'Torno', torno: 'Taller', pacientes: 'Pacientes',
   valoracion: 'Valoración', entrenamiento: 'Biblioteca', movil: 'Móvil', resultados: 'Resultados', cobros: 'Cobros', finanzas: 'Finanzas' }
 
 const lunes = (iso: string) => { const d = new Date(iso + 'T12:00:00'); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return d.toISOString().slice(0, 10) }
@@ -83,7 +83,7 @@ export default function UsoEquipo() {
   const esEsta = desde === lunes(hoyISO())
   const cols: [keyof Fila, string, string][] = [
     ['clases', 'Clases', 'Personas a las que ha apuntado la clase (una por persona y día)'],
-    ['series', 'Series', 'Ejercicios apuntados en el taller'],
+    ['series', 'Series', 'Ejercicios apuntados en el torno'],
     ['alertas', 'Alertas', 'Alertas puestas a pacientes'],
     ['sesiones', 'Sesiones', 'Sesiones creadas (torno, taller «para siempre»…)'],
     ['valoraciones', 'Valor.', 'Valoraciones y revaloraciones'],

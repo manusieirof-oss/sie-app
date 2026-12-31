@@ -78,7 +78,10 @@ export default function NebulosaPrograma({ citas, vista, colSes, colObj, hoy, al
 
       const sc = new THREE.Scene()
       const cam = new THREE.PerspectiveCamera(32, el.clientWidth / el.clientHeight, 0.1, 100)
-      cam.position.set(0, 0.4, 9.2)
+      /* QUE SE VEA ENTERA (Manu, 31 dic): la distancia de la cámara sale del ancho de la caja,
+         para que el tubo entero (y su niebla) quepa a lo ancho, en grande y en pequeño. */
+      const encuadrar = () => { const asp = Math.max(0.3, el.clientWidth / Math.max(1, el.clientHeight)); cam.position.set(0, 0.4, Math.max(10.5, (LARGO * 0.85) / (Math.tan(16 * Math.PI / 180) * asp))) }
+      encuadrar()
       const r = new THREE.WebGLRenderer({ antialias: true, alpha: true })
       r.setPixelRatio(Math.min(window.devicePixelRatio, 2)); r.setSize(el.clientWidth, el.clientHeight); el.appendChild(r.domElement)
       const grupo = new THREE.Group(); sc.add(grupo); grupo.rotation.set(giro.current.x, giro.current.y, 0)
@@ -184,7 +187,7 @@ export default function NebulosaPrograma({ citas, vista, colSes, colObj, hoy, al
         giro.current = { x: grupo.rotation.x, y: grupo.rotation.y } }
       const arriba = (e: PointerEvent) => { const movio = ini && Math.hypot(e.clientX - ini.x, e.clientY - ini.y) > 4; ini = null; if (!movio) toque.current?.() }
       el.addEventListener('pointerdown', abajo); el.addEventListener('pointermove', mover); el.addEventListener('pointerup', arriba)
-      const ro = new ResizeObserver(() => { cam.aspect = el.clientWidth / el.clientHeight; cam.updateProjectionMatrix(); r.setSize(el.clientWidth, el.clientHeight) })
+      const ro = new ResizeObserver(() => { cam.aspect = el.clientWidth / el.clientHeight; encuadrar(); cam.updateProjectionMatrix(); r.setSize(el.clientWidth, el.clientHeight) })
       ro.observe(el)
 
       const bucle = (t = 0) => {

@@ -39,7 +39,7 @@ export default function OrigenPage({ params }: { params: { id: string } }) {
   const desdeFicha = desde === 'ficha'
   const volverA = desde === 'ficha' ? `/pacientes/${pid}?tab=entreno` : desde === 'citas' ? `/torno/${pid}/citas` : '/torno'
   /* «¿CÓMO LO MONTAMOS?» YA NO HACE FALTA: se entra directo al mapa de calor y desde allí,
-     con el botón de vistas, se pasa al torno (arrastrar) y a la lista. Esta página solo
+     con el botón de vistas, se pasa al taller (arrastrar) y a la lista. Esta página solo
      redirige, para que los enlaces antiguos sigan funcionando. */
   useEffect(() => { router.replace(`/torno/${pid}/calor${desde ? '?desde=' + desde : ''}`) }, []) // eslint-disable-line react-hooks/exhaustive-deps
   /* POR OBJETIVOS, SIN DAR LA VUELTA. Antes llevaba a la lista de pacientes del torno para
@@ -107,7 +107,7 @@ export default function OrigenPage({ params }: { params: { id: string } }) {
     <div>
       <style>{`.origen-b:not(:disabled):hover{border-color:var(--g)!important;box-shadow:0 10px 30px rgba(90,150,158,.2)}`}</style>
       <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 16, flexWrap: 'wrap' }}>
-        <button className="btn btn-t btn-sm" onClick={() => router.push(volverA)}>{desdeFicha ? '← Su ficha' : desde === 'citas' ? '← Sus citas' : '← Torno'}</button>
+        <button className="btn btn-t btn-sm" onClick={() => router.push(volverA)}>{desdeFicha ? '← Su ficha' : desde === 'citas' ? '← Sus citas' : '← Taller'}</button>
         <div style={{ flex: 1 }}/>
         <span style={{ fontSize: 16, fontWeight: 600 }}>{nombre}</span>
       </div>

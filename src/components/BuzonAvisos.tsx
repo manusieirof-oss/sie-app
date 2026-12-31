@@ -32,7 +32,7 @@ export function AvisarDeAlgo({ nombre, onCerrar }: { nombre?: string, onCerrar: 
           <div style={{ fontSize: 16, fontWeight: 600, marginBottom: 4 }}>Avisar de algo</div>
           <div style={{ fontSize: 12.5, color: 'var(--gr)', marginBottom: 10 }}>Un fallo, algo que no entiendes o una idea. Lo lee el encargado/a.</div>
           <textarea className="input" autoFocus rows={4} value={texto} onChange={e => setTexto(e.target.value)} style={{ width: '100%', resize: 'vertical' }}
-            placeholder="Ej.: en el taller no me deja apuntar los segundos de la plancha"/>
+            placeholder="Ej.: en el torno no me deja apuntar los segundos de la plancha"/>
           {error && <div style={{ color: 'var(--red)', fontSize: 12.5, marginTop: 6 }}>{error}</div>}
           <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, marginTop: 12 }}>
             <button className="btn btn-t btn-sm" onClick={onCerrar}>Cancelar</button>
