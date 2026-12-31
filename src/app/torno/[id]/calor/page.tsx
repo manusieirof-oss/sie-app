@@ -10,7 +10,7 @@ import MontajeCentro from './MontajeCentro'
 import ComoEntrena from '@/app/pacientes/[id]/components/ComoEntrena'
 import ProgramaPaciente from '@/components/ficha/ProgramaPaciente'
 import MonedaObjetivo from '@/components/MonedaObjetivo'
-import { configVacia, type ConfigSes } from '@/lib/montarCalor'
+import { configVacia, MIX_DEFECTO, type ConfigSes } from '@/lib/montarCalor'
 import ModalEditarSesion from '@/app/entrenamiento/components/ModalEditarSesion'
 import { guardarSesionTorno } from '@/lib/tornoGuardar'
 import { VeloAgendaHuecos } from '@/components/AgendaHuecos'
@@ -476,6 +476,30 @@ export default function CalorPage({ params }: { params: { id: string } }) {
 
   const sesAhora = mesa ? sesDe(mesa) : null
   const partesAhora = sesAhora ? (sesAhora.E.todas || Object.values(sesAhora.E)[0] || []) : []
+  /* LAS HOJAS DEL MUÑECO (Manu, 31 dic): métodos, ejecución, estiramiento, movimientos y planos,
+     con TODAS sus opciones: lo que lleva (3 meses) y lo que se le pide (de sus ajustes de la sesión). */
+  const hojasLista = (() => {
+    if (!cfg) return []
+    const pInt: Record<string, number> = {}
+    partesAhora.forEach((p: any) => (p.i || []).forEach((i: string) => { pInt[i] = (pInt[i] || 0) + p.p / Math.max(1, p.i.length) }))
+    const pEje: Record<string, number> = {}
+    Object.entries(pInt).forEach(([i, w]) => { const mx = ((sesAhora as any)?.MIX?.A?.eje?.[i] || MIX_DEFECTO[i] || {}) as Record<string, number>
+      const t = Object.values(mx).reduce((n, v) => n + v, 0) || 1; Object.entries(mx).forEach(([e, v]) => { pEje[e] = (pEje[e] || 0) + w * v / t }) })
+    const pMov = (n: string) => mesa && mesa.m.includes(n) ? pctItem(mesa, 'mov', n) : 0
+    const lista = (t: string, items: { k: string, n: string, h: number, p: number }[]) => {
+      const th = items.reduce((s, x) => s + x.h, 0) || 1, tp = items.reduce((s, x) => s + x.p, 0) || 1
+      return { t, f: items.map(x => ({ ...x, h: x.h / th * 100, p: x.p / tp * 100 })).sort((a, b) => b.h - a.h || b.p - a.p) }
+    }
+    const ejeG = (est: boolean) => cfg.ejecuciones.filter((e: any) => (e.grupo === 'estiramiento') === est)
+    const porEje = (mapaHecho as any).porEje || {}, porInt = (mapaHecho as any).porInt || {}
+    return [
+      lista('Métodos', cfg.intensidades.filter((i: any) => i.id !== 'lib').map((i: any) => ({ k: 'int:' + i.id, n: i.nombre, h: porInt[i.id] || 0, p: pInt[i.id] || 0 }))),
+      lista('Ejecución', ejeG(false).map((e: any) => ({ k: 'eje:' + e.id, n: e.nombre, h: porEje[e.id] || 0, p: pEje[e.id] || 0 }))),
+      lista('Estiramiento', ejeG(true).map((e: any) => ({ k: 'eje:' + e.id, n: e.nombre, h: porEje[e.id] || 0, p: pEje[e.id] || 0 }))),
+      lista('Movimientos', NOM_MOVS.map(n => ({ k: 'tag:' + n, n, h: hechoM[n] || 0, p: pMov(n) }))),
+      lista('Planos', NOM_PLANOS.map(n => ({ k: 'tag:' + n, n, h: hechoP[n] || 0, p: pMov(n) }))),
+    ]
+  })()
   const resumenAjustes = mesa ? [
     mesa.z.length ? `${mesa.z.length} ${mesa.z.length === 1 ? 'zona' : 'zonas'}` : 'todo el cuerpo',
     `${partesAhora.length} ${partesAhora.length === 1 ? 'parte' : 'partes'}`,
@@ -532,7 +556,9 @@ export default function CalorPage({ params }: { params: { id: string } }) {
         </>}
         {/* ---------- 3 · LO QUE TIENE Y LO QUE PEDIMOS ---------- */}
         <Comparativa mesa={mesa} hechoZpct={hechoZVerPct} planZona={planZona} mapaHecho={mapaVer} cfg={cfg} filtro={filtroCuerpo} setFiltro={setFiltroCuerpo}
-          onRank={() => { setTabRank('rank'); setVelo('rank') }} pctFiltro={pctFiltro}
+          pctFiltro={pctFiltro} hojas={hojasLista} minSes={minSes}
+          compL={Object.fromEntries(Object.entries(sesAhora?.comp || {}).filter(([, v]: any) => v && typeof v === 'object'))}
+          onCompL={mesa ? (o: Record<string, { h: number, t: number } | null>) => cambiaSes(x => { const c = { ...(x.comp || {}) }; Object.entries(o).forEach(([k, v]) => { if (v) c[k] = v; else delete c[k] }); x.comp = c }) : undefined}
           comp={{ on: compOn, sel: compSelR, pct: compPct, alternar: () => setCompOn(v => !v), marcar: (k: string) => setCompSel(compSelR.includes(k) ? compSelR.filter(x => x !== k) : [...compSelR, k]),
             llevar: () => { cambia(m => { m.z = compSelR; m.t = []; m.wi = { ...m.wi, zon: Object.fromEntries(compSelR.map(k => [k, compPct(k)])) } }); setCompOn(false); setTabAj('zonas'); setVelo('ajustes') } }} onAjustes={() => setVelo('ajustes')} resumenAj={resumenAjustes} />
 
@@ -727,24 +753,6 @@ export default function CalorPage({ params }: { params: { id: string } }) {
           </tbody></table></div>}
       </VeloCaja>}
 
-      {/* LO MÁS ENTRENADO Y COMPENSAR, JUNTOS (Manu, 29 dic): primero lo que ha hecho y, al lado,
-          compensar: qué entrenaría más y qué menos. Al llevarlo, se ve en los ajustes de la sesión. */}
-      {velo === 'rank' && <VeloCaja titulo="Lo más entrenado y compensar" sub={`últimos 3 meses · ${minTxt(mapaHecho.total / 60)} de trabajo`} onCerrar={() => setVelo(null)}>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 12, height: '100%' }}>
-          <div className="mc-seg" style={{ alignSelf: 'flex-start', flexShrink: 0 }}>
-            <button className={tabRank === 'rank' ? 'on' : ''} onClick={() => setTabRank('rank')}>Lo más entrenado</button>
-
-          </div>
-          <div key={tabRank} style={{ flex: 1, minHeight: 0, overflow: 'auto' }}>
-            {tabRank === 'rank' && <>
-              {mesa && <div className="mc-nota" style={{ marginBottom: 10 }}>En cada lista, «Compensar» enseña debajo de cada barra cómo quedaría (naranja): arrástrala y las demás se ajustan. «Igualar» lo reparte a partes iguales. Las sesiones automáticas lo tienen en cuenta; un ejercicio en 0 % no se propone.</div>}
-              <Ranking mapa={mapaHecho} cfg={cfg} regs={regs} ejs={ejs} hechoM={hechoM} hechoP={hechoP} comp={Object.fromEntries(Object.entries(sesAhora?.comp || {}).filter(([, v]: any) => v && typeof v === 'object'))} minSes={minSes}
-                onComp={mesa ? (o: Record<string, { h: number, t: number } | null>) => cambiaSes(x => { const c = { ...(x.comp || {}) }; Object.entries(o).forEach(([k, v]) => { if (v) c[k] = v; else delete c[k] }); x.comp = c }) : undefined} /></>}
-            {tabRank === 'comp' && mesa && <VeloComp plan={plan} dias={dias} minSes={minSes} hechoZ={hechoZ} hechoM={hechoM} objSuyos={objSuyos} nombreFase={hayFases ? plan.fases.l[act].n : 'la mesa'}
-              onAplicar={(z: string[], wz: Record<string, number>, m: string[], wm: Record<string, number>, o: string[]) => { cambia(me => { me.z = z; me.t = []; me.m = m; me.o = o; me.wi = { zon: wz, mov: wm, obj: {} } }); setTabAj('zonas'); setVelo('ajustes') }} />}
-          </div>
-        </div>
-      </VeloCaja>}
 
       {velo === 'sesiones' && mesa && <VeloCaja titulo="Sesiones" sub={`sobre sus ${GI.length} citas reales`} onCerrar={() => setVelo(null)}>
         <VeloSesiones mesa={mesa} FF={FF} NF={NF} minSes={minSes} TOT={TOT} cambia={cambia} />
@@ -878,13 +886,22 @@ function Bolas({ suyos, deTests = [], otros, sel, onToggle, onNuevo }: { suyos: 
 
 /** Carta 3: el muñeco 3D en el centro y las zonas alrededor (superior a la izquierda, inferior a la derecha). */
 const EJES_VER = ['conc', 'exc', 'excl', 'iso', 'expl', 'plio']
-function Comparativa({ mesa, hechoZpct, planZona, mapaHecho, onRank, onAjustes, resumenAj, cfg, filtro, setFiltro, pctFiltro, comp }: any) {
+/* EL MUÑECO CON TRES LÍNEAS (Manu, 31 dic). Tres botones con su icono y su color: lo más
+   entrenado (gris), lo que se le pide ahora (verde) y compensar (naranja). Cada uno pone o quita
+   su barra en cada fila. Debajo, los puntitos pasan de hoja: zonas, métodos, ejecución,
+   estiramiento, movimientos y planos. Compensar vale en todas: en zonas, como antes (marcar y
+   llevar a los ajustes); en las listas, la barra naranja se arrastra y las demás se reparten. */
+const COL_H = '#9EA09B', COL_P = 'var(--g)', COL_C = '#E8A33D'
+function Comparativa({ mesa, hechoZpct, planZona, mapaHecho, onAjustes, resumenAj, cfg, filtro, setFiltro, pctFiltro, comp, hojas, compL, onCompL, minSes }: any) {
   const [verAb, setVerAb] = useState(false)
   const refVer = useFuera(verAb, () => setVerAb(false))
   const nomE = (id: string) => cfg?.ejecuciones.find((e: any) => e.id === id)?.nombre || id
   const nomI = (id: string) => cfg?.intensidades.find((e: any) => e.id === id)?.nombre || id
   const textoVer = [...(filtro?.eje || []).map(nomE), ...(filtro?.int || []).map(nomI)].join(' · ') || 'todo'
-  const [vista, setVista] = useState<'hecho' | 'plan'>('hecho')
+  const [lin, setLin] = useState({ hecho: true, pide: false })
+  const [hoja, setHoja] = useState(0)
+  const HOJAS = ['Zonas', ...(hojas || []).map((h: any) => h.t)]
+  const vista: 'hecho' | 'plan' = lin.pide && !lin.hecho ? 'plan' : 'hecho'
   const caja = useRef<HTMLDivElement>(null)
   const visor = useRef<MapaCalor3D | null>(null)
   const [listo, setListo] = useState(false)
@@ -917,85 +934,29 @@ function Comparativa({ mesa, hechoZpct, planZona, mapaHecho, onRank, onAjustes, 
     }
   }, [vista, listo, mapaHecho, mesa]) // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Los números de cada fila, cada uno del color de su línea.
+  const nums = (h: number, p: number, c: number | null) => <div className="cv">
+    {lin.hecho && <b style={{ color: '#6E716C' }}>{Math.round(h)}%</b>}
+    {lin.pide && <b style={{ color: 'var(--gd)' }}>{Math.round(p)}%</b>}
+    {c != null && <b style={{ color: '#B7791F' }}>{Math.round(c)}%</b>}</div>
+
+  // ---- ZONAS (como estaba) ----
   const zs = ZPLAN.map(z => ({ ...z, h: hechoZpct[z.k] || 0, p: planZona(z.k) }))
-  // Sin avisos (lo más trabajado, sube mucho…): liaban más que ayudaban (Manu, 31 dic).
-  const col = (t: string) => zs.filter(z => z.t === t).map(z => { return <div key={z.k} className="mc-call">
-    <div className="cn"><b>{z.n}</b></div>
-    {/* Siempre lo que lleva; con «Lo que se le pide ahora», además su barra debajo para comparar. */}
-    <div className="cb"><i style={{ width: Math.min(100, z.h * 3.2) + '%', background: '#B8BAB5' }} /></div>
-    {vista === 'plan' && <div className="cb"><i style={{ width: Math.min(100, z.p * 3.2) + '%', background: 'var(--g)' }} /></div>}
-    {comp?.on && <div className="cb"><i style={{ width: Math.min(100, comp.pct(z.k) * 3.2) + '%', background: '#E8A33D' }} /></div>}
-    <div className="cv">{comp?.on && <label className="mc-compchk"><input type="checkbox" checked={comp.sel.includes(z.k)} onChange={() => comp.marcar(z.k)}/> compensar</label>}
-      {vista === 'hecho' ? <b>{z.h}%</b> : <>{z.h}% → <b>{z.p}%</b></>}{comp?.on && <b style={{ color: '#B7791F' }}> · {comp.pct(z.k)}%</b>}</div></div> })
-  return <div className="mc-carta c3">
-    <div className="mc-h"><span className="t">Reparto por zonas</span>
-      <div className="mc-seg" style={{ marginLeft: 'auto' }}><button className={vista === 'hecho' ? 'on' : ''} onClick={() => setVista('hecho')}>Lo que lleva entrenado</button><button className={vista === 'plan' ? 'on' : ''} onClick={() => setVista('plan')}>Lo que se le pide ahora</button></div></div>
-    {/* Con su nombre: solo con el dibujo no se sabía qué eran. */}
-    <div style={{ display: 'flex', gap: 8, margin: '-2px 0 6px' }}>
-      <button className="mc-alc-btn" title="Lo que más ha trabajado: zonas, ejercicios, métodos y ejecución (3 meses)" onClick={onRank}><IcoRank /> Lo más entrenado</button>
-      <button className={'mc-alc-btn' + (comp?.on ? ' on' : '')} title="Ver aquí mismo cómo quedaría si se compensa lo menos trabajado" onClick={comp?.alternar}><IcoComp /> Compensar</button>
-      {comp?.on && <button className="btn btn-p btn-sm" onClick={comp.llevar}>Llevarlo a los ajustes</button>}
-      <span style={{ flex: 1 }} />
-      <button className="btn btn-p btn-sm" title="Qué entrena, cómo y en cuántas sesiones" onClick={onAjustes}>⚙ Ajustes de la sesión{resumenAj ? <small style={{ fontWeight: 400, opacity: .85 }}> · {resumenAj}</small> : null}</button></div>
-    {/* QUÉ ENSEÑA EL MUÑECO (plegado): una ejecución, y una o varias intensidades. */}
-    {vista === 'hecho' && cfg && <div className="mc-ver" ref={refVer as any}>
-      <button className={'tit' + (verAb ? ' ab' : '')} onClick={() => setVerAb(v => !v)}>Ver: <b>{textoVer}</b> {verAb ? '▴' : '▾'}</button>
-      {(filtro.int.length > 0 || filtro.eje.length > 0) && <><b style={{ color: 'var(--n)', fontSize: 12 }}>{pctFiltro ?? 0}% de todo su trabajo</b><button onClick={() => setFiltro({ int: [], eje: [] })}>Ver todo</button></>}
-      {verAb && <div className="pan">
-        <div className="fila"><span>Ejecución</span>{EJES_VER.map(id => { const E = cfg.ejecuciones.find((e: any) => e.id === id); if (!E) return null; const on = filtro.eje[0] === id
-          return <button key={id} className={on ? 'on' : ''} onClick={() => setFiltro({ ...filtro, eje: on ? [] : [id] })}>{E.nombre}</button> })}</div>
-        <div className="fila"><span>Intensidad <small>(varias)</small></span>{cfg.intensidades.filter((i: any) => i.id !== 'lib').map((I: any) => { const on = filtro.int.includes(I.id)
-          return <button key={I.id} className={on ? 'on' : ''} style={on ? { background: I.color, borderColor: I.color } : undefined}
-            onClick={() => setFiltro({ ...filtro, int: on ? filtro.int.filter((x: string) => x !== I.id) : [...filtro.int, I.id] })}>{I.nombre}</button> })}</div>
-      </div>}
-    </div>}
-    <div className="mc-comp">
-      <div className="lado">{col('sup')}</div>
-      <div ref={caja} className="cuerpo" />
-      <div className="lado">{col('inf')}</div>
-    </div>
-    <div className="mc-ley"><span><i style={{ background: '#B8BAB5' }} />lo que lleva entrenado (3 meses)</span>{vista === 'plan' && <span><i style={{ background: 'var(--g)' }} />lo que se le pide ahora</span>}{comp?.on && <span><i style={{ background: '#E8A33D' }} />si compensamos</span>}</div>
-  </div>
-}
+  const colZ = (t: string) => zs.filter(z => z.t === t).map(z => <div key={z.k} className="mc-call">
+    <div className="cn"><b>{z.n}</b>{comp?.on && <label className="mc-compchk"><input type="checkbox" checked={comp.sel.includes(z.k)} onChange={() => comp.marcar(z.k)}/> compensar</label>}</div>
+    {lin.hecho && <div className="cb"><i style={{ width: Math.min(100, z.h * 3.2) + '%', background: COL_H }} /></div>}
+    {lin.pide && <div className="cb"><i style={{ width: Math.min(100, z.p * 3.2) + '%', background: COL_P }} /></div>}
+    {comp?.on && <div className="cb"><i style={{ width: Math.min(100, comp.pct(z.k) * 3.2) + '%', background: COL_C }} /></div>}
+    {nums(z.h, z.p, comp?.on ? comp.pct(z.k) : null)}</div>)
 
-function Ranking({ mapa, cfg, regs, ejs, hechoM, hechoP, comp, onComp, minSes }: any) {
-  /* LO MÁS ENTRENADO Y COMPENSAR (Manu, 31 dic): en cada lista salen TODOS sus elementos (menos
-     en ejercicios, que son los 5 más hechos). Debajo de cada barra gris, la naranja de cómo
-     quedaría al compensar: se arrastra y las demás de la lista se ajustan para sumar el 100 %. */
-  const todos = (o: Record<string, number>, ids: string[], nom: (k: string) => string, pre: string) => {
-    const t = Object.values(o).reduce((n: number, v: any) => n + v, 0) || 1
-    return ids.map(k => ({ k: pre + k, n: nom(k), pct: (o[k] || 0) / t * 100, seg: o[k] || 0 })).sort((a, b) => b.pct - a.pct)
-  }
-  const veces: Record<string, number> = {}
-  const vistos = new Set<string>()
-  regs.forEach((r: any) => { const k = r.ejercicio_id + r.fecha; if (!r.ejercicio_id || vistos.has(k)) return; vistos.add(k); veces[r.ejercicio_id] = (veces[r.ejercicio_id] || 0) + 1 })
-  const ejeF: Record<string, number> = {}, ejeE: Record<string, number> = {}
-  Object.entries(mapa.porEje as Record<string, number>).forEach(([k, v]) => { const e = cfg.ejecuciones.find((x: any) => x.id === k); (e?.grupo === 'estiramiento' ? ejeE : ejeF)[k] = v })
-  const nomE = (k: string) => cfg.ejecuciones.find((e: any) => e.id === k)?.nombre || k
-  const topEj = Object.entries(veces).sort((a, b) => b[1] - a[1]).slice(0, 5), tv = topEj.reduce((n, [, v]) => n + v, 0) || 1
-  const R: { t: string, s: string, n?: boolean, f: { k: string, n: string, pct: number, seg: number, veces?: number }[] }[] = [
-    { t: 'Métodos', s: '% del tiempo', f: todos(mapa.porInt, cfg.intensidades.filter((i: any) => i.id !== 'lib').map((i: any) => i.id), k => cfg.intensidades.find((i: any) => i.id === k)?.nombre || k, 'int:') },
-    { t: 'Ejecución', s: '% del tiempo', f: todos(ejeF, cfg.ejecuciones.filter((e: any) => e.grupo !== 'estiramiento').map((e: any) => e.id), nomE, 'eje:') },
-    { t: 'Estiramiento', s: '% del tiempo', f: todos(ejeE, cfg.ejecuciones.filter((e: any) => e.grupo === 'estiramiento').map((e: any) => e.id), nomE, 'eje:') },
-    { t: 'Movimientos', s: '% del tiempo', f: todos(hechoM, Object.keys(hechoM), k => k, 'tag:') },
-    { t: 'Planos', s: '% del tiempo', f: todos(hechoP, Object.keys(hechoP), k => k, 'tag:') },
-    { t: 'Ejercicios', s: 'los 5 más hechos', n: true, f: topEj.map(([k, v]) => ({ k: 'ej:' + k, n: ejs[k]?.nombre || '¿?', pct: v / tv * 100, seg: 0, veces: v })) },
-  ]
-  return <div className="mc-ranks">
-    {R.map(r => <ListaComp key={r.t} r={r} comp={comp} onComp={onComp} minSes={minSes} />)}
-    <div className="rk"><h4>Lateralidad<span>pendiente</span></h4><div className="mc-nota">Hace falta marcar en cada ejercicio si es bilateral, unilateral o alterno.</div></div>
-  </div>
-}
-
-function ListaComp({ r, comp, onComp, minSes }: any) {
-  const f = r.f as { k: string, n: string, pct: number, seg: number, veces?: number }[]
-  const puesto = f.some(x => comp?.[x.k])
-  const [abierto, setAbierto] = useState(puesto)
+  // ---- LISTAS (métodos, ejecución…) ----
+  const L = hoja > 0 ? hojas[hoja - 1] : null
+  const f: { k: string, n: string, h: number, p: number }[] = L?.f || []
+  const puesto = f.some(x => compL?.[x.k])
   const [borr, setBorr] = useState<Record<string, number> | null>(null)
-  const meta = (x: any) => borr ? borr[x.k] : puesto ? (comp?.[x.k]?.t ?? 0) : x.pct
-  const esc = 100 / Math.max(35, ...f.map(x => x.pct))
-  const guardar = (v: Record<string, number>) => onComp?.(Object.fromEntries(f.map(x => [x.k, { h: x.pct, t: Math.round((v[x.k] ?? 0) * 10) / 10 }])))
-  // Una sube o baja; las demás se reparten lo que queda en proporción a lo que tenían.
+  const meta = (x: any) => borr ? borr[x.k] ?? 0 : puesto ? (compL?.[x.k]?.t ?? 0) : x.h
+  const esc = 100 / Math.max(35, ...f.map(x => Math.max(x.h, x.p)))
+  const guardar = (v: Record<string, number>) => onCompL?.(Object.fromEntries(f.map(x => [x.k, { h: x.h, t: Math.round((v[x.k] ?? 0) * 10) / 10 }])))
   const mover = (k: string, v: number) => {
     const base = Object.fromEntries(f.map(x => [x.k, meta(x)])) as Record<string, number>
     v = Math.max(0, Math.min(100, v))
@@ -1010,26 +971,60 @@ function ListaComp({ r, comp, onComp, minSes }: any) {
     el.onpointermove = ev => { cur = mover(k, (ev.clientX - rc.left) / rc.width * 100 / esc); setBorr(cur) }
     el.onpointerup = () => { el.onpointermove = null; setBorr(null); guardar(cur) }
   }
-  const igualar = () => { const n = f.length; guardar(Object.fromEntries(f.map(x => [x.k, 100 / n]))); setAbierto(true) }
-  const verComp = abierto || puesto
-  return <div className="rk">
-    <h4>{r.t}<span>{r.s}</span>
-      {onComp && f.length > 1 && <span className="mc-rkb">
-        <button className={verComp ? 'on' : ''} onClick={() => { if (verComp && puesto) onComp(Object.fromEntries(f.map(x => [x.k, null]))); setAbierto(!verComp) }}>{verComp ? 'Quitar' : 'Compensar'}</button>
-        <button onClick={igualar}>Igualar</button></span>}</h4>
-    {f.length ? f.map(x => { const m = meta(x)
-      return <div key={x.k} className={'mc-rkf2' + (x.pct === 0 && !(verComp && m > 0) ? ' cero' : '')}>
-        <div className="nm">{x.n}</div>
-        <div className="v"><b>{r.n ? x.veces + '×' : Math.round(x.pct) + '%'}</b>{!r.n && minTxt(x.seg / 60)}</div>
-        <div className="br"><i style={{ width: Math.min(100, x.pct * esc) + '%' }} /></div>
-        {verComp && <>
-          <div className="v co">→ <b>{Math.round(m)}%</b>{!r.n && <> · {segTxt(minSes * m / 100)}/ses.</>}</div>
-          <div className="br co" onPointerDown={onComp ? arrastrar(x.k) : undefined} title="Arrastra para cambiarlo"><i style={{ width: Math.min(100, m * esc) + '%' }} /></div>
-        </>}
-      </div> })
-      : <div className="mc-nota">Sin datos en 3 meses.</div>}
+  const filaL = (x: any) => { const m = meta(x)
+    return <div key={x.k} className={'mc-call' + (x.h === 0 && x.p === 0 && !(comp?.on && m > 0) ? ' cero' : '')}>
+      <div className="cn"><b>{x.n}</b></div>
+      {lin.hecho && <div className="cb"><i style={{ width: Math.min(100, x.h * esc) + '%', background: COL_H }} /></div>}
+      {lin.pide && <div className="cb"><i style={{ width: Math.min(100, x.p * esc) + '%', background: COL_P }} /></div>}
+      {comp?.on && <div className="cb co" title="Arrastra para cambiarlo" onPointerDown={onCompL ? arrastrar(x.k) : undefined}><i style={{ width: Math.min(100, m * esc) + '%', background: COL_C }} /></div>}
+      {nums(x.h, x.p, comp?.on ? m : null)}
+      {comp?.on && <div className="cv" style={{ color: '#B7791F' }}>{segTxt(minSes * m / 100)} por sesión</div>}
+    </div> }
+  const mitad = Math.ceil(f.length / 2)
+
+  const LINEAS = [
+    { k: 'hecho', ic: 'stats', t: 'Lo más entrenado', c: COL_H, on: lin.hecho, fn: () => setLin(l => ({ ...l, hecho: !l.hecho })) },
+    { k: 'pide', ic: 'objetivo', t: 'Lo que se le pide ahora', c: COL_P, on: lin.pide, fn: () => setLin(l => ({ ...l, pide: !l.pide })) },
+    { k: 'comp', ic: 'cambio', t: 'Compensar', c: COL_C, on: !!comp?.on, fn: () => comp?.alternar() },
+  ] as const
+  return <div className="mc-carta c3">
+    <div className="mc-h"><span className="t">Reparto por zonas</span>
+      <span style={{ flex: 1 }} />
+      <button className="btn btn-p btn-sm" title="Qué entrena, cómo y en cuántas sesiones" onClick={onAjustes}>⚙ Ajustes de la sesión{resumenAj ? <small style={{ fontWeight: 400, opacity: .85 }}> · {resumenAj}</small> : null}</button></div>
+    <div className="mc-lin">
+      {LINEAS.map(b => <button key={b.k} className={'mc-linb' + (b.on ? ' on' : '')} style={{ ['--c' as any]: b.c }} onClick={b.fn}>
+        <span className="ic"><Ic name={b.ic} size={22}/></span><small>{b.t}</small></button>)}
+    </div>
+    <div className="mc-hojas">
+      <button type="button" className="btn-vista" onClick={() => { setHoja((hoja + 1) % HOJAS.length); setBorr(null) }} title="Pasar de hoja">
+        {HOJAS[hoja]}<span style={{ display: 'inline-flex', gap: 2, marginLeft: 2 }}>{HOJAS.map((_, k) => <i key={k} style={{ width: 4, height: 4, borderRadius: '50%', background: 'currentColor', opacity: k === hoja ? 1 : .3 }}/>)}</span></button>
+      {comp?.on && hoja === 0 && <button className="btn btn-p btn-sm" onClick={comp.llevar}>Llevarlo a los ajustes</button>}
+      {comp?.on && hoja > 0 && f.length > 1 && <>
+        <button className="btn btn-s btn-sm" onClick={() => guardar(Object.fromEntries(f.map(x => [x.k, 100 / f.length])))}>Igualar</button>
+        {puesto && <button className="btn btn-s btn-sm" onClick={() => onCompL?.(Object.fromEntries(f.map(x => [x.k, null])))}>Quitar</button>}</>}
+      {/* QUÉ ENSEÑA EL MUÑECO (plegado): una ejecución, y una o varias intensidades. */}
+      {vista === 'hecho' && cfg && <div className="mc-ver" ref={refVer as any} style={{ marginLeft: 'auto' }}>
+        <button className={'tit' + (verAb ? ' ab' : '')} onClick={() => setVerAb(v => !v)}>Ver: <b>{textoVer}</b> {verAb ? '▴' : '▾'}</button>
+        {(filtro.int.length > 0 || filtro.eje.length > 0) && <><b style={{ color: 'var(--n)', fontSize: 12 }}>{pctFiltro ?? 0}% de todo su trabajo</b><button onClick={() => setFiltro({ int: [], eje: [] })}>Ver todo</button></>}
+        {verAb && <div className="pan">
+          <div className="fila"><span>Ejecución</span>{EJES_VER.map(id => { const E = cfg.ejecuciones.find((e: any) => e.id === id); if (!E) return null; const on = filtro.eje[0] === id
+            return <button key={id} className={on ? 'on' : ''} onClick={() => setFiltro({ ...filtro, eje: on ? [] : [id] })}>{E.nombre}</button> })}</div>
+          <div className="fila"><span>Intensidad <small>(varias)</small></span>{cfg.intensidades.filter((i: any) => i.id !== 'lib').map((I: any) => { const on = filtro.int.includes(I.id)
+            return <button key={I.id} className={on ? 'on' : ''} style={on ? { background: I.color, borderColor: I.color } : undefined}
+              onClick={() => setFiltro({ ...filtro, int: on ? filtro.int.filter((x: string) => x !== I.id) : [...filtro.int, I.id] })}>{I.nombre}</button> })}</div>
+        </div>}
+      </div>}
+    </div>
+    <div className="mc-comp">
+      <div className="lado">{hoja === 0 ? colZ('sup') : f.slice(0, mitad).map(filaL)}</div>
+      <div ref={caja} className="cuerpo" />
+      <div className="lado">{hoja === 0 ? colZ('inf') : f.slice(mitad).map(filaL)}</div>
+    </div>
+    <div className="mc-ley">{lin.hecho && <span><i style={{ background: COL_H }} />lo más entrenado (3 meses)</span>}{lin.pide && <span><i style={{ background: COL_P }} />lo que se le pide ahora</span>}{comp?.on && <span><i style={{ background: COL_C }} />si compensamos</span>}</div>
   </div>
 }
+
+
 
 function VeloComp({ plan, dias, minSes, hechoZ, hechoM, objSuyos, nombreFase, onAplicar }: any) {
   const act = plan.faseAct

@@ -178,4 +178,8 @@ export const CSS_MESA =
 .mc-rkf2 .nm{font-size:13px}.mc-rkf2 .v{text-align:right;font-size:11.5px;color:var(--gr);white-space:nowrap}.mc-rkf2 .v b{color:var(--n);font-size:12.5px;margin-right:4px}
 .mc-rkf2 .br{grid-column:1/-1;height:6px;border-radius:6px;background:var(--bl);overflow:hidden}.mc-rkf2 .br i{display:block;height:100%;border-radius:4px;background:#B8BAB5}
 .mc-rkf2 .br.co{grid-column:1;grid-row:3;height:10px;cursor:ew-resize;touch-action:none}.mc-rkf2 .br.co i{background:#E8A33D}.mc-rkf2 .v.co{grid-column:2;grid-row:3;color:#B7791F}.mc-rkf2 .v.co b{color:#B7791F}
+.mc-lin{display:flex;gap:10px;margin:2px 0 8px}.mc-linb{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 6px;border:1px solid var(--bd);border-radius:12px;background:#fff;color:var(--grl);cursor:pointer;font-family:inherit}
+.mc-linb .ic{color:var(--c);opacity:.55;line-height:0}.mc-linb small{font-size:11px}.mc-linb.on{border-color:var(--c);box-shadow:inset 0 -3px 0 var(--c);color:var(--n)}.mc-linb.on .ic{opacity:1}
+.mc-hojas{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px}.mc-call.cero{opacity:.45}.mc-call .cb.co{height:9px;cursor:ew-resize;touch-action:none}
+.mc-comp .lado{min-height:0;overflow:auto}
 `
