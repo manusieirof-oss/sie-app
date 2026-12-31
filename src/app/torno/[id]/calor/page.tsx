@@ -891,7 +891,7 @@ const EJES_VER = ['conc', 'exc', 'excl', 'iso', 'expl', 'plio']
    su barra en cada fila. Debajo, los puntitos pasan de hoja: zonas, métodos, ejecución,
    estiramiento, movimientos y planos. Compensar vale en todas: en zonas, como antes (marcar y
    llevar a los ajustes); en las listas, la barra naranja se arrastra y las demás se reparten. */
-const COL_H = '#9EA09B', COL_P = 'var(--g)', COL_C = '#E8A33D'
+const COL_H = '#7E6FB4', COL_P = 'var(--g)', COL_C = '#E8A33D'
 function Comparativa({ mesa, hechoZpct, planZona, mapaHecho, onAjustes, resumenAj, cfg, filtro, setFiltro, pctFiltro, comp, hojas, compL, onCompL, minSes }: any) {
   const [verAb, setVerAb] = useState(false)
   const refVer = useFuera(verAb, () => setVerAb(false))
@@ -936,7 +936,7 @@ function Comparativa({ mesa, hechoZpct, planZona, mapaHecho, onAjustes, resumenA
 
   // Los números de cada fila, cada uno del color de su línea.
   const nums = (h: number, p: number, c: number | null) => <div className="cv">
-    {lin.hecho && <b style={{ color: '#6E716C' }}>{Math.round(h)}%</b>}
+    {lin.hecho && <b style={{ color: '#6A5AA6' }}>{Math.round(h)}%</b>}
     {lin.pide && <b style={{ color: 'var(--gd)' }}>{Math.round(p)}%</b>}
     {c != null && <b style={{ color: '#B7791F' }}>{Math.round(c)}%</b>}</div>
 
@@ -954,7 +954,12 @@ function Comparativa({ mesa, hechoZpct, planZona, mapaHecho, onAjustes, resumenA
   const f: { k: string, n: string, h: number, p: number }[] = L?.f || []
   const puesto = f.some(x => compL?.[x.k])
   const [borr, setBorr] = useState<Record<string, number> | null>(null)
-  const meta = (x: any) => borr ? borr[x.k] ?? 0 : puesto ? (compL?.[x.k]?.t ?? 0) : x.h
+  /* LA PROPUESTA DE COMPENSAR (Manu, 31 dic): lo justo para que, sumado a lo que ya lleva,
+     todo quede igual: lo que más ha hecho baja (hasta 0) y lo que menos, sube. Se ajusta arrastrando. */
+  const propuesta = (() => { const n = f.length || 1, o: Record<string, number> = {}
+    f.forEach(x => { o[x.k] = Math.max(0, 200 / n - x.h) }); const t = Object.values(o).reduce((a, b) => a + b, 0) || 1
+    Object.keys(o).forEach(k => { o[k] = o[k] / t * 100 }); return o })()
+  const meta = (x: any) => borr ? borr[x.k] ?? 0 : puesto ? (compL?.[x.k]?.t ?? 0) : propuesta[x.k] ?? 0
   const esc = 100 / Math.max(35, ...f.map(x => Math.max(x.h, x.p)))
   const guardar = (v: Record<string, number>) => onCompL?.(Object.fromEntries(f.map(x => [x.k, { h: x.h, t: Math.round((v[x.k] ?? 0) * 10) / 10 }])))
   const mover = (k: string, v: number) => {
@@ -996,12 +1001,7 @@ function Comparativa({ mesa, hechoZpct, planZona, mapaHecho, onAjustes, resumenA
         <span className="ic"><Ic name={b.ic} size={22}/></span><small>{b.t}</small></button>)}
     </div>
     <div className="mc-hojas">
-      <button type="button" className="btn-vista" onClick={() => { setHoja((hoja + 1) % HOJAS.length); setBorr(null) }} title="Pasar de hoja">
-        {HOJAS[hoja]}<span style={{ display: 'inline-flex', gap: 2, marginLeft: 2 }}>{HOJAS.map((_, k) => <i key={k} style={{ width: 4, height: 4, borderRadius: '50%', background: 'currentColor', opacity: k === hoja ? 1 : .3 }}/>)}</span></button>
       {comp?.on && hoja === 0 && <button className="btn btn-p btn-sm" onClick={comp.llevar}>Llevarlo a los ajustes</button>}
-      {comp?.on && hoja > 0 && f.length > 1 && <>
-        <button className="btn btn-s btn-sm" onClick={() => guardar(Object.fromEntries(f.map(x => [x.k, 100 / f.length])))}>Igualar</button>
-        {puesto && <button className="btn btn-s btn-sm" onClick={() => onCompL?.(Object.fromEntries(f.map(x => [x.k, null])))}>Quitar</button>}</>}
       {/* QUÉ ENSEÑA EL MUÑECO (plegado): una ejecución, y una o varias intensidades. */}
       {vista === 'hecho' && cfg && <div className="mc-ver" ref={refVer as any} style={{ marginLeft: 'auto' }}>
         <button className={'tit' + (verAb ? ' ab' : '')} onClick={() => setVerAb(v => !v)}>Ver: <b>{textoVer}</b> {verAb ? '▴' : '▾'}</button>
@@ -1017,7 +1017,8 @@ function Comparativa({ mesa, hechoZpct, planZona, mapaHecho, onAjustes, resumenA
     </div>
     <div className="mc-comp">
       <div className="lado">{hoja === 0 ? colZ('sup') : f.slice(0, mitad).map(filaL)}</div>
-      <div ref={caja} className="cuerpo" />
+      <div className="mc-centro"><button type="button" className="mc-hojab" onClick={() => { setHoja((hoja + 1) % HOJAS.length); setBorr(null) }} title="Pasar de hoja">
+        {HOJAS[hoja]}<span style={{ display: 'inline-flex', gap: 2, marginLeft: 2 }}>{HOJAS.map((_, k) => <i key={k} style={{ width: 4, height: 4, borderRadius: '50%', background: 'currentColor', opacity: k === hoja ? 1 : .3 }}/>)}</span></button><div ref={caja} className="cuerpo" /></div>
       <div className="lado">{hoja === 0 ? colZ('inf') : f.slice(mitad).map(filaL)}</div>
     </div>
     <div className="mc-ley">{lin.hecho && <span><i style={{ background: COL_H }} />lo más entrenado (3 meses)</span>}{lin.pide && <span><i style={{ background: COL_P }} />lo que se le pide ahora</span>}{comp?.on && <span><i style={{ background: COL_C }} />si compensamos</span>}</div>

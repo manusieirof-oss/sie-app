@@ -25,7 +25,7 @@ export const CSS_MESA =
 .mc-compchk{display:inline-flex;align-items:center;gap:3px;margin-right:8px;font-size:10.5px;color:#B7791F;cursor:pointer}
 .mc-ver{position:relative;display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 6px;font-size:11.5px;color:var(--grl)}
 .mc-ver .tit b{color:var(--n);font-weight:600}
-.mc-ver .pan{position:absolute;top:28px;left:0;z-index:5;background:#fff;border:1px solid var(--bd);border-radius:12px;box-shadow:0 10px 26px rgba(38,40,37,.14);padding:10px 12px;display:flex;flex-direction:column;gap:8px;max-width:560px}
+.mc-ver .pan{position:absolute;top:28px;right:0;max-height:340px;overflow:auto;z-index:5;background:#fff;border:1px solid var(--bd);border-radius:12px;box-shadow:0 10px 26px rgba(38,40,37,.14);padding:10px 12px;display:flex;flex-direction:column;gap:8px;max-width:560px}
 .mc-ver .fila{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
 .mc-ver .fila>span{width:100%;font-size:10.5px;text-transform:uppercase;letter-spacing:.05em;color:var(--grl)}
 .mc-ver button{font-family:inherit;font-size:11px;padding:2px 9px;border-radius:99px;border:1px solid var(--bd);background:#fff;color:var(--gr);cursor:pointer}
@@ -182,4 +182,5 @@ export const CSS_MESA =
 .mc-linb .ic{color:var(--c);opacity:.55;line-height:0}.mc-linb small{font-size:11px}.mc-linb.on{border-color:var(--c);box-shadow:inset 0 -3px 0 var(--c);color:var(--n)}.mc-linb.on .ic{opacity:1}
 .mc-hojas{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px}.mc-call.cero{opacity:.45}.mc-call .cb.co{height:9px;cursor:ew-resize;touch-action:none}
 .mc-comp .lado{min-height:0;overflow:auto}
+.mc-centro{display:flex;flex-direction:column;align-items:center;min-height:0}.mc-centro .cuerpo{flex:1;width:100%}.mc-hojab{font-family:inherit;font-size:13px;font-weight:600;border:none;background:none;color:var(--n);cursor:pointer;display:inline-flex;align-items:center;gap:7px;padding:2px 4px;white-space:nowrap}
 `
