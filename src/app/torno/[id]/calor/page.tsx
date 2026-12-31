@@ -918,19 +918,17 @@ function Comparativa({ mesa, hechoZpct, planZona, mapaHecho, onRank, onAjustes, 
   }, [vista, listo, mapaHecho, mesa]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const zs = ZPLAN.map(z => ({ ...z, h: hechoZpct[z.k] || 0, p: planZona(z.k) }))
-  const mas = [...zs].sort((a, b) => b.h - a.h)[0], menos = [...zs].sort((a, b) => a.h - b.h)[0]
-  const aviso = (z: any): [string, string] | null => z.k === mas?.k && z.h > 0 ? ['▲ lo más trabajado', '#E4572E'] : z.k === menos?.k ? ['▼ casi sin tocar', '#C9A227']
-    : z.p - z.h >= 20 ? ['↑ sube mucho', 'var(--gd)'] : z.p && z.h - z.p >= 20 ? ['↓ baja mucho', 'var(--gr)'] : null
-  const col = (t: string) => zs.filter(z => z.t === t).map(z => { const a = aviso(z); return <div key={z.k} className="mc-call">
-    <div className="cn"><b>{z.n}</b>{a && <span style={{ color: a[1] }}>{a[0]}</span>}</div>
-    {/* UNA BARRA CADA VEZ (Manu, 31 dic): la de lo marcado arriba, como en Compensar. */}
-    {vista === 'hecho' ? <div className="cb"><i style={{ width: Math.min(100, z.h * 3.2) + '%', background: '#B8BAB5' }} /></div>
-      : <div className="cb"><i style={{ width: Math.min(100, z.p * 3.2) + '%', background: 'var(--g)' }} /></div>}
+  // Sin avisos (lo más trabajado, sube mucho…): liaban más que ayudaban (Manu, 31 dic).
+  const col = (t: string) => zs.filter(z => z.t === t).map(z => { return <div key={z.k} className="mc-call">
+    <div className="cn"><b>{z.n}</b></div>
+    {/* Siempre lo que lleva; con «Lo que se le pide ahora», además su barra debajo para comparar. */}
+    <div className="cb"><i style={{ width: Math.min(100, z.h * 3.2) + '%', background: '#B8BAB5' }} /></div>
+    {vista === 'plan' && <div className="cb"><i style={{ width: Math.min(100, z.p * 3.2) + '%', background: 'var(--g)' }} /></div>}
     {comp?.on && <div className="cb"><i style={{ width: Math.min(100, comp.pct(z.k) * 3.2) + '%', background: '#E8A33D' }} /></div>}
     <div className="cv">{comp?.on && <label className="mc-compchk"><input type="checkbox" checked={comp.sel.includes(z.k)} onChange={() => comp.marcar(z.k)}/> compensar</label>}
-      <b>{vista === 'hecho' ? z.h : z.p}%</b>{comp?.on && <b style={{ color: '#B7791F' }}> · {comp.pct(z.k)}%</b>}</div></div> })
+      {vista === 'hecho' ? <b>{z.h}%</b> : <>{z.h}% → <b>{z.p}%</b></>}{comp?.on && <b style={{ color: '#B7791F' }}> · {comp.pct(z.k)}%</b>}</div></div> })
   return <div className="mc-carta c3">
-    <div className="mc-h"><span className="t">Lo que lleva entrenado y lo que se le pide</span>
+    <div className="mc-h"><span className="t">Reparto por zonas</span>
       <div className="mc-seg" style={{ marginLeft: 'auto' }}><button className={vista === 'hecho' ? 'on' : ''} onClick={() => setVista('hecho')}>Lo que lleva entrenado</button><button className={vista === 'plan' ? 'on' : ''} onClick={() => setVista('plan')}>Lo que se le pide ahora</button></div></div>
     {/* Con su nombre: solo con el dibujo no se sabía qué eran. */}
     <div style={{ display: 'flex', gap: 8, margin: '-2px 0 6px' }}>
@@ -956,7 +954,7 @@ function Comparativa({ mesa, hechoZpct, planZona, mapaHecho, onRank, onAjustes, 
       <div ref={caja} className="cuerpo" />
       <div className="lado">{col('inf')}</div>
     </div>
-    <div className="mc-ley">{vista === 'hecho' ? <span><i style={{ background: '#B8BAB5' }} />lo que lleva entrenado (3 meses)</span> : <span><i style={{ background: 'var(--g)' }} />lo que se le pide ahora</span>}{comp?.on && <span><i style={{ background: '#E8A33D' }} />si compensamos</span>}</div>
+    <div className="mc-ley"><span><i style={{ background: '#B8BAB5' }} />lo que lleva entrenado (3 meses)</span>{vista === 'plan' && <span><i style={{ background: 'var(--g)' }} />lo que se le pide ahora</span>}{comp?.on && <span><i style={{ background: '#E8A33D' }} />si compensamos</span>}</div>
   </div>
 }
 
