@@ -79,7 +79,10 @@ export interface ConfigSes { E: Record<string, ParteEst[]>, MIX: Record<string, 
   /** Cuánto igual a lo que ya hacía: 0 totalmente nuevas … 100; sin poner, sin preferencia. */
   igual?: number | null
   /** DIFICULTAD de la sesión: tope de estrellas (esfuerzo y control). baja ≤2, media ≤3, alta sin tope. */
-  dif?: 'baja' | 'media' | 'alta' }
+  dif?: 'baja' | 'media' | 'alta'
+  /** COMPENSAR (desde «Lo más entrenado»): menos (-1) o más (1) de algo. Claves 'ej:<id>',
+      'int:<id>', 'eje:<id>' o 'tag:<nombre>' (movimientos y planos). */
+  comp?: Record<string, number> }
 export const configVacia = (ord?: { inicio: string[], centro: string[], final: string[] } | null): ConfigSes => ({ E: { todas: EST_DEFECTO(ord) }, MIX: {} })
 
 // ---------------------------------------------------------------------------
@@ -316,11 +319,21 @@ export function montarSesion(o: {
   gusta?: Gusta | null
   /** SUS PATOLOGÍAS (nombres): un ejercicio clínico de una patología solo sale si la tiene. */
   patologiasPac?: string[]
+  /** COMPENSAR: menos o más de un ejercicio, método, ejecución, movimiento o plano (ConfigSes.comp). */
+  comp?: Record<string, number>
   /** Para revisar: si viene, se apunta cuántos quedan tras cada filtro en cada elección. */
   debug?: any[]
 }): ParteMontada[] {
   const { m, si, partes, cat, cfg, minSes, mix, elegido, ov, semilla, yaUsados, veces, novedad, ultima, previos, pctIgual } = o
   const etiquetasLib = o.etiquetasLib || []
+  /* COMPENSAR (Manu, 31 dic): lo marcado «menos» en un ejercicio no se propone; lo demás
+     sube o baja la puntuación de los que lo tienen. */
+  const compS = o.comp || {}, hayComp = Object.keys(compS).length > 0
+  const nomEtC: Record<string, string> = hayComp ? Object.fromEntries(etiquetasLib.map((e: any) => [e.id, e.nombre])) : {}
+  const compNota = (c: EjCat) => !hayComp ? 0 : (compS['ej:' + c.id] || 0) * 1500
+    + c.int.reduce((s, i) => s + (compS['int:' + i] || 0) * 500, 0) + c.eje.reduce((s, e) => s + (compS['eje:' + e] || 0) * 400, 0)
+    + Array.from(new Set([...c.movs, ...c.etiquetas.map(i => nomEtC[i]).filter(Boolean)])).reduce((s, n) => s + (compS['tag:' + n] || 0) * 400, 0)
+  const compFuera = (c: EjCat) => compS['ej:' + c.id] === -1
   /* LA FASE DEL CICLO MANDA. Lo de «No hacer» no se propone (como lo que hay que evitar) y
      lo de «Más» pasa por delante: cuantas más cosas de «Más» cubre, más arriba. */
   const reglasNo = o.reglas?.no || [], reglasMas = o.reglas?.mas || []
@@ -443,6 +456,7 @@ export function montarSesion(o: {
       + (rol === 'centro' ? techoDe(c.int) * 60 : 0) + cuantosMas(c) * 300 + cuantosCuerpo(c) * 900
       + (activar ? c.zonas.filter(z => activar.has(z)).length * 400 : 0)
       + cuantosGusta(c) * 250
+      + compNota(c)
       // INTENSIDAD QUE LE GUSTA: intensa empuja a los de más esfuerzo; suave, a los de menos.
       + (intG === 'intensa' ? esfDe(c) * 60 : intG === 'suave' ? (6 - esfDe(c)) * 60 : 0)
       // CALENTAMIENTO QUE PREPARA LO QUE VIENE: mismos patrones de movimiento que la principal
@@ -464,7 +478,7 @@ export function montarSesion(o: {
          quitaba al final: si el filtro de turno (la zona que falta, lo que le gusta, lo
          conocido) dejaba solo ejercicios ya puestos, no quedaba nada y la parte se cerraba a
          medias con «no hay más ejercicios», habiendo muchos que encajaban. */
-      const l0 = cat.filter(c => !c.evitar && !prohibido(c) && !especificoNo(c) && dentroDif(c) && !usados.has(c.id) && !(lista || []).includes(c.id) && p.i.some(i => admite(c, i, cfg)))
+      const l0 = cat.filter(c => !c.evitar && !compFuera(c) && !prohibido(c) && !especificoNo(c) && dentroDif(c) && !usados.has(c.id) && !(lista || []).includes(c.id) && p.i.some(i => admite(c, i, cfg)))
       // Solo los que encajan en el sitio de la parte; si ninguno encaja, como antes.
       const enSitio = l0.filter(c => encaja(c, rol, p.i))
       const l1 = enSitio.length ? enSitio : l0

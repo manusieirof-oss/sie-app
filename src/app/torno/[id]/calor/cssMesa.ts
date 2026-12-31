@@ -1,5 +1,6 @@
 // Estilos de la mesa del cliente (prefijo mc- / cb-). Los usa también la página de Moldes.
-export const CSS_MESA = `
+export const CSS_MESA = 
+`
 .mc{background:#fff;border-radius:14px;overflow:hidden}
 .mc-cab{display:flex;align-items:center;gap:12px;padding:12px 18px;border-bottom:1px solid var(--bd)}
 .mc-panel{padding:14px 18px 40px;max-width:1400px;margin:0 auto}
@@ -170,4 +171,5 @@ export const CSS_MESA = `
 .mc-op b{font-size:16px;color:var(--n)}.mc-op span{font-size:12.5px;color:var(--gr);line-height:1.35}.mc-op:disabled{opacity:.4;cursor:default}
 .mc-op:not(:disabled):hover{border-color:var(--g)}
 @media(max-width:900px){.mc-mesa{grid-template-columns:1fr;grid-template-rows:none;height:auto}.mc-carta{min-height:420px;border-right:0!important}.mc-ranks,.mc-inicio,.mc-zcols{grid-template-columns:1fr}}
+.mc-rkf:has(.mc-rkc){grid-template-columns:20px 1fr 70px auto}.mc-rkc{display:flex;gap:4px;align-self:center}.mc-rkc button{font-size:11px;padding:2px 8px;border:1px solid var(--bd);border-radius:999px;background:#fff;color:var(--gr);cursor:pointer}.mc-rkc button.on{background:#E8A33D;border-color:#E8A33D;color:#fff}
 `

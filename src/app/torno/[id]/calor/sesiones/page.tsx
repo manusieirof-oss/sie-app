@@ -329,7 +329,7 @@ export default function SesionesCalorPage({ params }: { params: { id: string } }
     const args: any[] = []
     const res = Array.from({ length: mesa.nses }, (_, si) => {
       const ar = ({
-        m: mesa, si, partes: estDe(LETRA[si]), cat, cfg, minSes, mix: ses.MIX[LETRA[si]] || {}, elegido: elegido.current, ov, semilla,
+        m: mesa, si, partes: estDe(LETRA[si]), cat, cfg, minSes, mix: ses.MIX[LETRA[si]] || {}, elegido: elegido.current, ov, semilla, comp: ses.comp,
         yaUsados: puestos, veces, novedad: novFinal, ultima: ultimaVez, previos, pctIgual: igualFinal, etiquetasLib: ets, reglas: reglasM, gusta, familiasDistintas: (ses as any).famDist !== false,
         // A su nivel = hasta dónde llega (su techo), no la media: lo suave no la baja.
         nivelPersona: (ses as any).aSuNivel !== false && nivelPersona ? nivelPersona.techo : null,
