@@ -64,11 +64,12 @@ export function BilleteTren({ plan, yo, logo, centro, coords, salida, hechas }: 
     </div>
     <div className="ruta">
       <div className="ext"><small>ORIGEN</small><b>{a?.fecha_inicio ? corta(a.fecha_inicio) : 'Hoy'}</b></div>
-      <div className="via" aria-hidden>
-        {fases.length ? fases.map((f, k) => <i key={f.id} className={k < i ? 'ya' : k === i ? 'aqui' : ''} title={f.nombre}/>) : <><i className="aqui"/><i/><i/></>}
-      </div>
       <div className="ext d"><small>DESTINO</small><b>{meta?.n || 'Tu mejor versión'}</b></div>
     </div>
+    <div className="via" aria-hidden>
+        {fases.length ? fases.map((f, k) => <i key={f.id} className={k < i ? 'ya' : k === i ? 'aqui' : ''} title={f.nombre}/>) : <><i className="aqui"/><i/><i/></>}
+    </div>
+
     <div className="datos">
       {datos.map(([k, v]) => <div key={k}><small>{k}</small><b className={k === 'LÍNEA' ? 'lin' : undefined}>{v}</b></div>)}
     </div>
@@ -90,25 +91,25 @@ export function Mazo({ cartas, pasar = [] }: { cartas: React.ReactNode[], pasar?
   const ini = useRef<{ x: number, y: number, movio: boolean } | null>(null)
   const n = cartas.length
   if (!n) return null
-  const ir = (k: number) => setI(Math.max(0, Math.min(n - 1, k)))
+  // EN CÍRCULO, como un móvil de cuna (Manu, 31 dic): la que se pasa se va detrás, nunca desaparece.
+  const ir = (k: number) => setI(((k % n) + n) % n)
   return <div className="capp-mazo">
-    <div className="pila"
+    <div className="pila" data-sin-deslizar
       onPointerDown={e => { ini.current = { x: e.clientX, y: e.clientY, movio: false } }}
       onPointerMove={e => { const o = ini.current; if (!o) return; const d = e.clientX - o.x; if (Math.abs(d) > 8 && Math.abs(d) > Math.abs(e.clientY - o.y)) { o.movio = true; setDx(d) } }}
       onPointerUp={() => { const o = ini.current; ini.current = null; if (o?.movio) { if (dx < -50) ir(i + 1); else if (dx > 50) ir(i - 1) } setDx(0) }}
       onPointerCancel={() => { ini.current = null; setDx(0) }}
       // Si ha deslizado, que no cuente como toque en la carta.
       onClickCapture={e => { if (Math.abs(dx) > 8) { e.preventDefault(); e.stopPropagation() } }}>
-      {cartas.map((c, k) => { const d = k - i
-        const st: React.CSSProperties = d < 0 ? { transform: 'translateX(-130%) rotate(-10deg)', opacity: 0, pointerEvents: 'none', zIndex: 1 }
-          : d === 0 ? { transform: `translateX(${dx}px) rotate(${dx / 28}deg)`, zIndex: 20, transition: dx ? 'none' : undefined }
+      {cartas.map((c, k) => { const d = ((k - i) % n + n) % n
+        const st: React.CSSProperties = d === 0 ? { transform: `translateX(${dx}px) rotate(${dx / 28}deg)`, zIndex: 20, transition: dx ? 'none' : undefined }
           : { transform: `translate(${18 * d}px, ${-16 * d}px) rotate(${4 * d}deg) scale(${1 - 0.05 * d})`, opacity: d > 2 ? 0 : 1, zIndex: 20 - d, filter: 'brightness(.9)', cursor: 'pointer' }
         // La de detrás se ve asomar y se puede tocar para traerla delante.
         return <div key={k} className="carta" style={st} aria-hidden={d !== 0}
-          onClick={d > 0 ? (e => { e.preventDefault(); e.stopPropagation(); ir(k) }) : d === 0 && pasar[k] ? (() => ir(k + 1 < n ? k + 1 : 0)) : undefined}>
+          onClick={d > 0 ? (e => { e.preventDefault(); e.stopPropagation(); ir(k) }) : d === 0 && pasar[k] ? (() => ir(k + 1)) : undefined}>
           <div style={{ pointerEvents: d > 0 ? 'none' : undefined }}>{c}</div></div> })}
     </div>
     {n > 1 && <div className="puntos">{cartas.map((_, k) => <button key={k} type="button" className={k === i ? 'on' : ''} onClick={() => ir(k)} aria-label={`Ver ${k + 1} de ${n}`}/>)}
-      <small>{i === 0 ? 'Desliza para ver lo demás' : i === n - 1 ? 'Desliza para volver' : ''}</small></div>}
+      <small>Desliza o toca para girar</small></div>}
   </div>
 }

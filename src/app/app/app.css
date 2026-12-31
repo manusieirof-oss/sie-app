@@ -2017,11 +2017,11 @@ body .capp-sobre.t-clinica.n-diamante .cuerpo,body .capp-sobre.t-clinica.n-diama
 .capp-tren::after{content:'';position:absolute;inset:0;background:linear-gradient(115deg,transparent 30%,rgba(255,255,255,.4) 45%,transparent 60%);background-size:250% 100%;animation:capp-brillo 5s ease-in-out infinite;pointer-events:none}
 .capp-tren .cab{background:linear-gradient(90deg,#1F4A50,#2F6E75);color:#fff;padding:7px 12px;display:flex;justify-content:space-between;align-items:center;font-family:var(--f-titulo);font-weight:800;font-size:12px}
 .capp-tren .cab small{font-size:9px;letter-spacing:.14em;background:#C8102E;padding:2px 6px;border-radius:4px}
-.capp-tren .ruta{display:grid;grid-template-columns:auto 1fr auto;align-items:end;gap:8px;padding:9px 12px 4px}
+.capp-tren .ruta{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;padding:6px 12px 0}
 .capp-tren .ruta .ext small{display:block;font-size:8.5px;letter-spacing:.1em;color:#8b8577;font-weight:800}
 .capp-tren .ruta .ext b{font-family:var(--f-titulo);font-size:12px}
-.capp-tren .ruta .ext.d{text-align:right;max-width:52%}.capp-tren .ruta .ext.d b{font-size:14px;line-height:1.15;display:block;color:#1F4A50}
-.capp-tren .via{position:relative;display:flex;justify-content:space-between;align-items:center;height:14px;margin-bottom:3px}
+.capp-tren .ruta .ext.d{text-align:right;max-width:62%}.capp-tren .ruta .ext.d b{font-size:14px;line-height:1.15;display:block;color:#1F4A50}
+.capp-tren .via{position:relative;display:flex;justify-content:space-between;align-items:center;height:12px;margin:4px 12px 2px}
 .capp-tren .via::before{content:'';position:absolute;left:0;right:0;top:50%;border-top:2px dashed #C9C2B0}
 .capp-tren .via i{position:relative;width:7px;height:7px;border-radius:50%;background:#F7F3EA;border:2px solid #C9C2B0;z-index:1}
 .capp-tren .via i.ya{background:#2F6E75;border-color:#2F6E75}.capp-tren .via i.aqui{background:#C8102E;border-color:#C8102E;box-shadow:0 0 0 3px rgba(200,16,46,.18)}
