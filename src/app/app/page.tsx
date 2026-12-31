@@ -123,7 +123,7 @@ export default function InicioApp() {
           {/* EL MAZO (Manu, 31 dic): delante, su billete de tren (su viaje: objetivo, fase, próxima
               salida); detrás, la entrada de cine de lo siguiente. Se pasa deslizando con el dedo. */}
           <div className="capp-ini-mece capp-ini-mazo"><span className="hilo" aria-hidden/>
-          <Mazo cartas={[
+          <Mazo pasar={[true]} cartas={[
             <BilleteTren key="tren" plan={plan} yo={yo} logo={logoB || logo} centro={yo.centro || 'Tu centro'} coords={coords} hechas={citas?.hechas || 0}
               salida={prox ? { fecha: prox.fecha, hora: prox.hora } : casaSig ? { fecha: casaSig.fecha, hora: casaSig.hora } : (plan?.proxima || null)}/>,
             <Fragment key="cine">{opc?.solo_app && !prox && !lista.length

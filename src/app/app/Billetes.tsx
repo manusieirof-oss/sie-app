@@ -1,6 +1,5 @@
 'use client'
 import { useEffect, useRef, useState } from 'react'
-import Link from 'next/link'
 import { principalDe, faseEn, type Asignacion } from '@/lib/sistemas'
 import Ico from './Ico'
 
@@ -49,7 +48,16 @@ export function BilleteTren({ plan, yo, logo, centro, coords, salida, hechas }: 
   }, [])
   const mover = (e: React.PointerEvent) => { const r = (e.currentTarget as HTMLElement).getBoundingClientRect(); brillo.current?.style.setProperty('--hx', `${(e.clientX - r.left) / r.width * 100}%`); brillo.current?.style.setProperty('--hy', `${(e.clientY - r.top) / r.height * 100}%`) }
   const ct = coordTxt(coords)
-  return <Link href="/app/progreso" className="capp-tren" aria-label="Tu viaje: ver tu plan" onPointerMove={mover}>
+  // Solo lo que tenga dato (Manu, 31 dic): si no hay fase, salida… no se pinta.
+  const datos: [string, React.ReactNode][] = [
+    ['PASAJERO', (yo?.nombre || '').split(' ')[0] || null],
+    ['VAGÓN', fase ? <>{i + 1}<em> · {fase.nombre}</em></> : null],
+    ['ASIENTO', hechas + 1],
+    ['SALIDA', salida ? <>{cuando(salida.fecha)}{salida.hora ? <em> · {salida.hora}</em> : null}</> : null],
+    ['LLEGADA', llegada ? corta(llegada) : null],
+    ['LÍNEA', s?.nombre || null],
+  ].filter(([, v]) => v != null && v !== '') as [string, React.ReactNode][]
+  return <div className="capp-tren" aria-label="Tu viaje" onPointerMove={mover}>
     <div className="cab">
       <span><Ico n="i_ticket"/> SIE · BILLETE</span>
       <small>{a ? 'IDA' : 'TU VIAJE'}</small>
@@ -58,17 +66,11 @@ export function BilleteTren({ plan, yo, logo, centro, coords, salida, hechas }: 
       <div className="ext"><small>ORIGEN</small><b>{a?.fecha_inicio ? corta(a.fecha_inicio) : 'Hoy'}</b></div>
       <div className="via" aria-hidden>
         {fases.length ? fases.map((f, k) => <i key={f.id} className={k < i ? 'ya' : k === i ? 'aqui' : ''} title={f.nombre}/>) : <><i className="aqui"/><i/><i/></>}
-        <span className="loco">🚆</span>
       </div>
       <div className="ext d"><small>DESTINO</small><b>{meta?.n || 'Tu mejor versión'}</b></div>
     </div>
     <div className="datos">
-      <div><small>PASAJERO</small><b>{(yo?.nombre || '').split(' ')[0] || 'Tú'}</b></div>
-      <div><small>VAGÓN</small><b>{fase ? `${i + 1}` : '1'}<em>{fase ? ` · ${fase.nombre}` : ''}</em></b></div>
-      <div><small>ASIENTO</small><b>{hechas + 1}</b></div>
-      <div><small>SALIDA</small><b>{salida ? cuando(salida.fecha) : '—'}{salida?.hora ? <em> · {salida.hora}</em> : null}</b></div>
-      <div><small>LLEGADA</small><b>{llegada ? corta(llegada) : '—'}</b></div>
-      <div><small>LÍNEA</small><b className="lin">{s?.nombre || 'Tu plan'}</b></div>
+      {datos.map(([k, v]) => <div key={k}><small>{k}</small><b className={k === 'LÍNEA' ? 'lin' : undefined}>{v}</b></div>)}
     </div>
     <div className="corte" aria-hidden/>
     <div className="pie">
@@ -78,11 +80,11 @@ export function BilleteTren({ plan, yo, logo, centro, coords, salida, hechas }: 
       </div>
       <div className="lugar"><b>{centro}</b>{ct && <small>{ct}</small>}</div>
     </div>
-  </Link>
+  </div>
 }
 
 /** EL MAZO: la de delante y, asomando detrás, las demás. Se pasa deslizando con el dedo. */
-export function Mazo({ cartas }: { cartas: React.ReactNode[] }) {
+export function Mazo({ cartas, pasar = [] }: { cartas: React.ReactNode[], pasar?: boolean[] }) {
   const [i, setI] = useState(0)
   const [dx, setDx] = useState(0)
   const ini = useRef<{ x: number, y: number, movio: boolean } | null>(null)
@@ -100,8 +102,11 @@ export function Mazo({ cartas }: { cartas: React.ReactNode[] }) {
       {cartas.map((c, k) => { const d = k - i
         const st: React.CSSProperties = d < 0 ? { transform: 'translateX(-130%) rotate(-10deg)', opacity: 0, pointerEvents: 'none', zIndex: 1 }
           : d === 0 ? { transform: `translateX(${dx}px) rotate(${dx / 28}deg)`, zIndex: 20, transition: dx ? 'none' : undefined }
-          : { transform: `translate(${12 * d}px, ${-14 * d}px) scale(${1 - 0.06 * d})`, opacity: d > 2 ? 0 : 1 - 0.18 * d, zIndex: 20 - d, pointerEvents: 'none', filter: 'brightness(.92)' }
-        return <div key={k} className="carta" style={st} aria-hidden={d !== 0}>{c}</div> })}
+          : { transform: `translate(${18 * d}px, ${-16 * d}px) rotate(${4 * d}deg) scale(${1 - 0.05 * d})`, opacity: d > 2 ? 0 : 1, zIndex: 20 - d, filter: 'brightness(.9)', cursor: 'pointer' }
+        // La de detrás se ve asomar y se puede tocar para traerla delante.
+        return <div key={k} className="carta" style={st} aria-hidden={d !== 0}
+          onClick={d > 0 ? (e => { e.preventDefault(); e.stopPropagation(); ir(k) }) : d === 0 && pasar[k] ? (() => ir(k + 1 < n ? k + 1 : 0)) : undefined}>
+          <div style={{ pointerEvents: d > 0 ? 'none' : undefined }}>{c}</div></div> })}
     </div>
     {n > 1 && <div className="puntos">{cartas.map((_, k) => <button key={k} type="button" className={k === i ? 'on' : ''} onClick={() => ir(k)} aria-label={`Ver ${k + 1} de ${n}`}/>)}
       <small>{i === 0 ? 'Desliza para ver lo demás' : i === n - 1 ? 'Desliza para volver' : ''}</small></div>}
