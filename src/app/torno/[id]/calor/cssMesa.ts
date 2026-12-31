@@ -172,4 +172,5 @@ export const CSS_MESA =
 .mc-op:not(:disabled):hover{border-color:var(--g)}
 @media(max-width:900px){.mc-mesa{grid-template-columns:1fr;grid-template-rows:none;height:auto}.mc-carta{min-height:420px;border-right:0!important}.mc-ranks,.mc-inicio,.mc-zcols{grid-template-columns:1fr}}
 .mc-rkf:has(.mc-rkc){grid-template-columns:20px 1fr 70px auto}.mc-rkc{display:flex;gap:4px;align-self:center}.mc-rkc button{font-size:11px;padding:2px 8px;border:1px solid var(--bd);border-radius:999px;background:#fff;color:var(--gr);cursor:pointer}.mc-rkc button.on{background:#E8A33D;border-color:#E8A33D;color:#fff}
+.mc-rkcomp{margin-top:10px;padding-top:8px;border-top:1px solid var(--bl)}.mc-rkcomp .cab{display:flex;align-items:center;gap:8px;font-size:11.5px;color:#B7791F;margin-bottom:6px}.mc-rkcomp .cab span{flex:1}.mc-rkcomp .cab button{font-size:11px;padding:2px 9px;border:1px solid var(--bd);border-radius:999px;background:#fff;color:var(--gr);cursor:pointer}
 `

@@ -4,7 +4,7 @@ import { cargarHistoria } from '@/lib/historiaEjercicios'
 import { catalogoEjercicios } from '@/lib/catalogoEjercicios'
 import { Ic } from '@/lib/icons'
 import CicloMesa from './CicloMesa'
-import { Estructura, Mezcla, CSS_PIEZAS, VeloCaja, VeloZonas, Paso, etiquetasZona } from './PiezasSesion'
+import { Barra, Estructura, Mezcla, CSS_PIEZAS, VeloCaja, VeloZonas, Paso, etiquetasZona } from './PiezasSesion'
 import { CSS_MESA } from './cssMesa'
 import MontajeCentro from './MontajeCentro'
 import ComoEntrena from '@/app/pacientes/[id]/components/ComoEntrena'
@@ -737,9 +737,9 @@ export default function CalorPage({ params }: { params: { id: string } }) {
           </div>
           <div key={tabRank} style={{ flex: 1, minHeight: 0, overflow: 'auto' }}>
             {tabRank === 'rank' && <>
-              {mesa && <div className="mc-nota" style={{ marginBottom: 10 }}>Para compensar, toca <b>menos</b> o <b>más</b> en lo que quieras: las sesiones automáticas lo tienen en cuenta. «Menos» en un ejercicio hace que no se proponga.</div>}
-              <Ranking mapa={mapaHecho} cfg={cfg} regs={regs} ejs={ejs} hechoM={hechoM} hechoP={hechoP} comp={sesAhora?.comp}
-                onComp={mesa ? (k: string, v: number) => cambiaSes(x => { const c = { ...(x.comp || {}) }; if (c[k] === v) delete c[k]; else c[k] = v; x.comp = c }) : undefined} /></>}
+              {mesa && <div className="mc-nota" style={{ marginBottom: 10 }}>Para compensar, ajusta la barra naranja de debajo de cada lista (o pulsa «Igualar»): las sesiones automáticas lo tienen en cuenta. Un ejercicio en 0 % no se propone.</div>}
+              <Ranking mapa={mapaHecho} cfg={cfg} regs={regs} ejs={ejs} hechoM={hechoM} hechoP={hechoP} comp={Object.fromEntries(Object.entries(sesAhora?.comp || {}).filter(([, v]: any) => v && typeof v === 'object'))} minSes={minSes}
+                onComp={mesa ? (o: Record<string, { h: number, t: number } | null>) => cambiaSes(x => { const c = { ...(x.comp || {}) }; Object.entries(o).forEach(([k, v]) => { if (v) c[k] = v; else delete c[k] }); x.comp = c }) : undefined} /></>}
             {tabRank === 'comp' && mesa && <VeloComp plan={plan} dias={dias} minSes={minSes} hechoZ={hechoZ} hechoM={hechoM} objSuyos={objSuyos} nombreFase={hayFases ? plan.fases.l[act].n : 'la mesa'}
               onAplicar={(z: string[], wz: Record<string, number>, m: string[], wm: Record<string, number>, o: string[]) => { cambia(me => { me.z = z; me.t = []; me.m = m; me.o = o; me.wi = { zon: wz, mov: wm, obj: {} } }); setTabAj('zonas'); setVelo('ajustes') }} />}
           </div>
@@ -960,10 +960,10 @@ function Comparativa({ mesa, hechoZpct, planZona, mapaHecho, onRank, onAjustes, 
   </div>
 }
 
-function Ranking({ mapa, cfg, regs, ejs, hechoM, hechoP, comp, onComp }: any) {
+function Ranking({ mapa, cfg, regs, ejs, hechoM, hechoP, comp, onComp, minSes }: any) {
   const top = (o: Record<string, number>, nom: (k: string) => string, pre: string) => {
     const t = Object.values(o).reduce((n: number, v: any) => n + v, 0) || 1
-    return Object.entries(o).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([k, v]) => ({ k: pre + k, n: nom(k), p: Math.round(v / t * 100), seg: v }))
+    return Object.entries(o).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([k, v]) => ({ k: pre + k, n: nom(k), p: Math.round(v / t * 100), pct: v / t * 100, seg: v }))
   }
   const veces: Record<string, number> = {}
   const vistos = new Set<string>()
@@ -972,7 +972,8 @@ function Ranking({ mapa, cfg, regs, ejs, hechoM, hechoP, comp, onComp }: any) {
   Object.entries(mapa.porEje as Record<string, number>).forEach(([k, v]) => { const e = cfg.ejecuciones.find((x: any) => x.id === k); (e?.grupo === 'estiramiento' ? ejeE : ejeF)[k] = v })
   const R = [
     { t: 'Métodos', s: '% del tiempo', f: top(mapa.porInt, k => cfg.intensidades.find((i: any) => i.id === k)?.nombre || k, 'int:') },
-    { t: 'Ejercicios', s: 'veces hechas', n: 1, f: Object.entries(veces).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([k, v]) => ({ k: 'ej:' + k, n: ejs[k]?.nombre || '¿?', p: v, seg: 0 })) },
+    { t: 'Ejercicios', s: 'veces hechas', n: 1, f: (() => { const l = Object.entries(veces).sort((a, b) => b[1] - a[1]).slice(0, 5), tv = l.reduce((n, [, v]) => n + v, 0) || 1
+      return l.map(([k, v]) => ({ k: 'ej:' + k, n: ejs[k]?.nombre || '¿?', p: v, pct: v / tv * 100, seg: 0 })) })() },
     { t: 'Ejecución', s: '% del tiempo', f: top(ejeF, k => cfg.ejecuciones.find((e: any) => e.id === k)?.nombre || k, 'eje:') },
     { t: 'Estiramiento', s: '% del tiempo', f: top(ejeE, k => cfg.ejecuciones.find((e: any) => e.id === k)?.nombre || k, 'eje:') },
     { t: 'Movimientos', s: '% del tiempo', f: top(hechoM, k => k, 'tag:') },
@@ -982,11 +983,24 @@ function Ranking({ mapa, cfg, regs, ejs, hechoM, hechoP, comp, onComp }: any) {
     {R.map(r => { const mx = r.f[0]?.p || 1; return <div key={r.t} className="rk"><h4>{r.t}<span>{r.s}</span></h4>
       {r.f.length ? r.f.map((x, i) => <div key={x.n} className="mc-rkf"><span className="n">{i + 1}</span>
         <div><div className="nm">{x.n}</div><div className="br"><i style={{ width: x.p / mx * 100 + '%', background: i ? 'var(--g)' : '#E4572E' }} /></div></div>
-        <div className="v"><b>{r.n ? x.p + '×' : x.p + '%'}</b>{r.n ? '' : minTxt(x.seg / 60)}</div>
-        {/* COMPENSAR AQUÍ (Manu, 31 dic): menos o más de esto en las sesiones automáticas. */}
-        {onComp && <div className="mc-rkc">{([[-1, 'menos'], [1, 'más']] as const).map(([v, t]) =>
-          <button key={t} className={comp?.[x.k] === v ? 'on' : ''} onClick={() => onComp(x.k, v)}>{t}</button>)}</div>}</div>)
-        : <div className="mc-nota">Sin datos en 3 meses.</div>}</div> })}
+        <div className="v"><b>{r.n ? x.p + '×' : x.p + '%'}</b>{r.n ? '' : minTxt(x.seg / 60)}{comp?.[x.k] && <b style={{ color: '#B7791F' }}>→ {Math.round(comp[x.k].t)}%</b>}</div>
+        </div>)
+        : <div className="mc-nota">Sin datos en 3 meses.</div>}
+      {/* COMPENSAR AQUÍ (Manu, 31 dic): debajo, cómo quedaría el reparto. La barra se ajusta
+          arrastrando y siempre suma el 100 % del trabajo de sus sesiones. */}
+      {onComp && r.f.length > 1 && (() => {
+        const puesto = r.f.some((x: any) => comp?.[x.k])
+        const val = (x: any) => puesto ? (comp?.[x.k]?.t ?? 0) : x.pct
+        const poner = (v: Record<string, number>) => onComp(Object.fromEntries(r.f.map((x: any) => [x.k, { h: x.pct, t: v[x.k] ?? 0 }])))
+        return <div className="mc-rkcomp">
+          <div className="cab"><span>Si compensamos{r.n ? '' : <> · por sesión ({segTxt(minSes)})</>}</span>
+            <button onClick={() => { const n = r.f.length, b = Math.floor(100 / n); poner(Object.fromEntries(r.f.map((x: any, i: number) => [x.k, b + (i < 100 - b * n ? 1 : 0)]))) }}>Igualar</button>
+            {puesto && <button onClick={() => onComp(Object.fromEntries(r.f.map((x: any) => [x.k, null])))}>Quitar</button>}</div>
+          <Barra key={JSON.stringify(r.f.map((x: any) => comp?.[x.k]?.t))} alto={30} edit
+            ent={r.f.map((x: any) => [x.k, val(x), r.n ? x.n : `${x.n} · ${segTxt(minSes * val(x) / 100)}`] as [string, number, string])}
+            cols={k => ['#E8A33D', '#F0BE6E', '#D98B1F', '#F5D29B', '#C47A14'][r.f.findIndex((x: any) => x.k === k) % 5]} onFin={poner}/>
+        </div> })()}
+      </div> })}
     <div className="rk"><h4>Lateralidad<span>pendiente</span></h4><div className="mc-nota">Hace falta marcar en cada ejercicio si es bilateral, unilateral o alterno.</div></div>
   </div>
 }

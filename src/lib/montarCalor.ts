@@ -80,9 +80,9 @@ export interface ConfigSes { E: Record<string, ParteEst[]>, MIX: Record<string, 
   igual?: number | null
   /** DIFICULTAD de la sesión: tope de estrellas (esfuerzo y control). baja ≤2, media ≤3, alta sin tope. */
   dif?: 'baja' | 'media' | 'alta'
-  /** COMPENSAR (desde «Lo más entrenado»): menos (-1) o más (1) de algo. Claves 'ej:<id>',
-      'int:<id>', 'eje:<id>' o 'tag:<nombre>' (movimientos y planos). */
-  comp?: Record<string, number> }
+  /** COMPENSAR (desde «Lo más entrenado»): de cada cosa, el % que llevaba (h) y el que se quiere (t).
+      Claves 'ej:<id>', 'int:<id>', 'eje:<id>' o 'tag:<nombre>' (movimientos y planos). */
+  comp?: Record<string, { h: number, t: number }> }
 export const configVacia = (ord?: { inicio: string[], centro: string[], final: string[] } | null): ConfigSes => ({ E: { todas: EST_DEFECTO(ord) }, MIX: {} })
 
 // ---------------------------------------------------------------------------
@@ -320,20 +320,22 @@ export function montarSesion(o: {
   /** SUS PATOLOGÍAS (nombres): un ejercicio clínico de una patología solo sale si la tiene. */
   patologiasPac?: string[]
   /** COMPENSAR: menos o más de un ejercicio, método, ejecución, movimiento o plano (ConfigSes.comp). */
-  comp?: Record<string, number>
+  comp?: Record<string, { h: number, t: number }>
   /** Para revisar: si viene, se apunta cuántos quedan tras cada filtro en cada elección. */
   debug?: any[]
 }): ParteMontada[] {
   const { m, si, partes, cat, cfg, minSes, mix, elegido, ov, semilla, yaUsados, veces, novedad, ultima, previos, pctIgual } = o
   const etiquetasLib = o.etiquetasLib || []
-  /* COMPENSAR (Manu, 31 dic): lo marcado «menos» en un ejercicio no se propone; lo demás
-     sube o baja la puntuación de los que lo tienen. */
+  /* COMPENSAR (Manu, 31 dic): un ejercicio llevado a 0 % no se propone; lo demás sube o
+     baja la puntuación de los que lo tienen, según cuánto cambia su %. */
   const compS = o.comp || {}, hayComp = Object.keys(compS).length > 0
   const nomEtC: Record<string, string> = hayComp ? Object.fromEntries(etiquetasLib.map((e: any) => [e.id, e.nombre])) : {}
-  const compNota = (c: EjCat) => !hayComp ? 0 : (compS['ej:' + c.id] || 0) * 1500
-    + c.int.reduce((s, i) => s + (compS['int:' + i] || 0) * 500, 0) + c.eje.reduce((s, e) => s + (compS['eje:' + e] || 0) * 400, 0)
-    + Array.from(new Set([...c.movs, ...c.etiquetas.map(i => nomEtC[i]).filter(Boolean)])).reduce((s, n) => s + (compS['tag:' + n] || 0) * 400, 0)
-  const compFuera = (c: EjCat) => compS['ej:' + c.id] === -1
+  // Cuanto más sube lo que se quiere respecto a lo que llevaba, más empuja (y al revés).
+  const dC = (k: string) => { const x: any = compS[k]; return x && typeof x === 'object' ? (x.t || 0) - (x.h || 0) : 0 }
+  const compNota = (c: EjCat) => !hayComp ? 0 : dC('ej:' + c.id) * 40
+    + c.int.reduce((s, i) => s + dC('int:' + i) * 25, 0) + c.eje.reduce((s, e) => s + dC('eje:' + e) * 20, 0)
+    + Array.from(new Set([...c.movs, ...c.etiquetas.map(i => nomEtC[i]).filter(Boolean)])).reduce((s, n) => s + dC('tag:' + n) * 20, 0)
+  const compFuera = (c: EjCat) => compS['ej:' + c.id]?.t === 0
   /* LA FASE DEL CICLO MANDA. Lo de «No hacer» no se propone (como lo que hay que evitar) y
      lo de «Más» pasa por delante: cuantas más cosas de «Más» cubre, más arriba. */
   const reglasNo = o.reglas?.no || [], reglasMas = o.reglas?.mas || []
