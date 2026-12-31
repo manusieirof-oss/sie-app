@@ -92,42 +92,26 @@ export default function MoldesEntreno({ busca = '' }: { busca?: string }) {
 
   return (
     <div>
-      <style>{CSS_MESA + CSS_PIEZAS}</style>
+      <style>{CSS_MESA + CSS_PIEZAS + CSS_MOLDES}</style>
       {msg && <div style={{ fontSize: 12, color: 'var(--gr)', textAlign: 'right', marginBottom: 6 }}>{msg}</div>}
       <div style={{ fontSize: 12, color: 'var(--gr)', margin: '0 0 12px', lineHeight: 1.5 }}>
         Con lo que arranca la mesa de cada cliente: qué entrena, partes y tiempo, ejecución y lado, y cuántas sesiones. Son del centro: todo el equipo usa los mismos. Luego, en cada persona, se cambia solo lo suyo.
       </div>
 
-      {!moldes ? <div style={{ color: 'var(--gr)' }}>Cargando…</div> : <>
-        <div className="card">
-          <div className="card-title"><span className="ct-l">Molde del centro</span></div>
-          {fila('Molde del centro', resumenMolde(base) + (moldes.base ? '' : ' · valores del método'), <>
-            <button className="et-b" title="Cambiar el molde del centro" onClick={() => abrir('base')}><Ic name="editar" size={13}/></button>
-            <button className="btn btn-t btn-sm" title="Volver a los valores del método SIE" disabled={!moldes.base}
-              onClick={() => { if (confirm('¿Volver el molde del centro a los valores del método? Se pierden los cambios que le hayas hecho.')) guardar({ ...moldes, base: null }, '✓ Restablecido') }}>Restablecer</button>
-          </>)}
-        </div>
-
-        <div className="card" style={{ marginTop: 14 }}>
-          <div className="card-title"><span className="ct-l">Moldes guardados</span>
-            <button className="btn btn-p btn-sm" style={{ marginLeft: 'auto' }} onClick={() => setNuevo('')}>+ Añadir</button></div>
-          {moldes.lista.filter(x => !busca.trim() || x.nombre.toLowerCase().includes(busca.trim().toLowerCase())).length ? moldes.lista.filter(x => !busca.trim() || x.nombre.toLowerCase().includes(busca.trim().toLowerCase())).map(x => <div key={x.id}>{fila(x.nombre, resumenMolde(x.datos), <>
-            <button className="et-b" title="Cambiar este molde" onClick={() => abrir(x.id)}><Ic name="editar" size={13}/></button>
-            <button className="et-b et-b-r" title="Borrar este molde"
-              onClick={() => { if (confirm(`¿Borrar el molde «${x.nombre}»?`)) guardar({ ...moldes, lista: moldes.lista.filter(y => y.id !== x.id) }, '✓ Borrado') }}><Ic name="papelera" size={12}/></button>
-          </>)}</div>)
-            : <div style={{ fontSize: 12, color: 'var(--grl)', padding: '6px 0' }}>Aún no hay ninguno. Por ejemplo: recuperación, fuerza…</div>}
-        </div>
-      </>}
-
-      <div className="card" style={{ marginTop: 14 }}>
-        <div className="card-title"><span className="ct-l">Sesiones muy largas</span></div>
-        <div className="field">
-          <label>Avisar cuando una sesión lleve activa (días)</label>
-          <input className="input" type="number" min={7} value={aviso} onChange={e => setAviso(e.target.value)} onBlur={guardarAviso} style={{ maxWidth: 140 }}/>
-          <div style={{ fontSize: 11.5, color: 'var(--grl)', marginTop: 3, lineHeight: 1.45 }}>En la ficha, en Entreno, la sesión sale con «⏱ N días» para que te acuerdes de cambiarla. Solo avisa: finalizarla lo decides tú.</div>
-        </div>
-      </div>
+      {/* LOS MOLDES EN TARJETAS (Manu, 31 dic), como las personas del taller: el del centro y los
+          guardados, de 3 o 4 por fila; tocar una la abre; la última, para añadir. */}
+      {!moldes ? <div style={{ color: 'var(--gr)' }}>Cargando…</div> :
+      <div className="md-rej">
+        {(!busca.trim() || 'molde del centro'.includes(busca.trim().toLowerCase())) &&
+          <Tarjeta nombre="Molde del centro" d={base} centro cfg={cfg} nota={moldes.base ? '' : 'valores del método'} onAbrir={() => abrir('base')}
+            acciones={moldes.base ? <button className="md-link" title="Volver a los valores del método SIE"
+              onClick={e => { e.stopPropagation(); if (confirm('¿Volver el molde del centro a los valores del método? Se pierden los cambios que le hayas hecho.')) guardar({ ...moldes, base: null }, '✓ Restablecido') }}>Restablecer</button> : null}/>}
+        {moldes.lista.filter(x => !busca.trim() || x.nombre.toLowerCase().includes(busca.trim().toLowerCase())).map(x =>
+          <Tarjeta key={x.id} nombre={x.nombre} d={x.datos} cfg={cfg} onAbrir={() => abrir(x.id)}
+            acciones={<button className="et-b et-b-r" title="Borrar este molde"
+              onClick={e => { e.stopPropagation(); if (confirm(`¿Borrar el molde «${x.nombre}»?`)) guardar({ ...moldes, lista: moldes.lista.filter(y => y.id !== x.id) }, '✓ Borrado') }}><Ic name="papelera" size={12}/></button>}/>)}
+        <button type="button" className="md-card md-nuevo" onClick={() => setNuevo('')}><span>＋</span><b>Añadir molde</b><small>Recuperación, fuerza…</small></button>
+      </div>}
 
       {nuevo !== null && moldes && (
         <div className="modal-bg" onClick={e => { if (e.target === e.currentTarget) setNuevo(null) }}>
@@ -179,3 +163,36 @@ export default function MoldesEntreno({ busca = '' }: { busca?: string }) {
     </div>
   )
 }
+
+/** Una tarjeta de molde: nombre, de qué va y la barra de sus partes con el color de cada una. */
+function Tarjeta({ nombre, d, centro, cfg, nota, acciones, onAbrir }: { nombre: string, d: any, centro?: boolean, cfg: any, nota?: string, acciones?: React.ReactNode, onAbrir: () => void }) {
+  const partes: any[] = d?.ses?.E?.todas || Object.values(d?.ses?.E || {})[0] as any[] || []
+  const colI = (id: string) => cfg?.intensidades?.find((i: any) => i.id === id)?.color || '#A9ABA6'
+  return <div className={'md-card t-card' + (centro ? ' centro' : '')} onClick={onAbrir} role="button" title="Abrir el molde">
+    <div className="md-cab">{centro ? <span className="md-sello">Del centro</span> : <span className="md-sello g">Guardado</span>}<span style={{ flex: 1 }}/>{acciones}</div>
+    <div className="md-nom">{nombre}</div>
+    <div className="md-barra">{partes.map((p, k) => <i key={k} style={{ width: (p.p || 0) + '%', background: colI(p.i?.[0]) }} title={`${p.n} · ${p.p}%`}/>)}</div>
+    <div className="md-pills">
+      <span className="pill pill-soft">{d?.z?.length ? `${d.z.length} ${d.z.length === 1 ? 'zona' : 'zonas'}` : 'todo el cuerpo'}</span>
+      <span className="pill pill-soft">{partes.length} {partes.length === 1 ? 'parte' : 'partes'}</span>
+      <span className="pill pill-soft">{d?.nses || 1} {(d?.nses || 1) === 1 ? 'sesión' : 'sesiones'}</span>
+    </div>
+    {nota && <div className="md-nota">{nota}</div>}
+  </div>
+}
+
+const CSS_MOLDES = `
+.md-rej{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px}
+.md-card{background:var(--w);border:1px solid var(--bd);border-radius:14px;padding:12px 14px 14px;cursor:pointer;display:flex;flex-direction:column;gap:8px;text-align:left;font-family:inherit;transition:transform .15s,box-shadow .15s,border-color .15s}
+.md-card:hover{transform:translateY(-2px);box-shadow:0 8px 20px rgba(38,40,37,.1);border-color:var(--gm)}
+.md-card.centro{border-top:4px solid var(--g);background:linear-gradient(180deg,rgba(90,150,158,.07),var(--w) 60%)}
+.md-cab{display:flex;align-items:center;gap:6px;min-height:23px}
+.md-sello{font-size:10px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--gd);background:var(--gl);padding:2px 8px;border-radius:99px}.md-sello.g{color:var(--gr);background:var(--bl)}
+.md-nom{font-size:16px;font-weight:600;color:var(--n)}
+.md-barra{display:flex;height:10px;border-radius:99px;overflow:hidden;background:var(--bl);gap:2px}.md-barra i{display:block;height:100%}
+.md-pills{display:flex;gap:5px;flex-wrap:wrap}
+.md-nota{font-size:11px;color:var(--grl)}
+.md-link{border:none;background:none;font:inherit;font-size:11.5px;color:var(--gd);cursor:pointer;text-decoration:underline;padding:0}
+.md-nuevo{border:1.5px dashed var(--gm);background:transparent;align-items:center;justify-content:center;color:var(--gd);min-height:140px}
+.md-nuevo span{font-size:26px;line-height:1}.md-nuevo b{font-size:14px}.md-nuevo small{font-size:11px;color:var(--grl)}
+`

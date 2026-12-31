@@ -5,7 +5,7 @@ import CaraPaciente from '@/components/CaraPaciente'
 import MetodoParte from './MetodoParte'
 import { cargarMetodos, aplicarMetodo, METODOS_DEFECTO, seriesConProgresion, type ValoresMetodo, type ValoresMetodoP } from '@/lib/metodos'
 import { pulsoActivo, hayPulso } from '@/lib/pulsoVivo'
-import { apuntarHistorial } from '@/lib/sesionViva'
+import { apuntarHistorial, diasActiva, AVISO_DIAS_DEFECTO } from '@/lib/sesionViva'
 import { avisosDeCondiciones } from '@/lib/avisosZona'
 import { cargarReglas } from '@/lib/reglasClinicas'
 import { planDeCarga, admitePropuesta, proponerSeries } from '@/lib/propuestaCarga'
@@ -577,6 +577,8 @@ export default function ModoClase({ solo }: { solo?: SoloTaller } = {}) {
           origen: d.origen, sesionVieja: d.sesionVieja,
           // Su sesión pide pulsómetro (se marca al hacerla, en el editor).
           pulsometro: !!(d.sesion as any)?.pulsometro,
+          // Cuántos días lleva activa su sesión (Manu, 31 dic): se ve en el torno.
+          sesionDias: d.sesion ? diasActiva(d.sesion) : null,
         }
         cargarObjsPaciente(d.pacienteId)
         cargarCtxPaciente(d.pacienteId)
@@ -2295,6 +2297,7 @@ export default function ModoClase({ solo }: { solo?: SoloTaller } = {}) {
             {/* SU SESIÓN Y SUS OBJETIVOS, en el quesito «Sesión de hoy» del rosco. */}
             <div style={{fontSize:14,fontWeight:600,color:'var(--n)',marginBottom:6}}>
               {it.sesionId ? (it.sesiones.find((x:any)=>x.id===it.sesionId)?.nombre || 'Sesión') : 'Sin sesión'}
+              {it.sesionId && it.sesionDias != null && <span style={{fontSize:11.5,fontWeight:500,marginLeft:8,padding:'1px 8px',borderRadius:99,...(it.sesionDias>=AVISO_DIAS_DEFECTO?{background:'var(--ambl)',color:'#7A5800',border:'1px solid var(--amb)'}:{background:'var(--bl)',color:'var(--gr)'})}}>⏱ {it.sesionDias === 0 ? 'desde hoy' : `${it.sesionDias} ${it.sesionDias === 1 ? 'día' : 'días'} activa`}</span>}
             </div>
             {it.sesionId && <IconosContexto que="lista" ctx={{}} sesionId={it.sesionId}/>}
             {cambiaSes && it.citaId && <div className="gc-chips" style={{marginTop:8}}>

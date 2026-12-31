@@ -6,7 +6,7 @@ import CaraPaciente from '@/components/CaraPaciente'
 import MetodoParte from './MetodoParte'
 import { cargarMetodos, aplicarMetodo, METODOS_DEFECTO, type ValoresMetodo } from '@/lib/metodos'
 import { pulsoActivo, hayPulso } from '@/lib/pulsoVivo'
-import { apuntarHistorial } from '@/lib/sesionViva'
+import { apuntarHistorial, AVISO_DIAS_DEFECTO } from '@/lib/sesionViva'
 import { avisosDeCondiciones } from '@/lib/avisosZona'
 import { cargarReglas } from '@/lib/reglasClinicas'
 import { planDeCarga, admitePropuesta, proponerSeries } from '@/lib/propuestaCarga'
@@ -114,6 +114,9 @@ export default function FichasPersonas(p: any) {
               {/* La hora solo con «Todo el día»: con una franja elegida todos son de la misma. */}
               {s.hora&&!hora&&<span style={{fontSize:8,opacity:.75}}>{s.hora}</span>}
               {!s.sesionId&&<span style={{fontSize:8,opacity:.9}} title="Sin sesión">◦</span>}
+              {/* SESIÓN MUY LARGA: a partir de 90 días, los días que lleva activa (Manu, 31 dic). */}
+              {s.sesionId&&s.sesionDias!=null&&s.sesionDias>=AVISO_DIAS_DEFECTO&&<span title={`Su sesión lleva ${s.sesionDias} días activa: quizá toca cambiarla`}
+                style={{fontSize:9,fontWeight:600,padding:'1px 5px',borderRadius:99,background:'var(--ambl)',color:'#8A6410'}}>⏱ {s.sesionDias}d</span>}
               <span style={{fontSize:12.5,fontWeight:500,textDecoration:s.estado==='falta'?'line-through':'none',opacity:s.estado==='falta'?.55:1}}>{nombreCorto(s.paciente)}</span>
               <PuntoReval fecha={s.paciente?.proxima_revaloracion} pendiente={s.paciente?.reval_pendiente}/>
               {/* SU NÚMERO EN EL BONO (2/4). En ámbar si está sin pagar o es la última. */}
