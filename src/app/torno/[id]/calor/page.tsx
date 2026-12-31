@@ -290,6 +290,7 @@ export default function CalorPage({ params }: { params: { id: string } }) {
   /* LO QUE SE VE EN EL MUÑECO (Manu, 29 dic): se puede mirar solo una ejecución o una
      intensidad (isométricos, fuerza…). Solo cambia lo que enseña el cuerpo. */
   const [filtroCuerpo, setFiltroCuerpo] = useState<{ int: string[], eje: string[] }>({ int: [], eje: [] })
+  const [munGrande, setMunGrande] = useState(false)
   const mapaVer = useMemo(() => filtroCuerpo.int.length || filtroCuerpo.eje.length ? calcularMapa(regs, ejs, idx, cfg, { int: filtroCuerpo.int, eje: filtroCuerpo.eje, combinada: false }) : mapaHecho, [mapaHecho, filtroCuerpo, regs, ejs, idx, cfg])
   const hechoZVerPct = useMemo(() => {
     if (mapaVer === mapaHecho) return hechoZpct
@@ -491,7 +492,7 @@ export default function CalorPage({ params }: { params: { id: string } }) {
       return { t, f: items.map(x => ({ ...x, h: x.h / th * 100, p: x.p / tp * 100 })).sort((a, b) => b.h - a.h || b.p - a.p) }
     }
     const ejeG = (est: boolean) => cfg.ejecuciones.filter((e: any) => (e.grupo === 'estiramiento') === est)
-    const porEje = (mapaHecho as any).porEje || {}, porInt = (mapaHecho as any).porInt || {}
+    const porEje = (mapaVer as any).porEje || {}, porInt = (mapaVer as any).porInt || {}
     return [
       lista('Métodos', cfg.intensidades.filter((i: any) => i.id !== 'lib').map((i: any) => ({ k: 'int:' + i.id, n: i.nombre, h: porInt[i.id] || 0, p: pInt[i.id] || 0 }))),
       lista('Ejecución', ejeG(false).map((e: any) => ({ k: 'eje:' + e.id, n: e.nombre, h: porEje[e.id] || 0, p: pEje[e.id] || 0 }))),
@@ -555,12 +556,20 @@ export default function CalorPage({ params }: { params: { id: string } }) {
 
         </>}
         {/* ---------- 3 · LO QUE TIENE Y LO QUE PEDIMOS ---------- */}
-        <Comparativa mesa={mesa} hechoZpct={hechoZVerPct} planZona={planZona} mapaHecho={mapaVer} cfg={cfg} filtro={filtroCuerpo} setFiltro={setFiltroCuerpo}
+        <Comparativa onAbrir={() => setMunGrande(true)} mesa={mesa} hechoZpct={hechoZVerPct} planZona={planZona} mapaHecho={mapaVer} cfg={cfg} filtro={filtroCuerpo} setFiltro={setFiltroCuerpo}
           pctFiltro={pctFiltro} hojas={hojasLista} minSes={minSes}
           compL={Object.fromEntries(Object.entries(sesAhora?.comp || {}).filter(([, v]: any) => v && typeof v === 'object'))}
           onCompL={mesa ? (o: Record<string, { h: number, t: number } | null>) => cambiaSes(x => { const c = { ...(x.comp || {}) }; Object.entries(o).forEach(([k, v]) => { if (v) c[k] = v; else delete c[k] }); x.comp = c }) : undefined}
           comp={{ on: compOn, sel: compSelR, pct: compPct, alternar: () => setCompOn(v => !v), marcar: (k: string) => setCompSel(compSelR.includes(k) ? compSelR.filter(x => x !== k) : [...compSelR, k]),
             llevar: () => { cambia(m => { m.z = compSelR; m.t = []; m.wi = { ...m.wi, zon: Object.fromEntries(compSelR.map(k => [k, compPct(k)])) } }); setCompOn(false); setTabAj('zonas'); setVelo('ajustes') } }} onAjustes={() => setVelo('ajustes')} resumenAj={resumenAjustes} />
+        {munGrande && <div style={{ position: 'fixed', inset: 16, zIndex: 59, background: '#fff', borderRadius: 16, boxShadow: '0 10px 40px rgba(0,0,0,.18)', display: 'flex', flexDirection: 'column' }}>
+          <Comparativa grande onCerrar={() => { setMunGrande(false); setFiltroCuerpo({ int: [], eje: [] }) }} mesa={mesa} hechoZpct={hechoZVerPct} planZona={planZona} mapaHecho={mapaVer} cfg={cfg} filtro={filtroCuerpo} setFiltro={setFiltroCuerpo}
+          pctFiltro={pctFiltro} hojas={hojasLista} minSes={minSes}
+          compL={Object.fromEntries(Object.entries(sesAhora?.comp || {}).filter(([, v]: any) => v && typeof v === 'object'))}
+          onCompL={mesa ? (o: Record<string, { h: number, t: number } | null>) => cambiaSes(x => { const c = { ...(x.comp || {}) }; Object.entries(o).forEach(([k, v]) => { if (v) c[k] = v; else delete c[k] }); x.comp = c }) : undefined}
+          comp={{ on: compOn, sel: compSelR, pct: compPct, alternar: () => setCompOn(v => !v), marcar: (k: string) => setCompSel(compSelR.includes(k) ? compSelR.filter(x => x !== k) : [...compSelR, k]),
+            llevar: () => { cambia(m => { m.z = compSelR; m.t = []; m.wi = { ...m.wi, zon: Object.fromEntries(compSelR.map(k => [k, compPct(k)])) } }); setCompOn(false); setTabAj('zonas'); setVelo('ajustes') } }} onAjustes={() => setVelo('ajustes')} resumenAj={resumenAjustes} />
+        </div>}
 
         </div>
 
@@ -897,9 +906,11 @@ const EJES_VER = ['conc', 'exc', 'excl', 'iso', 'expl', 'plio']
    estiramiento, movimientos y planos. Compensar vale en todas: en zonas, como antes (marcar y
    llevar a los ajustes); en las listas, la barra naranja se arrastra y las demás se reparten. */
 const COL_H = '#7E6FB4', COL_P = 'var(--g)', COL_C = '#E8A33D'
-function Comparativa({ mesa, hechoZpct, planZona, mapaHecho, onAjustes, resumenAj, cfg, filtro, setFiltro, pctFiltro, comp, hojas, compL, onCompL, minSes }: any) {
-  const [verAb, setVerAb] = useState(false)
-  const refVer = useFuera(verAb, () => setVerAb(false))
+function Comparativa({ mesa, hechoZpct, planZona, mapaHecho, onAjustes, resumenAj, cfg, filtro, setFiltro, pctFiltro, comp, hojas, compL, onCompL, minSes, grande, onAbrir, onCerrar }: any) {
+  /* EN GRANDE (Manu, 31 dic): al pinchar el muñeco se amplía, como la nebulosa, y aparece
+     «Comparar»: a la derecha se elige una ejecución y/o intensidades, y el muñeco, las zonas y
+     las hojas enseñan solo ese trabajo (el cruce). */
+  const [cmp, setCmp] = useState(false)
   const nomE = (id: string) => cfg?.ejecuciones.find((e: any) => e.id === id)?.nombre || id
   const nomI = (id: string) => cfg?.intensidades.find((e: any) => e.id === id)?.nombre || id
   const textoVer = [...(filtro?.eje || []).map(nomE), ...(filtro?.int || []).map(nomI)].join(' · ') || 'todo'
@@ -996,32 +1007,34 @@ function Comparativa({ mesa, hechoZpct, planZona, mapaHecho, onAjustes, resumenA
     { k: 'hecho', ic: 'stats', t: 'Lo más entrenado', c: COL_H, on: lin.hecho, fn: () => setLin(l => ({ ...l, hecho: !l.hecho })) },
     { k: 'pide', ic: 'objetivo', t: 'Lo que se le pide ahora', c: COL_P, on: lin.pide, fn: () => setLin(l => ({ ...l, pide: !l.pide })) },
     { k: 'comp', ic: 'cambio', t: 'Compensar', c: COL_C, on: !!comp?.on, fn: () => comp?.alternar() },
-  ] as const
-  return <div className="mc-carta c3">
+    ...(grande ? [{ k: 'cmp', ic: 'filtro', t: 'Comparar', c: 'var(--n)', on: cmp, fn: () => { if (cmp) setFiltro({ int: [], eje: [] }); setCmp(!cmp) } }] : []),
+  ]
+  return <div className="mc-carta c3" style={grande ? { height: '100%', minHeight: 0 } : undefined}>
     <div className="mc-lin">
       {LINEAS.map(b => <button key={b.k} className={'mc-linb' + (b.on ? ' on' : '')} style={{ ['--c' as any]: b.c }} onClick={b.fn}>
-        <span className="ic"><Ic name={b.ic} size={22}/></span><small>{b.t}</small></button>)}
+        <span className="ic"><Ic name={b.ic as any} size={22}/></span><small>{b.t}</small></button>)}
+      {grande && <button className="btn-vista" style={{ alignSelf: 'flex-start' }} onClick={onCerrar}>Cerrar ✕</button>}
     </div>
     <div className="mc-hojas">
       {comp?.on && hoja === 0 && <button className="btn btn-p btn-sm" onClick={comp.llevar}>Llevarlo a los ajustes</button>}
-      {/* QUÉ ENSEÑA EL MUÑECO (plegado): una ejecución, y una o varias intensidades. */}
-      {vista === 'hecho' && cfg && <div className="mc-ver" ref={refVer as any} style={{ marginLeft: 'auto' }}>
-        <button className={'tit' + (verAb ? ' ab' : '')} onClick={() => setVerAb(v => !v)}>Ver: <b>{textoVer}</b> {verAb ? '▴' : '▾'}</button>
-        {(filtro.int.length > 0 || filtro.eje.length > 0) && <><b style={{ color: 'var(--n)', fontSize: 12 }}>{pctFiltro ?? 0}% de todo su trabajo</b><button onClick={() => setFiltro({ int: [], eje: [] })}>Ver todo</button></>}
-        {verAb && <div className="pan">
-          <div className="fila"><span>Ejecución</span>{EJES_VER.map(id => { const E = cfg.ejecuciones.find((e: any) => e.id === id); if (!E) return null; const on = filtro.eje[0] === id
-            return <button key={id} className={on ? 'on' : ''} onClick={() => setFiltro({ ...filtro, eje: on ? [] : [id] })}>{E.nombre}</button> })}</div>
-          <div className="fila"><span>Intensidad <small>(varias)</small></span>{cfg.intensidades.filter((i: any) => i.id !== 'lib').map((I: any) => { const on = filtro.int.includes(I.id)
-            return <button key={I.id} className={on ? 'on' : ''} style={on ? { background: I.color, borderColor: I.color } : undefined}
-              onClick={() => setFiltro({ ...filtro, int: on ? filtro.int.filter((x: string) => x !== I.id) : [...filtro.int, I.id] })}>{I.nombre}</button> })}</div>
-        </div>}
-      </div>}
+      {/* «Ver» (filtrar el muñeco por ejecución o intensidad) quitado (Manu, 31 dic): ya lo dicen las hojas. */}
     </div>
+    <div style={grande && cmp ? { flex: 1, minHeight: 0, display: 'grid', gridTemplateColumns: '1fr 280px', gap: 18 } : { flex: 1, minHeight: 0, display: 'flex' }}>
     <div className="mc-comp">
       <div className="lado">{hoja === 0 ? colZ('sup') : f.slice(0, mitad).map(filaL)}</div>
-      <div className="mc-centro"><button type="button" className="mc-hojab" onClick={() => { setHoja((hoja + 1) % HOJAS.length); setBorr(null) }} title="Pasar de hoja">
+      <div className="mc-centro" onClick={grande ? undefined : onAbrir} style={grande ? undefined : { cursor: 'zoom-in' }} title={grande ? undefined : 'Ampliar'}><button type="button" className="mc-hojab" onClick={() => { setHoja((hoja + 1) % HOJAS.length); setBorr(null) }} title="Pasar de hoja">
         {HOJAS[hoja]}<span style={{ display: 'inline-flex', gap: 2, marginLeft: 2 }}>{HOJAS.map((_, k) => <i key={k} style={{ width: 4, height: 4, borderRadius: '50%', background: 'currentColor', opacity: k === hoja ? 1 : .3 }}/>)}</span></button><div ref={caja} className="cuerpo" /></div>
       <div className="lado">{hoja === 0 ? colZ('inf') : f.slice(mitad).map(filaL)}</div>
+    </div>
+    {grande && cmp && cfg && <div className="mc-cmp">
+      <div className="mc-lbl">Comparar: qué trabajo se ve</div>
+      <div className="fila"><span>Ejecución</span>{EJES_VER.map(id => { const E = cfg.ejecuciones.find((e: any) => e.id === id); if (!E) return null; const on = filtro.eje[0] === id
+        return <button key={id} className={on ? 'on' : ''} onClick={() => setFiltro({ ...filtro, eje: on ? [] : [id] })}>{E.nombre}</button> })}</div>
+      <div className="fila"><span>Intensidad <small>(varias)</small></span>{cfg.intensidades.filter((i: any) => i.id !== 'lib').map((I: any) => { const on = filtro.int.includes(I.id)
+        return <button key={I.id} className={on ? 'on' : ''} style={on ? { background: I.color, borderColor: I.color } : undefined}
+          onClick={() => setFiltro({ ...filtro, int: on ? filtro.int.filter((x: string) => x !== I.id) : [...filtro.int, I.id] })}>{I.nombre}</button> })}</div>
+      {(filtro.int.length > 0 || filtro.eje.length > 0) && <div className="tot"><b>{textoVer}</b>: {pctFiltro ?? 0}% de todo su trabajo <button onClick={() => setFiltro({ int: [], eje: [] })}>Ver todo</button></div>}
+    </div>}
     </div>
     <div className="mc-ley">{lin.hecho && <span><i style={{ background: COL_H }} />lo más entrenado (3 meses)</span>}{lin.pide && <span><i style={{ background: COL_P }} />lo que se le pide ahora</span>}{comp?.on && <span><i style={{ background: COL_C }} />si compensamos</span>}</div>
   </div>

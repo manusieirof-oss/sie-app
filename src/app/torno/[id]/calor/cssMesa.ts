@@ -180,7 +180,11 @@ export const CSS_MESA =
 .mc-rkf2 .br.co{grid-column:1;grid-row:3;height:10px;cursor:ew-resize;touch-action:none}.mc-rkf2 .br.co i{background:#E8A33D}.mc-rkf2 .v.co{grid-column:2;grid-row:3;color:#B7791F}.mc-rkf2 .v.co b{color:#B7791F}
 .mc-lin{display:flex;gap:10px;margin:2px 0 8px}.mc-linb{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 6px;border:1px solid var(--bd);border-radius:12px;background:#fff;color:var(--grl);cursor:pointer;font-family:inherit}
 .mc-linb .ic{color:var(--c);opacity:.55;line-height:0}.mc-linb small{font-size:11px}.mc-linb.on{border-color:var(--c);box-shadow:inset 0 -3px 0 var(--c);color:var(--n)}.mc-linb.on .ic{opacity:1}
-.mc-hojas{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px}.mc-call.cero{opacity:.45}.mc-call .cb.co{height:9px;cursor:ew-resize;touch-action:none}
+.mc-hojas{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px}.mc-call.cero{opacity:.45}.mc-call .cb.co{height:15px;margin-top:-2px;margin-bottom:-5px;background:linear-gradient(var(--bl),var(--bl)) center/100% 5px no-repeat;cursor:ew-resize;touch-action:none}.mc-call .cb.co i{height:5px;margin-top:5px}
 .mc-comp .lado{min-height:0;overflow:auto}
 .mc-centro{display:flex;flex-direction:column;align-items:center;min-height:0}.mc-centro .cuerpo{flex:1;width:100%}.mc-hojab{font-family:inherit;font-size:13px;font-weight:600;border:none;background:none;color:var(--n);cursor:pointer;display:inline-flex;align-items:center;gap:7px;padding:2px 4px;white-space:nowrap}
+.mc-cmp{border-left:1px solid var(--bl);padding-left:16px;overflow:auto;display:flex;flex-direction:column;gap:12px;font-size:11.5px;color:var(--grl)}
+.mc-cmp .fila{display:flex;flex-wrap:wrap;gap:4px;align-items:center}.mc-cmp .fila>span{width:100%;font-size:10.5px;text-transform:uppercase;letter-spacing:.05em}
+.mc-cmp button{font-family:inherit;font-size:11.5px;padding:3px 10px;border-radius:99px;border:1px solid var(--bd);background:#fff;color:var(--gr);cursor:pointer}.mc-cmp button.on{background:var(--g);border-color:var(--g);color:#fff}.mc-cmp .tot{color:var(--n);font-size:12px;line-height:1.6}
+.mc-comp{flex:1}
 `
