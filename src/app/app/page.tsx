@@ -2,7 +2,7 @@
 import { useLogoBlanco } from '@/lib/logoBlanco'
 import { pasarA, haySesionGuardada } from '@/lib/dosSesiones'
 import { RETOS_ABIERTOS } from './retos/datos'
-import { useEffect, useState } from 'react'
+import { Fragment, useEffect, useState } from 'react'
 import Link from 'next/link'
 import { supabase } from '@/lib/supabase'
 import { rpc, guardado } from './rapido'
@@ -14,6 +14,7 @@ import Ico from './Ico'
 import EsfuerzoApp from './EsfuerzoApp'
 import { NoPuedoIr } from './AvisarApp'
 import Mensajes from './Mensajes'
+import { BilleteTren, Mazo } from './Billetes'
 
 // INICIO DE LA APP DE CLIENTES, SERIO: en el centro la entrada de su próxima clase (como en
 // «Tu clase»), meciéndose; arriba álbum, circuito, alertas y menú; abajo en casa, a distancia
@@ -45,8 +46,11 @@ export default function InicioApp() {
   const [logo, setLogo] = useState(() => { try { return localStorage.getItem('capp_logo') || '' } catch { return '' } })
   const logoB = useLogoBlanco(logo)
   const [equipoGuardado, setEquipoGuardado] = useState(false)
+  // EL VIAJE EN TREN (31 dic): su plan (ciclo, fase, objetivos) y las coordenadas del centro.
+  const [plan, setPlan] = useState<any>(() => guardado('app_mi_plan') ?? null)
+  const [coords, setCoords] = useState(() => { try { return localStorage.getItem('capp_coords') || '' } catch { return '' } })
   useEffect(() => { setEquipoGuardado(haySesionGuardada('equipo')) }, [])
-  useEffect(() => { supabase.rpc('app_marca').then(({ data }) => { const l = (data as any)?.logo || ''; setLogo(l); try { localStorage.setItem('capp_logo', l) } catch {} }) }, [])
+  useEffect(() => { supabase.rpc('app_marca').then(({ data }) => { const l = (data as any)?.logo || '', c = (data as any)?.coords || ''; setLogo(l); setCoords(c); try { localStorage.setItem('capp_logo', l); localStorage.setItem('capp_coords', c) } catch {} }) }, [])
 
   useEffect(() => {
     supabase.auth.getSession().then(async ({ data }) => {
@@ -71,6 +75,7 @@ export default function InicioApp() {
       })
       rpc('app_mi_registro').then(({ data: rg, error }) => { if (!error) setHecho((rg as any[]) || []) })
       rpc('app_mi_agenda').then(({ data: ag, error }) => { if (!error) setAgenda((ag as any[]) || []) })
+      rpc('app_mi_plan').then(({ data: pl, error }) => { if (!error) setPlan(pl || null) })
     })
   }, [])
 
@@ -115,9 +120,14 @@ export default function InicioApp() {
         </div>
 
         <div className="capp-ini-centro">
-          {opc?.solo_app && !prox && !lista.length
-            ? <Link href="/app/camino" className="capp-ini-mece" aria-label="Empezar tu sesión de hoy">
-                <span className="hilo" aria-hidden/>
+          {/* EL MAZO (Manu, 31 dic): delante, su billete de tren (su viaje: objetivo, fase, próxima
+              salida); detrás, la entrada de cine de lo siguiente. Se pasa deslizando con el dedo. */}
+          <div className="capp-ini-mece capp-ini-mazo"><span className="hilo" aria-hidden/>
+          <Mazo cartas={[
+            <BilleteTren key="tren" plan={plan} yo={yo} logo={logoB || logo} centro={yo.centro || 'Tu centro'} coords={coords} hechas={citas?.hechas || 0}
+              salida={prox ? { fecha: prox.fecha, hora: prox.hora } : casaSig ? { fecha: casaSig.fecha, hora: casaSig.hora } : (plan?.proxima || null)}/>,
+            <Fragment key="cine">{opc?.solo_app && !prox && !lista.length
+            ? <Link href="/app/camino" className="capp-ini-carta" aria-label="Empezar tu sesión de hoy">
                 <div className="capp-billete2">
                   <div className="arriba"><span><Ico n="i_ticket"/> SIE · TU SESIÓN</span><small>HOY</small></div>
                   <div className="datos"><div><small>DÍA</small><b>Hoy</b></div><div><small>DURACIÓN</small><b>Unos min</b></div>
@@ -127,8 +137,7 @@ export default function InicioApp() {
                 </div>
               </Link>
             : prox
-            ? <button type="button" onClick={() => setHoja('agenda')} className="capp-ini-mece" aria-label="Ver lo siguiente">
-                <span className="hilo" aria-hidden/>
+            ? <button type="button" onClick={() => setHoja('agenda')} className="capp-ini-carta" aria-label="Ver lo siguiente">
                 <div className="capp-billete2">
                   <div className="arriba"><span><Ico n="i_ticket"/> SIE · ENTRADA</span><small>Nº {numero(prox.id)}</small></div>
                   <div className="datos">
@@ -142,8 +151,7 @@ export default function InicioApp() {
                 </div>
               </button>
             : casaSig
-            ? <button type="button" onClick={() => setHoja('agenda')} className="capp-ini-mece" aria-label="Ver lo siguiente">
-                <span className="hilo" aria-hidden/>
+            ? <button type="button" onClick={() => setHoja('agenda')} className="capp-ini-carta" aria-label="Ver lo siguiente">
                 <div className="capp-billete2">
                   <div className="arriba"><span><Ico n="i_ticket"/> SIE · EN CASA</span><small><Ico n="i_casa"/></small></div>
                   <div className="datos">
@@ -156,8 +164,7 @@ export default function InicioApp() {
                 </div>
               </button>
             /* SIN NADA APUNTADO: la entrada se ve igual, pero informa de qué puede hacer (Manu, 19 dic). */
-            : <Link href="/app/casa" className="capp-ini-mece" aria-label="Ir a Entrenamiento">
-                <span className="hilo" aria-hidden/>
+            : <Link href="/app/casa" className="capp-ini-carta" aria-label="Ir a Entrenamiento">
                 <div className="capp-billete2">
                   <div className="arriba"><span><Ico n="i_ticket"/> SIE · TU ENTRADA</span><small>LIBRE</small></div>
                   <div className="datos">
@@ -167,8 +174,10 @@ export default function InicioApp() {
                   <div className="corte" aria-hidden/>
                   <div className="pie"><span className="cod" aria-hidden/><b>Ir a Entreno ›</b></div>
                 </div>
-              </Link>}
-          {(opc?.solo_app || prox || casaSig) && <p className="toca">{opc?.solo_app && !prox && !casaSig ? 'Toca la entrada para empezar' : 'Toca la entrada para ver lo siguiente'}</p>}
+              </Link>}</Fragment>,
+          ]}/>
+          </div>
+          {(opc?.solo_app || prox || casaSig) && <p className="toca">{opc?.solo_app && !prox && !casaSig ? 'Toca para empezar' : 'Toca para ver lo siguiente'}</p>}
           {/* TU ENTRENO DE HOY, desde el inicio: entrar en la app y un toque (Manu y Blanca, 19 dic). */}
           <Link href="/app/entrenar/hoy" className="capp-ini-ya"><Ico n="i_rayo"/> Entrena ya</Link>
           {/* RETOS (22 dic): planes de varias semanas de los entrenadores. */}

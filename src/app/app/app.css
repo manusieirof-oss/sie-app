@@ -1997,3 +1997,49 @@ body .capp-sobre.t-clinica.n-diamante .cuerpo,body .capp-sobre.t-clinica.n-diama
 
 /* «+ kg» en una serie sin peso (31 dic) */
 .capp-entr .mas-kg{margin-left:8px;padding:6px 12px;border-radius:99px;border:1px dashed rgba(255,255,255,.5);background:transparent;color:inherit;font:inherit;font-size:13px;cursor:pointer}
+
+/* ===== EL VIAJE EN TREN Y EL MAZO (Manu, 31 dic) ===== */
+.capp-mazo{width:100%;display:flex;flex-direction:column;align-items:center}
+.capp-mazo .pila{display:grid;width:100%;touch-action:pan-y;user-select:none;-webkit-user-select:none;padding-top:30px}
+.capp-mazo .carta{grid-area:1/1;transition:transform .38s cubic-bezier(.2,.8,.2,1),opacity .38s,filter .38s;will-change:transform}
+.capp-mazo .carta>*{width:100%}
+.capp-mazo .puntos{display:flex;align-items:center;gap:6px;margin-top:12px}
+.capp-mazo .puntos button{width:8px;height:8px;border-radius:50%;border:0;padding:0;background:rgba(255,255,255,.35);cursor:pointer}
+.capp-mazo .puntos button.on{background:#fff;width:20px;border-radius:99px}
+.capp-mazo .puntos small{margin-left:8px;font-size:11.5px;color:rgba(255,255,255,.7)}
+.capp-ini-carta{display:block;text-decoration:none;color:inherit;border:0;background:none;padding:0;font:inherit;text-align:left;cursor:pointer;width:100%}
+
+.capp-tren{display:block;text-decoration:none;color:var(--tinta);background:#F7F3EA;border-radius:20px;overflow:hidden;position:relative;box-shadow:0 14px 30px rgba(0,0,0,.32)}
+.capp-tren::after{content:'';position:absolute;inset:0;background:linear-gradient(115deg,transparent 30%,rgba(255,255,255,.4) 45%,transparent 60%);background-size:250% 100%;animation:capp-brillo 5s ease-in-out infinite;pointer-events:none}
+.capp-tren .cab{background:linear-gradient(90deg,#1F4A50,#2F6E75);color:#fff;padding:12px 18px;display:flex;justify-content:space-between;align-items:center;font-family:var(--f-titulo);font-weight:800}
+.capp-tren .cab small{font-size:11px;letter-spacing:.14em;background:#C8102E;padding:3px 8px;border-radius:4px}
+.capp-tren .ruta{display:grid;grid-template-columns:auto 1fr auto;align-items:end;gap:10px;padding:14px 18px 6px}
+.capp-tren .ruta .ext small{display:block;font-size:10.5px;letter-spacing:.1em;color:#8b8577;font-weight:800}
+.capp-tren .ruta .ext b{font-family:var(--f-titulo);font-size:15px}
+.capp-tren .ruta .ext.d{text-align:right;max-width:46%}.capp-tren .ruta .ext.d b{font-size:19px;line-height:1.15;display:block;color:#1F4A50}
+.capp-tren .via{position:relative;display:flex;justify-content:space-between;align-items:center;height:22px;margin-bottom:4px}
+.capp-tren .via::before{content:'';position:absolute;left:0;right:0;top:50%;border-top:2px dashed #C9C2B0}
+.capp-tren .via i{position:relative;width:9px;height:9px;border-radius:50%;background:#F7F3EA;border:2px solid #C9C2B0;z-index:1}
+.capp-tren .via i.ya{background:#2F6E75;border-color:#2F6E75}.capp-tren .via i.aqui{background:#C8102E;border-color:#C8102E;box-shadow:0 0 0 4px rgba(200,16,46,.18)}
+.capp-tren .via .loco{position:absolute;top:-16px;left:50%;transform:translateX(-50%);font-size:15px;animation:capp-tren-va 3.5s ease-in-out infinite}
+@keyframes capp-tren-va{0%,100%{transform:translateX(-60%)}50%{transform:translateX(-40%)}}
+.capp-tren .datos{display:grid;grid-template-columns:repeat(3,1fr);gap:10px 8px;padding:8px 18px 12px}
+.capp-tren .datos small{display:block;font-size:10px;letter-spacing:.1em;color:#8b8577;font-weight:800}
+.capp-tren .datos b{font-family:var(--f-titulo);font-size:17px}.capp-tren .datos b em{font-style:normal;font-size:12px;color:#6b665b}
+.capp-tren .datos b.lin{font-size:12.5px;line-height:1.25;display:block}
+.capp-tren .corte{border-top:3px dashed #DCD4C0;margin:0 14px;position:relative}
+.capp-tren .corte::before,.capp-tren .corte::after{content:'';position:absolute;top:-14px;width:26px;height:26px;border-radius:50%;background:#26606A}
+.capp-tren .corte::before{left:-28px}.capp-tren .corte::after{right:-28px}
+.capp-tren .pie{display:flex;align-items:center;gap:12px;padding:12px 18px}
+.capp-tren .holo{--hx:50%;--hy:50%;position:relative;width:64px;height:64px;border-radius:12px;background:linear-gradient(135deg,#1F4A50,#2F6E75);display:grid;place-items:center;overflow:hidden;flex-shrink:0}
+.capp-tren .holo img{max-width:80%;max-height:70%;object-fit:contain;filter:brightness(0) invert(1)}
+.capp-tren .holo b{color:#fff;font-size:10px;text-align:center}
+.capp-tren .holo::after{content:'';position:absolute;inset:0;mix-blend-mode:color-dodge;background:radial-gradient(circle at var(--hx) var(--hy),rgba(255,255,255,.9),rgba(255,0,180,.35) 25%,rgba(0,220,255,.3) 45%,rgba(255,230,0,.25) 60%,transparent 75%);transition:background .1s}
+.capp-tren .lugar{display:flex;flex-direction:column;gap:2px;min-width:0}
+.capp-tren .lugar b{font-family:var(--f-titulo);font-size:14px}
+.capp-tren .lugar small{font-family:ui-monospace,Menlo,monospace;font-size:12px;color:#6b665b;letter-spacing:.04em}
+
+/* PASO ENTRE PANTALLAS: entran con un pequeño deslizamiento (31 dic). */
+.capp-trans{animation:capp-entra .34s cubic-bezier(.2,.8,.2,1)}
+@keyframes capp-entra{from{opacity:0;transform:translateY(14px) scale(.985)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.capp-trans,.capp-tren::after,.capp-tren .via .loco{animation:none}.capp-mazo .carta{transition:none}}

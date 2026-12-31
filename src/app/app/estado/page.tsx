@@ -61,8 +61,9 @@ export default function Estado() {
   const [salud, setSalud] = useState<any>(null)
   useEffect(() => { supabase.rpc('app_mi_salud').then(({ data, error }) => { if (!error) setSalud(data) }) }, [])
   // LAS CARPETAS: una cosa cada vez.
-  const [carpeta, setCarpeta] = useState<'ultimo' | 'mejorar' | 'historial' | 'compartir'>('compartir')
-  const CARPETAS: [typeof carpeta, string][] = [['compartir', 'Compartir'], ['ultimo', 'Momento actual'], ['mejorar', 'Mejorar'], ['historial', 'Historial']]
+  // Lo primero, cómo está ahora (Manu, 31 dic): quien menos se maneja ve ya sus problemas.
+  const [carpeta, setCarpeta] = useState<'ultimo' | 'mejorar' | 'historial' | 'compartir'>('ultimo')
+  const CARPETAS: [typeof carpeta, string][] = [['ultimo', 'Momento actual'], ['mejorar', 'Mejorar'], ['historial', 'Historial'], ['compartir', 'Compartir']]
   return (
     <>
       <main className="capp-col capp-con-nav capp-estado2">

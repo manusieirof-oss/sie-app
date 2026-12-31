@@ -65,6 +65,7 @@ export default function ClinicaTab({ ajustes, set }: any) {
         {campo('clinica_instagram', 'Instagram', '', { ph: '@centrosieiro', donde: 'Para tenerlo a mano y, más adelante, enlazarlo desde la app y los informes.' })}
         {campo('clinica_facebook', 'Facebook', '', { ph: 'facebook.com/centrosieiro' })}
         {campo('clinica_web', 'Web', '', { ph: 'www.esieiro.es' })}
+        {campo('clinica_coordenadas', 'Coordenadas', '', { ph: '42.4310, -8.6446', donde: 'Salen en el billete de tren de la app. En Google Maps, clic derecho sobre el centro y se copian los números.' })}
       </div>
 
       <CabezaGrupo t="Logo" ayuda="Sale en el membrete de los informes, en las facturas, en la app de clientes y en las animaciones 3D."/>
