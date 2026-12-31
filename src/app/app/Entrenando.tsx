@@ -6,6 +6,7 @@ import { RirElegir, EsfuerzoElegir } from './Feedback'
 import { supabase } from '@/lib/supabase'
 import { mejorDe } from './series'
 import Ico from './Ico'
+import { leerMedias, guardarMedias, borrarMedias, vieneAReanudar, horaCorta, type Medias } from './entrenoMedias'
 import { CAPS, consejo, type PrefEst } from '@/lib/dosisCap'
 
 const Animacion3D = dynamic(() => import('@/components/Animacion3D'), { ssr: false })
@@ -43,7 +44,7 @@ function aviso() {
 }
 const mmss = (s: number) => `${Math.floor(s / 60)}:${String(Math.max(0, s) % 60).padStart(2, '0')}`
 
-export default function Entrenando({ nombre, ejercicios, ultimo, logo, onTerminar, onSalir, onLista, guardable, pref, estructura = 'uno', estr }: {
+export default function Entrenando({ nombre, ejercicios: ejercicios0, ultimo, logo, onTerminar, onSalir, onLista, guardable, pref, estructura = 'uno', estr }: {
   estructura?: Estructura
   /** Opciones de la estructura: ejercicios por grupo y descansos entre ejercicios y al acabar la vuelta. */
   estr?: { n: number, descEntre: number, descFin: number } | null
@@ -56,6 +57,10 @@ export default function Entrenando({ nombre, ejercicios, ultimo, logo, onTermina
   /** «Lista»: pasar a la lista de siempre (solo si aún no ha hecho nada). */
   onLista?: () => void
 }) {
+  /* ENTRENO A MEDIAS (Manu, 31 dic): si el móvil cerró la app, al volver se pregunta si continuar.
+     Se reanuda con los mismos ejercicios (aunque la sesión se genere distinta al volver). */
+  const [medias, setMedias] = useState<Medias | null>(() => { const m = leerMedias(); return m && m.nombre === nombre && m.ruta === (typeof location !== 'undefined' ? location.pathname : '') ? m : null })
+  const [ejercicios, setEjercicios] = useState<EjEntreno[]>(ejercicios0)
   // Lo de cada ejercicio: sus series (la de arriba hecha o no) y su RIR.
   const inicial = (e: EjEntreno): SerieHecha => {
     const u = ultimo[e.id] || {}
@@ -91,6 +96,15 @@ export default function Entrenando({ nombre, ejercicios, ultimo, logo, onTermina
   const [semana, setSemana] = useState<any>(null)
   useEffect(() => { supabase.rpc('app_mi_progreso').then(({ data }) => setHist(((data as any)?.registros) || [])) }, [])
   const t0 = useRef(Date.now()), [reloj, setReloj] = useState(0)
+  const reanudar = (m: Medias) => { setEjercicios(m.ejercicios); setRes(m.res); setI(m.i); setValor(m.valor || {}); t0.current = m.t0; setFase('serie'); setMedias(null) }
+  // Viene de «Continuar» del aviso: sin volver a preguntar.
+  useEffect(() => { if (medias && vieneAReanudar()) reanudar(medias) }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  // Se guarda a cada paso (y así también si el móvil cierra la app sin avisar).
+  useEffect(() => {
+    if (medias || !['serie', 'descanso', 'rir'].includes(fase) || !res.some(x => x.series.length)) return
+    guardarMedias({ nombre, ruta: location.pathname, url: location.pathname + location.search.replace(/[?&]reanudar=1/, ''), ts: Date.now(), t0: t0.current,
+      ejercicios, res, i, valor, va: i + 1, total: ejercicios.length })
+  }, [res, i, valor, fase]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { const t = setInterval(() => setReloj(Math.round((Date.now() - t0.current) / 1000)), 1000); return () => clearInterval(t) }, [])
   // La cuenta atrás del descanso.
   useEffect(() => {
@@ -99,6 +113,14 @@ export default function Entrenando({ nombre, ejercicios, ultimo, logo, onTermina
     const t = setTimeout(() => setQuedan(q => q - 1), 1000); return () => clearTimeout(t)
   }, [fase, quedan])
 
+  if (medias) return (
+    <div className="capp-entr" style={{ padding: '40px 20px', textAlign: 'center' }}>
+      <h2>Tienes este entreno a medias</h2>
+      <p className="sub">Empezado a las {horaCorta(medias.t0)} · ejercicio {medias.va} de {medias.total}. ¿Quieres continuar donde lo dejaste?</p>
+      <button type="button" className="capp-boton" onClick={() => reanudar(medias)}>Continuar</button>
+      <button type="button" className="capp-boton secundario" style={{ marginTop: 8 }} onClick={() => { borrarMedias(); setMedias(null) }}>Empezar de nuevo</button>
+    </div>
+  )
   const e = ejercicios[i], r = res[i]
   if (!e) return null
   const hechas = r.series.length, total = Math.max(1, e.series || 1)
@@ -152,7 +174,7 @@ export default function Entrenando({ nombre, ejercicios, ultimo, logo, onTermina
     setRes(rs => rs.map((x, a) => a !== ei ? x : { ...x, series: x.series.map((s, b) => b !== si ? s : { ...s, [k]: Math.max(0, Math.round(((s[k] || 0) + d) * 10) / 10) }) }))
   }
   async function terminar(r0 = res) {
-    if (!r0.some(x => x.hecho)) { onSalir(); return }
+    if (!r0.some(x => x.hecho)) { borrarMedias(); onSalir(); return }
     setFase('guardando'); setError('')
     // Récords: más peso, o (sin peso) más repeticiones o más segundos que su mejor marca.
     if (hist) {
@@ -173,7 +195,7 @@ export default function Entrenando({ nombre, ejercicios, ultimo, logo, onTermina
     }
     const id = await onTerminar(r0)
     if (!id) { setError('No se ha podido guardar. Inténtalo otra vez.'); setFase('repaso'); return }
-    setEid(id); setFase('fin')
+    borrarMedias(); setEid(id); setFase('fin')
     supabase.rpc('app_mi_semana').then(({ data, error }) => { if (!error && data) setSemana(data) })
   }
 
@@ -277,7 +299,9 @@ export default function Entrenando({ nombre, ejercicios, ultimo, logo, onTermina
               {valor.segundos != null
                 ? <><div className="c"><button type="button" onClick={() => cambiar('segundos', -5)}>−</button><b>{valor.segundos}</b><button type="button" onClick={() => cambiar('segundos', 5)}>+</button></div><small>seg</small></>
                 : <><div className="c"><button type="button" onClick={() => cambiar('reps', -1)}>−</button><b>{valor.reps}</b><button type="button" onClick={() => cambiar('reps', 1)}>+</button></div><small>reps</small>
-                  {valor.peso != null && <><div className="c"><button type="button" onClick={() => cambiar('peso', -1)}>−</button><b>{valor.peso}</b><button type="button" onClick={() => cambiar('peso', 1)}>+</button></div><small>kg</small></>}</>}
+                  {valor.peso != null ? <><div className="c"><button type="button" onClick={() => cambiar('peso', -1)}>−</button><b>{valor.peso}</b><button type="button" onClick={() => cambiar('peso', 1)}>+</button></div><small>kg</small></>
+                    // Sin peso puesto ni historial: que también se pueda apuntar (Manu, 31 dic).
+                    : <button type="button" className="mas-kg" onClick={() => setValor(v => ({ ...v, peso: 0 }))}>+ kg</button>}</>}
             </div>
             return <div key={k} className="s"><span className="n">{k + 1}</span><small>{e.segundos ? `${e.segundos} s` : `${e.reps || ''} reps`}{e.peso ? ` · ${e.peso} kg` : ''}</small></div>
           })}

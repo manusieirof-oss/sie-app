@@ -1,4 +1,5 @@
 'use client'
+import { leerMedias, vieneAReanudar } from '../entrenoMedias'
 import SesionInfo from '../SesionInfo'
 import { RETOS_ABIERTOS, tocaReto, type MiReto } from '../retos/datos'
 import Entrenando, { type EjEntreno, type Resultado, type SerieHecha } from '../Entrenando'
@@ -35,6 +36,8 @@ export default function EnCasa() {
   const [guardado, setGuardado] = useState(false)
   const [prefs, setPrefs] = useState(false)
   const [mias, setMias] = useState<any[]>([])
+  // Vuelve de «Continuar» (entreno a medias): se abre esa sesión.
+  useEffect(() => { const m = leerMedias(); if (!d || abierta || !m || !vieneAReanudar()) return; const s = [...(d.sesiones || []), ...mias].find((x: any) => x.nombre === m.nombre); if (s) setAbierta(s) }, [d, mias]) // eslint-disable-line react-hooks/exhaustive-deps
   const [progSes, setProgSes] = useState<string | null>(null)
   const [infoSes, setInfoSes] = useState<any | null>(null)
   // Se guarda solo al tocar; avisamos con «✓ Guardado» para que se vea.

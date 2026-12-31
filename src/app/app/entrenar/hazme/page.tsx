@@ -1,4 +1,5 @@
 'use client'
+import { leerMedias, vieneAReanudar } from '../../entrenoMedias'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { limpiaAjuste, resumenAjuste, type Ajuste } from '../../AjustesEntreno'
 import { ESTR_DEFECTO, type EstrCfg } from '../../Estructura'
@@ -24,6 +25,8 @@ export default function Hazme() {
   const [lista, setLista] = useState<EjHazme[] | null>(null)
   const [semilla, setSemilla] = useState(() => Math.floor(Math.random() * 1e6))
   const [entrenando, setEntrenando] = useState(false)
+  // Vuelve de «Continuar» (entreno a medias): directo a entrenar.
+  useEffect(() => { if (lista?.length && vieneAReanudar() && leerMedias()) setEntrenando(true) }, [lista]) // eslint-disable-line react-hooks/exhaustive-deps
   const [aviso, setAviso] = useState('')
   const [ultimo, setUltimo] = useState<Record<string, SerieHecha>>({})
 

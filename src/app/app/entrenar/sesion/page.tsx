@@ -42,7 +42,10 @@ function Editor() {
   }, [id])
 
   const porId = useMemo(() => Object.fromEntries(bib.map(e => [e.id, e])), [bib])
-  const enGrupo = (e: any) => { if (!grupo) return true; const re = GRUPOS.find(g => g[0] === grupo)?.[1]; return !!re && (e.mus || []).some((m: string) => re.test(m)) }
+  // Sin depender de tildes ni mayúsculas: «Gluteo medio» también es glúteo (31 dic).
+  const sinT = (x: string) => String(x || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+  const enGrupo = (e: any) => { if (!grupo) return true; const re0 = GRUPOS.find(g => g[0] === grupo)?.[1]; if (!re0) return false
+    const re = new RegExp(sinT(re0.source), 'i'); return (e.mus || []).some((m: string) => re.test(sinT(m))) }
   const visibles = bib.filter(e => !lista.some(x => x.id === e.id && x.parte === eligiendo) && e.nombre.toLowerCase().includes(buscar.toLowerCase()) && enGrupo(e))
   const hayMus = bib.some((e: any) => Array.isArray((e as any).mus))
   const zonas = Array.from(new Set(visibles.map(e => e.zona)))

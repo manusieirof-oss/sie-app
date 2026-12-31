@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from 'next'
+import AvisoMedias from './AvisoMedias'
 import { Bricolage_Grotesque, Atkinson_Hyperlegible } from 'next/font/google'
 import './app.css'
 import Instalar from './Instalar'
@@ -19,5 +20,5 @@ export const metadata: Metadata = {
 export const viewport: Viewport = { themeColor: '#1F4A50', width: 'device-width', initialScale: 1, maximumScale: 1, userScalable: false, viewportFit: 'cover' }
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
-  return <div className={`capp ${titulo.variable} ${texto.variable}`}>{children}<Instalar/><Bienvenida/></div>
+  return <div className={`capp ${titulo.variable} ${texto.variable}`}>{children}<Instalar/><Bienvenida/><AvisoMedias/></div>
 }

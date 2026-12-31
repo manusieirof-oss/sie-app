@@ -1,4 +1,5 @@
 'use client'
+import { leerMedias, vieneAReanudar } from '../entrenoMedias'
 import { useEffect, useMemo, useState } from 'react'
 import { supabase } from '@/lib/supabase'
 import { rpc, guardado as enMemoria } from '../rapido'
@@ -26,6 +27,8 @@ export default function Distancia() {
   const [d, setD] = useState<any>(() => enMemoria('app_mi_distancia'))
   const [dia, setDia] = useState(0)
   const [abierta, setAbierta] = useState<any>(null)
+  // Vuelve de «Continuar» (entreno a medias): se abre esa sesión.
+  useEffect(() => { const m = leerMedias(); if (!d || abierta || !m || !vieneAReanudar()) return; const s = (d.sesiones || []).find((x: any) => x.nombre === m.nombre); if (s) setAbierta(s) }, [d]) // eslint-disable-line react-hooks/exhaustive-deps
   const [chat, setChat] = useState<{ id: string, nombre: string } | null>(null)
   const [ultimo, setUltimo] = useState<Record<string, SerieHecha>>({})
   const cargar = () => rpc('app_mi_distancia').then(({ data }) => setD(data ?? null))

@@ -1,4 +1,5 @@
 'use client'
+import { leerMedias, vieneAReanudar } from '../../entrenoMedias'
 import type { Forma } from '@/lib/forma'
 import { useEffect, useMemo, useState } from 'react'
 import { supabase } from '@/lib/supabase'
@@ -24,6 +25,8 @@ export default function EntrenoHoy() {
   const [semilla, setSemilla] = useState(() => Math.floor(Math.random() * 1e6))
   const [lista, setLista] = useState<EjHazme[] | null>(null)
   const [entrenando, setEntrenando] = useState(false)
+  // Vuelve de «Continuar» (entreno a medias): directo a entrenar.
+  useEffect(() => { if (lista?.length && vieneAReanudar() && leerMedias()) setEntrenando(true) }, [lista]) // eslint-disable-line react-hooks/exhaustive-deps
   const [ultimo, setUltimo] = useState<Record<string, SerieHecha>>({})
   const alb = useAlbum()
   // LA FRANJA DEL CROMO: el color que lleva y cuántas veces le faltan para el siguiente.
