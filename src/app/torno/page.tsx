@@ -1,4 +1,5 @@
 'use client'
+import MoldesEntreno from './MoldesEntreno'
 import { useEffect, useState } from 'react'
 import { catalogoEjercicios } from '@/lib/catalogoEjercicios'
 import { useRouter } from 'next/navigation'
@@ -64,7 +65,7 @@ export default function TornoPage() {
   // Al volver de Amasar se vuelve a los ejercicios, no a los pacientes.
   useEffect(() => {
     const q = new URLSearchParams(window.location.search).get('que')
-    if (q === 'ejercicios' || q === 'mapa') { setQue(q); setAbierto(true) }
+    if (q === 'ejercicios' || q === 'mapa' || q === 'moldes') { setQue(q); setAbierto(true) }
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
   const [filas, setFilas] = useState<Fila[]>([])
   const [cargando, setCargando] = useState(false)
@@ -82,7 +83,7 @@ export default function TornoPage() {
   /* Y OBJETIVOS Y TESTS (el "mapa"): tocar uno abre su mapa, con lo que se relaciona
      alrededor (ver torno/mapa). Un tercer botón en el mismo selector, nada más: la
      pantalla de entrada no se llena de botones. */
-  const [que, setQue] = useState<'pacientes' | 'ejercicios' | 'mapa'>('pacientes')
+  const [que, setQue] = useState<'pacientes' | 'ejercicios' | 'mapa' | 'moldes'>('pacientes')
   const [mapa, setMapa] = useState<{ objetivos: any[], tests: any[] } | null>(null)
   useEffect(() => {
     if (!abierto || que !== 'mapa' || mapa) return
@@ -385,7 +386,7 @@ export default function TornoPage() {
 
         {abierto === false && (
           <div className="t-fade" style={{ fontSize: 17, marginTop: 16 }}>
-            {que === 'pacientes' ? '¿A quién le preparamos el entreno?' : que === 'ejercicios' ? '¿Qué ejercicio amasamos?' : '¿Qué objetivo o test miramos?'}
+            {que === 'pacientes' ? '¿A quién le preparamos el entreno?' : que === 'ejercicios' ? '¿Qué ejercicio amasamos?' : que === 'moldes' ? '¿Qué molde de entrenamiento miramos?' : '¿Qué objetivo o test miramos?'}
           </div>
         )}
         </div>
@@ -396,7 +397,7 @@ export default function TornoPage() {
           <input className="input" value={busca} data-guia="torno-buscar"
             onFocus={() => setAbierto(true)}
             onChange={e => { setBusca(e.target.value); setAbierto(true) }}
-            placeholder={que === 'pacientes' ? 'Busca a alguien de la clínica…' : que === 'ejercicios' ? 'Busca un ejercicio…' : 'Busca un objetivo o un test…'}
+            placeholder={que === 'pacientes' ? 'Busca a alguien de la clínica…' : que === 'ejercicios' ? 'Busca un ejercicio…' : que === 'moldes' ? 'Busca un molde…' : 'Busca un objetivo o un test…'}
             style={{ flex: 1, fontSize: 14, padding: '11px 14px' }}/>
           {que === 'ejercicios' && (
             <button type="button" className={`chip-sel ${filtroEt.length ? 'on' : ''}`} onClick={() => { setVerFiltro(true); setAbierto(true) }} title="Filtrar con el cuerpo">
@@ -409,8 +410,8 @@ export default function TornoPage() {
 
           {/* GENTE O EJERCICIOS: lo que se busca. */}
           <div data-guia="torno-que" style={{ display: 'inline-flex', background: 'var(--bl)', borderRadius: 99, padding: 3, gap: 2 }}>
-            {([['pacientes', 'pacientes', 'Pacientes'], ['ejercicios', 'fuerza', 'Ejercicios'], ['mapa', 'objetivo', 'Objetivos y tests']] as const).map(([v, ic, t]) => (
-              <button key={v} type="button" title={t} onClick={() => { setQue(v); setMenu(false); setBusca('') }}
+            {([['pacientes', 'pacientes', 'Pacientes'], ['ejercicios', 'fuerza', 'Ejercicios'], ['mapa', 'objetivo', 'Objetivos y tests'], ['moldes', 'plantillas', 'Moldes de entrenamiento']] as const).map(([v, ic, t]) => (
+              <button key={v} type="button" title={t} onClick={() => { setQue(v); setMenu(false); setBusca(''); if (v === 'moldes') setAbierto(true) }}
                 style={{ border: 'none', cursor: 'pointer', borderRadius: 99, padding: '7px 11px', lineHeight: 0,
                   background: que === v ? '#fff' : 'transparent', color: que === v ? 'var(--gd)' : 'var(--grl)',
                   boxShadow: que === v ? '0 1px 5px rgba(38,40,37,.15)' : 'none' }}>
@@ -419,7 +420,7 @@ export default function TornoPage() {
             ))}
           </div>
           {/* Los caminos, escondidos: son atajos, no la forma normal de entrar. */}
-          <div style={{ position: 'relative' }}>
+          {que !== 'moldes' && <div style={{ position: 'relative' }}>
             <button className="btn btn-s" onClick={() => setMenu(v => v === false)}
               title="Otras formas de mirarlo" style={{ whiteSpace: 'nowrap' }}>
               <Ic name="lista" size={13}/>
@@ -463,10 +464,6 @@ export default function TornoPage() {
                   </div>
                 ))}
                   <div style={{ borderTop: '1px solid var(--bl)', margin: '4px 0' }}/>
-                  <div className="t-menu-it" onClick={() => { setMenu(false); router.push('/torno/montaje') }}>
-                    <div style={{ fontSize: 12.5 }}>Moldes de entrenamiento</div>
-                    <div style={{ fontSize: 10.5, color: 'var(--grl)', marginTop: 1 }}>Con lo que arranca la mesa de cada cliente: el del centro y los guardados</div>
-                  </div>
                   <div className="t-menu-it" onClick={() => { setMenu(false); router.push('/torno/retos') }}>
                     <div style={{ fontSize: 12.5 }}>Retos de la app</div>
                     <div style={{ fontSize: 10.5, color: 'var(--grl)', marginTop: 1 }}>Planes de varias semanas que el cliente activa desde su app</div>
@@ -474,7 +471,7 @@ export default function TornoPage() {
                 </>)}
               </div>
             )}
-          </div>
+          </div>}
         </div>
       </div>
 
@@ -641,6 +638,13 @@ export default function TornoPage() {
               )
             })
           )}
+        </div>
+      )}
+
+      {/* MOLDES DE ENTRENAMIENTO (Manu, 31 dic): la cuarta pestaña, junto a personas, ejercicios y objetivos. */}
+      {abierto && que === 'moldes' && (
+        <div className="t-fade" style={{ width: '100%', maxWidth: 820, margin: '16px auto 40px' }}>
+          <MoldesEntreno busca={busca}/>
         </div>
       )}
 
