@@ -2615,3 +2615,4 @@ html[data-tema=oscuro] .capp-guia{background:#15404A}
 .cromo.grande .tipo-f{white-space:nowrap;max-width:92%;letter-spacing:.05em!important;padding:4px 12px!important;font-size:clamp(9px,2.4vw,12px)!important;overflow:visible!important}
 .cromo .foto img{position:relative;z-index:1}.cromo .foto .filo{z-index:2}
 .capp-guia-demo{display:block;width:100%;margin:0 0 12px;border:1.5px dashed var(--oro);background:var(--crema-oro,#FFF3D1);color:#7a5a12;border-radius:var(--radio-boton);padding:11px;font:700 14px var(--f-texto),system-ui;cursor:pointer}
+.capp-hecho button.desliza{display:block;width:100%;border:0;background:none;font:inherit;color:inherit;cursor:pointer;text-align:center}.capp-hecho button.desliza small{opacity:.6}
