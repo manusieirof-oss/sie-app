@@ -58,7 +58,7 @@ function prescribir(e: EjEntreno, pref?: PrefEst | null): any {
   const f = cap ? (pref || PREF_DEFECTO).tabla[cap] : null
   return { ...p, regimen: p.regimen || (e.segundos == null && e.reps != null ? 'Concéntrico' : null),
     estimulo: cap ? CAPS.find(c => c[0] === cap)?.[1] || null : null,
-    reserva: f ? `deja ${f.rirMin === f.rirMax ? f.rirMin : `${f.rirMin}–${f.rirMax}`} en reserva` : null }
+    reserva: f ? `${f.rirMin === f.rirMax ? f.rirMin : `${f.rirMin}–${f.rirMax}`} en reserva` : null }
 }
 
 function aviso() {

@@ -28,7 +28,7 @@ function logoCentro(): Promise<string | null> {
 // alterno, uno y luego el otro. Antes eran emojis que según el móvil salían distintos.
 function IconoLado({ tipo }: { tipo: 'bi' | 'uni' | 'alt' }) {
   const lleno = '#fff', vacio = 'rgba(255,255,255,.35)'
-  return <svg viewBox="0 0 24 16" width="18" height="12" aria-hidden style={{ flexShrink: 0 }}>
+  return <svg viewBox="0 0 24 16" width="13" height="9" aria-hidden style={{ flexShrink: 0 }}>
     <rect x="3" y="2" width="6" height="12" rx="3" fill={tipo === 'uni' ? vacio : lleno}/>
     <rect x="15" y="2" width="6" height="12" rx="3" fill={lleno}/>
     {tipo === 'alt' && <path d="M8 8h8M13.5 5.5 16 8l-2.5 2.5M10.5 5.5 8 8l2.5 2.5" stroke="#1F4A50" strokeWidth="1.6" fill="none" strokeLinecap="round"/>}
@@ -42,15 +42,15 @@ function textosPrescripcion(p?: Prescripcion | null): Chapa[] {
   const n = (x?: string | null) => (x || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
   const out: Chapa[] = []
   const l = n(p.lado)
-  if (/altern/.test(l)) out.push({ t: 'Alterno', sub: 'un lado y luego el otro', c: '#5A969E', ico: <IconoLado tipo="alt"/> })
+  if (/altern/.test(l)) out.push({ t: 'Alterno', sub: 'un lado y otro', c: '#5A969E', ico: <IconoLado tipo="alt"/> })
   else if (/unilateral/.test(l)) out.push({ t: 'Unilateral', sub: 'con un lado', c: '#5A969E', ico: <IconoLado tipo="uni"/> })
-  else if (/bilateral/.test(l)) out.push({ t: 'Bilateral', sub: 'los dos a la vez', c: '#5A969E', ico: <IconoLado tipo="bi"/> })
+  else if (/bilateral/.test(l)) out.push({ t: 'Bilateral', sub: 'los dos', c: '#5A969E', ico: <IconoLado tipo="bi"/> })
   const r = n(p.regimen)
-  if (/isometric/.test(r)) out.push({ t: 'Isométrico', sub: 'llega y aguanta', c: '#2E86C1' })
-  else if (/excentric/.test(r)) out.push({ t: 'Excéntrico', sub: 'baja en 7 s', c: '#D9822B' })
-  else if (/explosiv/.test(r)) out.push({ t: 'Explosivo', sub: 'sube con fuerza', c: '#C0392B' })
+  if (/isometric/.test(r)) out.push({ t: 'Isométrico', sub: 'aguanta', c: '#2E86C1' })
+  else if (/excentric/.test(r)) out.push({ t: 'Excéntrico', sub: 'baja 7 s', c: '#D9822B' })
+  else if (/explosiv/.test(r)) out.push({ t: 'Explosivo', sub: 'con fuerza', c: '#C0392B' })
   else if (/pliometric/.test(r)) out.push({ t: 'Pliométrico', sub: 'rápido', c: '#8E44AD' })
-  else if (/concentric/.test(r)) out.push({ t: 'Concéntrico', sub: 'baja en 3 s, sube en 1', c: '#2E7D6B' })
+  else if (/concentric/.test(r)) out.push({ t: 'Concéntrico', sub: 'baja 3 s · sube 1', c: '#2E7D6B' })
   if (p.agarre) out.push({ t: 'Agarre ' + String(p.agarre).toLowerCase(), c: '#5E6B69' })
   if (p.estimulo) out.push({ t: p.estimulo, sub: p.reserva || undefined, c: '#B8891A' })
   return out
@@ -153,9 +153,10 @@ export default function Animacion3D({ anim, foto, alto = 420, musculos = true, l
           lineHeight: 1.25, boxShadow: '0 2px 8px rgba(0,0,0,.08)', transition: 'opacity .2s', zIndex: 2 }} />
         {/* CÓMO SE HACE HOY, arriba a la izquierda (zona libre): lado, ejecución con su ritmo y
             agarre, según lo programado. El muñeco ya lo hace así (lib/anim3d/adaptar). */}
-        {chipsPresc.length > 0 && <div style={{ position: 'absolute', left: 10, top: 10, display: 'grid', gap: 5, justifyItems: 'start', pointerEvents: 'none', zIndex: 1, maxWidth: '72%' }}>
-          {chipsPresc.map((c, i) => <span key={i} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '4px 10px 4px 8px', borderRadius: 8, background: c.c, color: '#fff', boxShadow: '0 2px 6px rgba(0,0,0,.18)', lineHeight: 1.05 }}>
-            {c.ico}<span><b style={{ display: 'block', fontSize: 11.5, fontWeight: 800, letterSpacing: '.06em', textTransform: 'uppercase' }}>{c.t}</b>{c.sub && <small style={{ display: 'block', fontSize: 10.5, opacity: .9 }}>{c.sub}</small>}</span></span>)}
+        {/* Pequeñas para el móvil (Manu, 1 ene: «tapan la imagen»): una línea cada una. */}
+        {chipsPresc.length > 0 && <div style={{ position: 'absolute', left: 8, top: 8, display: 'grid', gap: 3, justifyItems: 'start', pointerEvents: 'none', zIndex: 1, maxWidth: '58%' }}>
+          {chipsPresc.map((c, i) => <span key={i} style={{ display: 'inline-flex', alignItems: 'center', gap: 4, padding: '2px 7px', borderRadius: 6, background: c.c, color: '#fff', boxShadow: '0 1px 3px rgba(0,0,0,.15)', lineHeight: 1.2, whiteSpace: 'nowrap', maxWidth: '100%', overflow: 'hidden' }}>
+            {c.ico}<b style={{ fontSize: 9.5, fontWeight: 800, letterSpacing: '.05em', textTransform: 'uppercase' }}>{c.t}</b>{c.sub && <small style={{ fontSize: 9, opacity: .9, overflow: 'hidden', textOverflow: 'ellipsis' }}>· {c.sub}</small>}</span>)}
         </div>}
         {!limpio && <div onPointerDown={e => e.stopPropagation()} style={{ position: 'absolute', left: 8, right: 8, bottom: 10, display: 'flex', gap: 5, flexWrap: 'wrap', justifyContent: 'center' }}>
           {VISTAS.map(([k, l]) => <button key={k} type="button" style={btn(vista === k)} onClick={() => { setVista(k); visor.current?.vista(k) }}>{l}</button>)}
