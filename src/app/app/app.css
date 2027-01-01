@@ -2427,3 +2427,47 @@ html[data-tema=oscuro] .capp a:not(.capp-boton):not([class]){color:#A8CDD1}
 .capp-rejilla .cromo:not(.grande) .nom::before,.capp-rejilla .cromo:not(.grande) .nom::after{width:5px;bottom:-3px}
 .capp-rejilla .cromo:not(.grande) .nom::before{left:-3px}.capp-rejilla .cromo:not(.grande) .nom::after{right:-3px}
 .capp-rejilla .cromo:not(.grande) .pie{font-size:7.5px;padding-top:2px}
+
+/* ===== CÓMO CUELGA EL BILLETE (Manu + Gemini, 1 ene) =====
+   Pinza: una barra fija arriba y una pinza de latón con su anilla; el billete se balancea como
+   un péndulo con muelle (±3°). Chincheta, celo y grapa: quieto y algo torcido. Hilo: el de antes. */
+.capp-ini-mece{position:relative}
+.capp-ini-mece .ancla{display:none;position:absolute;z-index:30;pointer-events:none}
+/* La barra. */
+.capp-riel{display:block;position:relative;width:calc(100% - 8px);max-width:420px;height:12px;margin:0 auto -2px;border-radius:4px;z-index:2;
+  background:linear-gradient(180deg,#3C7780 0,#22545C 45%,#163D44 100%);box-shadow:0 4px 8px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.18)}
+.capp-riel::before,.capp-riel::after{content:'';position:absolute;top:-5px;width:14px;height:22px;border-radius:4px;background:linear-gradient(90deg,#2B626A,#1A464D);box-shadow:0 3px 6px rgba(0,0,0,.35)}
+.capp-riel::before{left:-2px}.capp-riel::after{right:-2px}
+/* Pinza: la anilla (en .hilo) y la pinza de latón que muerde el billete (en .ancla). */
+.capp-ini-mece.an-pinza{transform-origin:calc(50% - 15px) -4px;animation:capp-pendulo 3.6s var(--sie-ease-pendulo,cubic-bezier(.22,1,.36,1)) infinite}
+.capp-ini-mece.an-pinza .hilo{width:12px;height:30px;margin:0 0 0 calc(50% - 21px);background:
+  radial-gradient(circle at 50% 8px,transparent 3px,#C9A24E 3.5px,#8E6A22 5.5px,transparent 6px),
+  radial-gradient(circle at 50% 21px,transparent 3px,#C9A24E 3.5px,#8E6A22 5.5px,transparent 6px)}
+.capp-ini-mece.an-pinza .ancla{display:block;top:24px;left:calc(50% - 15px);width:34px;height:42px;transform:translateX(-50%);border-radius:5px 5px 4px 4px;
+  background:linear-gradient(90deg,#8E6A22 0,#E2C072 30%,#F3DCA0 45%,#C9A24E 70%,#7A5A1C 100%);
+  box-shadow:0 4px 6px rgba(0,0,0,.35),inset 0 -8px 0 rgba(0,0,0,.12),inset 0 1px 0 rgba(255,255,255,.5);
+  -webkit-mask:radial-gradient(circle 4px at 50% 9px,transparent 98%,#000);mask:radial-gradient(circle 4px at 50% 9px,transparent 98%,#000)}
+@keyframes capp-pendulo{0%,100%{transform:rotate(-3deg)}50%{transform:rotate(3deg)}}
+/* Chincheta. */
+.capp-ini-mece.an-chincheta,.capp-ini-mece.an-celo,.capp-ini-mece.an-grapa{animation:none}
+.capp-ini-mece.an-chincheta{transform:rotate(-1.5deg)}
+.capp-ini-mece.an-chincheta .hilo,.capp-ini-mece.an-celo .hilo,.capp-ini-mece.an-grapa .hilo{height:8px;background:none}
+.capp-ini-mece.an-chincheta .ancla{display:block;top:18px;left:calc(50% - 15px);width:26px;height:26px;transform:translateX(-50%);border-radius:50%;
+  background:radial-gradient(circle at 35% 30%,#F8E3A6 0 12%,#E0B54E 35%,#A9791E 75%,#7A5414 100%);box-shadow:3px 6px 6px rgba(0,0,0,.4),inset 0 -2px 3px rgba(0,0,0,.25)}
+/* Celo. */
+.capp-ini-mece.an-celo{transform:rotate(-3deg)}
+.capp-ini-mece.an-celo .ancla{display:block;top:18px;left:calc(50% - 15px);width:96px;height:26px;transform:translateX(-50%) rotate(-4deg);
+  background:linear-gradient(180deg,rgba(255,255,255,.55),rgba(230,240,238,.38));box-shadow:0 1px 3px rgba(0,0,0,.18);backdrop-filter:blur(.5px);
+  clip-path:polygon(0 8%,4% 0,8% 10%,12% 2%,88% 4%,92% 0,96% 10%,100% 4%,100% 92%,96% 100%,92% 90%,88% 98%,12% 96%,8% 100%,4% 90%,0 98%)}
+/* Grapa. */
+.capp-ini-mece.an-grapa{transform:rotate(1deg)}
+.capp-ini-mece.an-grapa .ancla{display:block;top:30px;left:calc(50% - 15px);width:56px;height:5px;transform:translateX(-50%);border-radius:3px;
+  background:linear-gradient(180deg,#F4F6F7,#9AA3AE 60%,#6E777F);box-shadow:0 2px 2px rgba(0,0,0,.35)}
+@media (prefers-reduced-motion:reduce){.capp-ini-mece.an-pinza{animation:none}}
+/* Pinza más de verdad: mordaza ancha de latón y el asa doblada arriba. */
+.capp-ini-mece.an-pinza .ancla{top:36px;width:46px;height:24px;border-radius:3px 3px 6px 6px;-webkit-mask:none;mask:none;
+  background:linear-gradient(180deg,#F3DCA0 0,#D9B45E 35%,#B88C34 70%,#8E6A22 100%);box-shadow:0 5px 7px rgba(0,0,0,.4),inset 0 1px 0 rgba(255,255,255,.6),inset 0 -3px 0 rgba(0,0,0,.18)}
+.capp-ini-mece.an-pinza .ancla::before{content:'';position:absolute;left:50%;bottom:100%;width:22px;height:14px;transform:translateX(-50%);border:3px solid #B88C34;border-bottom:0;border-radius:10px 10px 0 0;box-shadow:inset 0 1px 0 rgba(255,255,255,.35)}
+.capp-ini-mece.an-pinza .ancla::after{content:'';position:absolute;left:6px;right:6px;top:9px;height:2px;border-radius:2px;background:rgba(0,0,0,.18)}
+.capp-ini-mece.an-pinza .hilo{height:24px}
+.capp-ini-mece.an-chincheta .ancla::after{content:'';position:absolute;left:55%;top:60%;width:3px;height:10px;background:linear-gradient(#9AA3AE,#5E676E);transform:rotate(25deg);z-index:-1;border-radius:2px}

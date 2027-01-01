@@ -15,7 +15,7 @@ import EsfuerzoApp from './EsfuerzoApp'
 import { NoPuedoIr } from './AvisarApp'
 import Mensajes from './Mensajes'
 import { BilleteTren, Mazo, Ticket, useEstilo, Pulsar, ESTILOS } from './Billetes'
-import { useTema } from './tema'
+import { useTema, useAnclaje, ANCLAJES } from './tema'
 
 // INICIO DE LA APP DE CLIENTES, SERIO: en el centro la entrada de su próxima clase (como en
 // «Tu clase»), meciéndose; arriba álbum, circuito, alertas y menú; abajo en casa, a distancia
@@ -50,6 +50,7 @@ export default function InicioApp() {
   // El estilo de los billetes (por décadas, se desbloquea con las sesiones hechas).
   const { estilo, poner: ponerEstilo, abiertos: estilosAbiertos } = useEstilo(Number(citas?.hechas) || 0)
   const [tema, ponerTema] = useTema()
+  const [anclaje, ponerAnclaje] = useAnclaje()
   // EL VIAJE EN TREN (31 dic): su plan (ciclo, fase, objetivos) y las coordenadas del centro.
   const [plan, setPlan] = useState<any>(() => guardado('app_mi_plan') ?? null)
   const [coords, setCoords] = useState(() => { try { return localStorage.getItem('capp_coords') || '' } catch { return '' } })
@@ -126,7 +127,8 @@ export default function InicioApp() {
         <div className="capp-ini-centro">
           {/* EL MAZO (Manu, 31 dic): delante, su billete de tren (su viaje: objetivo, fase, próxima
               salida); detrás, la entrada de cine de lo siguiente. Se pasa deslizando con el dedo. */}
-          <div className="capp-ini-mece capp-ini-mazo"><span className="hilo" aria-hidden/>
+          {anclaje === 'pinza' && <span className="capp-riel" aria-hidden/>}
+          <div className={`capp-ini-mece capp-ini-mazo an-${anclaje}`}><span className="hilo" aria-hidden/><span className="ancla" aria-hidden/>
           <Mazo pasar={[true]} cartas={[
             <BilleteTren key="tren" plan={plan} yo={yo} logo={logoB || logo} centro={yo.centro || 'Tu centro'} coords={coords} hechas={citas?.hechas || 0}
               salida={prox ? { fecha: prox.fecha, hora: prox.hora } : casaSig ? { fecha: casaSig.fecha, hora: casaSig.hora } : (plan?.proxima || null)}/>,
@@ -215,6 +217,8 @@ export default function InicioApp() {
               <div className="t">Ajustes</div>
               <div className="fila"><span>Aspecto</span>
                 <div className="op">{(['claro', 'oscuro'] as const).map(t => <button key={t} type="button" className={tema === t ? 'on' : ''} onClick={() => ponerTema(t)}>{t === 'claro' ? '☀ Claro' : '☾ Oscuro'}</button>)}</div></div>
+              <div className="fila col"><span>Cómo cuelga el billete</span>
+                <div className="op">{ANCLAJES.map(x => <button key={x.k} type="button" className={anclaje === x.k ? 'on' : ''} onClick={() => ponerAnclaje(x.k)}>{x.n}</button>)}</div></div>
               <div className="fila col"><span>Estilo de los billetes</span>
                 <div className="op">{ESTILOS.map(e => { const ok = estilosAbiertos.includes(e.k)
                   return <button key={e.k} type="button" className={e.k === estilo ? 'on' : ''} disabled={!ok} title={ok ? e.n : `Se abre a las ${e.desde} sesiones`} onClick={() => ponerEstilo(e.k)}>{ok ? e.n.replace('Años ', '') : '🔒 ' + e.n.replace('Años ', '')}</button> })}</div>

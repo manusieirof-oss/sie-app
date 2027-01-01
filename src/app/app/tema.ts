@@ -15,3 +15,19 @@ export function useTema(): [Tema, (t: Tema) => void] {
   }
   return [t, poner]
 }
+
+/* CÓMO CUELGA EL BILLETE DEL INICIO (Manu + Gemini, 1 ene): pinza en su barra (la de siempre
+   ahora), chincheta, celo, grapa o el hilo de antes. Se elige en el menú › Ajustes. */
+export type Anclaje = 'pinza' | 'chincheta' | 'celo' | 'grapa' | 'hilo'
+export const ANCLAJES: { k: Anclaje, n: string }[] = [
+  { k: 'pinza', n: 'Pinza' }, { k: 'chincheta', n: 'Chincheta' }, { k: 'celo', n: 'Celo' }, { k: 'grapa', n: 'Grapa' }, { k: 'hilo', n: 'Hilo' },
+]
+export function useAnclaje(): [Anclaje, (a: Anclaje) => void] {
+  const [a, setA] = useState<Anclaje>('pinza')
+  useEffect(() => {
+    const f = () => { try { const v = localStorage.getItem('capp_anclaje') as Anclaje; if (ANCLAJES.some(x => x.k === v)) setA(v) } catch {} }
+    f(); addEventListener('capp-anclaje', f); return () => removeEventListener('capp-anclaje', f)
+  }, [])
+  const poner = (x: Anclaje) => { try { localStorage.setItem('capp_anclaje', x) } catch {}; setA(x); dispatchEvent(new Event('capp-anclaje')) }
+  return [a, poner]
+}
