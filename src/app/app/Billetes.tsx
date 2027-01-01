@@ -103,7 +103,6 @@ export function BilleteTren({ plan, yo, logo, centro, coords, salida, hechas }: 
           onClick={() => poner(e.k)}>{ok ? e.n.replace('Años ', '') : '🔒 ' + e.n.replace('Años ', '')}</button> })}</div>
     </div> : null}
     pie={<div className="tk-pie">
-      <span className="tk-holo" ref={brillo}>{/* eslint-disable-next-line @next/next/no-img-element */}{logo ? <img src={logo} alt={centro}/> : <b>{centro.slice(0, 3)}</b>}</span>
       <span className="tk-lugar"><b>{centro}</b>{ct && <small>{ct}</small>}</span>
       <button type="button" className="tk-masb" aria-label={mas ? 'Menos' : 'Ver más'} onClick={e => { e.stopPropagation(); setMas(v => !v) }}>{mas ? '−' : '+'}</button>
     </div>}/>

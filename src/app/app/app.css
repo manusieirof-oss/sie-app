@@ -2161,3 +2161,13 @@ html:has(.capp-cita),html:has(.capp-cita) body,html:has(.capp-prog3:not(.claro))
 .capp-estado2 .capp-como button,.capp-estado2 .capp-como button.on{background:transparent!important;border:0!important}
 .capp-estado2 .capp-como .c-mejor.on{color:#2F8F5B}.capp-estado2 .capp-como .c-igual.on{color:#5E6B69}.capp-estado2 .capp-como .c-peor.on{color:#C8692A}.capp-estado2 .capp-como .c-curada.on{color:#3E7179}
 .capp-estado2 .capp-como button .capp-ico{width:24px;height:24px}
+
+/* MUESCAS DE VERDAD (Manu, 1 ene): donde se corta el talón falta papel (se ve lo de detrás),
+   no un círculo pintado; sin logo en el billete de tren. La sombra va por fuera (drop-shadow). */
+.tk-talon::before,.tk-talon::after{display:none}
+.tk{--mx:calc(100% - 53px);-webkit-mask:radial-gradient(circle 7px at var(--mx) 0,transparent 97%,#000 100%) top/100% 51% no-repeat,radial-gradient(circle 7px at var(--mx) 100%,transparent 97%,#000 100%) bottom/100% 51% no-repeat;
+  mask:radial-gradient(circle 7px at var(--mx) 0,transparent 97%,#000 100%) top/100% 51% no-repeat,radial-gradient(circle 7px at var(--mx) 100%,transparent 97%,#000 100%) bottom/100% 51% no-repeat;box-shadow:none!important}
+.capp-mazo .carta>div{filter:drop-shadow(0 8px 12px rgba(0,0,0,.32))}
+.tk.e50.tk-cine{outline:1px solid #C0504D;outline-offset:-5px}
+.tk.e80.tk-cine{outline:2px solid #E040FB;outline-offset:-2px}
+.tk.e20{outline:2px solid #C6F432;outline-offset:-2px}.tk.e20.tk-cine{outline-color:#3DDC84}
