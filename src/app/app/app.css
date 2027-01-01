@@ -2158,3 +2158,6 @@ html:has(.capp-cita),html:has(.capp-cita) body,html:has(.capp-prog3:not(.claro))
 .capp-como button:not(.on){opacity:.75}
 .capp-ini-tres .b i{background:none!important;width:auto;height:auto}
 .capp-ini-tres .b i .capp-ico{width:30px;height:30px}
+.capp-estado2 .capp-como button,.capp-estado2 .capp-como button.on{background:transparent!important;border:0!important}
+.capp-estado2 .capp-como .c-mejor.on{color:#2F8F5B}.capp-estado2 .capp-como .c-igual.on{color:#5E6B69}.capp-estado2 .capp-como .c-peor.on{color:#C8692A}.capp-estado2 .capp-como .c-curada.on{color:#3E7179}
+.capp-estado2 .capp-como button .capp-ico{width:24px;height:24px}
