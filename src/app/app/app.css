@@ -2148,3 +2148,13 @@ html:has(.capp-cita),html:has(.capp-cita) body,html:has(.capp-prog3:not(.claro))
 .tk.e20 .tk-talon{border-color:#C6F432;color:#C6F432}
 .tk.e20.tk-cine{box-shadow:0 0 0 2px #3DDC84,0 10px 22px rgba(0,0,0,.4)}.tk.e20.tk-cine .tk-top span:first-child{background:#3DDC84}.tk.e20.tk-cine .tk-talon{border-color:#3DDC84;color:#3DDC84}
 .tk.e20 .tk-est button.on{background:#C6F432;color:#111}
+/* SIN CUADRADO (Manu, 1 ene): en «Cómo estás» (mejor, igual, peor…) y en los tres del inicio. */
+.capp-como button{background:transparent!important;box-shadow:none;padding:6px 2px}
+.capp-como button .capp-ico{width:34px;height:34px;transition:transform .15s}
+.capp-como button.on{background:transparent!important}
+.capp-como button.on .capp-ico{transform:scale(1.15)}
+.capp-como .c-mejor.on{color:#27AE60}.capp-como .c-igual.on{color:#5E6B69}.capp-como .c-peor.on{color:#E67E22}.capp-como .c-curada.on{color:#3E8F86}
+.capp-como button.on{text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:2px}
+.capp-como button:not(.on){opacity:.75}
+.capp-ini-tres .b i{background:none!important;width:auto;height:auto}
+.capp-ini-tres .b i .capp-ico{width:30px;height:30px}
