@@ -2373,3 +2373,57 @@ html:has(.capp-cita),html:has(.capp-cita) body,html:has(.capp-prog3:not(.claro))
 .capp-nav.juego a.on span{color:var(--oro)}
 /* Progreso se queda como está (Manu, 1 ene): la guía no le toca las tarjetas. */
 .capp-prog3 .capp-vacio{border:0;box-shadow:none;font-size:16px;padding:18px}
+
+/* AJUSTES EN EL MENÚ (Manu, 1 ene): aspecto y estilo de los billetes. */
+.capp-ajustes-menu{margin:14px 0 4px;background:var(--blanco);border:1px solid var(--borde-claro);border-radius:var(--radio-tarjeta);padding:12px 14px;text-align:left}
+.capp-ajustes-menu .t{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--gris);margin-bottom:8px}
+.capp-ajustes-menu .fila{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 0}
+.capp-ajustes-menu .fila+.fila{border-top:1px solid var(--borde-claro);margin-top:4px;padding-top:10px}
+.capp-ajustes-menu .fila.col{flex-direction:column;align-items:flex-start}
+.capp-ajustes-menu .fila>span{font-weight:700;font-size:15px;color:var(--tinta)}
+.capp-ajustes-menu .op{display:flex;flex-wrap:wrap;gap:6px}
+.capp-ajustes-menu .op button{border:1.5px solid var(--borde-claro);background:var(--blanco);color:var(--tinta);border-radius:var(--radio-pestana);padding:7px 12px;font:700 13px var(--f-texto),system-ui;cursor:pointer}
+.capp-ajustes-menu .op button.on{background:var(--tinta);border-color:var(--tinta);color:#fff}
+.capp-ajustes-menu .op button:disabled{opacity:.45;cursor:default}
+.capp-ajustes-menu small{font-size:12px;color:var(--gris)}
+/* Mantener pulsado: el billete o la entrada se ven en grande mientras se aprieta. */
+.tk-pulsar{transition:transform .22s cubic-bezier(.3,1.4,.5,1);transform-origin:50% 60%;position:relative}
+.tk-pulsar.largo{transform:scale(1.28);z-index:20}
+
+/* ===== MODO OSCURO (Manu, 1 ene) =====
+   Mismos colores y letras; fondo petróleo oscuro, tarjetas petróleo algo más claras, texto claro,
+   botón principal en oro. Los billetes, los cromos y las piezas con su propio color no se tocan. */
+html[data-tema=oscuro],html[data-tema=oscuro] body{background:#0F2D32!important}
+html[data-tema=oscuro] .capp{--papel:#0F2D32;--gris:#A7C0C3;--borde-claro:rgba(244,247,246,.12);--sombra-clara:0 6px 18px rgba(7,22,25,.28);background:#0F2D32!important;color:#F4F7F6}
+html[data-tema=oscuro] .capp :is(h1,h2,h3,h4):not(.tk *,.cromo *,.cd *,.capp-cita-si *,.capp-flip *){color:#F4F7F6}
+html[data-tema=oscuro] .capp-lista,html[data-tema=oscuro] .capp-vacio,html[data-tema=oscuro] .capp-cuenta div,html[data-tema=oscuro] .capp-avisos,
+html[data-tema=oscuro] .capp-tarjeta-entreno,html[data-tema=oscuro] .capp-elegidos,html[data-tema=oscuro] .capp-hacer,html[data-tema=oscuro] .capp-avatar-mini,
+html[data-tema=oscuro] .capp-circ-como,html[data-tema=oscuro] .capp-circ-ini,html[data-tema=oscuro] .capp-estado-mol,html[data-tema=oscuro] .capp-casa-tarj,
+html[data-tema=oscuro] .capp-plus-lista>div,html[data-tema=oscuro] .capp-agenda .item,html[data-tema=oscuro] .capp-registro li,html[data-tema=oscuro] .capp-salud .fila,
+html[data-tema=oscuro] .capp-estado2 .compartir,html[data-tema=oscuro] .capp-ver section,html[data-tema=oscuro] .capp-estado2 .carpeta,html[data-tema=oscuro] .capp-menu-celula,
+html[data-tema=oscuro] .capp-hazme .ej,html[data-tema=oscuro] .capp-entr .semana-fin,html[data-tema=oscuro] .capp-hoy2 .mandos,html[data-tema=oscuro] .capp-parte ul,
+html[data-tema=oscuro] .capp-hoja,html[data-tema=oscuro] .capp-j-hoja,html[data-tema=oscuro] .capp-ajustes-menu,html[data-tema=oscuro] .capp-auto .zonas button,
+html[data-tema=oscuro] .capp-auto .zonas a.zona-fz,html[data-tema=oscuro] .capp-entr .s.act{background:#173B42!important;border-color:rgba(244,247,246,.12)!important;color:#F4F7F6}
+html[data-tema=oscuro] :is(.capp-lista,.capp-vacio,.capp-avisos,.capp-tarjeta-entreno,.capp-elegidos,.capp-hacer,.capp-estado-mol,.capp-casa-tarj,.capp-plus-lista>div,
+  .capp-agenda .item,.capp-registro li,.capp-estado2 .carpeta,.capp-menu-celula,.capp-hazme .ej,.capp-entr .semana-fin,.capp-hoy2 .mandos,.capp-hoja,.capp-ajustes-menu,
+  .capp-auto .zonas button,.capp-auto .zonas a.zona-fz,.capp-entr .s.act,.capp-circ-como,.capp-circ-ini) :is(b,strong,h3,h4,span,li,label,em):not(.tk *,.cromo *,.capp-num){color:#F4F7F6}
+html[data-tema=oscuro] .capp :is(small,p):not(.tk *,.cromo *,.cd *,.capp-flip *,.capp-cita-si *){color:#A7C0C3}
+html[data-tema=oscuro] .capp-auto .zonas :is(img,.capp-ico){filter:brightness(0) invert(1);opacity:.85}
+html[data-tema=oscuro] .capp-boton:not(.dorado):not(.wa){background:#F2C14E;color:#102A2E}
+html[data-tema=oscuro] .capp-boton.secundario,html[data-tema=oscuro] .capp-boton.sec{background:#224E56;color:#F4F7F6;box-shadow:inset 0 0 0 1px #3B6D76}
+html[data-tema=oscuro] .capp-campo{background:#133339;color:#F4F7F6;border-color:rgba(244,247,246,.12)}
+html[data-tema=oscuro] .capp-estado2 .carpetas,html[data-tema=oscuro] .capp-entreno2 .carpetas,html[data-tema=oscuro] .capp-casa-semana{background:#133339}
+html[data-tema=oscuro] .capp-estado2 .carpetas button,html[data-tema=oscuro] .capp-entreno2 .carpetas button{color:#A7C0C3}
+html[data-tema=oscuro] .capp-estado2 .carpetas button.on,html[data-tema=oscuro] .capp-entreno2 .carpetas button.on,html[data-tema=oscuro] .capp-casa-semana button.on{background:#224E56;color:#F4F7F6}
+html[data-tema=oscuro] .capp .aviso{background:rgba(217,130,43,.14);color:#F2B48A;border-color:#D9822B}
+html[data-tema=oscuro] .capp-ajustes-menu .op button{background:#133339;color:#F4F7F6;border-color:rgba(244,247,246,.12)}
+html[data-tema=oscuro] .capp-ajustes-menu .op button.on{background:#F2C14E;color:#102A2E;border-color:#F2C14E}
+html[data-tema=oscuro] .capp-nav.juego{background:#0B2226}
+html[data-tema=oscuro] .capp a:not(.capp-boton):not([class]){color:#A8CDD1}
+/* Cromo en pequeño (Manu, 1 ene): el nombre entero, sin «…», en letra más pequeña y la cinta
+   dentro del cromo para que no parezca mordido. */
+.capp-solo-cromos .cromo .nom,.capp-rejilla .cromo:not(.grande) .nom{display:block;-webkit-line-clamp:unset;overflow:visible;font-size:7px;line-height:1.15;letter-spacing:.02em;
+  margin:-7px 3px 0;padding:3px 4px 2px;text-wrap:balance;hyphens:auto;word-break:normal}
+.capp-rejilla .cromo:not(.grande) .nom::before,.capp-rejilla .cromo:not(.grande) .nom::after{width:5px;bottom:-3px}
+.capp-rejilla .cromo:not(.grande) .nom::before{left:-3px}.capp-rejilla .cromo:not(.grande) .nom::after{right:-3px}
+.capp-rejilla .cromo:not(.grande) .pie{font-size:7.5px;padding-top:2px}

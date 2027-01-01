@@ -63,7 +63,7 @@ export function BilleteTren({ plan, yo, logo, centro, coords, salida, hechas }: 
   plan: any, yo: any, logo: string, centro: string, coords?: string | null
   salida: { fecha: string, hora?: string | null } | null, hechas: number
 }) {
-  const { estilo, poner, abiertos } = useEstilo(hechas)
+  const { estilo } = useEstilo(hechas)
   const hoy: string = plan?.hoy || new Date().toISOString().slice(0, 10)
   const a = plan ? principalDe((plan.ciclos || []) as Asignacion[]) : null
   const s: any = a?.sistema
@@ -75,9 +75,8 @@ export function BilleteTren({ plan, yo, logo, centro, coords, salida, hechas }: 
   const meta = objs.find(o => !o.logrado) || (fase?.objetivos || [])[0] || null
   const llegada = meta?.revisar || a?.fecha_fin || null
   /* MANTENER PULSADO PARA AMPLIAR (Manu, 1 ene): mientras se aprieta se ve todo; al soltar,
-     vuelve a lo mínimo. El estilo de la década se elige con la paleta de abajo. */
+     vuelve a lo mínimo. El estilo de la década se elige en el menú › Ajustes. */
   const [mas, setMas] = useState(false)
-  const [est, setEst] = useState(false)
   const pulsa = useRef<{ t: any, x: number, y: number, largo: boolean } | null>(null)
   const suelta = () => { const p = pulsa.current; if (!p) return; clearTimeout(p.t); if (p.largo) setMas(false) }
   const brillo = useRef<HTMLSpanElement>(null)
@@ -99,7 +98,7 @@ export function BilleteTren({ plan, yo, logo, centro, coords, salida, hechas }: 
     ['LLEGADA', llegada ? corta(llegada) : null], ['FASE', fase?.nombre || null], ['LÍNEA', s?.nombre || null],
   ])
   const ct = coordTxt(coords)
-  return <div className="tk-pulsar"
+  return <div className={`tk-pulsar${mas ? ' largo' : ''}`}
     onPointerDown={e => { const p = { t: 0 as any, x: e.clientX, y: e.clientY, largo: false }; p.t = setTimeout(() => { p.largo = true; setMas(true) }, 260); pulsa.current = p }}
     onPointerMove={e => { const p = pulsa.current; if (p && !p.largo && Math.hypot(e.clientX - p.x, e.clientY - p.y) > 8) clearTimeout(p.t) }}
     onPointerUp={suelta} onPointerCancel={suelta} onPointerLeave={suelta}
@@ -108,15 +107,11 @@ export function BilleteTren({ plan, yo, logo, centro, coords, salida, hechas }: 
     onClickCapture={e => { if (pulsa.current?.largo) { e.preventDefault(); e.stopPropagation(); pulsa.current = null } }}>
   <Ticket tipo="tren" estilo={estilo} etiqueta="BILLETE DE TREN" num={`Nº ${numeroDe(yo?.id || a?.id)}`}
     titulo={meta?.n || 'Tu mejor versión'} campos={campos} talon={`ASIENTO ${hechas + 1}`}
-    extra={mas || est ? <div className="tk-mas" onClick={e => e.stopPropagation()}>
-      {mas && camposMas.length > 0 && <div className="tk-fila">{camposMas.map(([k, v]) => <div key={k} className="tk-c"><small>{k}</small><b>{v}</b></div>)}</div>}
-      {est && <div className="tk-est">{ESTILOS.map(e => { const ok = abiertos.includes(e.k)
-        return <button key={e.k} type="button" className={e.k === estilo ? 'on' : ''} disabled={!ok} title={ok ? e.n : `Se abre a las ${e.desde} sesiones`}
-          onClick={() => { poner(e.k); setEst(false) }}>{ok ? e.n.replace('Años ', '') : '🔒 ' + e.n.replace('Años ', '')}</button> })}</div>}
+    extra={mas && camposMas.length > 0 ? <div className="tk-mas" onClick={e => e.stopPropagation()}>
+      <div className="tk-fila">{camposMas.map(([k, v]) => <div key={k} className="tk-c"><small>{k}</small><b>{v}</b></div>)}</div>
     </div> : null}
     pie={<div className="tk-pie">
       <span className="tk-lugar"><b>{centro}</b>{ct && <small>{ct}</small>}</span>
-      <button type="button" className="tk-masb" aria-label="Estilo del billete" title="Estilo del billete" onPointerDown={e => e.stopPropagation()} onClick={e => { e.stopPropagation(); setEst(v => !v) }}>{est ? '✕' : '🎨'}</button>
     </div>}/>
   </div>
 }
@@ -147,4 +142,17 @@ export function Mazo({ cartas, pasar = [] }: { cartas: React.ReactNode[], pasar?
     {n > 1 && <div className="puntos">{cartas.map((_, k) => <button key={k} type="button" className={k === i ? 'on' : ''} onClick={() => ir(k)} aria-label={`Ver ${k + 1} de ${n}`}/>)}
       <small>Desliza o toca para girar</small></div>}
   </div>
+}
+
+/** MANTENER PULSADO PARA AMPLIAR (Manu, 1 ene), para la entrada de cine: mientras se aprieta se ve
+    en grande; al soltar vuelve. Un toque normal hace lo suyo (abrir lo siguiente). */
+export function Pulsar({ children }: { children: React.ReactNode }) {
+  const [largo, setLargo] = useState(false)
+  const p = useRef<{ t: any, x: number, y: number, largo: boolean } | null>(null)
+  const suelta = () => { const q = p.current; if (!q) return; clearTimeout(q.t); if (q.largo) setLargo(false) }
+  return <div className={`tk-pulsar${largo ? ' largo' : ''}`}
+    onPointerDown={e => { const q = { t: 0 as any, x: e.clientX, y: e.clientY, largo: false }; q.t = setTimeout(() => { q.largo = true; setLargo(true) }, 260); p.current = q }}
+    onPointerMove={e => { const q = p.current; if (q && !q.largo && Math.hypot(e.clientX - q.x, e.clientY - q.y) > 8) clearTimeout(q.t) }}
+    onPointerUp={suelta} onPointerCancel={suelta} onPointerLeave={suelta} onContextMenu={e => e.preventDefault()}
+    onClickCapture={e => { if (p.current?.largo) { e.preventDefault(); e.stopPropagation(); p.current = null } }}>{children}</div>
 }

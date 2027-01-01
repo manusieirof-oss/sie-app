@@ -19,6 +19,9 @@ export const metadata: Metadata = {
 }
 export const viewport: Viewport = { themeColor: '#1F4A50', width: 'device-width', initialScale: 1, maximumScale: 1, userScalable: false, viewportFit: 'cover' }
 
+// Modo claro u oscuro (./tema): se pone antes de pintar para que no parpadee.
+const SCRIPT_TEMA = "try{document.documentElement.dataset.tema=localStorage.getItem('capp_tema')==='oscuro'?'oscuro':'claro'}catch(e){}"
+
 export default function AppLayout({ children }: { children: React.ReactNode }) {
-  return <div className={`capp ${titulo.variable} ${texto.variable}`}>{children}<Instalar/><Bienvenida/><AvisoMedias/></div>
+  return <div className={`capp ${titulo.variable} ${texto.variable}`}><script dangerouslySetInnerHTML={{ __html: SCRIPT_TEMA }}/>{children}<Instalar/><Bienvenida/><AvisoMedias/></div>
 }

@@ -14,7 +14,8 @@ import Ico from './Ico'
 import EsfuerzoApp from './EsfuerzoApp'
 import { NoPuedoIr } from './AvisarApp'
 import Mensajes from './Mensajes'
-import { BilleteTren, Mazo, Ticket, useEstilo } from './Billetes'
+import { BilleteTren, Mazo, Ticket, useEstilo, Pulsar, ESTILOS } from './Billetes'
+import { useTema } from './tema'
 
 // INICIO DE LA APP DE CLIENTES, SERIO: en el centro la entrada de su próxima clase (como en
 // «Tu clase»), meciéndose; arriba álbum, circuito, alertas y menú; abajo en casa, a distancia
@@ -47,7 +48,8 @@ export default function InicioApp() {
   const logoB = useLogoBlanco(logo)
   const [equipoGuardado, setEquipoGuardado] = useState(false)
   // El estilo de los billetes (por décadas, se desbloquea con las sesiones hechas).
-  const { estilo } = useEstilo(Number(citas?.hechas) || 0)
+  const { estilo, poner: ponerEstilo, abiertos: estilosAbiertos } = useEstilo(Number(citas?.hechas) || 0)
+  const [tema, ponerTema] = useTema()
   // EL VIAJE EN TREN (31 dic): su plan (ciclo, fase, objetivos) y las coordenadas del centro.
   const [plan, setPlan] = useState<any>(() => guardado('app_mi_plan') ?? null)
   const [coords, setCoords] = useState(() => { try { return localStorage.getItem('capp_coords') || '' } catch { return '' } })
@@ -130,21 +132,21 @@ export default function InicioApp() {
               salida={prox ? { fecha: prox.fecha, hora: prox.hora } : casaSig ? { fecha: casaSig.fecha, hora: casaSig.hora } : (plan?.proxima || null)}/>,
             <Fragment key="cine">{opc?.solo_app && !prox && !lista.length
             ? <Link href="/app/camino" className="capp-ini-carta" aria-label="Empezar tu sesión de hoy">
-                <Ticket tipo="cine" estilo={estilo} etiqueta="ENTRADA · TU SESIÓN" num="HOY" titulo="Tu camino" campos={[['DÍA', 'Hoy'], ['DURACIÓN', 'Unos min']]} talon="▶ EMPEZAR"/>
+                <Pulsar><Ticket tipo="cine" estilo={estilo} etiqueta="ENTRADA · TU SESIÓN" num="HOY" titulo="Tu camino" campos={[['DÍA', 'Hoy'], ['DURACIÓN', 'Unos min']]} talon="▶ EMPEZAR"/></Pulsar>
               </Link>
             : prox
             ? <button type="button" onClick={() => setHoja('agenda')} className="capp-ini-carta" aria-label="Ver lo siguiente">
-                <Ticket tipo="cine" estilo={estilo} etiqueta="ENTRADA" num={`Nº ${numero(prox.id)}`} titulo={(!OCULTAR_SESIONES && prox.sesion) || 'Entrenamiento'}
-                  campos={[['DÍA', cuando(prox.fecha)], ['HORA', prox.hora], ...(prox.sala ? [['SALA', prox.sala] as [string, string]] : [])]} talon={corta(prox.fecha).toUpperCase()}/>
+                <Pulsar><Ticket tipo="cine" estilo={estilo} etiqueta="ENTRADA" num={`Nº ${numero(prox.id)}`} titulo={(!OCULTAR_SESIONES && prox.sesion) || 'Entrenamiento'}
+                  campos={[['DÍA', cuando(prox.fecha)], ['HORA', prox.hora], ...(prox.sala ? [['SALA', prox.sala] as [string, string]] : [])]} talon={corta(prox.fecha).toUpperCase()}/></Pulsar>
               </button>
             : casaSig
             ? <button type="button" onClick={() => setHoja('agenda')} className="capp-ini-carta" aria-label="Ver lo siguiente">
-                <Ticket tipo="cine" estilo={estilo} etiqueta="ENTRADA · EN CASA" titulo={casaSig.nombre || 'Entreno en casa'}
-                  campos={[['DÍA', cuando(casaSig.fecha)], ...(casaSig.hora ? [['HORA', casaSig.hora] as [string, string]] : [])]} talon={corta(casaSig.fecha).toUpperCase()}/>
+                <Pulsar><Ticket tipo="cine" estilo={estilo} etiqueta="ENTRADA · EN CASA" titulo={casaSig.nombre || 'Entreno en casa'}
+                  campos={[['DÍA', cuando(casaSig.fecha)], ...(casaSig.hora ? [['HORA', casaSig.hora] as [string, string]] : [])]} talon={corta(casaSig.fecha).toUpperCase()}/></Pulsar>
               </button>
             /* SIN NADA APUNTADO: la entrada informa de qué puede hacer. */
             : <Link href="/app/casa" className="capp-ini-carta" aria-label="Ir a Entrenamiento">
-                <Ticket tipo="cine" estilo={estilo} etiqueta="TU ENTRADA" num="LIBRE" titulo="Aún no tienes nada apuntado" campos={[['PUEDES', 'Entrenar ya']]} talon="IR A ENTRENO"/>
+                <Pulsar><Ticket tipo="cine" estilo={estilo} etiqueta="TU ENTRADA" num="LIBRE" titulo="Aún no tienes nada apuntado" campos={[['PUEDES', 'Entrenar ya']]} talon="IR A ENTRENO"/></Pulsar>
               </Link>}</Fragment>,
           ]}/>
           </div>
@@ -208,6 +210,16 @@ export default function InicioApp() {
             {equipoGuardado
               ? <button type="button" className="capp-boton" style={{ background: 'var(--verde)' }} onClick={() => pasarA('equipo')}>Ir a SIE (equipo)</button>
               : null}
+            {/* AJUSTES (Manu, 1 ene): modo claro u oscuro y el estilo de los billetes. */}
+            <div className="capp-ajustes-menu">
+              <div className="t">Ajustes</div>
+              <div className="fila"><span>Aspecto</span>
+                <div className="op">{(['claro', 'oscuro'] as const).map(t => <button key={t} type="button" className={tema === t ? 'on' : ''} onClick={() => ponerTema(t)}>{t === 'claro' ? '☀ Claro' : '☾ Oscuro'}</button>)}</div></div>
+              <div className="fila col"><span>Estilo de los billetes</span>
+                <div className="op">{ESTILOS.map(e => { const ok = estilosAbiertos.includes(e.k)
+                  return <button key={e.k} type="button" className={e.k === estilo ? 'on' : ''} disabled={!ok} title={ok ? e.n : `Se abre a las ${e.desde} sesiones`} onClick={() => ponerEstilo(e.k)}>{ok ? e.n.replace('Años ', '') : '🔒 ' + e.n.replace('Años ', '')}</button> })}</div>
+                <small>Se abren más estilos según las sesiones que hagas.</small></div>
+            </div>
             <button type="button" className="capp-boton" onClick={async () => { await supabase.auth.signOut(); window.location.href = '/app' }}>Cerrar sesión</button>
             {!equipoGuardado && <button type="button" onClick={() => pasarA('equipo')} style={{ display: 'block', margin: '14px auto 0', border: 0, background: 'none', color: 'var(--tinta)', opacity: .55, fontSize: 13, textDecoration: 'underline', cursor: 'pointer', fontFamily: 'inherit' }}>Acceso del equipo</button>}
           </section>}
