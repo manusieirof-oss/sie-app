@@ -2471,3 +2471,15 @@ html[data-tema=oscuro] .capp a:not(.capp-boton):not([class]){color:#A8CDD1}
 .capp-ini-mece.an-pinza .ancla::after{content:'';position:absolute;left:6px;right:6px;top:9px;height:2px;border-radius:2px;background:rgba(0,0,0,.18)}
 .capp-ini-mece.an-pinza .hilo{height:24px}
 .capp-ini-mece.an-chincheta .ancla::after{content:'';position:absolute;left:55%;top:60%;width:3px;height:10px;background:linear-gradient(#9AA3AE,#5E676E);transform:rotate(25deg);z-index:-1;border-radius:2px}
+
+/* Modo oscuro (2): los colores base cambian en toda la app; dentro de los billetes, cromos,
+   el dorso y las entradas se quedan los de siempre. Lo seleccionado (antes tinta con letra
+   blanca) queda claro con letra oscura. */
+html[data-tema=oscuro] .capp{--tinta:#F4F7F6;--blanco:#173B42;--verde-2:#2E5F67;--verde:#8FC1C7}
+html[data-tema=oscuro] :is(.tk,.cromo,.capp-flip .dorso,.capp-cita-si,.capp-sobre-velo,.capp-velo .capp-hoja .cromo,.capp-celula-cuadro){--tinta:#1F4A50;--blanco:#FFFFFF;--gris:#5E6B69;--verde-2:#A8CDD1;--verde:#5A969E}
+html[data-tema=oscuro] .capp-filtros button.on,html[data-tema=oscuro] .capp-instalar button.si,html[data-tema=oscuro] .capp-avisos button.si,html[data-tema=oscuro] .capp-tarjeta-entreno.centro,html[data-tema=oscuro] .capp-elegidos .mas,html[data-tema=oscuro] .capp-hacer.hecho .marca,html[data-tema=oscuro] .capp-ver3d,html[data-tema=oscuro] .capp-hoja3d .tabs button.on,html[data-tema=oscuro] .capp-circ-pts,html[data-tema=oscuro] .capp-avisar-op button.on,html[data-tema=oscuro] .capp-camino-donde button.on,html[data-tema=oscuro] .capp-prog-velos button.on,html[data-tema=oscuro] .capp-prog2 .puntos i.on,html[data-tema=oscuro] .capp-estado2 .subcarpetas button.on,html[data-tema=oscuro] .capp-mensajes .tabs button.on,html[data-tema=oscuro] .capp-mensajes .msg.cliente,html[data-tema=oscuro] .capp-mensajes .resp button,html[data-tema=oscuro] .capp-prog2 .movz .movs button.on,html[data-tema=oscuro] .capp-prog2 .pest button.on,html[data-tema=oscuro] .capp-prog2 .movz .movs-velo .pts i.on,html[data-tema=oscuro] .capp-rir button.on,html[data-tema=oscuro] .capp-esf-tras button.on,html[data-tema=oscuro] .capp-entreno2 .capp-ya,html[data-tema=oscuro] .capp-agenda7 .d.sel,html[data-tema=oscuro] .capp-entreno2 .capp-agenda7 .mesv .d.sel,html[data-tema=oscuro] .capp-prog3.claro .pv-puntos i.on,html[data-tema=oscuro] .capp-elige .cab .lupa.on,html[data-tema=oscuro] .capp-elige .zonas button.on,html[data-tema=oscuro] .capp-hazme2 .pv-puntos i.on,html[data-tema=oscuro] .capp-dist-dias button.on{color:#102A2E!important}
+html[data-tema=oscuro] .capp-entreno2 .capp-agenda7 .dia,html[data-tema=oscuro] .capp-mia{background:#173B42;color:#F4F7F6}
+html[data-tema=oscuro] .capp-camino-donde button{background:#133339;color:#F4F7F6}
+html[data-tema=oscuro] .capp-avisar-op button:not(.on){background:#133339;color:#F4F7F6;border-color:rgba(244,247,246,.12)}
+html[data-tema=oscuro] .capp-estado-nueva{color:#F4F7F6;border-color:#3B6D76}
+html[data-tema=oscuro] .capp-forma-p .lista b{color:#F4F7F6}
