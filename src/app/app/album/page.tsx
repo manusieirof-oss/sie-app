@@ -50,6 +50,7 @@ export default function Album() {
   // La guía del álbum: sola la primera vez; luego con el «?».
   const [guia, setGuia] = useState(false)
   const [demo, setDemo] = useState<Carta_[] | null>(null)
+  const [guiaDemo, setGuiaDemo] = useState(false)
   useEffect(() => { if (!guiaVista()) setGuia(true) }, [])
   const yaSalto = useRef(false)
   const [sello, setSello] = useState<Sello | undefined>()
@@ -117,7 +118,9 @@ export default function Album() {
               </button>))}</div>
           </div>
         ) : proximo && (
-          <p className="capp-proximo2"><span className="mini-sobre" aria-hidden/>Próximo sobre · {new Date(proximo).toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric' }).replace('.', '')}</p>
+          <p className="capp-proximo2"><span className="mini-sobre" aria-hidden/>Próximo sobre · {new Date(proximo).toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric' }).replace('.', '')}
+            {/* VER CÓMO SE ABRE (Manu, 1 ene): un sobre de prueba, sin esperar al miércoles; no guarda nada. */}
+            <button type="button" className="capp-probar-sobre" onClick={() => setGuiaDemo(true)}>Probar</button></p>
         )}
 
         <div className="capp-filtros" role="group" aria-label="Ver">
@@ -174,6 +177,7 @@ export default function Album() {
           <Decorar ganados={ganados} onCambio={() => setVer(v => v + 1)}/>
         </div>
       </div>}
+      {guiaDemo && <GuiaAlbum soloDemo base={cromos.find(x => x.imagen) || cromos[0]} sello={sello} onCerrar={() => setGuiaDemo(false)} onDemo={d => { setGuiaDemo(false); setDemo(d) }}/>}
       {guia && !abriendo && <GuiaAlbum base={cromos.find(x => x.imagen) || cromos[0]} sello={sello} onCerrar={() => setGuia(false)} onDemo={setDemo}/>}
       {demo && <SobreAnimado key="demo" tipo="clinica" sello={sello} demo={demo} onFin={() => setDemo(null)}/>}
       {abriendo && <SobreAnimado key={abriendo} tipo={abriendo} sello={sello} onFin={() => { setAbriendo(null); cargar() }}/>}

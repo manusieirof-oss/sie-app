@@ -1,5 +1,5 @@
 'use client'
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import Carta from './Carta'
 import { type Cromo, type Sello } from './cromos'
 import { FUERZAS, EJECUCIONES } from './cromosFondo'
@@ -11,7 +11,7 @@ import { type Carta_ } from './SobreAnimado'
 const CLAVE = 'capp_guia_album'
 export const guiaVista = () => { try { return !!localStorage.getItem(CLAVE) } catch { return true } }
 
-export default function GuiaAlbum({ base, sello, onCerrar, onDemo }: { base?: Cromo, sello?: Sello, onCerrar: () => void, onDemo?: (cartas: Carta_[]) => void }) {
+export default function GuiaAlbum({ base, sello, onCerrar, onDemo, soloDemo }: { base?: Cromo, sello?: Sello, onCerrar: () => void, onDemo?: (cartas: Carta_[]) => void, soloDemo?: boolean }) {
   const [paso, setPaso] = useState(0)
   const c = (o: Partial<Cromo>): Cromo => ({
     id: 'guia', nombre: base?.nombre || 'Sentadilla búlgara', imagen: base?.imagen || null, zona: base?.zona || 'Tren inferior',
@@ -41,6 +41,10 @@ export default function GuiaAlbum({ base, sello, onCerrar, onDemo }: { base?: Cr
     { cromo: c({ vistas: 2, fuerzas: { hiper: 1 }, ejecuciones: { exc: 1 }, numero: (base?.numero ?? 7) + 3 }), veces_antes: 0, vistas_antes: 0, brillaba: false },
     { cromo: c({ vistas: 1, fuerzas: { fres: 1 }, ejecuciones: { con: 1 }, numero: (base?.numero ?? 7) + 4 }), veces_antes: 0, vistas_antes: 0, brillaba: false },
   ]
+  // Desde «Probar» del próximo sobre: solo el sobre de prueba, sin la guía.
+  const yaDemo = useRef(false)
+  useEffect(() => { if (soloDemo && onDemo && !yaDemo.current) { yaDemo.current = true; onDemo(demo) } })
+  if (soloDemo) return null
   const a = pasos[paso], ultimo = paso === pasos.length - 1
   return <div className="capp-guia-velo" role="dialog" aria-label="Cómo funciona el álbum">
     <div className="capp-guia" key={paso}>
