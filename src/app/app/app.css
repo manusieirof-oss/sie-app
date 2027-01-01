@@ -2371,3 +2371,5 @@ html:has(.capp-cita),html:has(.capp-cita) body,html:has(.capp-prog3:not(.claro))
 /* La barra de abajo: oscura y la pestaña activa en oro. */
 .capp-nav.juego{background:var(--fondo-oscuro);border-top:1px solid rgba(168,205,209,.25)}
 .capp-nav.juego a.on span{color:var(--oro)}
+/* Progreso se queda como está (Manu, 1 ene): la guía no le toca las tarjetas. */
+.capp-prog3 .capp-vacio{border:0;box-shadow:none;font-size:16px;padding:18px}
