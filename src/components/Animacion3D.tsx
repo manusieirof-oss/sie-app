@@ -42,15 +42,19 @@ function textosPrescripcion(p?: Prescripcion | null): React.ReactNode[] {
   if (/altern/.test(l)) out.push(<><IconoLado tipo="alt"/>Alterno: un lado y luego el otro</>)
   else if (/unilateral/.test(l)) out.push(<><IconoLado tipo="uni"/>Unilateral: con un lado</>)
   else if (/bilateral/.test(l)) out.push(<><IconoLado tipo="bi"/>Bilateral: los dos a la vez</>)
+  // LA EJECUCIÓN, con su color y sin iconos (Manu, 1 ene).
   const r = n(p.regimen)
-  if (/isometric/.test(r)) out.push('⏸️ Isométrico: llega y aguanta')
-  else if (/excentric/.test(r)) out.push('🐢 Excéntrico: baja en 7 s')
-  else if (/explosiv/.test(r)) out.push('⚡ Explosivo: sube con fuerza')
-  else if (/pliometric/.test(r)) out.push('⚡ Pliométrico: rápido')
-  else if (/concentric/.test(r)) out.push('⏱ Baja en 3 s, sube en 1 s')
-  if (p.agarre) out.push('✋ Agarre ' + String(p.agarre).toLowerCase())
+  const chip = (t: string, c: string) => <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}><i style={{ width: 8, height: 8, borderRadius: 99, background: c, flexShrink: 0 }}/>{t}</span>
+  if (/isometric/.test(r)) out.push(chip('Isométrico: llega y aguanta', '#2E86C1'))
+  else if (/excentric/.test(r)) out.push(chip('Excéntrico: baja en 7 s', '#D9822B'))
+  else if (/explosiv/.test(r)) out.push(chip('Explosivo: sube con fuerza', '#C0392B'))
+  else if (/pliometric/.test(r)) out.push(chip('Pliométrico: rápido', '#8E44AD'))
+  else if (/concentric/.test(r)) out.push(chip('Concéntrico: baja en 3 s, sube en 1 s', '#2E7D6B'))
+  if (p.agarre) out.push(chip('Agarre ' + String(p.agarre).toLowerCase(), '#5E6B69'))
   return out
 }
+/** Sin iconos de móvil en los textos del movimiento (Manu, 1 ene). */
+const quitarEmojis = (t: string) => (t || '').replace(/[\u2190-\u21FF\u2300-\u23FF\u2460-\u27BF\u2B00-\u2BFF\uFE0F\u200D]|\uD83C[\uDC00-\uDFFF]|\uD83D[\uDC00-\uDFFF]|\uD83E[\uDC00-\uDEFF]/g, '').replace(/\s+/g, ' ').trim()
 const VISTAS: [Vista, string][] = [['giro', '360°'], ['lado', 'Lateral'], ['frente', 'Frontal'], ['arriba', 'Arriba']]
 const ACABADOS: [Acabado, string][] = [['corporativo', 'Verde'], ['blanco', 'Blanco'], ['cristal', 'Cristal']]
 
@@ -95,7 +99,7 @@ export default function Animacion3D({ anim, foto, alto = 420, musculos = true, l
         if (!vivo || !caja.current) return
         const v = await crearVisor(caja.current, {
           // Fase, repeticiones y barra se pintan a mano: van a 60 fps y no deben re-renderizar React.
-          fase: t => { if (faseEl.current && faseEl.current.textContent !== t) faseEl.current.textContent = t },
+          fase: t => { const x = quitarEmojis(t); if (faseEl.current && faseEl.current.textContent !== x) { faseEl.current.textContent = x; faseEl.current.style.opacity = x ? '1' : '0' } },
           rep: n => { if (repsEl.current) repsEl.current.textContent = String(Math.max(0, n)) },
           progreso: u => { if (progEl.current) progEl.current.style.width = (u * 100) + '%' },
         })
@@ -141,14 +145,15 @@ export default function Animacion3D({ anim, foto, alto = 420, musculos = true, l
             style={{ position: 'absolute', left: 10, top: 10, width: fotoGrande ? '46%' : 74, aspectRatio: '1', objectFit: 'cover', borderRadius: 8,
               border: '2px solid #fff', boxShadow: '0 2px 8px rgba(0,0,0,.15)', cursor: 'zoom-in', transition: 'width .2s', zIndex: 2 }} title="Foto del ejercicio: toca para agrandar" />
         )}
-        <div ref={faseEl} style={{ position: 'absolute', left: '50%', bottom: 48, transform: 'translateX(-50%)', marginBottom: limpio ? -34 : 0, background: 'rgba(255,255,255,.9)', padding: '5px 12px',
-          borderRadius: 99, fontSize: 13, fontWeight: 600, color: 'var(--gd)', pointerEvents: 'none', whiteSpace: 'nowrap' }} />
+        {/* EL CONSEJO DEL MOVIMIENTO: cabe siempre en la pantalla (en dos líneas si hace falta). */}
+        <div ref={faseEl} style={{ position: 'absolute', left: '50%', bottom: limpio ? 12 : 48, transform: 'translateX(-50%)', background: 'rgba(255,255,255,.94)', padding: '6px 14px',
+          borderRadius: 14, fontSize: 13.5, fontWeight: 700, color: 'var(--gd)', pointerEvents: 'none', whiteSpace: 'normal', textAlign: 'center', width: 'max-content', maxWidth: 'calc(100% - 24px)',
+          lineHeight: 1.25, boxShadow: '0 2px 8px rgba(0,0,0,.08)', transition: 'opacity .2s', zIndex: 2 }} />
         {/* CÓMO SE HACE HOY, arriba a la izquierda (zona libre): lado, ejecución con su ritmo y
             agarre, según lo programado. El muñeco ya lo hace así (lib/anim3d/adaptar). */}
         {chipsPresc.length > 0 && <div style={{ position: 'absolute', left: 10, top: 10, display: 'grid', gap: 4, justifyItems: 'start', pointerEvents: 'none', zIndex: 1 }}>
-          {chipsPresc.map((c, i) => <span key={i} style={{ fontSize: 11.5, fontWeight: 600, padding: '3px 9px', borderRadius: 99, background: 'rgba(255,255,255,.92)', color: 'var(--gd)', boxShadow: '0 1px 4px rgba(0,0,0,.08)' }}>{c}</span>)}
+          {chipsPresc.map((c, i) => <span key={i} style={{ fontSize: 12.5, fontWeight: 700, padding: '5px 11px', borderRadius: 99, background: 'rgba(255,255,255,.92)', color: 'var(--gd)', boxShadow: '0 1px 4px rgba(0,0,0,.08)' }}>{c}</span>)}
         </div>}
-        {limpio && <div style={{ position: 'absolute', left: 12, ...(chipsPresc.length ? { bottom: 12 } : { top: 12 }), fontSize: 11, color: 'var(--grl)', pointerEvents: 'none' }}>↔ Arrastra para girar</div>}
         {!limpio && <div onPointerDown={e => e.stopPropagation()} style={{ position: 'absolute', left: 8, right: 8, bottom: 10, display: 'flex', gap: 5, flexWrap: 'wrap', justifyContent: 'center' }}>
           {VISTAS.map(([k, l]) => <button key={k} type="button" style={btn(vista === k)} onClick={() => { setVista(k); visor.current?.vista(k) }}>{l}</button>)}
           <span style={{ width: 6 }} />

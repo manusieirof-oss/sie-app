@@ -34,6 +34,19 @@ export type Resultado = { id: string, hecho: boolean, series: SerieHecha[], rir:
 const DESCANSO = 60
 
 /** Pitido corto y vibración al acabar el descanso (si el móvil lo permite). */
+/** MANTENER PULSADO PARA SUMAR RÁPIDO (Manu, 1 ene): un toque suma de uno en uno; si se deja
+    el dedo, repite solo y, pasado un momento, salta de 5 en 5 (o de 15 s en 15 s). */
+function Pulsa({ paso, grande, onPaso, style, children }: { paso: number, grande: number, onPaso: (d: number) => void, style?: React.CSSProperties, children: React.ReactNode }) {
+  const t = useRef<any>(null), n = useRef(0), fn = useRef(onPaso); fn.current = onPaso
+  const para = () => { clearTimeout(t.current); t.current = null }
+  const bucle = () => { n.current++; fn.current(n.current > 6 ? grande : paso); t.current = setTimeout(bucle, n.current > 6 ? 170 : 110) }
+  useEffect(() => para, [])
+  return <button type="button" style={style}
+    onPointerDown={e => { e.preventDefault(); n.current = 0; fn.current(paso); para(); t.current = setTimeout(bucle, 420) }}
+    onPointerUp={para} onPointerLeave={para} onPointerCancel={para} onContextMenu={e => e.preventDefault()}
+    onClick={e => { if (e.detail === 0) fn.current(paso) }}>{children}</button>
+}
+
 function aviso() {
   try { navigator.vibrate?.([200, 100, 200]) } catch {}
   try {
@@ -240,9 +253,9 @@ export default function Entrenando({ nombre, ejercicios: ejercicios0, ultimo, lo
               <span style={{ width: 22, color: '#888' }}>{si + 1}</span>
               {(s.segundos != null ? ['segundos'] : ['reps', ...(s.peso != null ? ['peso'] : [])]).map(k => (
                 <span key={k} style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-                  <button type="button" onClick={() => corregir(ei, si, k as any, k === 'segundos' ? -5 : -1)} style={{ width: 32, height: 32, borderRadius: 99, border: '1px solid #ddd', background: '#fff', fontSize: 16 }}>−</button>
+                  <Pulsa paso={k === 'segundos' ? -5 : -1} grande={k === 'segundos' ? -15 : -5} onPaso={d => corregir(ei, si, k as any, d)} style={{ width: 32, height: 32, borderRadius: 99, border: '1px solid #ddd', background: '#fff', fontSize: 16 }}>−</Pulsa>
                   <b style={{ minWidth: 30, textAlign: 'center' }}>{(s as any)[k] ?? 0}</b>
-                  <button type="button" onClick={() => corregir(ei, si, k as any, k === 'segundos' ? 5 : 1)} style={{ width: 32, height: 32, borderRadius: 99, border: '1px solid #ddd', background: '#fff', fontSize: 16 }}>+</button>
+                  <Pulsa paso={k === 'segundos' ? 5 : 1} grande={k === 'segundos' ? 15 : 5} onPaso={d => corregir(ei, si, k as any, d)} style={{ width: 32, height: 32, borderRadius: 99, border: '1px solid #ddd', background: '#fff', fontSize: 16 }}>+</Pulsa>
                   <small style={{ color: '#888' }}>{k === 'segundos' ? 'seg' : k === 'peso' ? 'kg' : 'reps'}</small>
                 </span>))}
             </div>))}
@@ -297,9 +310,9 @@ export default function Entrenando({ nombre, ejercicios: ejercicios0, ultimo, lo
             if (s) return <div key={k} className="s ok"><span className="n">✓</span>{s.segundos != null ? `${s.segundos} s` : `${s.reps} reps`}{s.peso ? ` · ${s.peso} kg` : ''}</div>
             if (k === hechas) return <div key={k} className="s act"><span className="n">{k + 1}</span>
               {valor.segundos != null
-                ? <><div className="c"><button type="button" onClick={() => cambiar('segundos', -5)}>−</button><b>{valor.segundos}</b><button type="button" onClick={() => cambiar('segundos', 5)}>+</button></div><small>seg</small></>
-                : <><div className="c"><button type="button" onClick={() => cambiar('reps', -1)}>−</button><b>{valor.reps}</b><button type="button" onClick={() => cambiar('reps', 1)}>+</button></div><small>reps</small>
-                  {valor.peso != null ? <><div className="c"><button type="button" onClick={() => cambiar('peso', -1)}>−</button><b>{valor.peso}</b><button type="button" onClick={() => cambiar('peso', 1)}>+</button></div><small>kg</small></>
+                ? <><div className="c"><Pulsa paso={-5} grande={-15} onPaso={d => cambiar('segundos', d)}>−</Pulsa><b>{valor.segundos}</b><Pulsa paso={5} grande={15} onPaso={d => cambiar('segundos', d)}>+</Pulsa></div><small>seg</small></>
+                : <><div className="c"><Pulsa paso={-1} grande={-5} onPaso={d => cambiar('reps', d)}>−</Pulsa><b>{valor.reps}</b><Pulsa paso={1} grande={5} onPaso={d => cambiar('reps', d)}>+</Pulsa></div><small>reps</small>
+                  {valor.peso != null ? <><div className="c"><Pulsa paso={-1} grande={-5} onPaso={d => cambiar('peso', d)}>−</Pulsa><b>{valor.peso}</b><Pulsa paso={1} grande={5} onPaso={d => cambiar('peso', d)}>+</Pulsa></div><small>kg</small></>
                     // Sin peso puesto ni historial: que también se pueda apuntar (Manu, 31 dic).
                     : <button type="button" className="mas-kg" onClick={() => setValor(v => ({ ...v, peso: 0 }))}>+ kg</button>}</>}
             </div>
