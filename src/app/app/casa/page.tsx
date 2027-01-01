@@ -254,7 +254,7 @@ function AgendaSemana({ d, mias = [], logo, onEmpezar }: { d: any, mias?: any[],
       {(() => { const toca = sel === iso(hoyD) && !!(kSel.centro.length || kSel.casaAg.length || kSel.casa.length || kSel.propias.length || kSel.conReto); return (
       <div className={`dia${toca ? ' toca' : ''}`}>
         {toca && <span className="toca-et">{kSel.hecho ? '✓ Hoy ya entrenaste' : 'Hoy te toca entrenar'}</span>}
-        <small>{sel === iso(hoyD) ? 'Hoy · ' : ''}{xSel.toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' })}</small>
+        {!toca && <small>{sel === iso(hoyD) ? 'Hoy · ' : ''}{xSel.toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' })}</small>}
         {kSel.centro.map((c: any, k: number) => <div key={'c' + k} className="it"><Marca/><span><b>Clase en el centro</b><small>{c.hora}{c.nombre ? ` · ${c.nombre}` : ''}</small></span></div>)}
         {[...kSel.casaAg.map((a: any) => (d.sesiones || []).find((s: any) => s.nombre === a.nombre) || a), ...kSel.casa].map((s: any, k: number) => (
           <div key={'k' + k} className="it"><Marca/><span><b>{s.nombre}</b><small>Te la preparó tu entrenador{s.hora ? ` · ${s.hora}` : ''}</small></span>
@@ -263,7 +263,7 @@ function AgendaSemana({ d, mias = [], logo, onEmpezar }: { d: any, mias?: any[],
           {sel === iso(hoyD) && <Link href={`/app/entrenar/hacer?de=${s.id}`} className="ir">▶</Link>}</div>)}
         {kSel.conReto && reto && <div className="it"><span aria-hidden style={{ fontSize: 20 }}>🏁</span><span><b>Reto · {reto.reto.titulo}</b><small>{reto.reto.minutos} min{reto.hora ? ` · ${reto.hora}` : ''}</small></span>
           {sel === iso(hoyD) && <Link href="/app/entrenar/hazme?reto=1" className="ir">▶</Link>}</div>}
-        {kSel.hecho && <div className="it"><em className="ok">✓</em><span><b>Entrenaste este día</b></span></div>}
+        {kSel.hecho && !toca && <div className="it"><em className="ok">✓</em><span><b>Entrenaste este día</b></span></div>}
         {!kSel.centro.length && !kSel.casaAg.length && !kSel.casa.length && !kSel.propias.length && !kSel.conReto && !kSel.hecho && <div className="libre">Día libre{sel >= iso(hoyD) ? <> · <Link href="/app/entrenar/hoy"><Ico n="i_rayo"/> Entrena ya</Link></> : null}</div>}
       </div>) })()}
     </section>

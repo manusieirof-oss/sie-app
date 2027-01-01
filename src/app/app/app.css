@@ -2662,3 +2662,34 @@ html[data-tema=oscuro] .capp-como3 .c-mejor{background:#1F4E44;color:#8FE3C0}htm
 /* Cinta del cromo pequeño con aire arriba y abajo (nombres muy largos en tres líneas). */
 .capp-rejilla .cromo:not(.grande) .nom{height:27px!important;padding:3px 5px!important;line-height:1.08!important}
 .capp-rejilla .cromo:not(.grande) .nom.n3{font-size:5.3px!important}
+
+/* ===== EL SOBRE COMO UN SOBRE DE CROMOS (Manu, 1 ene) =====
+   Envoltorio de papel metalizado: tira de cierre dentada arriba (la que se rasga) y abajo,
+   con sus rayitas de prensado, un brillo diagonal que recorre el papel y una cinta cruzada. */
+.capp-sobre{aspect-ratio:3/4.6;filter:drop-shadow(0 18px 30px rgba(0,0,0,.4))}
+.capp-sobre .tapa{height:10%;border-radius:3px 3px 0 0;box-shadow:none;
+  -webkit-mask:none;mask:none;clip-path:polygon(0 18%,4% 0,8% 18%,12% 0,16% 18%,20% 0,24% 18%,28% 0,32% 18%,36% 0,40% 18%,44% 0,48% 18%,52% 0,56% 18%,60% 0,64% 18%,68% 0,72% 18%,76% 0,80% 18%,84% 0,88% 18%,92% 0,96% 18%,100% 0,100% 100%,0 100%)}
+.capp-sobre .tapa::after{content:'';position:absolute;inset:22% 0 0;background:repeating-linear-gradient(90deg,rgba(0,0,0,.16) 0 2px,rgba(255,255,255,.18) 2px 3px,transparent 3px 6px)}
+.capp-sobre .cuerpo{inset:10% 0 0;border-radius:0;box-shadow:inset 0 0 0 1px rgba(255,255,255,.25),inset 6px 0 10px rgba(0,0,0,.18),inset -6px 0 10px rgba(0,0,0,.18);overflow:hidden;
+  clip-path:polygon(0 0,100% 0,100% 98%,96% 100%,92% 98%,88% 100%,84% 98%,80% 100%,76% 98%,72% 100%,68% 98%,64% 100%,60% 98%,56% 100%,52% 98%,48% 100%,44% 98%,40% 100%,36% 98%,32% 100%,28% 98%,24% 100%,20% 98%,16% 100%,12% 98%,8% 100%,4% 98%,0 100%)}
+/* La línea donde se unen la tapa y el cuerpo. */
+.capp-sobre .cuerpo::before{content:'';position:absolute;left:0;right:0;top:0;height:5px;background:linear-gradient(rgba(0,0,0,.25),transparent)}
+/* Tira de cierre de abajo. */
+.capp-sobre .cuerpo .cierre{position:absolute;left:0;right:0;bottom:0;height:8%;background:repeating-linear-gradient(90deg,rgba(0,0,0,.16) 0 2px,rgba(255,255,255,.18) 2px 3px,transparent 3px 6px);border-top:1px solid rgba(0,0,0,.15)}
+/* Brillo del papel metalizado: arrugas verticales y una franja de luz que cruza. */
+.capp-sobre .cuerpo .brillo{position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(105deg,transparent 30%,rgba(255,255,255,.55) 44%,rgba(255,255,255,.15) 50%,transparent 62%),
+    repeating-linear-gradient(90deg,rgba(255,255,255,.06) 0 14px,rgba(0,0,0,.05) 14px 28px);background-size:260% 100%,auto;background-position:120% 0,0 0}
+@media (prefers-reduced-motion:no-preference){.capp-sobre .cuerpo .brillo{animation:capp-sobre-brillo 3.2s ease-in-out infinite}}
+@keyframes capp-sobre-brillo{0%,40%{background-position:120% 0,0 0}100%{background-position:-60% 0,0 0}}
+/* La cinta cruzada con «SOBRE DE CROMOS». */
+.capp-sobre .cuerpo .cinta{position:absolute;left:-10%;right:-10%;top:16%;transform:rotate(-8deg);background:linear-gradient(180deg,#F7DD8A,#D9A828);color:#3B2A05;
+  font:900 12px/1 var(--f-titulo),system-ui;letter-spacing:.18em;text-transform:uppercase;font-style:normal;text-align:center;padding:6px 0;box-shadow:0 2px 6px rgba(0,0,0,.25)}
+.capp-sobre .cuerpo img{margin-top:18%}
+.capp-sobre .cuerpo small{letter-spacing:.14em;text-transform:uppercase;font-size:13px;opacity:.9}
+
+/* Cromo en grande: el nombre entero, sin cortar. */
+.cromo.grande .nom{display:block!important;-webkit-line-clamp:unset!important;overflow:visible!important;text-wrap:balance;line-height:1.15!important}
+.capp-flip .cromo.grande .nom.n2{font-size:clamp(12px,3.6vw,16px)!important}
+.capp-flip .cromo.grande .nom.n3{font-size:clamp(10.5px,3vw,14px)!important}
+.capp-sobre-carta .cromo.grande .nom.n2{font-size:15px}.capp-sobre-carta .cromo.grande .nom.n3{font-size:13px}

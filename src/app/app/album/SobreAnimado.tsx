@@ -107,7 +107,7 @@ export default function SobreAnimado({ onFin, sello, tipo = 'clinica', demo }: {
             onPointerUp={() => { if (arrastre.current && rasgo < 1) setRasgo(0); arrastre.current = null }}
             className={`capp-sobre${rasgo > 0 && fase === 'cerrado' ? ' rasgando-dedo' : ''}${fase === 'rasgando' ? ' rasga' : ''}${fase === 'girando' ? ' gira' : ''}${fase === 'revela' ? ' revela' : ''}${top ? ' n-' + top.clase : ''} t-${tipo}`} onClick={abrir} aria-label="Abrir el sobre">
             <span className="tapa" aria-hidden/><span className="rasgon" aria-hidden/>
-            <span className="cuerpo" aria-hidden>{tipo === 'clinica' ? <img src="/marca/sie-logo-blanco.svg" alt=""/> : <b>SIE</b>}<small>{T.corto}</small></span>
+            <span className="cuerpo" aria-hidden><i className="brillo"/><em className="cinta">Sobre de cromos</em>{tipo === 'clinica' ? <img src="/marca/sie-logo-blanco.svg" alt=""/> : <b>SIE</b>}<small>{T.corto}</small><span className="cierre"/></span>
           </button>
           {fase === 'cerrado' && <p className="capp-sobre-pista">Pasa el dedo por arriba para rasgarlo</p>}
           {error && <p className="capp-sobre-pista">{error}</p>}
