@@ -47,6 +47,14 @@ function Pulsa({ paso, grande, onPaso, style, children }: { paso: number, grande
     onClick={e => { if (e.detail === 0) fn.current(paso) }}>{children}</button>
 }
 
+/** LA MISMA BASE EN TODOS LOS ENTRENOS (Manu, 1 ene): si nadie marcó cómo se hace, el programa
+    propone. Por repeticiones, concéntrico (baja en 3 s, sube en 1 s); lo que venga marcado
+    (entrenador, Crear mi sesión, biblioteca) manda. */
+function prescribir(e: EjEntreno): EjEntreno['prescripcion'] {
+  const p = e.prescripcion || {}
+  return { ...p, regimen: p.regimen || (e.segundos == null && e.reps != null ? 'Concéntrico' : null) }
+}
+
 function aviso() {
   try { navigator.vibrate?.([200, 100, 200]) } catch {}
   try {
@@ -294,7 +302,7 @@ export default function Entrenando({ nombre, ejercicios: ejercicios0, ultimo, lo
       </div>
       <div className="barra"><i style={{ width: `${Math.round(progreso * 100)}%` }}/></div>
       <div className="anim">
-        {e.anim ? <Animacion3D anim={e.anim} alto={240} limpio prescripcion={e.prescripcion} logoUrl={logo ?? null}/>
+        {e.anim ? <Animacion3D anim={e.anim} alto={240} limpio prescripcion={prescribir(e)} logoUrl={logo ?? null}/>
           : e.imagen ? <img src={e.imagen} alt=""/> : <span className="sin">{e.nombre}</span>}
       </div>
       <div className="nom"><h2>{e.nombre}</h2><p>{grupoDe(i) ? <b className="capp-estr">{estructura === 'circuito' ? 'Circuito' : 'Superserie'} {grupoDe(i)!.indexOf(i) + 1}/{grupoDe(i)!.length}</b> : null}{nombre} · {pauta}</p></div>
