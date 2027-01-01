@@ -2074,3 +2074,77 @@ html:has(.capp-ini),html:has(.capp-ini) body{background:#0E2B30}
 .capp:not(:has(.capp-ini)):not(:has(.capp-alb)):not(:has(.capp-ses)):not(:has(.capp-cita)):not(:has(.capp-prog3)){background:radial-gradient(120% 40% at 50% -10%,rgba(90,150,158,.22),transparent 60%),var(--papel)}
 html:has(.capp),html:has(.capp) body{background:#EEF3F1}
 html:has(.capp-cita),html:has(.capp-cita) body,html:has(.capp-prog3:not(.claro)),html:has(.capp-prog3:not(.claro)) body{background:#0E2B30}
+
+/* ===== BILLETES CON TALÓN, POR DÉCADAS (Manu, 1 ene) ===== */
+.capp-ini-mece.capp-ini-mazo{width:min(92%,320px)}
+.capp-mazo .pila{padding:26px 30px 0 0}
+.tk{display:flex;border-radius:10px;overflow:hidden;box-shadow:0 10px 22px rgba(0,0,0,.32);min-height:122px;position:relative;font-family:var(--f-titulo),system-ui,sans-serif;text-align:left}
+.tk-main{flex:1;min-width:0;padding:9px 11px 8px 13px;display:flex;flex-direction:column;gap:5px;position:relative}
+.tk-top{display:flex;justify-content:space-between;align-items:center;gap:6px;font-size:9px;font-weight:800;letter-spacing:.1em}
+.tk-num{font-size:9px;letter-spacing:.06em}
+.tk-tit{font-size:16px;font-weight:900;line-height:1.08;text-transform:uppercase;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.tk-fila{display:flex;gap:12px;flex-wrap:wrap}
+.tk-c small{display:block;font-size:7.5px;font-weight:800;letter-spacing:.1em;opacity:.65}
+.tk-c b{display:block;font-size:12px;font-weight:800;white-space:nowrap}
+.tk-talon{width:52px;flex-shrink:0;border-left:2px dashed rgba(0,0,0,.28);display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:9px 4px;position:relative}
+.tk-talon::before,.tk-talon::after{content:'';position:absolute;left:-8px;width:14px;height:14px;border-radius:50%;background:#15404A}
+.tk-talon::before{top:-7px}.tk-talon::after{bottom:-7px}
+.tk-vert{writing-mode:vertical-rl;transform:rotate(180deg);font-size:9.5px;font-weight:800;letter-spacing:.12em;white-space:nowrap}
+.tk-cod{width:30px;height:34px;opacity:.85;background:repeating-linear-gradient(90deg,currentColor 0 2px,transparent 2px 4px,currentColor 4px 5px,transparent 5px 7px,currentColor 7px 10px,transparent 10px 12px)}
+.tk-pie{display:flex;align-items:center;gap:7px;margin-top:auto}
+.tk-holo{--hx:50%;--hy:50%;position:relative;width:24px;height:24px;border-radius:6px;background:#1F4A50;display:grid;place-items:center;overflow:hidden;flex-shrink:0}
+.tk-holo img{max-width:80%;max-height:70%;object-fit:contain;filter:brightness(0) invert(1)}.tk-holo b{color:#fff;font-size:7px}
+.tk-holo::after{content:'';position:absolute;inset:0;mix-blend-mode:color-dodge;background:radial-gradient(circle at var(--hx) var(--hy),rgba(255,255,255,.9),rgba(255,0,180,.35) 25%,rgba(0,220,255,.3) 45%,rgba(255,230,0,.25) 60%,transparent 75%);animation:tk-holo 4s ease-in-out infinite}
+@keyframes tk-holo{0%,100%{--hx:20%}50%{--hx:80%}}
+.tk-lugar{display:flex;flex-direction:column;min-width:0;line-height:1.1}.tk-lugar b{font-size:10px}.tk-lugar small{font-family:ui-monospace,Menlo,monospace;font-size:8.5px;opacity:.75}
+.tk-masb{margin-left:auto;width:22px;height:22px;border-radius:50%;border:1px solid currentColor;background:transparent;color:inherit;font:800 14px/1 system-ui;cursor:pointer;opacity:.8;flex-shrink:0}
+.tk-mas{display:flex;flex-direction:column;gap:6px;padding-top:4px;border-top:1px dashed rgba(0,0,0,.2)}
+.tk-est{display:flex;flex-wrap:wrap;gap:4px}
+.tk-est button{font:700 9.5px system-ui;padding:3px 7px;border-radius:99px;border:1px solid currentColor;background:transparent;color:inherit;opacity:.8;cursor:pointer}
+.tk-est button.on{opacity:1;background:currentColor}.tk-est button.on{color:inherit}.tk-est button:disabled{opacity:.35;cursor:default}
+.tk-est button.on{box-shadow:inset 0 0 0 20px rgba(0,0,0,.0)}
+
+/* AÑOS 50 · cartón Edmondson, números rojos de imprenta y sello */
+.tk.e50{background:#E8D9B8;color:#4A3A28;font-family:Georgia,'Times New Roman',serif}
+.tk.e50 .tk-num,.tk.e50 .tk-vert{color:#B0413E;font-family:'Courier New',monospace}
+.tk.e50 .tk-main::after{content:'SIE';position:absolute;right:34px;bottom:4px;width:34px;height:34px;border-radius:50%;border:2px dashed rgba(110,70,150,.45);color:rgba(110,70,150,.5);display:grid;place-items:center;font:700 9px Georgia;transform:rotate(-18deg);pointer-events:none}
+.tk.e50.tk-cine{background:#EFE3C8;box-shadow:inset 0 0 0 4px #EFE3C8,inset 0 0 0 5px #C0504D,0 10px 22px rgba(0,0,0,.32)}
+.tk.e50.tk-cine .tk-top span:first-child::before{content:'★ ';color:#C0504D}
+.tk.e50 .tk-est button.on{background:#4A3A28;color:#E8D9B8}
+/* AÑOS 70 · crema con bandas naranja y marrón en diagonal */
+.tk.e70{background:#F3E2BE;color:#5A3416;font-family:Georgia,serif}
+.tk.e70 .tk-top{padding-bottom:12px;position:relative}.tk.e70 .tk-top::after{content:'';position:absolute;left:-13px;right:-11px;bottom:2px;height:8px;background:linear-gradient(#E8A33D 0 3px,#D2691E 3px 6px,#8B4513 6px 8px)}
+.tk.e70 .tk-tit{color:#C25A12}
+.tk.e70.tk-cine{background:#E9C77A}.tk.e70.tk-cine .tk-top::after{display:none}.tk.e70.tk-cine .tk-top{padding-bottom:0}.tk.e70.tk-cine .tk-main{box-shadow:inset 0 0 0 3px #A0662A;border-radius:8px;margin:4px}.tk.e70.tk-cine .tk-tit{color:#5A3416}
+.tk.e70 .tk-est button.on{background:#5A3416;color:#F3E2BE}
+/* AÑOS 80 · banda magnética (tren) y neón (cine) */
+.tk.e80{background:#F2EAD6;color:#2E2A26;font-family:'Courier New',monospace}
+.tk.e80 .tk-main{padding-bottom:20px}.tk.e80 .tk-main::after{content:'';position:absolute;left:0;right:0;bottom:0;height:12px;background:#3A2F28}
+.tk.e80 .tk-tit{font-weight:700;letter-spacing:.02em}
+.tk.e80.tk-cine{background:#1B1035;color:#F3E8FF;box-shadow:0 0 0 2px #E040FB,0 0 14px rgba(224,64,251,.5),0 10px 22px rgba(0,0,0,.32)}
+.tk.e80.tk-cine .tk-main{padding-bottom:8px}.tk.e80.tk-cine .tk-main::after{display:none}
+.tk.e80.tk-cine .tk-tit{color:#fff;text-shadow:0 0 8px #E040FB}.tk.e80.tk-cine .tk-top{color:#5CE1E6}.tk.e80.tk-cine .tk-talon{border-color:#5CE1E6;color:#5CE1E6}
+.tk.e80 .tk-est button.on{background:#2E2A26;color:#F2EAD6}.tk.e80.tk-cine .tk-est button.on{background:#E040FB;color:#fff}
+/* AÑOS 90 · papel térmico gris y grunge de estadio */
+.tk.e90{background:#E3E7EA;color:#3A3F44;font-family:'Courier New',monospace;background-image:repeating-linear-gradient(0deg,rgba(0,0,0,.025) 0 1px,transparent 1px 3px)}
+.tk.e90 .tk-tit{font-weight:700;letter-spacing:.06em}
+.tk.e90.tk-cine{background:#EDEAE2;font-family:system-ui,sans-serif;filter:contrast(1.02)}
+.tk.e90.tk-cine .tk-tit{font-weight:900;letter-spacing:0}
+.tk.e90 .tk-est button.on{background:#3A3F44;color:#E3E7EA}
+/* AÑOS 2000 · brillante digital, azul y naranja */
+.tk.e00{background:linear-gradient(135deg,#EEF4FA,#C8D8E6);color:#1D3557;font-family:system-ui,sans-serif;box-shadow:inset 0 1px 0 rgba(255,255,255,.9),0 10px 22px rgba(0,0,0,.32)}
+.tk.e00 .tk-main::before{content:'';position:absolute;inset:0;background:linear-gradient(100deg,transparent 40%,rgba(255,255,255,.55) 50%,transparent 60%);pointer-events:none}
+.tk.e00.tk-cine{background:linear-gradient(120deg,#3A86E0,#5AA0EE 55%,#F2913D)}.tk.e00.tk-cine{color:#fff}
+.tk.e00 .tk-est button.on{background:#1D3557;color:#EEF4FA}
+/* AÑOS 2010 · blanco plano, tarjeta de embarque */
+.tk.e10{background:#fff;color:#1E2426;font-family:system-ui,sans-serif}
+.tk.e10 .tk-top{color:#6B7478;border-bottom:1px solid #E6E8E9;padding-bottom:4px}.tk.e10 .tk-tit{font-weight:800}
+.tk.e10 .tk-talon{border-color:#D5D9DB}
+.tk.e10 .tk-est button.on{background:#1E2426;color:#fff}
+/* AÑOS 2020+ · negro y lima, neo-brutalista */
+.tk.e20{background:#141414;color:#F4F4F4;font-family:system-ui,sans-serif;box-shadow:0 0 0 2px #C6F432,0 10px 22px rgba(0,0,0,.4)}
+.tk.e20 .tk-top span:first-child{background:#C6F432;color:#111;padding:2px 7px;border-radius:5px}
+.tk.e20 .tk-tit{font-weight:900;letter-spacing:-.01em}
+.tk.e20 .tk-talon{border-color:#C6F432;color:#C6F432}
+.tk.e20.tk-cine{box-shadow:0 0 0 2px #3DDC84,0 10px 22px rgba(0,0,0,.4)}.tk.e20.tk-cine .tk-top span:first-child{background:#3DDC84}.tk.e20.tk-cine .tk-talon{border-color:#3DDC84;color:#3DDC84}
+.tk.e20 .tk-est button.on{background:#C6F432;color:#111}

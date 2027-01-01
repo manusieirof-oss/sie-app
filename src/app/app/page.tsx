@@ -14,7 +14,7 @@ import Ico from './Ico'
 import EsfuerzoApp from './EsfuerzoApp'
 import { NoPuedoIr } from './AvisarApp'
 import Mensajes from './Mensajes'
-import { BilleteTren, Mazo } from './Billetes'
+import { BilleteTren, Mazo, Ticket, useEstilo } from './Billetes'
 
 // INICIO DE LA APP DE CLIENTES, SERIO: en el centro la entrada de su próxima clase (como en
 // «Tu clase»), meciéndose; arriba álbum, circuito, alertas y menú; abajo en casa, a distancia
@@ -46,6 +46,8 @@ export default function InicioApp() {
   const [logo, setLogo] = useState(() => { try { return localStorage.getItem('capp_logo') || '' } catch { return '' } })
   const logoB = useLogoBlanco(logo)
   const [equipoGuardado, setEquipoGuardado] = useState(false)
+  // El estilo de los billetes (por décadas, se desbloquea con las sesiones hechas).
+  const { estilo } = useEstilo(Number(citas?.hechas) || 0)
   // EL VIAJE EN TREN (31 dic): su plan (ciclo, fase, objetivos) y las coordenadas del centro.
   const [plan, setPlan] = useState<any>(() => guardado('app_mi_plan') ?? null)
   const [coords, setCoords] = useState(() => { try { return localStorage.getItem('capp_coords') || '' } catch { return '' } })
@@ -128,52 +130,21 @@ export default function InicioApp() {
               salida={prox ? { fecha: prox.fecha, hora: prox.hora } : casaSig ? { fecha: casaSig.fecha, hora: casaSig.hora } : (plan?.proxima || null)}/>,
             <Fragment key="cine">{opc?.solo_app && !prox && !lista.length
             ? <Link href="/app/camino" className="capp-ini-carta" aria-label="Empezar tu sesión de hoy">
-                <div className="capp-billete2">
-                  <div className="arriba"><span><Ico n="i_ticket"/> SIE · TU SESIÓN</span><small>HOY</small></div>
-                  <div className="datos"><div><small>DÍA</small><b>Hoy</b></div><div><small>DURACIÓN</small><b>Unos min</b></div>
-                    <div style={{ gridColumn: '1 / -1' }}><small>SESIÓN</small><b className="ses">Tu camino</b></div></div>
-                  <div className="corte" aria-hidden/>
-                  <div className="pie"><span className="cod" aria-hidden/><b>▶ Empezar</b></div>
-                </div>
+                <Ticket tipo="cine" estilo={estilo} etiqueta="ENTRADA · TU SESIÓN" num="HOY" titulo="Tu camino" campos={[['DÍA', 'Hoy'], ['DURACIÓN', 'Unos min']]} talon="▶ EMPEZAR"/>
               </Link>
             : prox
             ? <button type="button" onClick={() => setHoja('agenda')} className="capp-ini-carta" aria-label="Ver lo siguiente">
-                <div className="capp-billete2">
-                  <div className="arriba"><span><Ico n="i_ticket"/> SIE · ENTRADA</span><small>Nº {numero(prox.id)}</small></div>
-                  <div className="datos">
-                    <div><small>DÍA</small><b>{cuando(prox.fecha)}</b></div>
-                    <div><small>HORA</small><b>{prox.hora}</b></div>
-                    <div><small>SALA</small><b>{prox.sala || '—'}</b></div>
-                    <div><small>SESIÓN</small><b className="ses">{(!OCULTAR_SESIONES && prox.sesion) || 'Entrenamiento'}</b></div>
-                  </div>
-                  <div className="corte" aria-hidden/>
-                  <div className="pie"><span className="cod" aria-hidden/><b>{corta(prox.fecha)}</b></div>
-                </div>
+                <Ticket tipo="cine" estilo={estilo} etiqueta="ENTRADA" num={`Nº ${numero(prox.id)}`} titulo={(!OCULTAR_SESIONES && prox.sesion) || 'Entrenamiento'}
+                  campos={[['DÍA', cuando(prox.fecha)], ['HORA', prox.hora], ...(prox.sala ? [['SALA', prox.sala] as [string, string]] : [])]} talon={corta(prox.fecha).toUpperCase()}/>
               </button>
             : casaSig
             ? <button type="button" onClick={() => setHoja('agenda')} className="capp-ini-carta" aria-label="Ver lo siguiente">
-                <div className="capp-billete2">
-                  <div className="arriba"><span><Ico n="i_ticket"/> SIE · EN CASA</span><small><Ico n="i_casa"/></small></div>
-                  <div className="datos">
-                    <div><small>DÍA</small><b>{cuando(casaSig.fecha)}</b></div>
-                    <div><small>HORA</small><b>{casaSig.hora || '—'}</b></div>
-                    <div style={{ gridColumn: '1 / -1' }}><small>SESIÓN</small><b className="ses">{casaSig.nombre || 'Entreno en casa'}</b></div>
-                  </div>
-                  <div className="corte" aria-hidden/>
-                  <div className="pie"><span className="cod" aria-hidden/><b>{corta(casaSig.fecha)}</b></div>
-                </div>
+                <Ticket tipo="cine" estilo={estilo} etiqueta="ENTRADA · EN CASA" titulo={casaSig.nombre || 'Entreno en casa'}
+                  campos={[['DÍA', cuando(casaSig.fecha)], ...(casaSig.hora ? [['HORA', casaSig.hora] as [string, string]] : [])]} talon={corta(casaSig.fecha).toUpperCase()}/>
               </button>
-            /* SIN NADA APUNTADO: la entrada se ve igual, pero informa de qué puede hacer (Manu, 19 dic). */
+            /* SIN NADA APUNTADO: la entrada informa de qué puede hacer. */
             : <Link href="/app/casa" className="capp-ini-carta" aria-label="Ir a Entrenamiento">
-                <div className="capp-billete2">
-                  <div className="arriba"><span><Ico n="i_ticket"/> SIE · TU ENTRADA</span><small>LIBRE</small></div>
-                  <div className="datos">
-                    <div style={{ gridColumn: '1 / -1' }}><small>HOY</small><b className="ses">Aún no tienes nada apuntado</b></div>
-                    <div style={{ gridColumn: '1 / -1' }}><small>PUEDES</small><b style={{ fontSize: 14, lineHeight: 1.35 }}><Ico n="i_rayo"/> Entrenar ya, aquí abajo<br/><Ico n="i_lista"/> Crear tus sesiones en Entreno<br/><Ico n="i_centro"/> Pedir una clase en el centro</b></div>
-                  </div>
-                  <div className="corte" aria-hidden/>
-                  <div className="pie"><span className="cod" aria-hidden/><b>Ir a Entreno ›</b></div>
-                </div>
+                <Ticket tipo="cine" estilo={estilo} etiqueta="TU ENTRADA" num="LIBRE" titulo="Aún no tienes nada apuntado" campos={[['PUEDES', 'Entrenar ya']]} talon="IR A ENTRENO"/>
               </Link>}</Fragment>,
           ]}/>
           </div>
