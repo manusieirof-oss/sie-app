@@ -1,4 +1,5 @@
 'use client'
+import { PREF_DEFECTO } from '@/lib/dosisCap'
 import { leerMedias, vieneAReanudar } from '../../entrenoMedias'
 import type { Forma } from '@/lib/forma'
 import { useEffect, useMemo, useState } from 'react'
@@ -74,9 +75,9 @@ export default function EntrenoHoy() {
   if (entrenando && lista?.length) {
     const ejs: EjEntreno[] = lista.map(x => {
       let an = null; try { an = x.raw ? animacionDe(x.raw, res) : null } catch { an = null }
-      return { id: x.id, nombre: x.nombre, imagen: x.imagen, anim: an, series: x.series, reps: x.reps, segundos: x.segundos, peso: null, banda: null, prescripcion: null }
+      return { id: x.id, nombre: x.nombre, imagen: x.imagen, anim: an, series: x.series, reps: x.reps, segundos: x.segundos, peso: null, banda: null, prescripcion: { lado: x.lado || null, regimen: x.regimen || null } }
     })
-    return <Entrenando nombre="Tu entreno de hoy" ejercicios={ejs} ultimo={ultimo} guardable onTerminar={guardarHecha} onSalir={() => { window.location.href = '/app' }}/>
+    return <Entrenando nombre="Tu entreno de hoy" ejercicios={ejs} ultimo={ultimo} pref={PREF_DEFECTO} guardable onTerminar={guardarHecha} onSalir={() => { window.location.href = '/app' }}/>
   }
 
   return (

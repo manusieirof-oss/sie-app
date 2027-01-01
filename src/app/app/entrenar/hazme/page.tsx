@@ -130,7 +130,7 @@ export default function Hazme() {
       const reps = x.cap && x.reps != null && pref ? dosisPref(x.cap, false, pref).reps : x.reps
       // Circuito por tiempo: la principal, a segundos de trabajo en vez de repes.
       const porT = forma?.estructura === 'circuito' && forma.estr?.tiempo && x.parte === 'principal'
-      return { id: x.id, nombre: x.nombre, imagen: x.imagen, anim: an, series: x.series, reps: porT ? null : reps, segundos: porT ? forma!.estr.trabajo : x.segundos, peso: null, banda: null, prescripcion: null, cap: x.cap || null, descanso: x.cap ? pref?.tabla[x.cap]?.descanso : null, parte: x.parte }
+      return { id: x.id, nombre: x.nombre, imagen: x.imagen, anim: an, series: x.series, reps: porT ? null : reps, segundos: porT ? forma!.estr.trabajo : x.segundos, peso: null, banda: null, prescripcion: { lado: x.lado || null, regimen: x.regimen || null }, cap: x.cap || null, descanso: x.cap ? pref?.tabla[x.cap]?.descanso : null, parte: x.parte }
     })
     return <Entrenando nombre="Tu sesión" ejercicios={ejs} ultimo={ultimo} pref={pref} estructura={forma?.estructura || 'uno'} estr={forma?.estr} onTerminar={guardarHecha} onSalir={() => { window.location.href = '/app/casa' }}/>
   }

@@ -36,7 +36,9 @@ const MAQ_CARDIO = /cinta|bicicleta est[aá]tica|bicicleta de aire|el[ií]ptic|r
 const esCardio = (n: string) => CARDIO.test(n) && !/abdominal|crunch/i.test(n)
 /** Estrellas → intensidad (para la dosis y lo que se elige). */
 export const intensidadDe = (e: number): Intensidad => e <= 2 ? 'suave' : e === 3 ? 'media' : 'intensa'
-export interface EjHazme { id: string, nombre: string, imagen: string | null, raw: any, parte: 'calentar' | 'principal' | 'calma', series: number, reps: number | null, segundos: number | null, clave: string, cap?: string }
+export interface EjHazme { id: string, nombre: string, imagen: string | null, raw: any, parte: 'calentar' | 'principal' | 'calma', series: number, reps: number | null, segundos: number | null, clave: string, cap?: string
+  /** Cómo se hace (Manu, 1 ene: «en Entrena ya no dice si es isométrico…»): su lado y la primera ejecución que admite y no ha quitado. */
+  lado?: string | null, regimen?: string | null }
 
 export const ZONAS_HAZME: [string, string][] = [['todo', 'Todo el cuerpo'], ['pierna', 'Pierna'], ['gluteo', 'Glúteo'], ['core', 'Core'], ['espalda', 'Espalda'], ['pectoral', 'Pecho'], ['brazo', 'Brazos y hombro']]
 export const MATERIAL_CASA: [string, string, RegExp][] = [
@@ -213,6 +215,8 @@ function aEj(p: Preparado, c: EjCat, parte: EjHazme['parte'], ped: Pedido): EjHa
     id: c.id, nombre: c.nombre, imagen: c.imagen_url || null, raw: p.raw[c.id], parte, series: parte === 'calma' ? 1 : s,
     reps: t ? null : parte === 'principal' ? d.r : 10, segundos: t ? (parte === 'principal' ? d.t : 30) : null,
     clave: parte + '-' + c.id,
+    lado: c.lado || null,
+    regimen: (() => { const k = ['conc', 'exc', 'iso', 'expl', 'plio'].find(x => (c.eje || []).includes(x) && !sinE.includes(x)); return k ? ({ conc: 'Concéntrico', exc: 'Excéntrico', iso: 'Isométrico', expl: 'Explosivo', plio: 'Pliométrico' } as Record<string, string>)[k] : null })(),
   }
 }
 
