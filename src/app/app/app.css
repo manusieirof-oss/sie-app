@@ -535,8 +535,8 @@
 .capp-j-cel{width:min(76%,330px)}
 
 /* ---- Álbum, tu clase y tu sesión con el estilo de juego del inicio ---- */
-.capp:has(.capp-alb),.capp:has(.capp-ses){background:linear-gradient(180deg,#2C6E76 0,#3F8F95 230px,var(--papel) 230px)}
-.capp:has(.capp-cita){background:linear-gradient(180deg,#1F4A50,#2C6E76)}
+.capp:has(.capp-alb),.capp:has(.capp-ses){background:linear-gradient(180deg,#15404A 0,#1B4F57 230px,var(--papel) 230px)}
+.capp:has(.capp-cita){background:radial-gradient(90% 55% at 85% -5%,rgba(127,211,196,.28),transparent 60%),radial-gradient(80% 50% at 0% 105%,rgba(242,193,78,.14),transparent 60%),linear-gradient(165deg,#0E2B30 0%,#15404A 55%,#1B4F57 100%)}
 .capp-alb .capp-hola h1,.capp-ses .capp-hola h1,.capp-cita .capp-hola h1{color:#fff;text-shadow:0 2px 0 #0E3439}
 .capp-alb .capp-hola small,.capp-ses .capp-hola small,.capp-cita .capp-hola small{color:#DDF1EE;font-weight:700}
 .capp-alb .capp-progreso{height:16px;background:#0E3439;border:2px solid rgba(255,255,255,.2)}
@@ -931,7 +931,7 @@ button.capp-ini-mece{border:0;background:none;padding:0;cursor:pointer;font:inhe
 .capp-ver .vacio{color:var(--gris);font-size:13px}.capp-ver .pie{text-align:center;color:var(--gris);font-size:11.5px;margin:12px 0 30px}
 
 /* Álbum (2): cabecera mínima y solo los cromos */
-.capp:has(.capp-alb){background:linear-gradient(180deg,#2C6E76 0,#3F8F95 96px,var(--papel) 96px)}
+.capp:has(.capp-alb){background:linear-gradient(180deg,#15404A 0,#1B4F57 96px,var(--papel) 96px)}
 .capp-alb{padding-top:max(14px,env(safe-area-inset-top))}
 .capp-alb-cab{display:flex;align-items:center;gap:10px;margin:2px 0 6px}
 .capp-alb-cab .capp-progreso{flex:1;margin:0}
@@ -970,7 +970,7 @@ button.capp-ini-mece{border:0;background:none;padding:0;cursor:pointer;font:inhe
 /* Toda la app: que nada quede debajo del borde de arriba (en Safari se ve difuminado). */
 .capp-col{padding-top:max(30px,calc(env(safe-area-inset-top) + 14px))}
 .capp-alb,.capp-prog2{padding-top:max(30px,calc(env(safe-area-inset-top) + 14px))}
-.capp:has(.capp-alb){background:linear-gradient(180deg,#2C6E76 0,#3F8F95 112px,var(--papel) 112px)}
+.capp:has(.capp-alb){background:linear-gradient(180deg,#15404A 0,#1B4F57 112px,var(--papel) 112px)}
 /* Álbum: sin número; sobre con su logo */
 .cromo .num{display:none}
 .capp-proximo2{display:inline-flex;align-items:center;gap:6px}
@@ -1019,7 +1019,7 @@ button.capp-ini-mece{border:0;background:none;padding:0;cursor:pointer;font:inhe
 
 /* Más margen arriba (el difuminado de Safari) */
 .capp-col,.capp-alb,.capp-prog2{padding-top:max(44px,calc(env(safe-area-inset-top) + 24px))}
-.capp:has(.capp-alb){background:linear-gradient(180deg,#2C6E76 0,#3F8F95 126px,var(--papel) 126px)}
+.capp:has(.capp-alb){background:linear-gradient(180deg,#15404A 0,#1B4F57 126px,var(--papel) 126px)}
 /* Hojas de abajo: que no se salgan de la pantalla y se pueda bajar */
 .capp-j-hoja{max-height:86dvh;overflow-y:auto;-webkit-overflow-scrolling:touch}
 .capp-agenda .item.hecho{opacity:.85;border-left-color:#C9D6D4}
@@ -1443,7 +1443,7 @@ html:has(.capp),html:has(.capp) body{height:auto;min-height:100%}
 
 /* Tu progreso en velos */
 /* Arriba con aire: en Safari la franja de arriba se ve blanca difuminada y tapaba el título. */
-.capp-prog3{min-height:100vh;background:linear-gradient(170deg,#2E7A80,#3F8F95 55%,#5FA9AE);color:#fff;padding-top:max(34px,calc(env(safe-area-inset-top) + 22px))}
+.capp-prog3{min-height:100vh;background:radial-gradient(90% 55% at 85% -5%,rgba(127,211,196,.28),transparent 60%),radial-gradient(80% 50% at 0% 105%,rgba(242,193,78,.14),transparent 60%),linear-gradient(165deg,#0E2B30 0%,#15404A 55%,#1B4F57 100%);color:#fff;padding-top:max(34px,calc(env(safe-area-inset-top) + 22px))}
 .capp-prog3.claro{background:#F7F6F2;color:var(--tinta)}
 .capp-prog3 .pv-cab{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .capp-prog3 .pv-cab h1{margin:0;font-size:22px;color:inherit;text-shadow:none}
@@ -2066,3 +2066,11 @@ html:has(.capp-ini),html:has(.capp-ini) body{background:#0E2B30}
 .capp-tren .pie{padding:6px 10px 6px 12px}
 .capp-tren .masb{margin-left:auto;width:26px;height:26px;border-radius:50%;border:1px solid #DCD4C0;background:#fff;color:#1F4A50;font:800 16px/1 var(--f-titulo,inherit);cursor:pointer;flex-shrink:0}
 .capp-ini .capp-tren .corte::before,.capp-ini .capp-tren .corte::after,.capp-ini .capp-billete2 .corte::before,.capp-ini .capp-billete2 .corte::after{background:#15404A}
+
+/* ===== LOS FONDOS DE TODA LA APP, A JUEGO CON EL INICIO (Manu, 1 ene) =====
+   Oscuro verde azulado con brillo en las pantallas de color; en las claras, el papel con un
+   brillo suave del mismo tono arriba. */
+.capp{--papel:#EEF3F1}
+.capp:not(:has(.capp-ini)):not(:has(.capp-alb)):not(:has(.capp-ses)):not(:has(.capp-cita)):not(:has(.capp-prog3)){background:radial-gradient(120% 40% at 50% -10%,rgba(90,150,158,.22),transparent 60%),var(--papel)}
+html:has(.capp),html:has(.capp) body{background:#EEF3F1}
+html:has(.capp-cita),html:has(.capp-cita) body,html:has(.capp-prog3:not(.claro)),html:has(.capp-prog3:not(.claro)) body{background:#0E2B30}
