@@ -3,6 +3,7 @@ import { useState } from 'react'
 import Carta from './Carta'
 import { type Cromo, type Sello } from './cromos'
 import { FUERZAS, EJECUCIONES } from './cromosFondo'
+import { type Carta_ } from './SobreAnimado'
 
 /* CÓMO FUNCIONA EL ÁLBUM (Manu, 1 ene): sale la primera vez que entra y se vuelve a ver con
    el «?» de arriba. En cinco pasos, con cromos de verdad: cómo se consiguen, los colores según
@@ -10,7 +11,7 @@ import { FUERZAS, EJECUCIONES } from './cromosFondo'
 const CLAVE = 'capp_guia_album'
 export const guiaVista = () => { try { return !!localStorage.getItem(CLAVE) } catch { return true } }
 
-export default function GuiaAlbum({ base, sello, onCerrar }: { base?: Cromo, sello?: Sello, onCerrar: () => void }) {
+export default function GuiaAlbum({ base, sello, onCerrar, onDemo }: { base?: Cromo, sello?: Sello, onCerrar: () => void, onDemo?: (cartas: Carta_[]) => void }) {
   const [paso, setPaso] = useState(0)
   const c = (o: Partial<Cromo>): Cromo => ({
     id: 'guia', nombre: base?.nombre || 'Sentadilla búlgara', imagen: base?.imagen || null, zona: base?.zona || 'Tren inferior',
@@ -32,6 +33,14 @@ export default function GuiaAlbum({ base, sello, onCerrar }: { base?: Cromo, sel
     { t: 'El borde de la foto', p: 'El borde de la foto cambia según cómo lo haces: concéntrico, excéntrico, explosivo, isométrico o pliométrico.',
       cartas: Object.entries(EJECUCIONES).map(([k, n]) => [n, c({ vistas: 10, fuerzas: { hiper: 1 }, ejecuciones: { [k]: 1 } })]) },
   ]
+  // UN SOBRE DE PRUEBA para ver la animación con todos los tipos de cromo (no guarda nada).
+  const demo: Carta_[] = [
+    { cromo: c({ vistas: 10, brilla: true, fuerzas: { fmax: 1 }, ejecuciones: { explosivo: 1 } }), veces_antes: 1, vistas_antes: 9, brillaba: false },
+    { cromo: c({ vistas: 20, brilla: true, fuerzas: { aguante: 1 }, ejecuciones: { iso: 1 }, numero: (base?.numero ?? 7) + 1 }), veces_antes: 1, vistas_antes: 19, brillaba: true },
+    { cromo: c({ vistas: 5, fuerzas: { fuerza: 1 }, ejecuciones: { plio: 1 }, numero: (base?.numero ?? 7) + 2 }), veces_antes: 1, vistas_antes: 4, brillaba: false },
+    { cromo: c({ vistas: 2, fuerzas: { hiper: 1 }, ejecuciones: { exc: 1 }, numero: (base?.numero ?? 7) + 3 }), veces_antes: 0, vistas_antes: 0, brillaba: false },
+    { cromo: c({ vistas: 1, fuerzas: { fres: 1 }, ejecuciones: { con: 1 }, numero: (base?.numero ?? 7) + 4 }), veces_antes: 0, vistas_antes: 0, brillaba: false },
+  ]
   const a = pasos[paso], ultimo = paso === pasos.length - 1
   return <div className="capp-guia-velo" role="dialog" aria-label="Cómo funciona el álbum">
     <div className="capp-guia" key={paso}>
@@ -41,6 +50,7 @@ export default function GuiaAlbum({ base, sello, onCerrar }: { base?: Cromo, sel
       <p>{a.p}</p>
       <div className={`cartas n${a.cartas.length}`}>{a.cartas.map(([n, cr], k) => <div key={k} className="cg" style={{ animationDelay: `${k * .07}s` }}>
         <Carta c={cr} sello={sello}/>{n && <small>{n}</small>}</div>)}</div>
+      {ultimo && onDemo && <button type="button" className="capp-guia-demo" onClick={() => { cerrar(); onDemo(demo) }}>Ver cómo se abre un sobre (de prueba)</button>}
       <div className="pie">
         <div className="puntos">{pasos.map((_, k) => <i key={k} className={k === paso ? 'on' : ''}/>)}</div>
         {paso > 0 && <button type="button" className="capp-boton secundario" onClick={() => setPaso(paso - 1)}>Atrás</button>}

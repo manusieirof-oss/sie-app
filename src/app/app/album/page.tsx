@@ -8,6 +8,7 @@ import { Cromo, Sello, nivelDe, siguienteDe, tiempo, fecha, mejoras } from './cr
 import Carta from './Carta'
 import DorsoCromo from './DorsoCromo'
 import GuiaAlbum, { guiaVista } from './GuiaAlbum'
+import { type Carta_ } from './SobreAnimado'
 import SobreAnimado, { TipoSobre, TIPOS_SOBRE } from './SobreAnimado'
 import Decorar, { aplicarDecorado } from './Decorar'
 import { dondeEstoy } from '../circuito'
@@ -48,6 +49,7 @@ export default function Album() {
   const [abriendo, setAbriendo] = useState<TipoSobre | null>(null)
   // La guía del álbum: sola la primera vez; luego con el «?».
   const [guia, setGuia] = useState(false)
+  const [demo, setDemo] = useState<Carta_[] | null>(null)
   useEffect(() => { if (!guiaVista()) setGuia(true) }, [])
   const yaSalto = useRef(false)
   const [sello, setSello] = useState<Sello | undefined>()
@@ -172,7 +174,8 @@ export default function Album() {
           <Decorar ganados={ganados} onCambio={() => setVer(v => v + 1)}/>
         </div>
       </div>}
-      {guia && !abriendo && <GuiaAlbum base={cromos.find(x => x.imagen) || cromos[0]} sello={sello} onCerrar={() => setGuia(false)}/>}
+      {guia && !abriendo && <GuiaAlbum base={cromos.find(x => x.imagen) || cromos[0]} sello={sello} onCerrar={() => setGuia(false)} onDemo={setDemo}/>}
+      {demo && <SobreAnimado key="demo" tipo="clinica" sello={sello} demo={demo} onFin={() => setDemo(null)}/>}
       {abriendo && <SobreAnimado key={abriendo} tipo={abriendo} sello={sello} onFin={() => { setAbriendo(null); cargar() }}/>}
       <Navegacion/>
     </>

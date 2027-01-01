@@ -18,7 +18,7 @@ export const TIPOS_SOBRE: Record<TipoSobre, { nombre: string, corto: string, de:
   rapida: { nombre: 'Sobre de Entrena ya', corto: 'Entrena ya', de: 'tus sesiones de «Entrena ya»' },
 }
 
-interface Carta_ { cromo: Cromo, veces_antes: number, vistas_antes: number, brillaba: boolean, fuerzas_antes?: Record<string, number> }
+export interface Carta_ { cromo: Cromo, veces_antes: number, vistas_antes: number, brillaba: boolean, fuerzas_antes?: Record<string, number> }
 
 /** Lo que le ha pasado a este cromo con el sobre. */
 function queHaPasado(c: Carta_) {
@@ -43,7 +43,7 @@ function Chispas({ n = 14 }: { n?: number }) {
   return <span className="capp-chispas" aria-hidden>{Array.from({ length: n }, (_, k) => <i key={k} style={{ ['--a' as any]: `${(360 / n) * k}deg`, ['--d' as any]: `${60 + (k % 3) * 22}px`, animationDelay: `${(k % 4) * .03}s` }}/>)}</span>
 }
 
-export default function SobreAnimado({ onFin, sello, tipo = 'clinica' }: { onFin: () => void, sello?: Sello, tipo?: TipoSobre }) {
+export default function SobreAnimado({ onFin, sello, tipo = 'clinica', demo }: { onFin: () => void, sello?: Sello, tipo?: TipoSobre, demo?: Carta_[] }) {
   const T = TIPOS_SOBRE[tipo] || TIPOS_SOBRE.clinica
   const [fase, setFase] = useState<'cerrado' | 'girando' | 'revela' | 'rasgando' | 'cartas' | 'resumen'>('cerrado')
   /* EL COLOR DEL SOBRE (Manu, 23 dic): el del cromo más alto que trae (bronce, plata, oro,
@@ -61,8 +61,10 @@ export default function SobreAnimado({ onFin, sello, tipo = 'clinica' }: { onFin
     if (fase !== 'cerrado') return
     vibra(25)
     setFase('girando')
+    // DE PRUEBA (desde la guía del álbum): no abre ningún sobre de verdad ni guarda nada.
     const [{ data, error }] = await Promise.all([
-      supabase.rpc('app_abrir_sobre2', { t: tipo }).then(r => r.error && tipo === 'clinica' ? supabase.rpc('app_abrir_sobre') : r),
+      demo ? Promise.resolve({ data: { cartas: demo, vistos: 0 }, error: null } as any)
+      : supabase.rpc('app_abrir_sobre2', { t: tipo }).then(r => r.error && tipo === 'clinica' ? supabase.rpc('app_abrir_sobre') : r),
       new Promise(r => setTimeout(r, 600)),
     ])
     if (error) { setError('No se ha podido abrir. Inténtalo otra vez.'); setFase('cerrado'); return }
@@ -144,7 +146,7 @@ export default function SobreAnimado({ onFin, sello, tipo = 'clinica' }: { onFin
             : `Esta semana no te ha tocado ningún cromo con ${T.de}. ¡A por la próxima!`}</p>
           {vistos > 0 && <p>{vistos === 1 ? 'Además, hay 1 ejercicio nuevo en tu álbum que aún sale oscuro' : `Además, hay ${vistos} ejercicios nuevos en tu álbum que aún salen oscuros`}: hazlos bien en clase para conseguirlos.</p>}
           {cartas.length > 0 && <div className="capp-rejilla capp-sobre-pega">{cartas.map((c, k) => <div key={k} style={{ animationDelay: `${.15 + k * .08}s` }}><Carta c={c.cromo} sello={sello}/></div>)}</div>}
-          <button type="button" className="capp-boton" onClick={onFin}>Pegarlos en mi álbum</button>
+          <button type="button" className="capp-boton" onClick={onFin}>{demo ? 'Cerrar la prueba' : 'Pegarlos en mi álbum'}</button>
         </div>
       )}
     </div>
