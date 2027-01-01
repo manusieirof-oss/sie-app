@@ -2288,3 +2288,46 @@ html:has(.capp-cita),html:has(.capp-cita) body,html:has(.capp-prog3:not(.claro))
 .cd4-chips em{font-style:normal;color:#8a7a45}
 .cd4 .pista{display:block;margin-top:6px;font-size:9.5px;color:#9a8a5a}
 .cd4 .cd4-ult{margin:0;font-size:11px;font-weight:700;color:#4a4230}
+
+/* ===== CROMO COMO EL MODELO DE GEMINI (Manu, 1 ene) =====
+   Número y zona arriba sobre el metal, corazón rojo, la foto con su marco, el nombre en una
+   cinta con las puntas dobladas que pisa la foto y debajo «Plata · ×7». Bloqueado: candado. */
+.cromo{padding:5px 6px 5px}
+.cromo .cab{display:flex;flex-direction:column;line-height:1;padding:2px 2px 4px;color:var(--pie);min-height:0}
+.cromo .cab b{font:900 13px/1 var(--f-titulo),system-ui}
+.cromo .cab small{font-size:6.5px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;opacity:.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cromo.nuevo .cab,.cromo.plata .cab{color:#1F2A2C}.cromo.oro .cab{color:#3B2A05}.cromo.diamante .cab{color:#0F3A42}
+.cromo .fav{top:6px;right:7px;color:#E2453C;font-size:14px;text-shadow:0 1px 0 rgba(255,255,255,.7)}
+.cromo .foto{box-shadow:0 0 0 2px var(--filo),0 0 0 3px rgba(255,255,255,.6)}
+/* Metal cepillado en plata y bronce. */
+.cromo.plata,.cromo.bronce{background-image:repeating-linear-gradient(90deg,rgba(255,255,255,.08) 0 1px,transparent 1px 3px),linear-gradient(135deg,var(--m1) 0%,var(--m2) 28%,var(--m3) 50%,var(--m2) 72%,var(--m4) 100%)}
+/* La cinta: pisa la foto y tiene las puntas dobladas detrás. */
+.cromo .nom{position:relative;z-index:3;clip-path:none;margin:-9px -2px 0;padding:3px 6px 2px;font-size:8.5px;border-radius:1px;
+  box-shadow:inset 0 1px 0 var(--filo),inset 0 -1px 0 var(--filo),0 2px 3px rgba(0,0,0,.18)}
+.cromo .nom::before,.cromo .nom::after{content:'';position:absolute;z-index:-1;bottom:-4px;width:9px;height:70%;background:#D9C58E}
+.cromo .nom::before{left:-5px;clip-path:polygon(0 0,100% 0,100% 100%,0 100%,45% 50%)}
+.cromo .nom::after{right:-5px;clip-path:polygon(0 0,100% 0,55% 50%,100% 100%,0 100%)}
+.capp-solo-cromos .cromo .nom{display:-webkit-box}
+.capp-solo-cromos .cromo .pie{display:block}
+.cromo .pie{font-size:8px;padding:3px 0 0}
+.capp-flip .cromo.grande .pie{display:block;font-size:13px}
+.capp-flip .cromo.grande .zona,.capp-hoja .cromo.grande .num{display:none}
+/* En grande, todo a su tamaño y la etiqueta del tipo de fuerza arriba a la derecha de la foto. */
+.cromo.grande{padding:10px 12px 10px}
+.cromo.grande .cab b{font-size:clamp(20px,6vw,28px)}.cromo.grande .cab small{font-size:clamp(9px,2.6vw,12px)}
+.cromo.grande .fav{font-size:24px;top:12px;right:14px}
+.cromo.grande .foto{box-shadow:0 0 0 3px var(--filo),0 0 0 5px rgba(255,255,255,.6)}
+.capp-flip .cromo.grande .nom{margin:-18px -6px 0;padding:7px 12px 6px;font-size:clamp(13px,4vw,19px)}
+.cromo.grande .nom::before,.cromo.grande .nom::after{width:16px;bottom:-7px}
+.cromo.grande .nom::before{left:-10px}.cromo.grande .nom::after{right:-10px}
+.cromo.grande .tipo-f{display:inline-flex;align-items:center;gap:4px;position:absolute;z-index:4;top:clamp(48px,13vw,66px);right:22px;background:rgba(255,255,255,.92);border:1px solid rgba(0,0,0,.12);border-radius:7px;padding:3px 8px;font:800 clamp(9px,2.6vw,12px) var(--f-texto),system-ui;letter-spacing:.06em;text-transform:uppercase;color:#1F2A2C}
+/* Bloqueado. */
+.cromo.oscuro .cab{color:rgba(255,255,255,.55)}
+.cromo.oscuro .foto{box-shadow:0 0 0 2px rgba(255,255,255,.08)}
+.cromo.oscuro .nom::before,.cromo.oscuro .nom::after{background:rgba(255,255,255,.08)}
+.cromo.oscuro .pie::before{content:'';display:inline-block;width:.95em;height:.95em;margin-right:3px;vertical-align:-1px;opacity:.8;
+  background:center/contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2.4' stroke-linecap='round'%3E%3Crect x='5' y='11' width='14' height='10' rx='2'/%3E%3Cpath d='M8 11V8a4 4 0 0 1 8 0v3'/%3E%3C/svg%3E")}
+.cromo.oscuro .foto::after{display:none}
+/* Mini cromos de otras pantallas: sin cabecera. */
+.pv-cm .cromo .cab{display:none}
+.cromo .cab{position:relative;z-index:2}.cromo.bronce .cab{text-shadow:0 1px 1px rgba(0,0,0,.25)}
