@@ -7,7 +7,7 @@ import { supabase } from '@/lib/supabase'
 import { mejorDe } from './series'
 import Ico from './Ico'
 import { leerMedias, guardarMedias, borrarMedias, vieneAReanudar, horaCorta, type Medias } from './entrenoMedias'
-import { CAPS, consejo, type PrefEst } from '@/lib/dosisCap'
+import { CAPS, consejo, PREF_DEFECTO, type PrefEst } from '@/lib/dosisCap'
 
 const Animacion3D = dynamic(() => import('@/components/Animacion3D'), { ssr: false })
 
@@ -50,9 +50,15 @@ function Pulsa({ paso, grande, onPaso, style, children }: { paso: number, grande
 /** LA MISMA BASE EN TODOS LOS ENTRENOS (Manu, 1 ene): si nadie marcó cómo se hace, el programa
     propone. Por repeticiones, concéntrico (baja en 3 s, sube en 1 s); lo que venga marcado
     (entrenador, Crear mi sesión, biblioteca) manda. */
-function prescribir(e: EjEntreno): EjEntreno['prescripcion'] {
+function prescribir(e: EjEntreno, pref?: PrefEst | null): any {
   const p = e.prescripcion || {}
-  return { ...p, regimen: p.regimen || (e.segundos == null && e.reps != null ? 'Concéntrico' : null) }
+  // El estímulo: el suyo o, si va por repeticiones, el que sale de ellas; con las repes en reserva.
+  const r = e.reps || 0
+  const cap = e.cap || (e.segundos == null && r > 0 ? (r <= 3 ? 'fmax' : r <= 6 ? 'fuerza' : r <= 12 ? 'hiper' : r <= 20 ? 'fres' : 'res') : null)
+  const f = cap ? (pref || PREF_DEFECTO).tabla[cap] : null
+  return { ...p, regimen: p.regimen || (e.segundos == null && e.reps != null ? 'Concéntrico' : null),
+    estimulo: cap ? CAPS.find(c => c[0] === cap)?.[1] || null : null,
+    reserva: f ? `deja ${f.rirMin === f.rirMax ? f.rirMin : `${f.rirMin}–${f.rirMax}`} en reserva` : null }
 }
 
 function aviso() {
@@ -302,7 +308,7 @@ export default function Entrenando({ nombre, ejercicios: ejercicios0, ultimo, lo
       </div>
       <div className="barra"><i style={{ width: `${Math.round(progreso * 100)}%` }}/></div>
       <div className="anim">
-        {e.anim ? <Animacion3D anim={e.anim} alto={240} limpio prescripcion={prescribir(e)} logoUrl={logo ?? null}/>
+        {e.anim ? <Animacion3D anim={e.anim} alto={240} limpio prescripcion={prescribir(e, pref)} logoUrl={logo ?? null}/>
           : e.imagen ? <img src={e.imagen} alt=""/> : <span className="sin">{e.nombre}</span>}
       </div>
       <div className="nom"><h2>{e.nombre}</h2><p>{grupoDe(i) ? <b className="capp-estr">{estructura === 'circuito' ? 'Circuito' : 'Superserie'} {grupoDe(i)!.indexOf(i) + 1}/{grupoDe(i)!.length}</b> : null}{nombre} · {pauta}</p></div>

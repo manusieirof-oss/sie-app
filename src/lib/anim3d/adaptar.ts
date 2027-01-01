@@ -21,7 +21,9 @@ import type { Animacion, Clave, Pose, Angulos } from './tipos'
  * No toca las que no encajan (alternas de origen, varias fases, circulares…): esas se
  * quedan como están.
  */
-export interface Prescripcion { lado?: string | null, regimen?: string | null, agarre?: string | null }
+export interface Prescripcion { lado?: string | null, regimen?: string | null, agarre?: string | null
+  /** Solo para las chapas del visor: el estímulo y las repes en reserva (Entrenando). */
+  estimulo?: string | null, reserva?: string | null }
 
 const llano = (s: string) => (s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
 const PARES = ['brazo', 'antebrazo', 'mano', 'muslo', 'pierna', 'pie']
