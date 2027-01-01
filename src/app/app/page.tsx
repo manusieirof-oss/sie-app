@@ -177,13 +177,13 @@ export default function InicioApp() {
               </Link>}</Fragment>,
           ]}/>
           </div>
-          {(opc?.solo_app || prox || casaSig) && <p className="toca">{opc?.solo_app && !prox && !casaSig ? 'Toca para empezar' : 'Toca para ver lo siguiente'}</p>}
-          {/* TU ENTRENO DE HOY, desde el inicio: entrar en la app y un toque (Manu y Blanca, 19 dic). */}
-          <Link href="/app/entrenar/hoy" className="capp-ini-ya"><Ico n="i_rayo"/> Entrena ya</Link>
-          {/* RETOS (22 dic): planes de varias semanas de los entrenadores. */}
-          {RETOS_ABIERTOS ? <Link href="/app/retos" className="capp-ini-retos"><span aria-hidden>🏁</span><span><b>Retos</b><small>Planes de varias semanas de tus entrenadores</small></span><i>›</i></Link>
-            : <div className="capp-ini-retos pronto" aria-disabled><span aria-hidden>🏁</span><span><b>Retos</b><small>Próximamente</small></span></div>}
-          <Link href="/app/forma" className="capp-ini-forma"><Ico n="i_medidor"/><span><b>¿En qué forma estás?</b><small>Hazte la prueba y te proponemos lo tuyo</small></span><i>›</i></Link>
+          {/* TRES BOTONES IGUALES (Manu, 1 ene): entrena ya, retos y tu forma, en una fila. */}
+          <div className="capp-ini-tres">
+            <Link href="/app/entrenar/hoy" className="b"><i><Ico n="i_rayo"/></i><span>Entrena ya</span></Link>
+            {RETOS_ABIERTOS ? <Link href="/app/retos" className="b"><i aria-hidden>🏁</i><span>Retos</span></Link>
+              : <div className="b pronto" aria-disabled><i aria-hidden>🏁</i><span>Retos<small>pronto</small></span></div>}
+            <Link href="/app/forma" className="b"><i><Ico n="i_medidor"/></i><span>Tu forma</span></Link>
+          </div>
         </div>
 
         {abajo.length > 0 && <div className="capp-ini-abajo" style={{ gridTemplateColumns: `repeat(${abajo.length}, minmax(0, 1fr))` }}>{abajo}</div>}

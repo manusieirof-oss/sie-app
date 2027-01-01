@@ -49,14 +49,20 @@ export function BilleteTren({ plan, yo, logo, centro, coords, salida, hechas }: 
   const mover = (e: React.PointerEvent) => { const r = (e.currentTarget as HTMLElement).getBoundingClientRect(); brillo.current?.style.setProperty('--hx', `${(e.clientX - r.left) / r.width * 100}%`); brillo.current?.style.setProperty('--hy', `${(e.clientY - r.top) / r.height * 100}%`) }
   const ct = coordTxt(coords)
   // Solo lo que tenga dato (Manu, 31 dic): si no hay fase, salida… no se pinta.
-  const datos: [string, React.ReactNode][] = [
-    ['PASAJERO', (yo?.nombre || '').split(' ')[0] || null],
-    ['VAGÓN', fase ? <>{i + 1}<em> · {fase.nombre}</em></> : null],
-    ['ASIENTO', hechas + 1],
+  // LO MÍNIMO A LA VISTA (Manu, 1 ene): salida y vagón; con «+», lo demás.
+  const [mas, setMas] = useState(false)
+  const limpia = (l: [string, React.ReactNode][]) => l.filter(([, v]) => v != null && v !== '')
+  const datos = limpia([
     ['SALIDA', salida ? <>{cuando(salida.fecha)}{salida.hora ? <em> · {salida.hora}</em> : null}</> : null],
+    ['VAGÓN', fase ? <>{i + 1}<em> de {fases.length}</em></> : null],
+  ])
+  const datosMas = limpia([
+    ['PASAJERO', (yo?.nombre || '').split(' ')[0] || null],
+    ['ASIENTO', hechas + 1],
     ['LLEGADA', llegada ? corta(llegada) : null],
+    ['FASE', fase?.nombre || null],
     ['LÍNEA', s?.nombre || null],
-  ].filter(([, v]) => v != null && v !== '') as [string, React.ReactNode][]
+  ])
   return <div className="capp-tren" aria-label="Tu viaje" onPointerMove={mover}>
     <div className="cab">
       <span><Ico n="i_ticket"/> SIE · BILLETE</span>
@@ -70,16 +76,20 @@ export function BilleteTren({ plan, yo, logo, centro, coords, salida, hechas }: 
         {fases.length ? fases.map((f, k) => <i key={f.id} className={k < i ? 'ya' : k === i ? 'aqui' : ''} title={f.nombre}/>) : <><i className="aqui"/><i/><i/></>}
     </div>
 
-    <div className="datos">
-      {datos.map(([k, v]) => <div key={k}><small>{k}</small><b className={k === 'LÍNEA' ? 'lin' : undefined}>{v}</b></div>)}
-    </div>
+    {datos.length > 0 && <div className="datos">
+      {datos.map(([k, v]) => <div key={k}><small>{k}</small><b>{v}</b></div>)}
+    </div>}
+    {mas && datosMas.length > 0 && <div className="datos mas">
+      {datosMas.map(([k, v]) => <div key={k}><small>{k}</small><b className={k === 'LÍNEA' || k === 'FASE' ? 'lin' : undefined}>{v}</b></div>)}
+    </div>}
     <div className="corte" aria-hidden/>
     <div className="pie">
       <div className="holo" ref={brillo}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         {logo ? <img src={logo} alt={centro}/> : <b>{centro}</b>}
       </div>
-      <div className="lugar"><b>{centro}</b>{ct && <small>{ct}</small>}</div>
+      <div className="lugar"><b>{centro}</b>{mas && ct && <small>{ct}</small>}</div>
+      <button type="button" className="masb" aria-label={mas ? 'Menos' : 'Ver más'} onClick={e => { e.stopPropagation(); setMas(v => !v) }}>{mas ? '−' : '+'}</button>
     </div>
   </div>
 }
