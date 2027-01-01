@@ -65,54 +65,51 @@ export default function DorsoCromo({ c, detalle, fondoSel, setFondoSel }: { c: C
   const ejs = Object.entries(c.ejecuciones || {}).filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1])
   const actual = fondoSel || fondoDe(c)
 
-  return <div className="cd">
-    {/* 1 · SU COLOR */}
-    <div className="cd-heroe">
-      <Anillo tramos={[{ v: pct, c: col }, { v: 100 - pct, c: 'transparent' }]} tam={86} grosor={9}>
-        <b>{c.vistas}</b><small>{c.vistas === 1 ? 'vez' : 'veces'}</small>
-      </Anillo>
+  // Número grande y unidad pequeña («22,5» «kg»), como en el modelo minimalista.
+  const num = (v: string) => { const [n, ...u] = v.split(' '); return <>{n}{u.length > 0 && <small className="u"> {u.join(' ')}</small>}</> }
+  const f3 = (f: string) => new Date(f + 'T12:00:00').toLocaleDateString('es-ES', { day: 'numeric', month: 'short' }).replace('.', '')
+
+  /* MODELO 4 · MINIMALISTA (Manu, 1 ene): nivel y veces en grande, una línea de brillo,
+     tres números con su nombre debajo, clase / por tu cuenta, cómo lo entrenas en etiquetas y
+     la última vez. El anillo pequeño dice cuánto falta para el siguiente color. */
+  return <div className="cd cd4">
+    <div className="cd4-top">
       <div className="txt">
-        <span className="cd-niv" style={{ color: col }}>{c.veces === 0 ? 'Por conseguir' : nivel?.nombre}</span>
-        <small>{c.veces === 0 ? 'hazlo bien en clase' : sig ? `${sig.desde - c.vistas} más para ${sig.nombre.toLowerCase()}` : 'nivel máximo'}</small>
-        <div className="mini">
-          <span><b>{bienPct}%</b> bien hechas</span>
-          {c.primera && <span>desde <b>{f2(c.primera)}</b></span>}
-        </div>
+        <div className="big"><b style={{ color: col }}>{c.veces === 0 ? 'Por conseguir' : nivel?.nombre}</b><span> · {c.vistas}</span></div>
+        <small>{c.vistas} {c.vistas === 1 ? 'vez' : 'veces'} en total{c.veces === 0 ? ' · hazlo bien en clase' : sig ? ` / ${sig.desde - c.vistas} para ${sig.nombre.toLowerCase()}` : ' · nivel máximo'}</small>
       </div>
+      <Anillo tramos={[{ v: pct, c: col }, { v: 100 - pct, c: 'transparent' }]} tam={54} grosor={6}><b style={{ fontSize: 13 }}>{pct}%</b></Anillo>
     </div>
 
-    {/* 2 · LA DIFICULTAD */}
-    {ficha?.esf > 0 && <div className="cd-bloque cd-dif">
-      <div className="t">Dificultad</div>
+    {c.brilla && <p className="cd4-brilla"><i/>Brilla · {mejoras(c).join(' · ') || 'has mejorado'}</p>}
+
+    <div className="cd4-nums">
+      {marcas.map(m => <div key={m.titulo}><b>{num(m.valor)}</b><small>{m.titulo}{m.gana ? '' : ' (tu mejor)'}</small>{m.gana && <em>▲ {m.gana}</em>}</div>)}
+      <div><b>{bienPct}<small className="u">%</small></b><small>Bien hechas</small></div>
+    </div>
+
+    <div className="cd4-dos">
+      <div><b>{c.veces}</b><small>en clase,<br/>bien hechas</small></div>
+      <div><b>{c.por_su_cuenta || 0}</b><small>por tu<br/>cuenta</small></div>
+    </div>
+
+    {ficha?.esf > 0 && <div className="cd-dif cd4-sec">
       <div className="fila"><span>Esfuerzo</span><Cinco n={ficha.esf}/><b>{ficha.esf}/5</b></div>
       <div className="fila"><span>Control</span><Cinco n={ficha.ctrl || 1}/><b>{ficha.ctrl || 1}/5</b></div>
     </div>}
 
-    {/* 3 · SUS MARCAS */}
-    {marcas.length > 0 && <div className="cd-marcas">{marcas.map(m => <div key={m.titulo} className="m">
-      <small>{m.titulo}</small><b>{m.valor}</b>{m.gana ? <em>▲ {m.gana}</em> : <em className="n">tu mejor marca</em>}
-    </div>)}</div>}
+    {c.vistas > 0 && detalle && <div className="cd4-sec"><Historia id={c.id} compacta/></div>}
 
-    {/* 4 · SU LÍNEA */}
-    {c.vistas > 0 && detalle && <Historia id={c.id} compacta/>}
-
-    {/* 5 · CÓMO LO ENTRENA */}
-    {(fz.length > 0 || ejs.length > 0) && <div className="cd-bloque cd-como">
-      <div className="t">Cómo lo entrenas</div>
-      <div className="par">
-        {fz.length > 0 && <Anillo tramos={fz.map(f => ({ v: f.n, c: f.color }))} tam={70} grosor={12}>
-          <b style={{ fontSize: 15 }}>{Math.round((100 * (top?.n || 0)) / Math.max(1, totF))}%</b><small>{top?.emoji}</small>
-        </Anillo>}
-        <div className="ley">
-          {fz.sort((a, b) => b.n - a.n).slice(0, 4).map(f => <button key={f.id} type="button" title={`Fondo del cromo: ${f.nombre}`}
-            className={actual === f.id && fz.length > 1 ? 'on' : ''} onClick={() => { if (fz.length > 1) { elegirFondo(c.id, f.id); setFondoSel(f.id) } }}>
-            <i style={{ background: f.color }}/>{f.nombre}<em>{Math.round((100 * f.n) / Math.max(1, totF))}%</em></button>)}
-        </div>
+    {(fz.length > 0 || ejs.length > 0) && <div className="cd4-sec">
+      <div className="cd4-chips">
+        {fz.sort((a, b) => b.n - a.n).slice(0, 4).map(f => <button key={f.id} type="button" title={`Fondo del cromo: ${f.nombre}`}
+          className={actual === f.id && fz.length > 1 ? 'on' : ''} onClick={() => { if (fz.length > 1) { elegirFondo(c.id, f.id); setFondoSel(f.id) } }}>
+          <i style={{ background: f.color }}/>{f.nombre} <em>{Math.round((100 * f.n) / Math.max(1, totF))}%</em></button>)}
+        {ejs.map(([k, n]) => <span key={k}>{EJECUCIONES[k] || k} <em>{n}</em></span>)}
       </div>
-      {ejs.length > 0 && <div className="ejs">{ejs.map(([k, n]) => <span key={k}>{EJECUCIONES[k] || k}<b>{n}</b></span>)}</div>}
-      {fz.length > 1 && <small className="pista">Toca una para ponerla de fondo del cromo</small>}
+      {fz.length > 1 && <small className="pista">Toca un tipo de fuerza para ponerlo de fondo del cromo</small>}
     </div>}
 
-    {c.brilla && <p className="cd-brilla">✦ Brilla · {mejoras(c).join(' · ')}</p>}
+    {c.ultima && <p className="cd4-ult">Última vez: {f3(c.ultima)}{c.primera ? ` · desde ${f2(c.primera)}` : ''}</p>}
   </div>
 }
