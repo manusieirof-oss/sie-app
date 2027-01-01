@@ -2693,3 +2693,65 @@ html[data-tema=oscuro] .capp-como3 .c-mejor{background:#1F4E44;color:#8FE3C0}htm
 .capp-flip .cromo.grande .nom.n2{font-size:clamp(12px,3.6vw,16px)!important}
 .capp-flip .cromo.grande .nom.n3{font-size:clamp(10.5px,3vw,14px)!important}
 .capp-sobre-carta .cromo.grande .nom.n2{font-size:15px}.capp-sobre-carta .cromo.grande .nom.n3{font-size:13px}
+
+/* ===== MODELOS DE SOBRE (Manu + Gemini, 1 ene) ===== */
+.capp-ajustes-menu .op button .cand{font-size:11px;opacity:.8;color:inherit}
+.capp-sobre .cuerpo .arte,.capp-sobre .cuerpo .m-tit,.capp-sobre .cuerpo .m-sub{display:none}
+.capp-sobre:not(.m-clasico) .cuerpo .cinta,.capp-sobre:not(.m-clasico) .cuerpo img,.capp-sobre:not(.m-clasico) .cuerpo b,.capp-sobre:not(.m-clasico) .cuerpo small{display:none}
+.capp-sobre:not(.m-clasico) .cuerpo .m-tit{display:block;position:relative;z-index:2;text-align:center;padding:0 10%;font:900 clamp(20px,6.2vw,27px)/1 var(--f-titulo),system-ui;text-transform:uppercase;letter-spacing:.01em}
+.capp-sobre:not(.m-clasico) .cuerpo .m-sub{display:block;position:relative;z-index:2;margin-top:8px;font:800 11px var(--f-texto),system-ui;letter-spacing:.14em;text-transform:uppercase}
+.capp-sobre:not(.m-clasico) .cuerpo .arte{display:block;position:absolute;inset:0;pointer-events:none}
+/* El modelo manda en el color; el nivel del mejor cromo se nota con un resplandor. */
+.capp-sobre.n-bronce:not(.m-clasico){filter:drop-shadow(0 0 18px rgba(201,138,78,.7)) drop-shadow(0 18px 30px rgba(0,0,0,.4))}
+.capp-sobre.n-plata:not(.m-clasico){filter:drop-shadow(0 0 18px rgba(230,236,240,.8)) drop-shadow(0 18px 30px rgba(0,0,0,.4))}
+.capp-sobre.n-oro:not(.m-clasico){filter:drop-shadow(0 0 22px rgba(242,193,78,.9)) drop-shadow(0 18px 30px rgba(0,0,0,.4))}
+/* BÁSICO: petróleo oscuro con etiqueta crema y la silueta de unas piernas. */
+.capp-sobre.m-basico .cuerpo,.capp-sobre.m-basico .tapa{background:linear-gradient(160deg,#2A5A61,#173B42)!important;color:#173B42}
+.capp-sobre.m-basico .m-tit{background:#F3E6C4;border:2px solid #C9A86A;outline:1px dashed #9C7F44;outline-offset:-6px;padding:12px 10px!important;margin:0 12%;font-size:clamp(16px,5vw,21px)!important;transform:rotate(-3deg)}
+.capp-sobre.m-basico .m-sub{color:#F3E6C4}
+.capp-sobre.m-basico .arte{background:radial-gradient(circle at 80% 86%,transparent 0 16px,#E0B54E 17px 19px,transparent 20px),linear-gradient(transparent 0 0)}
+/* RETRO 70: papel crema con rayas naranja y marrón. */
+.capp-sobre.m-retro70 .cuerpo,.capp-sobre.m-retro70 .tapa{background:linear-gradient(170deg,#F6E7C4,#E9D3A2)!important;color:#A8401E}
+.capp-sobre.m-retro70 .arte{background:linear-gradient(transparent 62%,#E8A33D 62% 66%,transparent 66% 68%,#D2691E 68% 72%,transparent 72% 74%,#8B3A1A 74% 78%,transparent 78%)}
+.capp-sobre.m-retro70 .m-tit{font-size:clamp(24px,7.4vw,32px)!important;text-shadow:2px 2px 0 #F2C14E;margin-top:-30%}
+.capp-sobre.m-retro70 .m-sub{color:#8B3A1A}
+/* CLUB: verde universitario con franjas doradas. */
+.capp-sobre.m-club .cuerpo,.capp-sobre.m-club .tapa{background:linear-gradient(160deg,#2E6B45,#1D4A2F)!important;color:#E8C15A}
+.capp-sobre.m-club .arte{background:linear-gradient(transparent 12%,#E8C15A 12% 14%,transparent 14% 16%,#E8C15A 16% 17%,transparent 17% 83%,#E8C15A 83% 84%,transparent 84% 86%,#E8C15A 86% 88%,transparent 88%)}
+.capp-sobre.m-club .m-tit{font-size:clamp(24px,7vw,30px)!important;letter-spacing:.03em;text-shadow:0 2px 0 #14331F}
+.capp-sobre.m-club .m-sub{color:#E8C15A;border:2px solid #E8C15A;border-radius:99px;padding:5px 10px}
+/* METAL: hierro envejecido con remaches y letras de plantilla. */
+.capp-sobre.m-metal .cuerpo,.capp-sobre.m-metal .tapa{background:radial-gradient(circle at 30% 70%,rgba(140,70,30,.45),transparent 40%),radial-gradient(circle at 80% 20%,rgba(120,60,25,.35),transparent 35%),linear-gradient(160deg,#6E6A66,#4A4643)!important;color:#2A2725}
+.capp-sobre.m-metal .arte{background:radial-gradient(circle at 10% 8%,#8E8A86 0 4px,#3A3735 5px,transparent 6px),radial-gradient(circle at 90% 8%,#8E8A86 0 4px,#3A3735 5px,transparent 6px),radial-gradient(circle at 10% 88%,#8E8A86 0 4px,#3A3735 5px,transparent 6px),radial-gradient(circle at 90% 88%,#8E8A86 0 4px,#3A3735 5px,transparent 6px)}
+.capp-sobre.m-metal .m-tit{font-family:'Courier New',monospace!important;font-weight:900;text-shadow:0 1px 0 rgba(255,255,255,.25);font-size:clamp(22px,6.6vw,28px)!important}
+.capp-sobre.m-metal .m-sub{color:#2A2725;border-top:2px solid #2A2725;padding-top:6px}
+/* NEÓN 80: morado con sol a rayas y rejilla. */
+.capp-sobre.m-neon80 .cuerpo,.capp-sobre.m-neon80 .tapa{background:linear-gradient(180deg,#2A1456,#5B1F7A 55%,#1A0E3A)!important;color:#8FF3FF}
+.capp-sobre.m-neon80 .arte{background:repeating-linear-gradient(0deg,transparent 0 10px,rgba(255,79,216,.55) 10px 11px) 0 72%/100% 28% no-repeat,radial-gradient(circle at 50% 66%,#FF4FD8 0 18%,transparent 18.5%) ,linear-gradient(transparent 0 0)}
+.capp-sobre.m-neon80 .m-tit{text-shadow:0 0 6px #3FF0D8,0 0 14px #FF4FD8;margin-top:-34%}
+.capp-sobre.m-neon80 .m-sub{color:#FF9BEA;text-shadow:0 0 6px #FF4FD8}
+/* PASAPORTE: papel kraft con línea de puntos y sello. */
+.capp-sobre.m-pasaporte .cuerpo,.capp-sobre.m-pasaporte .tapa{background:linear-gradient(160deg,#E4CFA5,#CDB382)!important;color:#4A3A24}
+.capp-sobre.m-pasaporte .arte{background:radial-gradient(circle at 75% 78%,transparent 0 24px,rgba(74,58,36,.6) 25px 27px,transparent 28px),linear-gradient(90deg,transparent 18%,rgba(74,58,36,.45) 18% 18.6%,transparent 18.6%);}
+.capp-sobre.m-pasaporte .m-tit{border:2px dashed rgba(74,58,36,.6);padding:10px!important;margin:0 12%;font-size:clamp(18px,5.4vw,23px)!important}
+.capp-sobre.m-pasaporte .m-sub{color:#4A3A24}
+/* TEMPORADA: morado y naranja con destellos. */
+.capp-sobre.m-temporada .cuerpo,.capp-sobre.m-temporada .tapa{background:linear-gradient(160deg,#4A2A5E,#8A3B2A 70%,#C8641E)!important;color:#FFD98A}
+.capp-sobre.m-temporada .arte{background:radial-gradient(circle at 20% 30%,#FFD98A 0 2px,transparent 3px),radial-gradient(circle at 80% 22%,#FFD98A 0 2.5px,transparent 3.5px),radial-gradient(circle at 70% 75%,#FFD98A 0 2px,transparent 3px),radial-gradient(circle at 28% 80%,#FFD98A 0 1.5px,transparent 2.5px)}
+.capp-sobre.m-temporada .m-sub{background:#FFD98A;color:#4A2A1A;border-radius:6px;padding:5px 10px}
+/* ÉLITE DIAMANTE: holográfico con letras petróleo. */
+.capp-sobre.m-elite .cuerpo,.capp-sobre.m-elite .tapa{background:linear-gradient(135deg,#E8FBFF,#C9B8FF 25%,#B8F5E6 45%,#FFE9B8 65%,#B8D8FF 85%,#F2C8FF)!important;background-size:300% 300%!important;color:#1F4A50}
+@media (prefers-reduced-motion:no-preference){.capp-sobre.m-elite .cuerpo,.capp-sobre.m-elite .tapa{animation:capp-holo 4s linear infinite!important}}
+.capp-sobre.m-elite .m-tit{text-shadow:0 1px 0 #fff;font-size:clamp(24px,7vw,30px)!important}
+.capp-sobre.m-elite .m-sub{background:linear-gradient(180deg,#F7DD8A,#D9A828);color:#3B2A05;border-radius:6px;padding:5px 10px}
+/* Color de los textos de cada modelo (el sobre de la clínica ponía todo en blanco). */
+.capp-sobre.m-basico .m-tit{color:#173B42!important}.capp-sobre.m-basico .m-sub{color:#F3E6C4!important}
+.capp-sobre.m-retro70 .m-tit{color:#A8401E!important;font-size:clamp(20px,6vw,26px)!important}.capp-sobre.m-retro70 .m-sub{color:#8B3A1A!important}
+.capp-sobre.m-club .m-tit,.capp-sobre.m-club .m-sub{color:#E8C15A!important}
+.capp-sobre.m-metal .m-tit,.capp-sobre.m-metal .m-sub{color:#2A2725!important}
+.capp-sobre.m-neon80 .m-tit{color:#8FF3FF!important}.capp-sobre.m-neon80 .m-sub{color:#FF9BEA!important}
+.capp-sobre.m-neon80 .arte{background:repeating-linear-gradient(0deg,transparent 0 10px,rgba(255,79,216,.55) 10px 11px) 0 100%/100% 24% no-repeat,radial-gradient(circle at 50% 80%,#FF4FD8 0 15%,transparent 15.5%)!important}
+.capp-sobre.m-neon80 .m-tit{margin-top:-44%!important}
+.capp-sobre.m-pasaporte .m-tit,.capp-sobre.m-pasaporte .m-sub{color:#4A3A24!important}
+.capp-sobre.m-temporada .m-tit{color:#FFD98A!important}.capp-sobre.m-temporada .m-sub{color:#4A2A1A!important}
+.capp-sobre.m-elite .m-tit{color:#1F4A50!important}.capp-sobre.m-elite .m-sub{color:#3B2A05!important}

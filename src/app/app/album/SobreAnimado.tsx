@@ -4,6 +4,7 @@ import { supabase } from '@/lib/supabase'
 import Carta from './Carta'
 import { Cromo, Sello, nivelDe } from './cromos'
 import { FUERZAS } from './cromosFondo'
+import { modeloAlAbrir } from './sobres'
 
 // ABRIR EL SOBRE DE LA SEMANA. Tres momentos: el sobre cerrado (se toca y se rasga),
 // las cartas saliendo una a una con lo que ha pasado («¡Nuevo!», «¡Sube a Plata!»,
@@ -90,6 +91,8 @@ export default function SobreAnimado({ onFin, sello, tipo = 'clinica', demo }: {
     if (!vuelta) { setVuelta(true); const q = queHaPasado(cartas[i]); if (q.fuerte) setTimeout(() => vibra([30, 40, 60]), 380); return }
     siguiente()
   }
+  // EL MODELO DEL SOBRE: élite si trae diamante, el de temporada en sus fechas o el que eligió.
+  const M = modeloAlAbrir(top?.clase)
   const nuevos = cartas.filter(c => c.veces_antes === 0).length
   const suben = cartas.filter(c => { const a = c.veces_antes > 0 ? nivelDe(c.vistas_antes) : null, b = nivelDe(c.cromo.vistas); return a && b && a.clase !== b.clase }).length
   const brillan = cartas.filter(c => c.cromo.brilla && !c.brillaba).length
@@ -105,9 +108,9 @@ export default function SobreAnimado({ onFin, sello, tipo = 'clinica', demo }: {
             onPointerDown={e => { if (fase !== 'cerrado') return; const r = (e.currentTarget as HTMLElement).getBoundingClientRect(); arrastre.current = { x: e.clientX, w: r.width } }}
             onPointerMove={e => { const a = arrastre.current; if (!a) return; const v = Math.max(0, Math.min(1, Math.abs(e.clientX - a.x) / (a.w * .8))); setRasgo(v); if (v >= 1) { arrastre.current = null; abrir() } }}
             onPointerUp={() => { if (arrastre.current && rasgo < 1) setRasgo(0); arrastre.current = null }}
-            className={`capp-sobre${rasgo > 0 && fase === 'cerrado' ? ' rasgando-dedo' : ''}${fase === 'rasgando' ? ' rasga' : ''}${fase === 'girando' ? ' gira' : ''}${fase === 'revela' ? ' revela' : ''}${top ? ' n-' + top.clase : ''} t-${tipo}`} onClick={abrir} aria-label="Abrir el sobre">
+            className={`capp-sobre m-${M.k}${rasgo > 0 && fase === 'cerrado' ? ' rasgando-dedo' : ''}${fase === 'rasgando' ? ' rasga' : ''}${fase === 'girando' ? ' gira' : ''}${fase === 'revela' ? ' revela' : ''}${top ? ' n-' + top.clase : ''} t-${tipo}`} onClick={abrir} aria-label="Abrir el sobre">
             <span className="tapa" aria-hidden/><span className="rasgon" aria-hidden/>
-            <span className="cuerpo" aria-hidden><i className="brillo"/><em className="cinta">Sobre de cromos</em>{tipo === 'clinica' ? <img src="/marca/sie-logo-blanco.svg" alt=""/> : <b>SIE</b>}<small>{T.corto}</small><span className="cierre"/></span>
+            <span className="cuerpo" aria-hidden><i className="brillo"/><i className="arte"/>{M.tit && <span className="m-tit">{M.tit}</span>}{M.sub && <span className="m-sub">{M.sub}</span>}<em className="cinta">Sobre de cromos</em>{tipo === 'clinica' ? <img src="/marca/sie-logo-blanco.svg" alt=""/> : <b>SIE</b>}<small>{T.corto}</small><span className="cierre"/></span>
           </button>
           {fase === 'cerrado' && <p className="capp-sobre-pista">Pasa el dedo por arriba para rasgarlo</p>}
           {error && <p className="capp-sobre-pista">{error}</p>}

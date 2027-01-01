@@ -16,6 +16,7 @@ import { NoPuedoIr } from './AvisarApp'
 import Mensajes from './Mensajes'
 import { BilleteTren, Mazo, Ticket, useEstilo, Pulsar, ESTILOS } from './Billetes'
 import { useTema, useAnclaje, ANCLAJES } from './tema'
+import { useModeloSobre, MODELOS_SOBRE } from './album/sobres'
 
 // INICIO DE LA APP DE CLIENTES, SERIO: en el centro la entrada de su próxima clase (como en
 // «Tu clase»), meciéndose; arriba álbum, circuito, alertas y menú; abajo en casa, a distancia
@@ -51,6 +52,7 @@ export default function InicioApp() {
   const { estilo, poner: ponerEstilo, abiertos: estilosAbiertos } = useEstilo(Number(citas?.hechas) || 0)
   const [tema, ponerTema] = useTema()
   const [anclaje, ponerAnclaje] = useAnclaje()
+  const { modelo: modeloSobre, poner: ponerSobre, abiertos: sobresAbiertos } = useModeloSobre(Number(citas?.hechas) || 0)
   // EL VIAJE EN TREN (31 dic): su plan (ciclo, fase, objetivos) y las coordenadas del centro.
   const [plan, setPlan] = useState<any>(() => guardado('app_mi_plan') ?? null)
   const [coords, setCoords] = useState(() => { try { return localStorage.getItem('capp_coords') || '' } catch { return '' } })
@@ -219,9 +221,13 @@ export default function InicioApp() {
                 <div className="op">{(['claro', 'oscuro'] as const).map(t => <button key={t} type="button" className={tema === t ? 'on' : ''} onClick={() => ponerTema(t)}>{t === 'claro' ? '☀ Claro' : '☾ Oscuro'}</button>)}</div></div>
               <div className="fila col"><span>Cómo cuelga el billete</span>
                 <div className="op">{ANCLAJES.map(x => <button key={x.k} type="button" className={anclaje === x.k ? 'on' : ''} onClick={() => ponerAnclaje(x.k)}>{x.n}</button>)}</div></div>
+              <div className="fila col"><span>Sobre de cromos</span>
+                <div className="op">{MODELOS_SOBRE.map(m => { const ok = sobresAbiertos.includes(m.k)
+                  return <button key={m.k} type="button" className={modeloSobre === m.k ? 'on' : ''} disabled={!ok} title={ok ? m.n : `Se abre a las ${m.desde} sesiones`} onClick={() => ponerSobre(m.k)}>{m.n}{!ok && <small className="cand"> · {m.desde} ses.</small>}</button> })}</div>
+                <small>El élite sale solo si el sobre trae un diamante, y los de temporada en sus fechas.</small></div>
               <div className="fila col"><span>Estilo de los billetes</span>
                 <div className="op">{ESTILOS.map(e => { const ok = estilosAbiertos.includes(e.k)
-                  return <button key={e.k} type="button" className={e.k === estilo ? 'on' : ''} disabled={!ok} title={ok ? e.n : `Se abre a las ${e.desde} sesiones`} onClick={() => ponerEstilo(e.k)}>{ok ? e.n.replace('Años ', '') : '🔒 ' + e.n.replace('Años ', '')}</button> })}</div>
+                  return <button key={e.k} type="button" className={e.k === estilo ? 'on' : ''} disabled={!ok} title={ok ? e.n : `Se abre a las ${e.desde} sesiones`} onClick={() => ponerEstilo(e.k)}>{e.n.replace('Años ', '')}{!ok && <small className="cand"> · {e.desde} ses.</small>}</button> })}</div>
                 <small>Se abren más estilos según las sesiones que hagas.</small></div>
             </div>
             <button type="button" className="capp-boton" onClick={async () => { await supabase.auth.signOut(); window.location.href = '/app' }}>Cerrar sesión</button>
