@@ -2483,3 +2483,9 @@ html[data-tema=oscuro] .capp-camino-donde button{background:#133339;color:#F4F7F
 html[data-tema=oscuro] .capp-avisar-op button:not(.on){background:#133339;color:#F4F7F6;border-color:rgba(244,247,246,.12)}
 html[data-tema=oscuro] .capp-estado-nueva{color:#F4F7F6;border-color:#3B6D76}
 html[data-tema=oscuro] .capp-forma-p .lista b{color:#F4F7F6}
+/* Modo oscuro (3): entrada de la clase, «Me ha vuelto», puntos del circuito y flechas. */
+html[data-tema=oscuro] :is(.capp-billete2,.capp-estado-nueva.vuelve,.capp-circ-pts,.capp-celula){--tinta:#1F4A50;--blanco:#FFFFFF;--gris:#5E6B69}
+html[data-tema=oscuro] .capp-billete2 :is(b,small,span,p),html[data-tema=oscuro] .capp-estado-nueva.vuelve{color:#1F4A50}
+html[data-tema=oscuro] .capp-circ-pts{background:#173B42;color:#F4F7F6}
+html[data-tema=oscuro] .capp-circ-pts :is(b,small,span){color:#F4F7F6}
+html[data-tema=oscuro] .capp-hazme .modo button,html[data-tema=oscuro] .capp-hazme button[aria-label=Anterior],html[data-tema=oscuro] .capp-hazme button[aria-label=Siguiente]{background:#224E56;color:#F4F7F6}
