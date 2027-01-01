@@ -2218,3 +2218,42 @@ html:has(.capp-cita),html:has(.capp-cita) body,html:has(.capp-prog3:not(.claro))
 .cd-como .pista{display:block;margin-top:6px;font-size:9.5px;color:#9a8a5a}
 .cd-brilla{margin:0;font-size:11px;font-weight:800;color:#B7791F;text-align:center}
 @media (prefers-reduced-motion:reduce){.cd-anillo .tr,.cd .cd-cinco i.on{animation:none}}
+
+/* ===== CROMO v2 (Manu y Gemini, 1 ene): metal por nivel, placa tipo carta coleccionable,
+   fondo que deja respirar la figura, oro con doble filo y destellos, diamante iridiscente
+   que se mueve al inclinar, y «por conseguir» en azul petróleo con la silueta y un candado. */
+.cromo{--m1:#E8B48A;--m2:#C07A3E;--m3:#F6D2AE;--m4:#8E5A35;--filo:#8E5A35;--pie:#fff;padding:6px;
+  background:
+    radial-gradient(circle at 9px 9px,rgba(255,255,255,var(--chispa,0)) 0 1.6px,transparent 2.6px),
+    radial-gradient(circle at calc(100% - 9px) calc(100% - 9px),rgba(255,255,255,var(--chispa,0)) 0 1.6px,transparent 2.6px),
+    linear-gradient(135deg,var(--m1) 0%,var(--m2) 28%,var(--m3) 50%,var(--m2) 72%,var(--m4) 100%);
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.55),inset 0 0 0 2px rgba(0,0,0,.08),0 4px 12px rgba(14,43,48,.28)}
+.cromo.nuevo{--m1:#FFFFFF;--m2:#F1F4F2;--m3:#FFFFFF;--m4:#D6DFDC;--filo:#B9C6C2;--pie:#1F4A50}
+.cromo.bronce{--m1:#E8B48A;--m2:#C07A3E;--m3:#F6D2AE;--m4:#8E5A35;--filo:#8E5A35;--pie:#fff}
+.cromo.plata{--m1:#F4F7F8;--m2:#B4C0C4;--m3:#FFFFFF;--m4:#7D8B90;--filo:#7D8B90;--pie:#1F4A50}
+.cromo.oro{--m1:#FFE8A3;--m2:#E0A526;--m3:#FFF4C8;--m4:#A8741A;--filo:#A8741A;--pie:#3B2A05;--chispa:.95;
+  box-shadow:inset 0 0 0 1px #FFF6D5,inset 0 0 0 3px #C99318,inset 0 0 0 4px rgba(255,255,255,.5),0 4px 14px rgba(168,116,26,.35)}
+.cromo.diamante{--m1:#DFFBF8;--m2:#86DCE8;--m3:#F6FFFF;--m4:#3E8FA0;--filo:#3E8FA0;--pie:#0F3A42;--chispa:1;
+  background:
+    radial-gradient(circle at 9px 9px,#fff 0 1.6px,transparent 2.6px),radial-gradient(circle at calc(100% - 9px) calc(100% - 9px),#fff 0 1.6px,transparent 2.6px),
+    linear-gradient(115deg,#bff6f2,#e6d2ff 20%,#c8f0ff 38%,#fff3c9 55%,#c6fbe9 72%,#d9c9ff 88%,#bff6f2) var(--luz,50%) 0/300% 100%;
+  box-shadow:inset 0 0 0 1px #fff,inset 0 0 0 3px #5FC4D4,0 4px 16px rgba(79,195,224,.4)}
+@media (prefers-reduced-motion:no-preference){.cromo.diamante:not(.grande){animation:cromo-iris 6s ease-in-out infinite alternate}}
+@keyframes cromo-iris{from{background-position:0 0,0 0,0% 0}to{background-position:0 0,0 0,100% 0}}
+/* La foto: el dibujo del fondo se aparta del centro para que la figura respire. */
+.cromo .foto{border-radius:7px;box-shadow:inset 0 0 0 1px rgba(0,0,0,.06)}
+.cromo .foto .patron{-webkit-mask:radial-gradient(ellipse 62% 58% at 50% 52%,rgba(0,0,0,.25) 0 45%,#000 80%);mask:radial-gradient(ellipse 62% 58% at 50% 52%,rgba(0,0,0,.25) 0 45%,#000 80%)}
+/* La placa del nombre: cinta crema con los extremos cortados en diagonal y filo del metal. */
+.cromo .nom{margin:6px 2px 0;padding:4px 12px 3px;min-height:0;text-align:center;text-transform:uppercase;letter-spacing:.04em;font-size:10px;line-height:1.2;
+  color:#2B2410!important;text-shadow:none!important;background:linear-gradient(180deg,#FFF9E6,#EBDAAA);
+  clip-path:polygon(7px 0,calc(100% - 7px) 0,100% 50%,calc(100% - 7px) 100%,7px 100%,0 50%);
+  box-shadow:inset 0 1px 0 var(--filo),inset 0 -1px 0 var(--filo)}
+.cromo .pie{text-align:center;font-weight:800;font-size:9.5px;letter-spacing:.04em;color:var(--pie)!important;opacity:.85;padding-top:2px}
+/* POR CONSEGUIR: todo en azul petróleo apagado; la silueta algo más clara y un candado. */
+.cromo.oscuro{background:linear-gradient(160deg,#24545B,#173A40);box-shadow:inset 0 0 0 1px rgba(255,255,255,.08),0 3px 8px rgba(0,0,0,.2)}
+.cromo.oscuro .foto{background:radial-gradient(circle at 50% 45%,#2E646B,#1E4A50)!important;box-shadow:none}.cromo.oscuro .foto .patron,.cromo.oscuro .foto .filo{display:none}
+.cromo.oscuro .foto img{filter:brightness(0) invert(1)!important;opacity:.14!important}
+.cromo.oscuro .foto::after{content:'';position:absolute;right:7px;bottom:7px;width:16px;height:16px;opacity:.55;
+  background:center/contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2.2' stroke-linecap='round'%3E%3Crect x='5' y='11' width='14' height='10' rx='2'/%3E%3Cpath d='M8 11V8a4 4 0 0 1 8 0v3'/%3E%3C/svg%3E")}
+.cromo.oscuro .nom{background:rgba(255,255,255,.1)!important;color:rgba(255,255,255,.65)!important;box-shadow:none}
+.cromo.oscuro .pie{color:rgba(255,255,255,.5)!important}
