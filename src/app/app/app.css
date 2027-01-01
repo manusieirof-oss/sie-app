@@ -2489,3 +2489,32 @@ html[data-tema=oscuro] .capp-billete2 :is(b,small,span,p),html[data-tema=oscuro]
 html[data-tema=oscuro] .capp-circ-pts{background:#173B42;color:#F4F7F6}
 html[data-tema=oscuro] .capp-circ-pts :is(b,small,span){color:#F4F7F6}
 html[data-tema=oscuro] .capp-hazme .modo button,html[data-tema=oscuro] .capp-hazme button[aria-label=Anterior],html[data-tema=oscuro] .capp-hazme button[aria-label=Siguiente]{background:#224E56;color:#F4F7F6}
+
+/* Cromo pequeño con forma fija (Manu, 1 ene): la cinta siempre de dos líneas; si el nombre es
+   largo, la letra baja un poco. La foto no encoge y el cromo no cambia de forma. */
+.capp-rejilla .cromo:not(.grande) .nom{height:calc(2 * 1.15em + 5px);overflow:hidden;display:flex!important;align-items:center;justify-content:center;text-align:center}
+.capp-rejilla .cromo:not(.grande) .nom.n2{font-size:6.2px}
+.capp-rejilla .cromo:not(.grande) .nom.n3{font-size:5.6px}
+
+/* LA GUÍA DEL ÁLBUM */
+.capp-guia-abre{width:26px;height:26px;border-radius:50%;border:1.5px solid rgba(255,255,255,.6);background:transparent;color:#fff;font:800 14px var(--f-titulo),system-ui;cursor:pointer;flex-shrink:0}
+.capp-guia-velo{position:fixed;inset:0;z-index:60;background:rgba(8,26,29,.82);display:flex;align-items:center;justify-content:center;padding:16px;animation:capp-velo .25s ease-out}
+.capp-guia{position:relative;width:100%;max-width:440px;background:var(--papel);color:var(--tinta);border-radius:22px;padding:22px 18px 16px;text-align:center;box-shadow:0 24px 60px rgba(0,0,0,.45);animation:capp-guia-entra .35s cubic-bezier(.2,.9,.3,1.2)}
+@keyframes capp-guia-entra{from{transform:translateY(16px) scale(.96);opacity:0}}
+.capp-guia .x{position:absolute;top:10px;right:10px;width:34px;height:34px;border-radius:50%;border:0;background:rgba(31,74,80,.08);color:var(--tinta);font-size:15px;cursor:pointer}
+.capp-guia .cuenta{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--gris)}
+.capp-guia h2{font-size:22px;margin:4px 0 6px}
+.capp-guia p{font-size:14.5px;color:var(--gris);margin:0 auto 14px;max-width:340px}
+.capp-guia .cartas{display:grid;gap:10px;margin:0 auto 14px;justify-content:center}
+.capp-guia .cartas.n3{grid-template-columns:repeat(3,min(27vw,112px))}
+.capp-guia .cartas.n5,.capp-guia .cartas.n6{grid-template-columns:repeat(3,min(26vw,96px))}
+.capp-guia .cg{display:flex;flex-direction:column;align-items:center;gap:4px;animation:capp-guia-carta .4s cubic-bezier(.2,.9,.3,1.3) both}
+@keyframes capp-guia-carta{from{transform:translateY(12px) rotate(-4deg);opacity:0}}
+.capp-guia .cg .cromo{width:100%;pointer-events:none}
+.capp-guia .cg>small{font-size:11px;font-weight:700;color:var(--tinta)}
+.capp-guia .pie{display:flex;align-items:center;gap:8px}
+.capp-guia .pie .puntos{display:flex;gap:5px;margin-right:auto}
+.capp-guia .pie .puntos i{width:7px;height:7px;border-radius:50%;background:rgba(31,74,80,.2)}
+.capp-guia .pie .puntos i.on{width:18px;border-radius:9px;background:var(--oro)}
+.capp-guia .pie .capp-boton{margin:0;width:auto;min-width:110px}
+html[data-tema=oscuro] .capp-guia{background:#15404A}

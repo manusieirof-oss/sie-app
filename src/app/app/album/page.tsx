@@ -7,6 +7,7 @@ import Ico from '../Ico'
 import { Cromo, Sello, nivelDe, siguienteDe, tiempo, fecha, mejoras } from './cromos'
 import Carta from './Carta'
 import DorsoCromo from './DorsoCromo'
+import GuiaAlbum, { guiaVista } from './GuiaAlbum'
 import SobreAnimado, { TipoSobre, TIPOS_SOBRE } from './SobreAnimado'
 import Decorar, { aplicarDecorado } from './Decorar'
 import { dondeEstoy } from '../circuito'
@@ -45,6 +46,9 @@ export default function Album() {
   const sobre = sobres.length > 0
   const [proximo, setProximo] = useState('')
   const [abriendo, setAbriendo] = useState<TipoSobre | null>(null)
+  // La guía del álbum: sola la primera vez; luego con el «?».
+  const [guia, setGuia] = useState(false)
+  useEffect(() => { if (!guiaVista()) setGuia(true) }, [])
   const yaSalto = useRef(false)
   const [sello, setSello] = useState<Sello | undefined>()
   const [fondoSel, setFondoSel] = useState<string | null>(null)
@@ -99,6 +103,7 @@ export default function Album() {
         <div className="capp-alb-cab">
           <div className="capp-progreso" aria-label={`${tiene} de ${cromos.length} cromos`}><span style={{ width: `${cromos.length ? tiene / cromos.length * 100 : 0}%` }}/></div>
           <b>{tiene}/{cromos.length}</b>
+          <button type="button" className="capp-guia-abre" onClick={() => setGuia(true)} aria-label="Cómo funciona el álbum">?</button>
         </div>
 
         {sobre ? (
@@ -167,6 +172,7 @@ export default function Album() {
           <Decorar ganados={ganados} onCambio={() => setVer(v => v + 1)}/>
         </div>
       </div>}
+      {guia && !abriendo && <GuiaAlbum base={cromos.find(x => x.imagen) || cromos[0]} sello={sello} onCerrar={() => setGuia(false)}/>}
       {abriendo && <SobreAnimado key={abriendo} tipo={abriendo} sello={sello} onFin={() => { setAbriendo(null); cargar() }}/>}
       <Navegacion/>
     </>

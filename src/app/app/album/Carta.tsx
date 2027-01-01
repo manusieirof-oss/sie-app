@@ -73,7 +73,7 @@ export default function Carta({ c, onAbrir, grande = false, sello, fondo }: { c:
       {c.favorito && <span className="fav" aria-hidden>♥</span>}
       {fz && <span className="tipo-f">{fz.emoji} {fz.nombre}</span>}
       <span className="foto">{f && <i className="patron" aria-hidden/>}{e === 'iso' && <i className="filo" aria-hidden/>}{c.imagen ? <img src={c.imagen} alt="" loading="lazy"/> : <span className="sin"/>}<Sello_ sello={c.veces > 0 ? sello : undefined}/></span>
-      <span className="nom">{c.nombre}</span>
+      <span className={`nom${c.nombre.length > 34 ? ' n3' : c.nombre.length > 22 ? ' n2' : ''}`}>{c.nombre}</span>
       <span className="pie">{n.nombre}{c.vistas > 1 && ` · ×${c.vistas}`}</span>
     </button>
   )
