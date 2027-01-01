@@ -2331,3 +2331,43 @@ html:has(.capp-cita),html:has(.capp-cita) body,html:has(.capp-prog3:not(.claro))
 /* Mini cromos de otras pantallas: sin cabecera. */
 .pv-cm .cromo .cab{display:none}
 .cromo .cab{position:relative;z-index:2}.cromo.bronce .cab{text-shadow:0 1px 1px rgba(0,0,0,.25)}
+
+/* ===== GUÍA DE ESTILO COMÚN (Manu + Gemini, 1 ene) =====
+   Mismos colores y letras de siempre; lo que se ordena es cómo se usan en toda la app:
+   tarjetas con borde fino y sombra suave, botones de 48 px, campos iguales, pestaña activa en
+   tinta, avisos en naranja suave y la barra de abajo oscura con la pestaña activa en oro. */
+.capp{
+  --verde-medio:#5A969E; --verde-claro:#A8CDD1; --fondo-oscuro:#0E2B30; --fondo-oscuro-2:#15404A;
+  --crema-oro:#FFF3D1; --exito:#2E7D6B; --aviso:#D9822B; --error:#B5476A; --error-texto:#9E2A4B;
+  --borde-claro:#D5E2E0; --borde-oscuro:rgba(168,205,209,.22);
+  --radio-tarjeta:16px; --radio-boton:12px; --radio-campo:12px; --radio-pestana:12px; --radio-etiqueta:8px;
+  --sombra-clara:0 4px 14px rgba(31,74,80,.08); --sombra-oscura:0 8px 22px rgba(14,43,48,.45);
+  --alto-boton:48px;
+}
+/* Tarjetas sobre fondo claro. */
+.capp-lista,.capp-vacio,.capp-cuenta div,.capp-marcas div,.capp-avisos,.capp-tarjeta-entreno,.capp-elegidos,.capp-hacer,
+.capp-avatar-mini,.capp-circ-como,.capp-circ-ini,.capp-estado-mol,.capp-casa-tarj,.capp-plus-lista>div,.capp-agenda .item,
+.capp-registro li,.capp-salud .fila,.capp-prog-tarj,.capp-estado2 .compartir,.capp-ver section,.capp-estado2 .carpeta,
+.capp-menu-celula,.capp-hazme .ej,.capp-entr .semana-fin,.capp-hoy2 .mandos,.capp-agenda7,.capp-parte ul{
+  border:1px solid var(--borde-claro);border-radius:var(--radio-tarjeta);box-shadow:var(--sombra-clara)}
+/* Botones. */
+.capp-boton{min-height:var(--alto-boton);border-radius:var(--radio-boton);padding:12px 16px;font-size:16px}
+.capp-boton.secundario,.capp-boton.sec{background:var(--blanco);color:var(--tinta);box-shadow:inset 0 0 0 1.5px var(--tinta)}
+/* Campos para escribir. */
+.capp-campo{min-height:var(--alto-campo,48px);border-radius:var(--radio-campo);border:1.5px solid var(--borde-claro)}
+.capp-campo:focus{border-color:var(--tinta);outline:none}
+/* Pestañas: la activa en tinta con letra blanca. */
+.capp-estado2 .carpetas button.on,.capp-entreno2 .carpetas button.on,.capp-prog2 .modo button.on,.capp-casa-semana button.on{
+  background:var(--tinta);color:#fff;box-shadow:none;border-radius:var(--radio-pestana)}
+/* Títulos: mismo tamaño en todas las pantallas. */
+.capp-hola h1{font-size:30px;font-weight:800;line-height:1.05}
+.capp-hola small{font-size:13px}
+.capp-sec h3{font-size:20px;font-weight:700}
+/* Avisos. */
+.capp .aviso{background:#FBEBDC;color:#8A4A12;border:1px solid var(--aviso);border-radius:var(--radio-tarjeta);padding:12px 14px;font-size:14px}
+.capp-aviso-ok{border-radius:var(--radio-tarjeta)}
+/* Pantallas vacías «muy pronto»: una tarjeta como las demás. */
+.capp-vacio{color:var(--gris);font-size:15px;padding:16px}
+/* La barra de abajo: oscura y la pestaña activa en oro. */
+.capp-nav.juego{background:var(--fondo-oscuro);border-top:1px solid rgba(168,205,209,.25)}
+.capp-nav.juego a.on span{color:var(--oro)}
