@@ -2518,3 +2518,37 @@ html[data-tema=oscuro] .capp-hazme .modo button,html[data-tema=oscuro] .capp-haz
 .capp-guia .pie .puntos i.on{width:18px;border-radius:9px;background:var(--oro)}
 .capp-guia .pie .capp-boton{margin:0;width:auto;min-width:110px}
 html[data-tema=oscuro] .capp-guia{background:#15404A}
+
+/* ===== ABRIR EL SOBRE, EL RITUAL (Manu + Gemini, 1 ene) ===== */
+/* 1 · Rasgar: una línea de corte que avanza con el dedo por la tapa. */
+.capp-sobre{touch-action:none}
+.capp-sobre .rasgon{position:absolute;left:0;top:14%;height:3px;width:calc(var(--rasgo,0) * 100%);z-index:3;pointer-events:none;
+  background:repeating-linear-gradient(90deg,#fff 0 6px,transparent 6px 9px);filter:drop-shadow(0 0 4px rgba(255,255,255,.9))}
+.capp-sobre.rasgando-dedo{animation:none!important;transform:rotate(calc(var(--rasgo,0) * -3deg))}
+.capp-sobre.rasgando-dedo .tapa{transform:translateY(calc(var(--rasgo,0) * -6px)) rotate(calc(var(--rasgo,0) * -4deg));transform-origin:0 100%}
+/* 2 · El montón boca abajo. */
+.capp-sobre-monton{position:relative;display:grid;place-items:center}
+.capp-dorso-sobre{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;width:min(66vw,250px);aspect-ratio:3/4.2;border-radius:14px;color:rgba(255,255,255,.9);
+  background:radial-gradient(circle at 50% 45%,rgba(255,255,255,.14) 0 22%,transparent 23%),repeating-linear-gradient(45deg,rgba(255,255,255,.06) 0 8px,transparent 8px 16px),linear-gradient(160deg,#2F6E75,#173B42);
+  box-shadow:inset 0 0 0 5px #E0B54E,inset 0 0 0 7px rgba(0,0,0,.2),0 14px 30px rgba(0,0,0,.4)}
+.capp-dorso-sobre b{font:900 44px/1 var(--f-titulo),system-ui;letter-spacing:-.03em}
+.capp-dorso-sobre small{font-size:12px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;opacity:.8}
+.capp-dorso-sobre.atras{position:absolute;transform:translate(calc(var(--k) * 6px),calc(var(--k) * 6px)) rotate(calc(var(--k) * 2.5deg));z-index:0;opacity:calc(1 - var(--k) * .2)}
+/* 3 · Darle la vuelta: giro 3D con rebote. */
+.capp-voltea{position:relative;z-index:1;perspective:1200px;cursor:pointer}
+.capp-voltea .dentro{position:relative;transform-style:preserve-3d;transform:rotateY(180deg);transition:transform .75s cubic-bezier(.3,1.5,.45,1)}
+.capp-voltea.vuelta .dentro{transform:rotateY(0)}
+.capp-voltea .cara,.capp-voltea .detras{backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.capp-voltea .detras{position:absolute;inset:0;transform:rotateY(180deg)}
+.capp-voltea.vuelta.fuerte .cara .cromo{animation:capp-golpe .5s .45s cubic-bezier(.2,.9,.3,1) both}
+@keyframes capp-golpe{0%{transform:scale(1)}40%{transform:scale(1.08)}100%{transform:scale(1)}}
+/* Destellos. */
+.capp-chispas{position:absolute;left:50%;top:50%;width:0;height:0;pointer-events:none;z-index:5}
+.capp-chispas i{position:absolute;width:8px;height:8px;margin:-4px;border-radius:50%;background:radial-gradient(#fff,#FFD96B 60%,transparent 70%);
+  animation:capp-chispa .9s .4s cubic-bezier(.2,.8,.3,1) both}
+.capp-chispas i:nth-child(3n){width:5px;height:5px;background:#BFF3FF}
+@keyframes capp-chispa{from{transform:rotate(var(--a)) translateY(0) scale(.3);opacity:1}to{transform:rotate(var(--a)) translateY(calc(-1 * var(--d) - 90px)) scale(1);opacity:0}}
+/* 4 · Los cromos entran en el álbum uno detrás de otro. */
+.capp-sobre-pega>div{animation:capp-pega .45s cubic-bezier(.2,1.4,.4,1) both}
+@keyframes capp-pega{from{transform:translateY(-30px) rotate(-8deg) scale(.7);opacity:0}}
+@media (prefers-reduced-motion:reduce){.capp-voltea .dentro{transition:none}.capp-chispas,.capp-sobre-pega>div{animation:none}}

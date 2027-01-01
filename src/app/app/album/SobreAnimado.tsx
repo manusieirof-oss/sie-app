@@ -1,5 +1,5 @@
 'use client'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { supabase } from '@/lib/supabase'
 import Carta from './Carta'
 import { Cromo, Sello, nivelDe } from './cromos'
@@ -33,6 +33,16 @@ function queHaPasado(c: Carta_) {
   return { titulo: mas > 0 ? `+${mas} ${mas === 1 ? 'vez' : 'veces'}` : 'Repetido', fuerte: false }
 }
 
+const vibra = (ms: number | number[]) => { try { navigator.vibrate?.(ms) } catch {} }
+
+/* EL RITUAL (Manu + Gemini, 1 ene): 1) se rasga el sobre pasando el dedo por arriba (o con
+   un toque), 2) los cromos salen boca abajo en un montón, 3) se toca cada uno y se da la
+   vuelta con un giro y un rebote; si es nuevo o sube de color, destellos y vibración.
+   Al final, los cromos entran en el álbum uno detrás de otro. */
+function Chispas({ n = 14 }: { n?: number }) {
+  return <span className="capp-chispas" aria-hidden>{Array.from({ length: n }, (_, k) => <i key={k} style={{ ['--a' as any]: `${(360 / n) * k}deg`, ['--d' as any]: `${60 + (k % 3) * 22}px`, animationDelay: `${(k % 4) * .03}s` }}/>)}</span>
+}
+
 export default function SobreAnimado({ onFin, sello, tipo = 'clinica' }: { onFin: () => void, sello?: Sello, tipo?: TipoSobre }) {
   const T = TIPOS_SOBRE[tipo] || TIPOS_SOBRE.clinica
   const [fase, setFase] = useState<'cerrado' | 'girando' | 'revela' | 'rasgando' | 'cartas' | 'resumen'>('cerrado')
@@ -43,9 +53,13 @@ export default function SobreAnimado({ onFin, sello, tipo = 'clinica' }: { onFin
   const [vistos, setVistos] = useState(0)   // ejercicios nuevos que aún no ha hecho bien
   const [i, setI] = useState(0)
   const [error, setError] = useState('')
+  const [vuelta, setVuelta] = useState(false)   // el cromo de delante, ya girado
+  const [rasgo, setRasgo] = useState(0)         // 0 a 1: cuánto se ha rasgado con el dedo
+  const arrastre = useRef<{ x: number, w: number } | null>(null)
 
   async function abrir() {
     if (fase !== 'cerrado') return
+    vibra(25)
     setFase('girando')
     const [{ data, error }] = await Promise.all([
       supabase.rpc('app_abrir_sobre2', { t: tipo }).then(r => r.error && tipo === 'clinica' ? supabase.rpc('app_abrir_sobre') : r),
@@ -68,7 +82,12 @@ export default function SobreAnimado({ onFin, sello, tipo = 'clinica' }: { onFin
     }, dura + (k >= 0 ? 900 : 0))
   }
 
-  const siguiente = () => { if (i + 1 < cartas.length) setI(i + 1); else setFase('resumen') }
+  const siguiente = () => { setVuelta(false); if (i + 1 < cartas.length) setI(i + 1); else setFase('resumen') }
+  // Tocar el cromo: la primera vez se da la vuelta; la segunda, al siguiente.
+  const tocarCarta = () => {
+    if (!vuelta) { setVuelta(true); const q = queHaPasado(cartas[i]); if (q.fuerte) setTimeout(() => vibra([30, 40, 60]), 380); return }
+    siguiente()
+  }
   const nuevos = cartas.filter(c => c.veces_antes === 0).length
   const suben = cartas.filter(c => { const a = c.veces_antes > 0 ? nivelDe(c.vistas_antes) : null, b = nivelDe(c.cromo.vistas); return a && b && a.clase !== b.clase }).length
   const brillan = cartas.filter(c => c.cromo.brilla && !c.brillaba).length
@@ -80,11 +99,15 @@ export default function SobreAnimado({ onFin, sello, tipo = 'clinica' }: { onFin
           <p className={`capp-sobre-txt${fase === 'revela' || (fase === 'rasgando' && top) ? ' fuerte' : ''}`} key={fase === 'revela' ? 'r' : 'x'}>
             {fase === 'cerrado' ? T.nombre : fase === 'girando' ? '…' : top ? `¡Sobre de ${top.nombre}!` : '¡Allá va!'}</p>
           {top && (fase === 'revela' || fase === 'rasgando') && <span className="capp-sobre-rayos" aria-hidden/>}
-          <button type="button" className={`capp-sobre${fase === 'rasgando' ? ' rasga' : ''}${fase === 'girando' ? ' gira' : ''}${fase === 'revela' ? ' revela' : ''}${top ? ' n-' + top.clase : ''} t-${tipo}`} onClick={abrir} aria-label="Abrir el sobre">
-            <span className="tapa" aria-hidden/>
+          <button type="button" style={{ ['--rasgo' as any]: rasgo }}
+            onPointerDown={e => { if (fase !== 'cerrado') return; const r = (e.currentTarget as HTMLElement).getBoundingClientRect(); arrastre.current = { x: e.clientX, w: r.width } }}
+            onPointerMove={e => { const a = arrastre.current; if (!a) return; const v = Math.max(0, Math.min(1, Math.abs(e.clientX - a.x) / (a.w * .8))); setRasgo(v); if (v >= 1) { arrastre.current = null; abrir() } }}
+            onPointerUp={() => { if (arrastre.current && rasgo < 1) setRasgo(0); arrastre.current = null }}
+            className={`capp-sobre${rasgo > 0 && fase === 'cerrado' ? ' rasgando-dedo' : ''}${fase === 'rasgando' ? ' rasga' : ''}${fase === 'girando' ? ' gira' : ''}${fase === 'revela' ? ' revela' : ''}${top ? ' n-' + top.clase : ''} t-${tipo}`} onClick={abrir} aria-label="Abrir el sobre">
+            <span className="tapa" aria-hidden/><span className="rasgon" aria-hidden/>
             <span className="cuerpo" aria-hidden>{tipo === 'clinica' ? <img src="/marca/sie-logo-blanco.svg" alt=""/> : <b>SIE</b>}<small>{T.corto}</small></span>
           </button>
-          {fase === 'cerrado' && <p className="capp-sobre-pista">Toca para abrirlo</p>}
+          {fase === 'cerrado' && <p className="capp-sobre-pista">Pasa el dedo por arriba para rasgarlo</p>}
           {error && <p className="capp-sobre-pista">{error}</p>}
         </div>
       )}
@@ -93,10 +116,19 @@ export default function SobreAnimado({ onFin, sello, tipo = 'clinica' }: { onFin
         const c = cartas[i], q = queHaPasado(c)
         return (
           <div className="capp-sobre-escena" key={i}>
-            <p className={`capp-sobre-txt${q.fuerte ? ' fuerte' : ''}`}>{q.titulo}</p>
-            <div className="capp-sobre-carta" onClick={siguiente}><Carta c={c.cromo} grande sello={sello} onAbrir={siguiente}/></div>
+            <p className={`capp-sobre-txt${vuelta && q.fuerte ? ' fuerte' : ''}`} key={vuelta ? 'v' : 'b'}>{vuelta ? q.titulo : `Toca para darle la vuelta`}</p>
+            <div className="capp-sobre-monton">
+              {Array.from({ length: Math.min(3, cartas.length - i - 1) }, (_, k) => <span key={k} className="capp-dorso-sobre atras" style={{ ['--k' as any]: k + 1 }} aria-hidden/>)}
+              <div className={`capp-sobre-carta capp-voltea${vuelta ? ' vuelta' : ''}${q.fuerte ? ' fuerte' : ''}`} onClick={tocarCarta}>
+                <div className="dentro">
+                  <div className="cara"><Carta c={c.cromo} grande sello={sello}/></div>
+                  <div className="capp-dorso-sobre detras" aria-hidden><b>SIE</b><small>Colección</small></div>
+                </div>
+                {vuelta && q.fuerte && <Chispas/>}
+              </div>
+            </div>
             <div className="capp-sobre-botones">
-              <button type="button" className="capp-boton" onClick={siguiente}>{i + 1 < cartas.length ? `Siguiente (${i + 1} de ${cartas.length})` : 'Ver el resumen'}</button>
+              <button type="button" className="capp-boton" onClick={tocarCarta}>{!vuelta ? 'Darle la vuelta' : i + 1 < cartas.length ? `Siguiente (${i + 1} de ${cartas.length})` : 'Ver el resumen'}</button>
               {cartas.length > 3 && i + 1 < cartas.length && <button type="button" className="capp-sobre-saltar" onClick={() => setFase('resumen')}>Verlos todos</button>}
             </div>
           </div>
@@ -111,7 +143,7 @@ export default function SobreAnimado({ onFin, sello, tipo = 'clinica' }: { onFin
                 .filter(Boolean).join(', ') || 'Has sumado veces a tus cromos.'
             : `Esta semana no te ha tocado ningún cromo con ${T.de}. ¡A por la próxima!`}</p>
           {vistos > 0 && <p>{vistos === 1 ? 'Además, hay 1 ejercicio nuevo en tu álbum que aún sale oscuro' : `Además, hay ${vistos} ejercicios nuevos en tu álbum que aún salen oscuros`}: hazlos bien en clase para conseguirlos.</p>}
-          {cartas.length > 0 && <div className="capp-rejilla">{cartas.map((c, k) => <Carta key={k} c={c.cromo} sello={sello}/>)}</div>}
+          {cartas.length > 0 && <div className="capp-rejilla capp-sobre-pega">{cartas.map((c, k) => <div key={k} style={{ animationDelay: `${.15 + k * .08}s` }}><Carta c={c.cromo} sello={sello}/></div>)}</div>}
           <button type="button" className="capp-boton" onClick={onFin}>Pegarlos en mi álbum</button>
         </div>
       )}
