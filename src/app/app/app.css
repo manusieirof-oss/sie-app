@@ -2616,3 +2616,45 @@ html[data-tema=oscuro] .capp-guia{background:#15404A}
 .cromo .foto img{position:relative;z-index:1}.cromo .foto .filo{z-index:2}
 .capp-guia-demo{display:block;width:100%;margin:0 0 12px;border:1.5px dashed var(--oro);background:var(--crema-oro,#FFF3D1);color:#7a5a12;border-radius:var(--radio-boton);padding:11px;font:700 14px var(--f-texto),system-ui;cursor:pointer}
 .capp-hecho button.desliza{display:block;width:100%;border:0;background:none;font:inherit;color:inherit;cursor:pointer;text-align:center}.capp-hecho button.desliza small{opacity:.6}
+
+/* ===== ENTRENAMIENTO · SEMANA LIMPIA (Manu, 1 ene) =====
+   Sin la franja oscura ni el recuadro: título más pequeño, los días como números sueltos (hoy
+   con aro dorado, el elegido relleno, un puntito verde si entrenó) y la tarjeta de hoy que
+   destaca cuando toca entrenar. «Crea tus entrenamientos» no se toca. */
+.capp:has(.capp-entreno2){background:radial-gradient(120% 40% at 50% -10%,rgba(90,150,158,.22),transparent 60%),var(--papel)!important}
+.capp-entreno2 .capp-ent-cab h1{font-size:26px;color:var(--tinta);text-shadow:none}
+.capp-entreno2 .capp-agenda7 .cab b{color:var(--tinta)}
+.capp-entreno2 .capp-agenda7 .cab button{background:var(--blanco);color:var(--tinta);border:1px solid var(--borde-claro)}
+.capp-entreno2 .capp-agenda7 .rej:not(.mesv) .d{background:none!important;color:var(--tinta);box-shadow:none;border:0;display:flex;flex-direction:column;align-items:center;gap:3px;padding:4px 0}
+.capp-entreno2 .capp-agenda7 .rej:not(.mesv) .d small{color:var(--gris);font-weight:700}
+.capp-entreno2 .capp-agenda7 .rej:not(.mesv) .d b{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font:800 15px var(--f-titulo),system-ui}
+.capp-entreno2 .capp-agenda7 .rej:not(.mesv) .d.hoy b{box-shadow:0 0 0 2.5px var(--oro)}
+.capp-entreno2 .capp-agenda7 .rej:not(.mesv) .d.sel b{background:var(--tinta);color:#fff}
+.capp-entreno2 .capp-agenda7 .rej:not(.mesv) .d.pasado:not(.sel) b{opacity:.6}
+.capp-entreno2 .capp-agenda7 .rej:not(.mesv) .d .ico{height:6px;display:flex;justify-content:center}
+.capp-entreno2 .capp-agenda7 .rej:not(.mesv) .d .ico em{font-size:0;width:6px;height:6px;border-radius:50%;background:var(--exito,#2E7D6B)}
+.capp-entreno2 .capp-agenda7 .rej:not(.mesv) .d .ico>*:not(em){transform:scale(.6)}
+.capp-entreno2 .capp-agenda7 .dia{border:1px solid var(--borde-claro);box-shadow:var(--sombra-clara);border-radius:var(--radio-tarjeta)}
+/* Hoy te toca: tarjeta crema con filo dorado, etiqueta y el ▶ grande en oro. */
+.capp-entreno2 .capp-agenda7 .dia.toca{position:relative;background:linear-gradient(135deg,#FFF8E2,#FFEFC2);border:1.5px solid var(--oro);box-shadow:0 8px 22px rgba(242,193,78,.35);padding:14px 14px 12px}
+.capp-entreno2 .capp-agenda7 .dia.toca .toca-et{display:inline-block;margin-bottom:6px;background:var(--oro);color:#3B2A05;font:800 11px var(--f-texto),system-ui;letter-spacing:.08em;text-transform:uppercase;border-radius:6px;padding:3px 8px}
+.capp-entreno2 .capp-agenda7 .dia.toca .it b{font-size:17px}
+.capp-entreno2 .capp-agenda7 .dia.toca .it button,.capp-entreno2 .capp-agenda7 .dia.toca .it .ir{width:48px;height:48px;border-radius:50%;background:var(--oro)!important;color:#102A2E!important;font-size:18px;box-shadow:0 4px 10px rgba(201,147,24,.45)}
+@media (prefers-reduced-motion:no-preference){.capp-entreno2 .capp-agenda7 .dia.toca .it button,.capp-entreno2 .capp-agenda7 .dia.toca .it .ir{animation:capp-late-play 2.2s ease-in-out infinite}}
+@keyframes capp-late-play{0%,100%{transform:scale(1)}50%{transform:scale(1.08)}}
+html[data-tema=oscuro] .capp:has(.capp-entreno2){background:#0F2D32!important}
+html[data-tema=oscuro] .capp-entreno2 .capp-agenda7 .dia.toca{background:linear-gradient(135deg,#2A4A3E,#3B4A2A);color:#F4F7F6}
+
+/* ===== CÓMO ESTÁS · TRES CÍRCULOS (Manu, 1 ene) ===== */
+.capp-estado-dos{display:flex;gap:8px}
+.capp-estado-dos .capp-boton{margin:0;flex:1}
+.capp-estado-mol .tit{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
+.capp-estado-mol .tit .ya{flex-shrink:0;border:0;background:none;padding:2px 0;font:700 12.5px var(--f-texto),system-ui;color:var(--exito,#2E7D6B);cursor:pointer;white-space:nowrap}
+.capp-estado-mol .tit .ya.on{background:#E3F1EC;border-radius:99px;padding:3px 9px}
+.capp-como3{display:flex;align-items:center;gap:8px;margin-top:10px}
+.capp-como3 button{width:40px;height:40px;border-radius:50%;border:0;display:grid;place-items:center;font:800 18px system-ui;cursor:pointer;background:#EEF3F1;color:var(--tinta);transition:transform .15s}
+.capp-como3 .c-mejor{background:#E3F1EC;color:#2E7D6B}.capp-como3 .c-peor{background:#F6E3EA;color:#B5476A}
+.capp-como3 button.on{transform:scale(1.1);box-shadow:0 0 0 2.5px currentColor}
+.capp-como3 em{margin-left:auto;font-style:normal;font-size:12.5px;color:var(--gris)}
+html[data-tema=oscuro] .capp-como3 button{background:#224E56;color:#F4F7F6}
+html[data-tema=oscuro] .capp-como3 .c-mejor{background:#1F4E44;color:#8FE3C0}html[data-tema=oscuro] .capp-como3 .c-peor{background:#4A2A37;color:#F2A6BE}

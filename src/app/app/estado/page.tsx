@@ -33,10 +33,13 @@ function Seguir({ m, onHecho }: { m: any, onHecho: () => void }) {
   }
   return (
     <div className="capp-estado-mol">
-      <b>{m.zona}{ladoTxt(m.lado)}</b>
+      {/* TRES CÍRCULOS (Manu, 1 ene): ↑ = ↓ y «Ya estoy bien» pequeño arriba a la derecha. */}
+      <div className="tit"><b>{m.zona}{ladoTxt(m.lado)}</b>
+        {!ok && <button type="button" className={`ya${como === 'curada' ? ' on' : ''}`} onClick={() => setComo(como === 'curada' ? '' : 'curada')}>✓ Ya estoy bien</button>}</div>
       <small>Desde el {fecha(m.desde || new Date().toISOString())}{m.eva != null ? ` · la última vez ${m.eva}/10` : ''}</small>
       {ok ? <p className="ok">✓ {ok}</p> : <>
-        <div className="capp-como">{COMO.map(([k, s, t]) => <button key={k} type="button" className={`c-${k}${como === k ? ' on' : ''}`} onClick={() => setComo(como === k ? '' : k)}><Ico n={k}/>{t}</button>)}</div>
+        <div className="capp-como3">{COMO.filter(([k]) => k !== 'curada').map(([k, , t]) => <button key={k} type="button" aria-label={t} title={t} className={`c-${k}${como === k ? ' on' : ''}`} onClick={() => setComo(como === k ? '' : k)}>{k === 'mejor' ? '↑' : k === 'peor' ? '↓' : '='}</button>)}
+          <em>{como === 'mejor' ? 'Mejor' : como === 'igual' ? 'Igual' : como === 'peor' ? 'Peor' : '¿Cómo va hoy?'}</em></div>
         {como && <>
           {como !== 'curada' && <><p style={{ margin: '4px 0' }}>¿Cuánto lo notas ahora? (0-10)</p>
             <div className="capp-avisar-eva">{Array.from({ length: 11 }, (_, n) => <button key={n} type="button" className={eva === n ? 'on' : ''} onClick={() => setEva(n)}>{n}</button>)}</div></>}
@@ -71,8 +74,8 @@ export default function Estado() {
 
         {carpeta === 'ultimo' && (mols === null ? <div className="capp-vacio">Un momento…</div> : <>
           {!nueva && !vuelve && <div className="capp-estado-dos">
-            <button type="button" className="capp-estado-nueva" onClick={() => setNueva(true)}>＋ Contarnos algo nuevo</button>
-            {pasadas && pasadas.length > 0 && <button type="button" className="capp-estado-nueva vuelve" onClick={() => setVuelve('elegir')}>↺ Me ha vuelto</button>}
+            <button type="button" className="capp-boton" onClick={() => setNueva(true)}>+ Algo nuevo</button>
+            {pasadas && pasadas.length > 0 && <button type="button" className="capp-boton secundario" onClick={() => setVuelve('elegir')}>↺ Me ha vuelto</button>}
           </div>}
           {nueva && <MeDuele onHecho={() => { cargar(); setTimeout(() => setNueva(false), 1800) }}/>}
           {vuelve === 'elegir' && <section className="capp-vuelve">

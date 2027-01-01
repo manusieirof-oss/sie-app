@@ -128,7 +128,7 @@ export default function EnCasa() {
   return (
     <>
       <main className="capp-col capp-con-nav capp-ses capp-entreno2">
-        <header className="capp-hola"><h1>Entrenamiento</h1></header>
+        <header className="capp-hola capp-ent-cab"><h1>Entrenamiento</h1></header>
         <AgendaSemana d={d} mias={mias} logo={d.logo || null} onEmpezar={(s: any) => { setAbierta(s); setGuardado(false); setHechas({}) }}/>
 
         <section className="capp-ent-blq pro">
@@ -250,8 +250,11 @@ function AgendaSemana({ d, mias = [], logo, onEmpezar }: { d: any, mias?: any[],
       </div>
       {mes ? <div className="rej mesv">{['L', 'M', 'X', 'J', 'V', 'S', 'D'].map(l => <small key={l} className="cab-d">{l}</small>)}{celdasMes.map((x, k) => x ? celda(x, true) : <span key={'v' + k}/>)}</div>
         : <div className="rej">{dias.map(x => celda(x))}</div>}
-      <div className="dia">
-        <small>{xSel.toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' })}</small>
+      {/* HOY TE TOCA (Manu, 1 ene): si hoy hay algo, la tarjeta se ve mucho más. */}
+      {(() => { const toca = sel === iso(hoyD) && !!(kSel.centro.length || kSel.casaAg.length || kSel.casa.length || kSel.propias.length || kSel.conReto); return (
+      <div className={`dia${toca ? ' toca' : ''}`}>
+        {toca && <span className="toca-et">{kSel.hecho ? '✓ Hoy ya entrenaste' : 'Hoy te toca entrenar'}</span>}
+        <small>{sel === iso(hoyD) ? 'Hoy · ' : ''}{xSel.toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' })}</small>
         {kSel.centro.map((c: any, k: number) => <div key={'c' + k} className="it"><Marca/><span><b>Clase en el centro</b><small>{c.hora}{c.nombre ? ` · ${c.nombre}` : ''}</small></span></div>)}
         {[...kSel.casaAg.map((a: any) => (d.sesiones || []).find((s: any) => s.nombre === a.nombre) || a), ...kSel.casa].map((s: any, k: number) => (
           <div key={'k' + k} className="it"><Marca/><span><b>{s.nombre}</b><small>Te la preparó tu entrenador{s.hora ? ` · ${s.hora}` : ''}</small></span>
@@ -262,7 +265,7 @@ function AgendaSemana({ d, mias = [], logo, onEmpezar }: { d: any, mias?: any[],
           {sel === iso(hoyD) && <Link href="/app/entrenar/hazme?reto=1" className="ir">▶</Link>}</div>}
         {kSel.hecho && <div className="it"><em className="ok">✓</em><span><b>Entrenaste este día</b></span></div>}
         {!kSel.centro.length && !kSel.casaAg.length && !kSel.casa.length && !kSel.propias.length && !kSel.conReto && !kSel.hecho && <div className="libre">Día libre{sel >= iso(hoyD) ? <> · <Link href="/app/entrenar/hoy"><Ico n="i_rayo"/> Entrena ya</Link></> : null}</div>}
-      </div>
+      </div>) })()}
     </section>
   )
 }
