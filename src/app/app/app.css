@@ -2174,3 +2174,47 @@ html:has(.capp-cita),html:has(.capp-cita) body,html:has(.capp-prog3:not(.claro))
 
 .tk-pulsar{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 .tk-masb{font-size:12px!important;display:grid;place-items:center}
+
+/* ===== PARTE DE ATRÁS DEL CROMO (Manu, 1 ene) ===== */
+.cd{display:flex;flex-direction:column;gap:10px}
+.cd-anillo{position:relative;flex-shrink:0}
+.cd-anillo svg{display:block}
+.cd-anillo .tr{animation:cd-traza 1s cubic-bezier(.3,.7,.2,1) both}
+@keyframes cd-traza{from{stroke-dasharray:0 999}}
+.cd-anillo .centro{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1}
+.cd-anillo .centro b{font:900 24px var(--f-titulo),system-ui;color:var(--tinta)}
+.cd-anillo .centro small{font-size:9px;font-weight:800;color:#8a7a45;text-transform:uppercase;letter-spacing:.06em;margin-top:2px}
+.cd-heroe{display:flex;align-items:center;gap:12px}
+.cd-heroe .txt{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.cd .cd-heroe .cd-niv{font:900 20px/1 var(--f-titulo),system-ui;text-transform:uppercase;letter-spacing:.02em}
+.cd-heroe small{font-size:11px;color:#8a7a45;font-weight:700}
+.cd-heroe .mini{display:flex;flex-wrap:wrap;gap:6px;margin-top:5px}
+.cd-heroe .mini span{font-size:10.5px;color:#6b5f3a;background:#F4EEDB;border-radius:99px;padding:3px 8px}
+.cd-heroe .mini b{color:var(--tinta)}
+.cd-bloque{background:#F8F2E1;border-radius:12px;padding:9px 11px}
+.cd-bloque .t{font-size:9.5px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:#9a8a5a;margin-bottom:6px}
+.cd-dif .fila{display:flex;align-items:center;gap:8px;font-size:11.5px;font-weight:700;color:#6b5f3a}
+.cd-dif .fila+.fila{margin-top:5px}
+.cd-dif .fila>span:first-child{width:58px}.cd .cd-cinco i{flex-shrink:0}
+.cd-dif .fila b{margin-left:auto;font:800 12px var(--f-titulo),system-ui;color:var(--tinta)}
+.cd-cinco{display:flex;gap:4px}
+.cd .cd-cinco i{display:block;width:22px;height:8px;border-radius:99px;background:#E9DEBF}
+.cd .cd-cinco i.on{animation:cd-pop .35s cubic-bezier(.3,1.6,.5,1) both}
+@keyframes cd-pop{from{transform:scaleX(.2);opacity:0}}
+.cd-marcas{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:8px}
+.cd-marcas .m{background:linear-gradient(160deg,#1F4A50,#2F6E75);color:#fff;border-radius:12px;padding:9px 10px;display:flex;flex-direction:column;gap:1px;box-shadow:0 4px 10px rgba(31,74,80,.25)}
+.cd-marcas small{font-size:9px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;opacity:.75}
+.cd-marcas b{font:900 22px/1.1 var(--f-titulo),system-ui}
+.cd-marcas em{font-style:normal;font-size:10.5px;font-weight:800;color:#8EE6B0}.cd-marcas em.n{color:rgba(255,255,255,.6);font-weight:600}
+.cd-como .par{display:flex;align-items:center;gap:12px}
+.cd-como .ley{flex:1;display:flex;flex-direction:column;gap:3px;min-width:0}
+.cd-como .ley button{display:flex;align-items:center;gap:6px;border:0;background:transparent;font:700 11px var(--f-texto),system-ui;color:#4a4230;padding:3px 6px;border-radius:8px;cursor:pointer;text-align:left}
+.cd-como .ley button.on{background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.1)}
+.cd-como .ley i{display:block;width:9px;height:9px;border-radius:50%;flex-shrink:0}
+.cd-como .ley em{margin-left:auto;font-style:normal;color:#8a7a45}
+.cd-como .ejs{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}
+.cd-como .ejs span{font-size:10.5px;font-weight:700;color:#4a4230;background:#fff;border:1px solid #E8DDBD;border-radius:99px;padding:2px 8px}
+.cd-como .ejs b{margin-left:5px;color:var(--tinta)}
+.cd-como .pista{display:block;margin-top:6px;font-size:9.5px;color:#9a8a5a}
+.cd-brilla{margin:0;font-size:11px;font-weight:800;color:#B7791F;text-align:center}
+@media (prefers-reduced-motion:reduce){.cd-anillo .tr,.cd .cd-cinco i.on{animation:none}}

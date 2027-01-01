@@ -6,7 +6,7 @@ import Navegacion from '../Navegacion'
 import Ico from '../Ico'
 import { Cromo, Sello, nivelDe, siguienteDe, tiempo, fecha, mejoras } from './cromos'
 import Carta from './Carta'
-import Historia from './Historia'
+import DorsoCromo from './DorsoCromo'
 import SobreAnimado, { TipoSobre, TIPOS_SOBRE } from './SobreAnimado'
 import Decorar, { aplicarDecorado } from './Decorar'
 import { dondeEstoy } from '../circuito'
@@ -153,29 +153,7 @@ export default function Album() {
                     <button type="button" className={'ic' + (abierto.favorito ? ' on' : '')} onClick={() => favorito(abierto)} aria-label={abierto.favorito ? 'Quitar de favoritos' : 'Añadir a favoritos'}><Ico n="favorito"/></button>
                     <button type="button" className="ic" onClick={() => setDetalle(false)} aria-label="Dar la vuelta"><Ico n="girar"/></button>
                   </div>
-                  <div className="datos">
-                    <div><b>{abierto.vistas}</b><span>veces</span></div>
-                    <div><b>{abierto.veces}</b><span>bien hechas</span></div>
-                    {marcas.map(([l, v]) => <div key={l}><b>{v}</b><span>{l.toLowerCase()}</span></div>)}
-                    {abierto.primera && <div><b>{new Date(abierto.primera + 'T12:00:00').toLocaleDateString('es-ES', { day: 'numeric', month: 'short', year: '2-digit' }).replace('.', '')}</b><span>desde</span></div>}
-                  </div>
-                  {(() => {
-                    const base = nivel?.desde || 0
-                    if (abierto.veces === 0) return <div className="niv"><span>Por conseguir</span><small>hazlo bien en clase</small></div>
-                    if (!sig) return <div className="niv"><span>{nivel?.nombre}</span><small>nivel máximo</small></div>
-                    return <div className="niv"><span>{nivel?.nombre}</span><div className="b"><i style={{ width: `${Math.round((100 * (abierto.vistas - base)) / Math.max(1, sig.desde - base))}%` }}/></div><small>{sig.nombre} · {sig.desde - abierto.vistas}</small></div>
-                  })()}
-                  {abierto.vistas > 0 && detalle && <Historia id={abierto.id} compacta/>}
-                  {abierto.veces > 0 && Object.keys(abierto.fuerzas || {}).length > 0 && (() => {
-                    const tot = Object.values(abierto.fuerzas || {}).reduce((s, n) => s + n, 0), actual = fondoSel || fondoDe(abierto)
-                    return <div className="rep">
-                      {FUERZAS.filter(f => abierto.fuerzas?.[f.id]).map(f => <div key={f.id} className="r"><span>{f.nombre}</span><div className="b"><i style={{ width: `${(100 * abierto.fuerzas![f.id]) / tot}%`, background: f.color }}/></div><em>{abierto.fuerzas![f.id]}</em></div>)}
-                      {Object.keys(abierto.fuerzas || {}).length > 1 && <div className="capp-fondos">{FUERZAS.filter(f => abierto.fuerzas?.[f.id]).map(f =>
-                        <button key={f.id} type="button" title={`Fondo: ${f.nombre}`} className={`f-${f.id}${actual === f.id ? ' on' : ''}`}
-                          onClick={() => { elegirFondo(abierto.id, f.id); setFondoSel(f.id) }}><i className="patron"/></button>)}</div>}
-                    </div>
-                  })()}
-                  {abierto.brilla && <p className="brilla">✦ Brilla · {mejoras(abierto).join(' · ')}</p>}
+                  <DorsoCromo c={abierto} detalle={detalle} fondoSel={fondoSel} setFondoSel={setFondoSel}/>
                 </div>
               </div>
             </div>
