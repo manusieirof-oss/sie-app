@@ -2171,3 +2171,6 @@ html:has(.capp-cita),html:has(.capp-cita) body,html:has(.capp-prog3:not(.claro))
 .tk.e50.tk-cine{outline:1px solid #C0504D;outline-offset:-5px}
 .tk.e80.tk-cine{outline:2px solid #E040FB;outline-offset:-2px}
 .tk.e20{outline:2px solid #C6F432;outline-offset:-2px}.tk.e20.tk-cine{outline-color:#3DDC84}
+
+.tk-pulsar{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+.tk-masb{font-size:12px!important;display:grid;place-items:center}

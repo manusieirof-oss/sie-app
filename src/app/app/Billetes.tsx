@@ -74,7 +74,12 @@ export function BilleteTren({ plan, yo, logo, centro, coords, salida, hechas }: 
   const objs: any[] = (plan?.objetivos || []).filter((o: any) => o && o.n)
   const meta = objs.find(o => !o.logrado) || (fase?.objetivos || [])[0] || null
   const llegada = meta?.revisar || a?.fecha_fin || null
+  /* MANTENER PULSADO PARA AMPLIAR (Manu, 1 ene): mientras se aprieta se ve todo; al soltar,
+     vuelve a lo mínimo. El estilo de la década se elige con la paleta de abajo. */
   const [mas, setMas] = useState(false)
+  const [est, setEst] = useState(false)
+  const pulsa = useRef<{ t: any, x: number, y: number, largo: boolean } | null>(null)
+  const suelta = () => { const p = pulsa.current; if (!p) return; clearTimeout(p.t); if (p.largo) setMas(false) }
   const brillo = useRef<HTMLSpanElement>(null)
   // EL BRILLO DEL LOGO: se mueve al inclinar el móvil (o al pasar el dedo).
   useEffect(() => {
@@ -94,18 +99,26 @@ export function BilleteTren({ plan, yo, logo, centro, coords, salida, hechas }: 
     ['LLEGADA', llegada ? corta(llegada) : null], ['FASE', fase?.nombre || null], ['LÍNEA', s?.nombre || null],
   ])
   const ct = coordTxt(coords)
-  return <Ticket tipo="tren" estilo={estilo} etiqueta="BILLETE DE TREN" num={`Nº ${numeroDe(yo?.id || a?.id)}`}
+  return <div className="tk-pulsar"
+    onPointerDown={e => { const p = { t: 0 as any, x: e.clientX, y: e.clientY, largo: false }; p.t = setTimeout(() => { p.largo = true; setMas(true) }, 260); pulsa.current = p }}
+    onPointerMove={e => { const p = pulsa.current; if (p && !p.largo && Math.hypot(e.clientX - p.x, e.clientY - p.y) > 8) clearTimeout(p.t) }}
+    onPointerUp={suelta} onPointerCancel={suelta} onPointerLeave={suelta}
+    onContextMenu={e => e.preventDefault()}
+    // Tras mantener pulsado, soltar no cuenta como toque (no gira el mazo).
+    onClickCapture={e => { if (pulsa.current?.largo) { e.preventDefault(); e.stopPropagation(); pulsa.current = null } }}>
+  <Ticket tipo="tren" estilo={estilo} etiqueta="BILLETE DE TREN" num={`Nº ${numeroDe(yo?.id || a?.id)}`}
     titulo={meta?.n || 'Tu mejor versión'} campos={campos} talon={`ASIENTO ${hechas + 1}`}
-    extra={mas ? <div className="tk-mas" onClick={e => e.stopPropagation()}>
-      {camposMas.length > 0 && <div className="tk-fila">{camposMas.map(([k, v]) => <div key={k} className="tk-c"><small>{k}</small><b>{v}</b></div>)}</div>}
-      <div className="tk-est">{ESTILOS.map(e => { const ok = abiertos.includes(e.k)
+    extra={mas || est ? <div className="tk-mas" onClick={e => e.stopPropagation()}>
+      {mas && camposMas.length > 0 && <div className="tk-fila">{camposMas.map(([k, v]) => <div key={k} className="tk-c"><small>{k}</small><b>{v}</b></div>)}</div>}
+      {est && <div className="tk-est">{ESTILOS.map(e => { const ok = abiertos.includes(e.k)
         return <button key={e.k} type="button" className={e.k === estilo ? 'on' : ''} disabled={!ok} title={ok ? e.n : `Se abre a las ${e.desde} sesiones`}
-          onClick={() => poner(e.k)}>{ok ? e.n.replace('Años ', '') : '🔒 ' + e.n.replace('Años ', '')}</button> })}</div>
+          onClick={() => { poner(e.k); setEst(false) }}>{ok ? e.n.replace('Años ', '') : '🔒 ' + e.n.replace('Años ', '')}</button> })}</div>}
     </div> : null}
     pie={<div className="tk-pie">
       <span className="tk-lugar"><b>{centro}</b>{ct && <small>{ct}</small>}</span>
-      <button type="button" className="tk-masb" aria-label={mas ? 'Menos' : 'Ver más'} onClick={e => { e.stopPropagation(); setMas(v => !v) }}>{mas ? '−' : '+'}</button>
+      <button type="button" className="tk-masb" aria-label="Estilo del billete" title="Estilo del billete" onPointerDown={e => e.stopPropagation()} onClick={e => { e.stopPropagation(); setEst(v => !v) }}>{est ? '✕' : '🎨'}</button>
     </div>}/>
+  </div>
 }
 
 /** EL MAZO EN CÍRCULO: la de delante y, asomando detrás, las demás. Se gira deslizando o tocando. */
